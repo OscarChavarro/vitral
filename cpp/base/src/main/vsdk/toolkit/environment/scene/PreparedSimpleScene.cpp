@@ -16,18 +16,21 @@ namespace {
 Ray test of a primitive of a known type: only the bodies without a table are
 asked themselves.
 */
+/// BORROW: `candidateHitRef`: valid during the call; never deleted here.
+/// BORROW: `workspaceRef`: storage of the calling thread; valid during this call; never deleted
+/// here.
 template <int TYPE>
-inline bool hitBody(const PreparedSimpleScene& scene, int primitive, const Ray& ray, RayHit* candidateHit,
-    RayQueryWorkspace* workspace, double& t)
+inline bool hitBody(const PreparedSimpleScene& scene, int primitive, const Ray& ray, RayHit* candidateHitRef,
+    RayQueryWorkspace* workspaceRef, double& t)
 {
     if ( TYPE == PreparedSimpleScene::SPHERE ) {
         return scene.hitSphere(primitive, ray, t);
     }
-    candidateHit->resetForDistanceOnly();
-    if ( !scene.getBody(primitive)->doIntersectionFirstHit(ray, candidateHit, workspace) ) {
+    candidateHitRef->resetForDistanceOnly();
+    if ( !scene.getBody(primitive)->doIntersectionFirstHit(ray, candidateHitRef, workspaceRef) ) {
         return false;
     }
-    t = candidateHit->getHitDistance();
+    t = candidateHitRef->getHitDistance();
     return true;
 }
 
@@ -86,17 +89,22 @@ class ClosestBodyTest final {
   private:
     const PreparedSimpleScene& scene;
     const Ray& ray;
-    RayHit* candidateHit;
-    RayQueryWorkspace* workspace;
-
-  public:
+    /// BORROW: hit record of the caller; valid during the query; never deleted here.
+    RayHit* candidateHitRef;
+    /// BORROW: workspace of the calling thread; valid during the query; never deleted here.
+    RayQueryWorkspace* workspaceRef;
     int body;
     int meshIndex;
     int triangleIndex;
 
-    ClosestBodyTest(const PreparedSimpleScene& inScene, const Ray& inRay, RayHit* inCandidateHit,
-        RayQueryWorkspace* inWorkspace) :
-        scene(inScene), ray(inRay), candidateHit(inCandidateHit), workspace(inWorkspace),
+  public:
+    /// BORROW: `inCandidateHitRef`: kept in attribute `candidateHitRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    ClosestBodyTest(const PreparedSimpleScene& inScene, const Ray& inRay, RayHit* inCandidateHitRef,
+        RayQueryWorkspace* inWorkspaceRef) :
+        scene(inScene), ray(inRay), candidateHitRef(inCandidateHitRef), workspaceRef(inWorkspaceRef),
         body(-1), meshIndex(-1), triangleIndex(-1)
     {
     }
@@ -106,12 +114,13 @@ class ClosestBodyTest final {
         return testRuns(scene, *this, first, count, minimumT, inOutBestT, anyHit, position);
     }
 
+    /// BORROW: `hitTRef`: valid during the call; never deleted here.
     template <int TYPE>
-    bool testPrimitive(int primitive, double minimumT, double maximumT, double* hitT)
+    bool testPrimitive(int primitive, double minimumT, double maximumT, double* hitTRef)
     {
-        workspace->getStatistics().recordObjectIntersectionTest();
+        workspaceRef->getStatistics().recordObjectIntersectionTest();
         double t;
-        if ( !hitBody<TYPE>(scene, primitive, ray, candidateHit, workspace, t) ) {
+        if ( !hitBody<TYPE>(scene, primitive, ray, candidateHitRef, workspaceRef, t) ) {
             return false;
         }
         if ( !(t > minimumT) || !(t < maximumT || (t == maximumT && primitive < body)) ) {
@@ -119,11 +128,15 @@ class ClosestBodyTest final {
         }
         body = primitive;
         const bool isBody = TYPE == PreparedSimpleScene::BODY;
-        meshIndex = isBody ? candidateHit->getMeshIndex() : -1;
-        triangleIndex = isBody ? candidateHit->getTriangleIndex() : -1;
-        *hitT = t;
+        meshIndex = isBody ? candidateHitRef->getMeshIndex() : -1;
+        triangleIndex = isBody ? candidateHitRef->getTriangleIndex() : -1;
+        *hitTRef = t;
         return true;
     }
+
+    int getBody() const { return body; }
+    int getMeshIndex() const { return meshIndex; }
+    int getTriangleIndex() const { return triangleIndex; }
 };
 
 /**
@@ -134,16 +147,21 @@ class OpaqueBodyTest final {
   private:
     const PreparedSimpleScene& scene;
     const Ray& ray;
-    RayHit* candidateHit;
-    RayQueryWorkspace* workspace;
+    /// BORROW: hit record of the caller; valid during the query; never deleted here.
+    RayHit* candidateHitRef;
+    /// BORROW: workspace of the calling thread; valid during the query; never deleted here.
+    RayQueryWorkspace* workspaceRef;
     bool recordStatistics;
-
-  public:
     double factor;
 
-    OpaqueBodyTest(const PreparedSimpleScene& inScene, const Ray& inRay, RayHit* inCandidateHit,
-        RayQueryWorkspace* inWorkspace, bool inRecordStatistics) :
-        scene(inScene), ray(inRay), candidateHit(inCandidateHit), workspace(inWorkspace),
+  public:
+    /// BORROW: `inCandidateHitRef`: kept in attribute `candidateHitRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    OpaqueBodyTest(const PreparedSimpleScene& inScene, const Ray& inRay, RayHit* inCandidateHitRef,
+        RayQueryWorkspace* inWorkspaceRef, bool inRecordStatistics) :
+        scene(inScene), ray(inRay), candidateHitRef(inCandidateHitRef), workspaceRef(inWorkspaceRef),
         recordStatistics(inRecordStatistics), factor(1.0)
     {
     }
@@ -153,43 +171,49 @@ class OpaqueBodyTest final {
         return testRuns(scene, *this, first, count, minimumT, inOutBestT, anyHit, position);
     }
 
+    /// BORROW: `hitTRef`: valid during the call; never deleted here.
     template <int TYPE>
-    bool testPrimitive(int primitive, double minimumT, double maximumT, double* hitT)
+    bool testPrimitive(int primitive, double minimumT, double maximumT, double* hitTRef)
     {
         if ( recordStatistics ) {
-            workspace->getStatistics().recordShadowRay();
+            workspaceRef->getStatistics().recordShadowRay();
         }
         double t;
-        if ( !hitBody<TYPE>(scene, primitive, ray, candidateHit, workspace, t) ) {
+        if ( !hitBody<TYPE>(scene, primitive, ray, candidateHitRef, workspaceRef, t) ) {
             return false;
         }
         if ( t <= minimumT || t >= maximumT ) {
             return false;
         }
-        const SimpleMaterial* material = scene.getBodyAppearance(primitive).getMaterial();
-        const double kt = material != 0 ? material->getRefractionCoefficient() : 0.0;
+        /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never
+        /// deleted here.
+        const SimpleMaterial* materialRef = scene.getBodyAppearance(primitive).getMaterial();
+        const double kt = materialRef != 0 ? materialRef->getRefractionCoefficient() : 0.0;
         if ( kt <= 0.0 ) {
             factor = 0.0;
-            *hitT = t;
+            *hitTRef = t;
             return true;
         }
         factor *= kt;
         return false;
     }
+
+    double getFactor() const { return factor; }
 };
 
 /**
-@return true if the body has finite bounds, copied to `box`
+@return true if the body has finite bounds, copied to `boxRef`
 */
-bool finiteBounds(const SimpleBody* body, double* box)
+/// BORROW: `bodyRef`, `boxRef`: valid during the call; never deleted here.
+bool finiteBounds(const SimpleBody* bodyRef, double* boxRef)
 {
     GeometryBounds bounds;
-    body->getWorldBounds(bounds);
+    bodyRef->getWorldBounds(bounds);
     if ( bounds.getKind() != GeometryBounds::Kind::Finite ) {
         return false;
     }
-    box[0] = bounds.getMinimum().x(); box[1] = bounds.getMinimum().y(); box[2] = bounds.getMinimum().z();
-    box[3] = bounds.getMaximum().x(); box[4] = bounds.getMaximum().y(); box[5] = bounds.getMaximum().z();
+    boxRef[0] = bounds.getMinimum().x(); boxRef[1] = bounds.getMinimum().y(); boxRef[2] = bounds.getMinimum().z();
+    boxRef[3] = bounds.getMaximum().x(); boxRef[4] = bounds.getMaximum().y(); boxRef[5] = bounds.getMaximum().z();
     return true;
 }
 
@@ -200,22 +224,23 @@ PreparedSimpleScene::PreparedSimpleScene(const java::ArrayList<SimpleBody*>& inB
 {
     // Only the bodies that exist are primitives; a list may have null entries
     for ( long int i = 0; i < inBodies.size(); i++ ) {
-        SimpleBody* body = inBodies.get(i);
-        if ( body == 0 ) {
+        /// BORROW: element of `inBodies`; valid in this function; never deleted here.
+        SimpleBody* bodyRef = inBodies.get(i);
+        if ( bodyRef == 0 ) {
             continue;
         }
         double box[6];
-        const bool hasBox = indexMethod != SceneIndexMethod::BRUTE_FORCE && finiteBounds(body, box);
+        const bool hasBox = indexMethod != SceneIndexMethod::BRUTE_FORCE && finiteBounds(bodyRef, box);
         double sphere[4] = {0, 0, 0, 0};
-        const int type = body->queryTranslatedSphere(sphere) ? SPHERE : BODY;
+        const int type = bodyRef->queryTranslatedSphere(sphere) ? SPHERE : BODY;
         for ( int j = 0; j < 4; j++ ) {
             spheres.add(sphere[j]);
         }
         scene.addPrimitive(type, hasBox ? box : 0, (int)appearances.size());
-        bodies.add(body);
-        bodyVersions.add(body->getModificationVersion());
-        for ( int j = 0; j < body->getNumberOfAppearances(); j++ ) {
-            appearances.add(body->getAppearance(j));
+        bodies.add(bodyRef);
+        bodyVersions.add(bodyRef->getModificationVersion());
+        for ( int j = 0; j < bodyRef->getNumberOfAppearances(); j++ ) {
+            appearances.add(bodyRef->getAppearance(j));
         }
     }
     scene.buildIndex(indexMethod);
@@ -223,27 +248,29 @@ PreparedSimpleScene::PreparedSimpleScene(const java::ArrayList<SimpleBody*>& inB
 
 bool PreparedSimpleScene::hitSphere(int body, const Ray& ray, double& t) const
 {
-    const double* sphere = &spheres.get(4L * body);
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const double* sphereRef = &spheres.get(4L * body);
     double farT;
-    return Sphere::intersectionRoots(ray.getOrigin().subtract(Vector3Dd(sphere[0], sphere[1], sphere[2])),
-        ray.getDirection(), sphere[3], RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), t, farT) != 0;
+    return Sphere::intersectionRoots(ray.getOrigin().subtract(Vector3Dd(sphereRef[0], sphereRef[1], sphereRef[2])),
+        ray.getDirection(), sphereRef[3], RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), t, farT) != 0;
 }
 
 bool PreparedSimpleScene::isUpToDate(const java::ArrayList<SimpleBody*>& currentBodies) const
 {
     long int n = 0;
     for ( long int i = 0; i < currentBodies.size(); i++ ) {
-        const SimpleBody* body = currentBodies.get(i);
-        if ( body == 0 ) {
+        /// BORROW: element of `currentBodies`; valid in this function; never deleted here.
+        const SimpleBody* bodyRef = currentBodies.get(i);
+        if ( bodyRef == 0 ) {
             continue;
         }
-        if ( n >= bodies.size() || bodies.get(n) != body || bodyVersions.get(n) != body->getModificationVersion() ) {
+        if ( n >= bodies.size() || bodies.get(n) != bodyRef || bodyVersions.get(n) != bodyRef->getModificationVersion() ) {
             return false;
         }
         // An edited radius does not change the version of the body
         double sphere[4];
         if ( scene.getType((int)n) == SPHERE &&
-             (!body->queryTranslatedSphere(sphere) || sphere[3] != spheres.get(4 * n + 3)) ) {
+             (!bodyRef->queryTranslatedSphere(sphere) || sphere[3] != spheres.get(4 * n + 3)) ) {
             return false;
         }
         n++;
@@ -251,49 +278,49 @@ bool PreparedSimpleScene::isUpToDate(const java::ArrayList<SimpleBody*>& current
     return n == bodies.size();
 }
 
-bool PreparedSimpleScene::closestHit(const Ray& ray, double minimumDistance, RayHit* outHit, RayHit* candidateHit,
-    RayQueryWorkspace* workspace) const
+bool PreparedSimpleScene::closestHit(const Ray& ray, double minimumDistance, RayHit* outHitRef, RayHit* candidateHitRef,
+    RayQueryWorkspace* workspaceRef) const
 {
-    candidateHit->setStoreRay(false);
-    workspace->getStatistics().recordSceneTraversal();
-    ClosestBodyTest test(*this, ray, candidateHit, workspace);
+    candidateHitRef->setStoreRay(false);
+    workspaceRef->getStatistics().recordSceneTraversal();
+    ClosestBodyTest test(*this, ray, candidateHitRef, workspaceRef);
     const SpatialQueryResult result = SceneRayQuery::closestHitInRanges(scene, ray, minimumDistance, 1e308, test,
-        workspace->getSpatialIndex());
+        workspaceRef->getSpatialIndex());
     if ( !result.hasHit() ) {
         return false;
     }
-    outHit->resetForDistanceOnly();
-    outHit->setHitDistance(result.getParameter());
-    outHit->setInstanceIndex(test.body);
-    outHit->setMeshIndex(test.meshIndex);
-    outHit->setTriangleIndex(test.triangleIndex);
+    outHitRef->resetForDistanceOnly();
+    outHitRef->setHitDistance(result.getParameter());
+    outHitRef->setInstanceIndex(test.getBody());
+    outHitRef->setMeshIndex(test.getMeshIndex());
+    outHitRef->setTriangleIndex(test.getTriangleIndex());
     return true;
 }
 
 void PreparedSimpleScene::resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask,
-    RayHit* outHit) const
+    RayHit* outHitRef) const
 {
     const int body = firstHit.getInstanceIndex();
-    outHit->reset(detailMask);
-    outHit->setRay(hitRay);
+    outHitRef->reset(detailMask);
+    outHitRef->setRay(hitRay);
     // The primitive of the first-hit query, so the geometry need not search it again
-    outHit->setMeshIndex(firstHit.getMeshIndex());
-    outHit->setTriangleIndex(firstHit.getTriangleIndex());
+    outHitRef->setMeshIndex(firstHit.getMeshIndex());
+    outHitRef->setTriangleIndex(firstHit.getTriangleIndex());
     if ( detailMask != RayHit::DETAIL_NONE ) {
-        bodies.get(body)->doExtraInformation(hitRay, hitRay.getT(), outHit);
-        outHit->setRay(hitRay);
+        bodies.get(body)->doExtraInformation(hitRay, hitRay.getT(), outHitRef);
+        outHitRef->setRay(hitRay);
     }
-    outHit->setInstanceIndex(body);
+    outHitRef->setInstanceIndex(body);
     // The body counts its material indices from 0
-    const int bodyMaterial = outHit->getMaterialIndex() > 0 ? outHit->getMaterialIndex() : 0;
-    outHit->setMaterialIndex(scene.getFirstMaterialIndex(body) + bodyMaterial);
+    const int bodyMaterial = outHitRef->getMaterialIndex() > 0 ? outHitRef->getMaterialIndex() : 0;
+    outHitRef->setMaterialIndex(scene.getFirstMaterialIndex(body) + bodyMaterial);
 }
 
 double PreparedSimpleScene::transmittance(const Ray& ray, double minimumDistance, double maximumDistance,
-    RayHit* candidateHit, RayQueryWorkspace* workspace, bool recordStatistics) const
+    RayHit* candidateHitRef, RayQueryWorkspace* workspaceRef, bool recordStatistics) const
 {
-    candidateHit->setStoreRay(false);
-    OpaqueBodyTest test(*this, ray, candidateHit, workspace, recordStatistics);
-    SceneRayQuery::anyHitInRanges(scene, ray, minimumDistance, maximumDistance, test, workspace->getSpatialIndex());
-    return test.factor;
+    candidateHitRef->setStoreRay(false);
+    OpaqueBodyTest test(*this, ray, candidateHitRef, workspaceRef, recordStatistics);
+    SceneRayQuery::anyHitInRanges(scene, ray, minimumDistance, maximumDistance, test, workspaceRef->getSpatialIndex());
+    return test.getFactor();
 }

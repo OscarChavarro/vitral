@@ -94,9 +94,9 @@ java::ArrayList<uint32_t> packedPixels(RGBImageUncompressed* image)
         for ( int column = 0; column < width; column++ ) {
             image->getPixelRgb(column, row, &p);
             pixels.add(
-                static_cast<uint32_t>(static_cast<unsigned char>(p.r)) << 16 |
-                static_cast<uint32_t>(static_cast<unsigned char>(p.g)) << 8 |
-                static_cast<unsigned char>(p.b));
+                static_cast<uint32_t>(static_cast<unsigned char>(p.getR())) << 16 |
+                static_cast<uint32_t>(static_cast<unsigned char>(p.getG())) << 8 |
+                static_cast<unsigned char>(p.getB()));
         }
     }
     return pixels;
@@ -310,10 +310,10 @@ void FramebufferSceneEditor::buildToolBar()
                 for ( int x = 0; x < width; x++ ) {
                     icon->getPixelRgba(x, y, &p);
                     argb.add(
-                        static_cast<uint32_t>(static_cast<unsigned char>(p.a)) << 24 |
-                        static_cast<uint32_t>(static_cast<unsigned char>(p.r)) << 16 |
-                        static_cast<uint32_t>(static_cast<unsigned char>(p.g)) << 8 |
-                        static_cast<unsigned char>(p.b));
+                        static_cast<uint32_t>(static_cast<unsigned char>(p.getA())) << 24 |
+                        static_cast<uint32_t>(static_cast<unsigned char>(p.getR())) << 16 |
+                        static_cast<uint32_t>(static_cast<unsigned char>(p.getG())) << 8 |
+                        static_cast<unsigned char>(p.getB()));
                 }
             }
         }

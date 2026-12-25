@@ -38,21 +38,21 @@ ImagePersistenceGif::getYSize() const
 }
 
 bool
-ImagePersistenceGif::readByte(java::InputStream& dis, int* value)
+ImagePersistenceGif::readByte(java::InputStream& dis, int* valueRef)
 {
-    *value = dis.read();
-    return *value >= 0;
+    *valueRef = dis.read();
+    return *valueRef >= 0;
 }
 
 bool
-ImagePersistenceGif::readShortLE(java::InputStream& dis, int* value)
+ImagePersistenceGif::readShortLE(java::InputStream& dis, int* valueRef)
 {
     int low;
     int high;
     if ( !readByte(dis, &low) || !readByte(dis, &high) ) {
         return false;
     }
-    *value = low | (high << 8);
+    *valueRef = low | (high << 8);
     return true;
 }
 
@@ -86,7 +86,7 @@ appending their bytes to data, or skipping them if data is null.
 */
 bool
 ImagePersistenceGif::readSubBlocks(java::InputStream& dis,
-                                   java::ArrayList<unsigned char>* data)
+                                   java::ArrayList<unsigned char>* dataRef)
 {
     int size;
     while ( readByte(dis, &size) ) {
@@ -98,8 +98,8 @@ ImagePersistenceGif::readSubBlocks(java::InputStream& dis,
             if ( !readByte(dis, &value) ) {
                 return false;
             }
-            if ( data != nullptr ) {
-                data->add(static_cast<unsigned char>(value));
+            if ( dataRef != nullptr ) {
+                dataRef->add(static_cast<unsigned char>(value));
             }
         }
     }
@@ -265,6 +265,7 @@ it is not
 const char*
 ImagePersistenceGif::open(const java::File& srcFile)
 {
+    /// BORROW: string constant; valid in this function; never deleted here.
     static const char* const IO_ERROR = "I/O Error while reading the image";
     java::FileInputStream input(srcFile.getPath().c_str());
     java::BufferedInputStream dis(&input);
@@ -353,16 +354,18 @@ ImagePersistenceGif::open(const java::File& srcFile)
 bool
 ImagePersistenceGif::openOrReport(const java::File& inFileFd)
 {
-    const char* problem;
+    /// BORROW: result of `ImagePersistenceGif::open`, string constant; valid in this function;
+    /// never deleted here.
+    const char* problemRef;
     try {
-        problem = open(inFileFd);
+        problemRef = open(inFileFd);
     }
     catch ( const java::IOException& ) {
-        problem = "I/O Error while reading the image";
+        problemRef = "I/O Error while reading the image";
     }
-    if ( problem != nullptr ) {
+    if ( problemRef != nullptr ) {
         Logger::reportMessage("ImagePersistenceGif", Logger::ERROR,
-            "openOrReport", java::String(problem) + ": " + inFileFd.getPath());
+            "openOrReport", java::String(problemRef) + ": " + inFileFd.getPath());
         return false;
     }
     return true;
@@ -372,12 +375,12 @@ ImagePersistenceGif::openOrReport(const java::File& inFileFd)
 The color of a pixel: black if its index is outside of the color table.
 */
 void
-ImagePersistenceGif::colorOf(int x, int y, unsigned char* rgb) const
+ImagePersistenceGif::colorOf(int x, int y, unsigned char* rgbRef) const
 {
     long entry = static_cast<long>(
         indices.get(static_cast<long>(y) * xSize + x)) * 3;
     for ( int i = 0; i < 3; i++ ) {
-        rgb[i] = entry + 2 < palette.size() ? palette.get(entry + i) : 0;
+        rgbRef[i] = entry + 2 < palette.size() ? palette.get(entry + i) : 0;
     }
 }
 
@@ -388,6 +391,7 @@ ImagePersistenceGif::importRGB(const java::File& inFileFd)
         return nullptr;
     }
 
+    /// OWN: returned to the caller.
     RGBImageUncompressed* img = new RGBImageUncompressed();
     img->init(xSize, ySize);
     unsigned char rgb[3];
@@ -409,6 +413,7 @@ ImagePersistenceGif::importRGBA(const java::File& inFileFd)
         return nullptr;
     }
 
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* img = new RGBAImageUncompressed();
     img->init(xSize, ySize);
     unsigned char rgb[3];

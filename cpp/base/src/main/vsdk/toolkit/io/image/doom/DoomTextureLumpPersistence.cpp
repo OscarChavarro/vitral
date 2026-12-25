@@ -86,10 +86,12 @@ DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad,
     const java::HashMap<java::String, int> flatIndex = DoomMapMediaPersistence::indexFlats(directory);
     java::ArrayList<java::String> names;
     java::ArrayList<DoomPicture> frames;
-    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    /// BORROW: result of `DoomPictureAnimationRangeUtil::values`; valid in this function; never
+    /// deleted here.
+    const DoomPictureAnimationRange *rangesRef = DoomPictureAnimationRangeUtil::values();
     for (int r = 0; r < DoomPictureAnimationRangeUtil::COUNT; r++)
     {
-        const DoomPictureAnimationRange range = ranges[r];
+        const DoomPictureAnimationRange range = rangesRef[r];
         const int first = flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(range), -1);
         const int last = flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(range), -1);
         if (!DoomPictureAnimationRangeUtil::isFlat(range) || first < 0 || last <= first || lump < first ||
@@ -133,10 +135,12 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement 
             places.put(definitionName, i);
         }
     }
-    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    /// BORROW: result of `DoomPictureAnimationRangeUtil::values`; valid in this function; never
+    /// deleted here.
+    const DoomPictureAnimationRange *rangesRef = DoomPictureAnimationRangeUtil::values();
     for (int r = 0; r < DoomPictureAnimationRangeUtil::COUNT; r++)
     {
-        const DoomPictureAnimationRange range = ranges[r];
+        const DoomPictureAnimationRange range = rangesRef[r];
         const int first = places.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(range), -1);
         const int last = places.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(range), -1);
         if (DoomPictureAnimationRangeUtil::isFlat(range) || first < 0 || last <= first)

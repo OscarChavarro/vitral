@@ -23,19 +23,32 @@ ParametricBiCubicPatch::ParametricBiCubicPatch()
 {
 }
 
+ParametricBiCubicPatch::~ParametricBiCubicPatch()
+{
+    delete contourCurve;
+}
+
+void ParametricBiCubicPatch::setContourCurve(ParametricCurve *value)
+{
+    if (value != contourCurve) {
+        delete contourCurve;
+        contourCurve = value;
+    }
+}
+
 void ParametricBiCubicPatch::buildFergusonPatch(ParametricCurve* curve)
 {
-    contourCurve = curve;
+    setContourCurve(curve);
     approximationSteps = INITIAL_APPROXIMATION_STEPS;
     type = FERGUSON;
     calculateMatrices();
 }
 
-void ParametricBiCubicPatch::buildBezierPatch(const Vector3Dd inControlMeshPoints[4][4])
+void ParametricBiCubicPatch::buildBezierPatch(const Vector3Dd inControlMeshPointsRef[4][4])
 {
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            controlMeshPoints[i][j] = inControlMeshPoints[i][j];
+            controlMeshPoints[i][j] = inControlMeshPointsRef[i][j];
         }
     }
     hasControlMeshPoints = true;
@@ -89,12 +102,14 @@ ParametricBiCubicPatch::getRayIntersector() const
 bool ParametricBiCubicPatch::getBezierControlPoint(int i, int j,
                                                    Vector3Dd& outPoint) const
 {
-    const _ParametricBiCubicPatchIntersector* intersector =
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
         getRayIntersector();
-    if ( !intersector ) {
+    if ( !intersectorRef ) {
         return false;
     }
-    outPoint = intersector->getBezierControlPoint(i, j);
+    outPoint = intersectorRef->getBezierControlPoint(i, j);
     return true;
 }
 
@@ -128,10 +143,12 @@ void ParametricBiCubicPatch::buildGeometryMatricesXYZ_Hermite()
     int p = 0;
     int i = 0;
     for (int j = 0; j < 2; j++) {
-        const Vector3Dd* vp = contourCurve->getPoint(p);
-        mx[i][j] = vp[0].x(); my[i][j] = vp[0].y(); mz[i][j] = vp[0].z();
-        mx[i][j + 2] = vp[2 - j].x(); my[i][j + 2] = vp[2 - j].y(); mz[i][j + 2] = vp[2 - j].z();
-        mx[i + 2][j] = vp[1 + j].x(); my[i + 2][j] = vp[1 + j].y(); mz[i + 2][j] = vp[1 + j].z();
+        /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted
+        /// here.
+        const Vector3Dd* vpRef = contourCurve->getPoint(p);
+        mx[i][j] = vpRef[0].x(); my[i][j] = vpRef[0].y(); mz[i][j] = vpRef[0].z();
+        mx[i][j + 2] = vpRef[2 - j].x(); my[i][j + 2] = vpRef[2 - j].y(); mz[i][j + 2] = vpRef[2 - j].z();
+        mx[i + 2][j] = vpRef[1 + j].x(); my[i + 2][j] = vpRef[1 + j].y(); mz[i + 2][j] = vpRef[1 + j].z();
         mx[i + 2][j + 2] = 0; my[i + 2][j + 2] = 0; mz[i + 2][j + 2] = 0;
         p++;
     }
@@ -139,10 +156,12 @@ void ParametricBiCubicPatch::buildGeometryMatricesXYZ_Hermite()
     p = 2;
     i = 1;
     for (int j = 0; j < 2; j++) {
-        const Vector3Dd* vp = contourCurve->getPoint(p);
-        mx[i][j] = vp[0].x(); my[i][j] = vp[0].y(); mz[i][j] = vp[0].z();
-        mx[i][j + 2] = vp[j + 1].x(); my[i][j + 2] = vp[j + 1].y(); mz[i][j + 2] = vp[j + 1].z();
-        mx[i + 2][j] = vp[2 - j].x(); my[i + 2][j] = vp[2 - j].y(); mz[i + 2][j] = vp[2 - j].z();
+        /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted
+        /// here.
+        const Vector3Dd* vpRef = contourCurve->getPoint(p);
+        mx[i][j] = vpRef[0].x(); my[i][j] = vpRef[0].y(); mz[i][j] = vpRef[0].z();
+        mx[i][j + 2] = vpRef[j + 1].x(); my[i][j + 2] = vpRef[j + 1].y(); mz[i][j + 2] = vpRef[j + 1].z();
+        mx[i + 2][j] = vpRef[2 - j].x(); my[i + 2][j] = vpRef[2 - j].y(); mz[i + 2][j] = vpRef[2 - j].z();
         mx[i + 2][j + 2] = 0; my[i + 2][j + 2] = 0; mz[i + 2][j + 2] = 0;
         p++;
     }
@@ -154,8 +173,11 @@ void ParametricBiCubicPatch::buildGeometryMatricesXYZ_Hermite()
 
 void ParametricBiCubicPatch::printGeometryMatrices() const
 {
+    /// OWN: deleted in this function.
     double** mx = geometryMatrixX.toArrayCopy();
+    /// OWN: deleted in this function.
     double** my = geometryMatrixY.toArrayCopy();
+    /// OWN: deleted in this function.
     double** mz = geometryMatrixZ.toArrayCopy();
 
     for (int r = 0; r < 4; r++) {
@@ -179,25 +201,29 @@ void ParametricBiCubicPatch::buildGeometryMatricesXYZ_Ferguson()
     if (contourCurve == nullptr) return;
 
     double mx[4][4], my[4][4], mz[4][4];
-    const Vector3Dd* vp00 = contourCurve->getPoint(0);
-    const Vector3Dd* vp10 = contourCurve->getPoint(1);
-    const Vector3Dd* vp11 = contourCurve->getPoint(2);
-    const Vector3Dd* vp01 = contourCurve->getPoint(3);
+    /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted here.
+    const Vector3Dd* vp00Ref = contourCurve->getPoint(0);
+    /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted here.
+    const Vector3Dd* vp10Ref = contourCurve->getPoint(1);
+    /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted here.
+    const Vector3Dd* vp11Ref = contourCurve->getPoint(2);
+    /// BORROW: result of `ParametricCurve::getPoint`; valid in this function; never deleted here.
+    const Vector3Dd* vp01Ref = contourCurve->getPoint(3);
 
-    mx[0][0] = vp00[0].x(); my[0][0] = vp00[0].y(); mz[0][0] = vp00[0].z();
-    mx[0][1] = vp01[0].x(); my[0][1] = vp01[0].y(); mz[0][1] = vp01[0].z();
-    mx[1][0] = vp10[0].x(); my[1][0] = vp10[0].y(); mz[1][0] = vp10[0].z();
-    mx[1][1] = vp11[0].x(); my[1][1] = vp11[0].y(); mz[1][1] = vp11[0].z();
+    mx[0][0] = vp00Ref[0].x(); my[0][0] = vp00Ref[0].y(); mz[0][0] = vp00Ref[0].z();
+    mx[0][1] = vp01Ref[0].x(); my[0][1] = vp01Ref[0].y(); mz[0][1] = vp01Ref[0].z();
+    mx[1][0] = vp10Ref[0].x(); my[1][0] = vp10Ref[0].y(); mz[1][0] = vp10Ref[0].z();
+    mx[1][1] = vp11Ref[0].x(); my[1][1] = vp11Ref[0].y(); mz[1][1] = vp11Ref[0].z();
 
-    mx[2][0] = (vp00[2].x()); my[2][0] = (vp00[2].y()); mz[2][0] = (vp00[2].z());
-    mx[2][1] = -(vp01[1].x()); my[2][1] = -(vp01[1].y()); mz[2][1] = -(vp01[1].z());
-    mx[3][0] = (vp10[1].x()); my[3][0] = (vp10[1].y()); mz[3][0] = (vp10[1].z());
-    mx[3][1] = -(vp11[2].x()); my[3][1] = -(vp11[2].y()); mz[3][1] = -(vp11[2].z());
+    mx[2][0] = (vp00Ref[2].x()); my[2][0] = (vp00Ref[2].y()); mz[2][0] = (vp00Ref[2].z());
+    mx[2][1] = -(vp01Ref[1].x()); my[2][1] = -(vp01Ref[1].y()); mz[2][1] = -(vp01Ref[1].z());
+    mx[3][0] = (vp10Ref[1].x()); my[3][0] = (vp10Ref[1].y()); mz[3][0] = (vp10Ref[1].z());
+    mx[3][1] = -(vp11Ref[2].x()); my[3][1] = -(vp11Ref[2].y()); mz[3][1] = -(vp11Ref[2].z());
 
-    mx[0][2] = -(vp00[1].x()); my[0][2] = -(vp00[1].y()); mz[0][2] = -(vp00[1].z());
-    mx[0][3] = -(vp01[2].x()); my[0][3] = -(vp01[2].y()); mz[0][3] = -(vp01[2].z());
-    mx[1][2] = (vp10[2].x()); my[1][2] = (vp10[2].y()); mz[1][2] = (vp10[2].z());
-    mx[1][3] = (vp11[1].x()); my[1][3] = (vp11[1].y()); mz[1][3] = (vp11[1].z());
+    mx[0][2] = -(vp00Ref[1].x()); my[0][2] = -(vp00Ref[1].y()); mz[0][2] = -(vp00Ref[1].z());
+    mx[0][3] = -(vp01Ref[2].x()); my[0][3] = -(vp01Ref[2].y()); mz[0][3] = -(vp01Ref[2].z());
+    mx[1][2] = (vp10Ref[2].x()); my[1][2] = (vp10Ref[2].y()); mz[1][2] = (vp10Ref[2].z());
+    mx[1][3] = (vp11Ref[1].x()); my[1][3] = (vp11Ref[1].y()); mz[1][3] = (vp11Ref[1].z());
 
     mx[2][2] = 0; my[2][2] = 0; mz[2][2] = 0;
     mx[2][3] = 0; my[2][3] = 0; mz[2][3] = 0;
@@ -268,35 +294,39 @@ or null if the ray misses the patch
 */
 Ray* ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& r) const
 {
-    const _ParametricBiCubicPatchIntersector* intersector =
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
         getRayIntersector();
     _ParametricBiCubicPatchIntersector::PatchHit hit;
-    if ( !intersector || !intersector->intersect(r, hit) ) {
+    if ( !intersectorRef || !intersectorRef->intersect(r, hit) ) {
         return nullptr;
     }
     return new Ray(r.withT(hit.getT()));
 }
 
 bool ParametricBiCubicPatch::doIntersectionFirstHit(const Ray& inRay,
-                                                    RayHit* outHit) const
+                                                    RayHit* outHitRef) const
 {
-    const _ParametricBiCubicPatchIntersector* intersector =
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
         getRayIntersector();
     _ParametricBiCubicPatchIntersector::PatchHit hit;
-    if ( !intersector || !intersector->intersect(inRay, hit) ) {
+    if ( !intersectorRef || !intersectorRef->intersect(inRay, hit) ) {
         return false;
     }
 
-    if ( outHit != nullptr ) {
-        if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
+    if ( outHitRef != nullptr ) {
+        if ( outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData() ) {
             Ray hitRay = inRay.withT(hit.getT());
-            outHit->setRay(hitRay);
-            if ( outHit->needsAnySurfaceData() ) {
-                fillHitInformation(*intersector, hit, inRay, outHit);
+            outHitRef->setRay(hitRay);
+            if ( outHitRef->needsAnySurfaceData() ) {
+                fillHitInformation(*intersectorRef, hit, inRay, outHitRef);
             }
         }
         else {
-            outHit->setHitDistance(hit.getT());
+            outHitRef->setHitDistance(hit.getT());
         }
     }
     return true;
@@ -311,27 +341,29 @@ parameters in closed form, the ray is intersected again and the
 information reported is the one for the nearest hit.
 @param inRay ray that intersects current patch
 @param intT ray parameter at the intersection point
-@param outData receives the intersection details
+@param outDataRef receives the intersection details
 */
 void ParametricBiCubicPatch::doExtraInformation(const Ray& inRay, double intT,
-                                                RayHit* outData) const
+                                                RayHit* outDataRef) const
 {
-    const _ParametricBiCubicPatchIntersector* intersector =
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
         getRayIntersector();
-    if ( outData == nullptr || !intersector ) {
+    if ( outDataRef == nullptr || !intersectorRef ) {
         return;
     }
     _ParametricBiCubicPatchIntersector::PatchHit hit;
-    if ( !intersector->intersect(inRay, hit) ) {
-        if ( outData->needsPoint() ) {
-            outData->setPoint(Vector3Dd(
+    if ( !intersectorRef->intersect(inRay, hit) ) {
+        if ( outDataRef->needsPoint() ) {
+            outDataRef->setPoint(Vector3Dd(
                 inRay.getOrigin().x() + intT*inRay.getDirection().x(),
                 inRay.getOrigin().y() + intT*inRay.getDirection().y(),
                 inRay.getOrigin().z() + intT*inRay.getDirection().z()));
         }
         return;
     }
-    fillHitInformation(*intersector, hit, inRay, outData);
+    fillHitInformation(*intersectorRef, hit, inRay, outDataRef);
 }
 
 /**
@@ -342,13 +374,13 @@ open surface.
 void ParametricBiCubicPatch::fillHitInformation(
     const _ParametricBiCubicPatchIntersector& intersector,
     const _ParametricBiCubicPatchIntersector::PatchHit& hit,
-    const Ray& inRay, RayHit* outData)
+    const Ray& inRay, RayHit* outDataRef)
 {
-    if ( outData->needsPoint() ) {
-        outData->setPoint(Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
+    if ( outDataRef->needsPoint() ) {
+        outDataRef->setPoint(Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
     }
-    if ( !outData->needsNormal() && !outData->needsTangent() &&
-         !outData->needsTextureCoordinates() ) {
+    if ( !outDataRef->needsNormal() && !outDataRef->needsTangent() &&
+         !outDataRef->needsTextureCoordinates() ) {
         return;
     }
 
@@ -368,19 +400,19 @@ void ParametricBiCubicPatch::fillHitInformation(
         normal = normal.multiply(-1);
     }
 
-    if ( outData->needsNormal() ) {
-        outData->setNormal(normal);
+    if ( outDataRef->needsNormal() ) {
+        outDataRef->setNormal(normal);
     }
-    if ( outData->needsTangent() ) {
+    if ( outDataRef->needsTangent() ) {
         Vector3Dd tangent = dQds;
         if ( tangent.length() <= VSDK::EPSILON * VSDK::EPSILON ) {
             tangent = dQdt;
         }
-        outData->setTangent(tangent.normalized());
+        outDataRef->setTangent(tangent.normalized());
     }
-    if ( outData->needsTextureCoordinates() ) {
-        outData->setU(hit.getU());
-        outData->setV(hit.getV());
+    if ( outDataRef->needsTextureCoordinates() ) {
+        outDataRef->setU(hit.getU());
+        outDataRef->setV(hit.getV());
     }
 }
 
@@ -393,11 +425,14 @@ bounding box for current geometry.
 */
 double* ParametricBiCubicPatch::getMinMax() const
 {
-    const _ParametricBiCubicPatchIntersector* intersector =
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
         getRayIntersector();
-    if ( intersector ) {
+    if ( intersectorRef ) {
+        /// OWN: returned to the caller.
         double* minMax = new double[6];
-        intersector->getMinMax(minMax);
+        intersectorRef->getMinMax(minMax);
         return minMax;
     }
     else if (contourCurve != nullptr) {
@@ -406,6 +441,7 @@ double* ParametricBiCubicPatch::getMinMax() const
 
     double minX = 1e308, minY = 1e308, minZ = 1e308;
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
 
     for (int i = 0; i < 4; i++) {
@@ -429,6 +465,7 @@ QuadMesh* ParametricBiCubicPatch::exportToQuadMesh()
 {
     int steps = java::Math::max(1, getApproximationSteps());
     int n = steps + 1;
+    /// OWN: returned to the caller.
     QuadMesh* mesh = new QuadMesh();
     int i;
     int j;

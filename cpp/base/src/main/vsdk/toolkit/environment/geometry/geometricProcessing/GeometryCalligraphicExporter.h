@@ -51,23 +51,26 @@ private:
     /**
     Adds the edges of the faces of a mesh, skipping the ones already added
     (by the vertex indexes of their ends, in any order).
-    @param lines buffer receiving the edges
+    @param linesRef buffer receiving the edges
     @param positions x, y, z of each vertex
     @param faces indexes of the vertices of each face, `sides` per face
     @param numFaces number of faces
     @param sides number of vertices of each face
     */
-    static void addEdges(Calligraphic3DBuffer* lines,
+    /// BORROW: `linesRef`: valid during the call; never deleted here.
+    static void addEdges(Calligraphic3DBuffer* linesRef,
         const java::ArrayList<double>& positions,
         const java::ArrayList<int>& faces, int numFaces, int sides);
 
 public:
     /**
-    @param geometry a curve or a surface
+    @param geometryRef a curve or a surface
     @return the lines of the geometry, in its own coordinates, or null if it
     is not a curve, nor a surface that can be exported to a mesh
     */
-    static Calligraphic3DBuffer* exportToCalligraphic3DBuffer(Geometry* geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// OWN (return): new buffer, null for a kind without lines; the caller deletes it.
+    static Calligraphic3DBuffer* exportToCalligraphic3DBuffer(Geometry* geometryRef);
 
     /**
     @param plane
@@ -77,6 +80,7 @@ public:
     divided into `INFINITE_PLANE_TILES` x `INFINITE_PLANE_TILES` cells (see
     `InfinitePlane::exportToQuadMesh`), or null for a degenerated plane
     */
+    /// OWN (return): new buffer; the caller deletes it.
     static Calligraphic3DBuffer* exportToCalligraphic3DBuffer(
         const InfinitePlane& plane, const Vector3Dd& near);
 
@@ -86,6 +90,7 @@ public:
     @return the edges of the triangles of the frame (see
     `Md2Mesh::exportToTriangleMesh`), or null if the model has no such frame
     */
+    /// OWN (return): new buffer; the caller deletes it.
     static Calligraphic3DBuffer* exportToCalligraphic3DBuffer(
         Md2Mesh& model, int frame);
 
@@ -93,12 +98,14 @@ public:
     @param mesh
     @return the edges of the quadrilaterals of the mesh, each one once
     */
+    /// OWN (return): new object; the caller deletes it.
     static Calligraphic3DBuffer* exportEdges(QuadMesh& mesh);
 
     /**
     @param mesh
     @return the edges of the triangles of the mesh, each one once
     */
+    /// OWN (return): new object; the caller deletes it.
     static Calligraphic3DBuffer* exportEdges(TriangleMesh& mesh);
 };
 

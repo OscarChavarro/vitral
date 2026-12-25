@@ -15,6 +15,7 @@ class NativeSoundDevice
     /**
     A new device, closed, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static SoundDevice *create();
 };
 

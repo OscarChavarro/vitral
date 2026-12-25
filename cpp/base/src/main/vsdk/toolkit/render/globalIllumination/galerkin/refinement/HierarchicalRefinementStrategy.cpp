@@ -24,14 +24,14 @@ Hierarchical refinement
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 void
-HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinState) {
-    const GalerkinRadiometry &radiometry = galerkinState->getRadiometry();
-    galerkinState->setRefinementMinimumArea(radiometry.getTotalArea() * galerkinState->getRelMinElemArea());
-    galerkinState->setRefinementRadianceErrorThreshold(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
-        * galerkinState->getRelLinkErrorThreshold());
-    galerkinState->setRefinementPowerErrorThresholdNumerator(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
-        * galerkinState->getRelLinkErrorThreshold());
-    galerkinState->setRefinementMaxDirectPotential(galerkinState->getDirectPotentials()->getMaximumPotential());
+HierarchicalRefinementStrategy::prepareRefinementIterationState(GalerkinState *galerkinStateRef) {
+    const GalerkinRadiometry &radiometry = galerkinStateRef->getRadiometry();
+    galerkinStateRef->setRefinementMinimumArea(radiometry.getTotalArea() * galerkinStateRef->getRelMinElemArea());
+    galerkinStateRef->setRefinementRadianceErrorThreshold(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedRadiance())
+        * galerkinStateRef->getRelLinkErrorThreshold());
+    galerkinStateRef->setRefinementPowerErrorThresholdNumerator(hierarchicRefinementColorToError(radiometry.getMaxSelfEmittedPower())
+        * galerkinStateRef->getRelLinkErrorThreshold());
+    galerkinStateRef->setRefinementMaxDirectPotential(galerkinStateRef->getDirectPotentials()->getMaximumPotential());
 }
 
 /**
@@ -41,19 +41,19 @@ later (using hierarchicRefinementUnCull())
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementCull(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
     bool isClusteredGeometry,
-    const GalerkinState *galerkinState,
+    const GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    if ( *candidatesList == nullptr ) {
+    if ( *candidatesListRef == nullptr ) {
         return;
     }
 
-    if ( galerkinState->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
-         galerkinState->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
-        Shaft shaft(galerkinState->getFaces(), galerkinState->getGeometries());
+    if ( galerkinStateRef->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
+         galerkinStateRef->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
+        Shaft shaft(galerkinStateRef->getFaces(), galerkinStateRef->getGeometries());
         // Keep these temporaries alive during the full culling pass because Shaft
         // stores references used later in cullGeometry/doCulling.
         ShaftPolygon rcvPolygon;
@@ -61,38 +61,40 @@ HierarchicalRefinementStrategy::hierarchicRefinementCull(
         AxisAlignedBoundingBox srcBounds = AxisAlignedBoundingBox::empty();
         AxisAlignedBoundingBox rcvBounds = AxisAlignedBoundingBox::empty();
 
-        if ( galerkinState->getExactVisibility()
-          && !interaction->getReceiverElement()->isCluster()
-          && !interaction->getSourceElement()->isCluster() ) {
-            interaction->getReceiverElement()->initPolygon(&rcvPolygon);
-            interaction->getSourceElement()->initPolygon(&srcPolygon);
+        if ( galerkinStateRef->getExactVisibility()
+          && !interactionRef->getReceiverElement()->isCluster()
+          && !interactionRef->getSourceElement()->isCluster() ) {
+            interactionRef->getReceiverElement()->initPolygon(&rcvPolygon);
+            interactionRef->getSourceElement()->initPolygon(&srcPolygon);
             shaft.constructFromPolygonToPolygon(&rcvPolygon, &srcPolygon, epsilon);
         } else {
             shaft.constructFromBoundingBoxes(
-                    interaction->getReceiverElement()->bounds(&rcvBounds),
-                    interaction->getSourceElement()->bounds(&srcBounds),
+                    interactionRef->getReceiverElement()->bounds(&rcvBounds),
+                    interactionRef->getSourceElement()->bounds(&srcBounds),
                     epsilon);
         }
 
-        if ( interaction->getReceiverElement()->isCluster() ) {
-            shaft.setShaftDontOpen(interaction->getReceiverElement()->getNode());
+        if ( interactionRef->getReceiverElement()->isCluster() ) {
+            shaft.setShaftDontOpen(interactionRef->getReceiverElement()->getNode());
         } else {
-            shaft.setShaftOmit(interaction->getReceiverElement()->getFaceIndex());
+            shaft.setShaftOmit(interactionRef->getReceiverElement()->getFaceIndex());
         }
 
-        if ( interaction->getSourceElement()->isCluster() ) {
-            shaft.setShaftDontOpen(interaction->getSourceElement()->getNode());
+        if ( interactionRef->getSourceElement()->isCluster() ) {
+            shaft.setShaftDontOpen(interactionRef->getSourceElement()->getNode());
         } else {
-            shaft.setShaftOmit(interaction->getSourceElement()->getFaceIndex());
+            shaft.setShaftOmit(interactionRef->getSourceElement()->getFaceIndex());
         }
 
+        /// OWN: new list given to the caller as its candidate list; deleted by
+        /// `hierarchicRefinementUnCull`.
         GalerkinCandidateList *culled = new GalerkinCandidateList();
         if ( isClusteredGeometry ) {
-            shaft.cullNode(galerkinState->getGeometries()->getClusterRoot(), culled, galerkinState->getShaftCullStrategy(), epsilon);
+            shaft.cullNode(galerkinStateRef->getGeometries()->getClusterRoot(), culled, galerkinStateRef->getShaftCullStrategy(), epsilon);
         } else {
-            shaft.doCulling(*candidatesList, culled, galerkinState->getShaftCullStrategy(), epsilon);
+            shaft.doCulling(*candidatesListRef, culled, galerkinStateRef->getShaftCullStrategy(), epsilon);
         }
-        *candidatesList = culled;
+        *candidatesListRef = culled;
     }
 }
 
@@ -102,12 +104,12 @@ an argument)
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementUnCull(
-    const GalerkinCandidateList **candidatesList,
-    const GalerkinState *galerkinState)
+    const GalerkinCandidateList **candidatesListRef,
+    const GalerkinState *galerkinStateRef)
 {
-    if ( galerkinState->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
-         galerkinState->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
-        delete *candidatesList;
+    if ( galerkinStateRef->getShaftCullMode() == GalerkinShaftCullMode::DO_SHAFT_CULLING_FOR_REFINEMENT ||
+         galerkinStateRef->getShaftCullMode() == GalerkinShaftCullMode::ALWAYS_DO_SHAFT_CULLING ) {
+        delete *candidatesListRef;
     }
 }
 
@@ -130,17 +132,17 @@ anymore
 */
 double
 HierarchicalRefinementStrategy::hierarchicRefinementLinkErrorThreshold(
-    const Interaction *interaction,
+    const Interaction *interactionRef,
     const double receiverArea,
-    const GalerkinState *galerkinState) {
+    const GalerkinState *galerkinStateRef) {
     double threshold = 0.0;
 
-    switch ( galerkinState->getErrorNorm() ) {
+    switch ( galerkinStateRef->getErrorNorm() ) {
         case GalerkinErrorNorm::RADIANCE_ERROR:
-            threshold = galerkinState->getRefinementRadianceErrorThreshold();
+            threshold = galerkinStateRef->getRefinementRadianceErrorThreshold();
             break;
         case GalerkinErrorNorm::POWER_ERROR:
-            threshold = galerkinState->getRefinementPowerErrorThresholdNumerator() / (M_PI * receiverArea);
+            threshold = galerkinStateRef->getRefinementPowerErrorThresholdNumerator() / (M_PI * receiverArea);
             break;
         default:
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::FATAL_ERROR, "hierarchicRefinementEvaluateInteraction", "Invalid error norm");
@@ -152,10 +154,10 @@ HierarchicalRefinementStrategy::hierarchicRefinementLinkErrorThreshold(
     // of the maximum direct potential. This way, about an equal precision is
     // obtained in the visible parts of the scene if importance is used
     // instead of weighting the error, we weight the threshold with the inverse
-    if ( galerkinState->getImportanceDriven() &&
-         (galerkinState->isJacobi() ||
-          galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL) ) {
-        threshold /= 2.0 * interaction->getReceiverElement()->getPotential() / galerkinState->getRefinementMaxDirectPotential();
+    if ( galerkinStateRef->getImportanceDriven() &&
+         (galerkinStateRef->isJacobi() ||
+          galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL) ) {
+        threshold /= 2.0 * interactionRef->getReceiverElement()->getPotential() / galerkinStateRef->getRefinementMaxDirectPotential();
     }
 
     return threshold;
@@ -168,11 +170,11 @@ radiance when doing shooting and the total radiance when gathering
 */
 double
 HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
-    Interaction *interaction,
+    Interaction *interactionRef,
     ColorRgb srcRho,
     ColorRgb rcvRho,
-    ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState,
+    ScratchVisibilityWorkspace *scratchRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
     ColorRgb error(0.0, 0.0, 0.0);
@@ -180,53 +182,53 @@ HierarchicalRefinementStrategy::hierarchicRefinementApproximationError(
     double approxError = 0.0;
     double approxError2;
 
-    switch ( galerkinState->getGalerkinIterationMethod() ) {
+    switch ( galerkinStateRef->getGalerkinIterationMethod() ) {
         case GalerkinIterationMethod::GAUSS_SEIDEL:
         case GalerkinIterationMethod::JACOBI:
         case GalerkinIterationMethod::PARALLEL_JACOBI:
-            if ( interaction->getSourceElement()->isCluster()
-              && interaction->getSourceElement() != interaction->getReceiverElement() ) {
-                srcRad = ClusterTraversalStrategy::maxRadiance(interaction->getSourceElement(), galerkinState, epsilon);
+            if ( interactionRef->getSourceElement()->isCluster()
+              && interactionRef->getSourceElement() != interactionRef->getReceiverElement() ) {
+                srcRad = ClusterTraversalStrategy::maxRadiance(interactionRef->getSourceElement(), galerkinStateRef, epsilon);
             } else {
-                srcRad = interaction->getSourceElement()->getRadiance()[0];
+                srcRad = interactionRef->getSourceElement()->getRadiance()[0];
             }
 
-            error = rcvRho.multiply(interaction->getDeltaK()).multiply(srcRad);
+            error = rcvRho.multiply(interactionRef->getDeltaK()).multiply(srcRad);
             error = error.absolute();
             approxError = hierarchicRefinementColorToError(error);
             break;
 
         case GalerkinIterationMethod::SOUTH_WELL:
-            if ( interaction->getSourceElement()->isCluster()
-              && interaction->getSourceElement() != interaction->getReceiverElement() ) {
+            if ( interactionRef->getSourceElement()->isCluster()
+              && interactionRef->getSourceElement() != interactionRef->getReceiverElement() ) {
                 // Returns un-shot radiance for shooting
-                srcRad = ClusterTraversalStrategy::sourceClusterRadiance(interaction, scratch, galerkinState, epsilon);
+                srcRad = ClusterTraversalStrategy::sourceClusterRadiance(interactionRef, scratchRef, galerkinStateRef, epsilon);
             } else {
-                srcRad = interaction->getSourceElement()->getUnShotRadiance()[0];
+                srcRad = interactionRef->getSourceElement()->getUnShotRadiance()[0];
             }
 
-            error = rcvRho.multiply(interaction->getDeltaK()).multiply(srcRad);
+            error = rcvRho.multiply(interactionRef->getDeltaK()).multiply(srcRad);
             error = error.absolute();
             approxError = hierarchicRefinementColorToError(error);
 
-            if ( galerkinState->getImportanceDriven() && interaction->getReceiverElement()->isCluster() ) {
+            if ( galerkinStateRef->getImportanceDriven() && interactionRef->getReceiverElement()->isCluster() ) {
                 // Make sure the interaction is also suited for transport of un-shot potential
                 // from source to receiver. Note that it makes no sense to
                 // subdivide receiver patches (potential is only used to help
                 // choosing a radiance shooting patch
                 approxError2 = (hierarchicRefinementColorToError(srcRho)
-                                * interaction->getDeltaK() * interaction->getSourceElement()->getUnShotPotential());
+                                * interactionRef->getDeltaK() * interactionRef->getSourceElement()->getUnShotPotential());
 
                 // Compare potential error w.r.t. maximum direct potential or importance
                 // instead of self-emitted radiance or power
-                switch ( galerkinState->getErrorNorm() ) {
+                switch ( galerkinStateRef->getErrorNorm() ) {
                     case GalerkinErrorNorm::RADIANCE_ERROR:
                         approxError2 *= hierarchicRefinementColorToError(
-                            galerkinState->getRadiometry().getMaxSelfEmittedRadiance()) / galerkinState->getDirectPotentials()->getMaximumPotential();
+                            galerkinStateRef->getRadiometry().getMaxSelfEmittedRadiance()) / galerkinStateRef->getDirectPotentials()->getMaximumPotential();
                         break;
                     case GalerkinErrorNorm::POWER_ERROR:
                         approxError2 *= hierarchicRefinementColorToError(
-                            galerkinState->getRadiometry().getMaxSelfEmittedPower()) / M_PI / galerkinState->getDirectPotentials()->getMaximumImportance();
+                            galerkinStateRef->getRadiometry().getMaxSelfEmittedPower()) / M_PI / galerkinStateRef->getDirectPotentials()->getMaximumImportance();
                         break;
                 }
                 if ( approxError2 > approxError ) {
@@ -251,21 +253,21 @@ necessary
 */
 double
 HierarchicalRefinementStrategy::sourceClusterRadianceVariationError(
-    Interaction *interaction,
+    Interaction *interactionRef,
     ColorRgb rcvRho,
     double receiverArea,
-    ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState,
+    ScratchVisibilityWorkspace *scratchRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    double K = interaction->getK()[0];
-    if ( K == 0.0 || rcvRho.isBlack() || interaction->getSourceElement()->getRadiance()[0].isBlack() ) {
+    double K = interactionRef->getK()[0];
+    if ( K == 0.0 || rcvRho.isBlack() || interactionRef->getSourceElement()->getRadiance()[0].isBlack() ) {
         // Receiver reflectivity or coupling coefficient or source radiance is zero
         return 0.0;
     }
 
     Vector3Dd rcVertices[8];
-    int numberOfRcVertices = interaction->getReceiverElement()->vertices(rcVertices);
+    int numberOfRcVertices = interactionRef->getReceiverElement()->vertices(rcVertices);
 
     ColorRgb minimumSrcRad(0.0, 0.0, 0.0);
     ColorRgb maximumSrcRad(0.0, 0.0, 0.0);
@@ -276,7 +278,7 @@ HierarchicalRefinementStrategy::sourceClusterRadianceVariationError(
     for ( int i = 0; i < numberOfRcVertices; i++ ) {
         ColorRgb rad(0.0, 0.0, 0.0);
         rad = ClusterTraversalStrategy::clusterRadianceToSamplePoint(
-                interaction->getSourceElement(), rcVertices[i], scratch, galerkinState, epsilon);
+                interactionRef->getSourceElement(), rcVertices[i], scratchRef, galerkinStateRef, epsilon);
         minimumSrcRad = minimumSrcRad.minimum(rad);
         maximumSrcRad = maximumSrcRad.maximum(rad);
     }
@@ -289,9 +291,9 @@ HierarchicalRefinementStrategy::sourceClusterRadianceVariationError(
 
 InteractionEvaluationCode
 HierarchicalRefinementStrategy::hierarchicRefinementEvaluateInteraction(
-    Interaction *interaction,
-    ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState,
+    Interaction *interactionRef,
+    ScratchVisibilityWorkspace *scratchRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
     ColorRgb srcRho(0.0, 0.0, 0.0);
@@ -302,59 +304,59 @@ HierarchicalRefinementStrategy::hierarchicRefinementEvaluateInteraction(
     double minimumArea;
     InteractionEvaluationCode code;
 
-    if ( !galerkinState->isHierarchical() ) {
+    if ( !galerkinStateRef->isHierarchical() ) {
         // Simply don't refine
         return InteractionEvaluationCode::ACCURATE_ENOUGH;
     }
 
     // Determine receiver area (projected visible area for a receiver cluster)
     // and reflectivity
-    if ( interaction->getReceiverElement()->isCluster() ) {
+    if ( interactionRef->getReceiverElement()->isCluster() ) {
         rcvRho = ColorRgb(1.0, 1.0, 1.0);
-        receiveArea = ClusterTraversalStrategy::receiverArea(interaction, scratch, galerkinState, epsilon);
+        receiveArea = ClusterTraversalStrategy::receiverArea(interactionRef, scratchRef, galerkinStateRef, epsilon);
     } else {
-        rcvRho = interaction->getReceiverElement()->getGalerkinState()->topLevelElement(interaction->getReceiverElement()->getFaceIndex())->getRd();
-        receiveArea = interaction->getReceiverElement()->getArea();
+        rcvRho = interactionRef->getReceiverElement()->getGalerkinState()->topLevelElement(interactionRef->getReceiverElement()->getFaceIndex())->getRd();
+        receiveArea = interactionRef->getReceiverElement()->getArea();
     }
 
     // Determine source reflectivity
-    if ( interaction->getSourceElement()->isCluster() ) {
+    if ( interactionRef->getSourceElement()->isCluster() ) {
         srcRho = ColorRgb(1.0, 1.0, 1.0);
     } else {
-        srcRho = interaction->getSourceElement()->getGalerkinState()->topLevelElement(interaction->getSourceElement()->getFaceIndex())->getRd();
+        srcRho = interactionRef->getSourceElement()->getGalerkinState()->topLevelElement(interactionRef->getSourceElement()->getFaceIndex())->getRd();
     }
 
     // Determine error estimate and error threshold
-    threshold = hierarchicRefinementLinkErrorThreshold(interaction, receiveArea, galerkinState);
-    error = hierarchicRefinementApproximationError(interaction, srcRho, rcvRho, scratch, galerkinState, epsilon);
+    threshold = hierarchicRefinementLinkErrorThreshold(interactionRef, receiveArea, galerkinStateRef);
+    error = hierarchicRefinementApproximationError(interactionRef, srcRho, rcvRho, scratchRef, galerkinStateRef, epsilon);
 
-    if ( interaction->getSourceElement()->isCluster()
+    if ( interactionRef->getSourceElement()->isCluster()
          && error < threshold
-         && galerkinState->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
-        error += sourceClusterRadianceVariationError(interaction, rcvRho, receiveArea, scratch, galerkinState, epsilon);
+         && galerkinStateRef->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
+        error += sourceClusterRadianceVariationError(interactionRef, rcvRho, receiveArea, scratchRef, galerkinStateRef, epsilon);
     }
 
     // Minimal element area for which subdivision is allowed
-    minimumArea = galerkinState->getRefinementMinimumArea();
+    minimumArea = galerkinStateRef->getRefinementMinimumArea();
 
     code = InteractionEvaluationCode::ACCURATE_ENOUGH;
     if ( error > threshold ) {
         // A very simple but robust subdivision strategy: subdivide the
         // largest of the two elements in order to reduce the error
-        if ( (!(interaction->getSourceElement()->isCluster()
-            && (interaction->getSourceElement()->getFlags() & GalerkinElementFlags::IS_LIGHT_SOURCE_MASK)) )
-            && (receiveArea > interaction->getSourceElement()->getArea()) ) {
+        if ( (!(interactionRef->getSourceElement()->isCluster()
+            && (interactionRef->getSourceElement()->getFlags() & GalerkinElementFlags::IS_LIGHT_SOURCE_MASK)) )
+            && (receiveArea > interactionRef->getSourceElement()->getArea()) ) {
             if ( receiveArea > minimumArea ) {
-                if ( interaction->getReceiverElement()->isCluster() ) {
+                if ( interactionRef->getReceiverElement()->isCluster() ) {
                     code = InteractionEvaluationCode::SUBDIVIDE_RECEIVER_CLUSTER;
                 } else {
                     code = InteractionEvaluationCode::REGULAR_SUBDIVIDE_RECEIVER;
                 }
             }
         } else {
-            if ( interaction->getSourceElement()->isCluster() ) {
+            if ( interactionRef->getSourceElement()->isCluster() ) {
                 code = InteractionEvaluationCode::SUBDIVIDE_SOURCE_CLUSTER;
-            } else if ( interaction->getSourceElement()->getArea() > minimumArea ) {
+            } else if ( interactionRef->getSourceElement()->getArea() > minimumArea ) {
                 code = InteractionEvaluationCode::REGULAR_SUBDIVIDE_SOURCE;
             }
         }
@@ -371,13 +373,13 @@ once for all accumulated received radiance during push-pull
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementComputeLightTransport(
-    Interaction *interaction,
-    ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState,
+    Interaction *interactionRef,
+    ScratchVisibilityWorkspace *scratchRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    receiverLightTransport(interaction, scratch, nullptr, nullptr, galerkinState, epsilon);
-    sourceLightTransport(interaction, galerkinState);
+    receiverLightTransport(interactionRef, scratchRef, nullptr, nullptr, galerkinStateRef, epsilon);
+    sourceLightTransport(interactionRef, galerkinStateRef);
 }
 
 /**
@@ -388,71 +390,78 @@ holds is used instead of computing it (see planClusterTransport)
 */
 void
 HierarchicalRefinementStrategy::receiverLightTransport(
-    const Interaction *interaction,
-    ScratchVisibilityWorkspace *scratch,
-    const ClusterTransportPlan *plan,
-    const java::ArrayList<ElementSamples> *samplePools,
-    GalerkinState *galerkinState,
+    const Interaction *interactionRef,
+    ScratchVisibilityWorkspace *scratchRef,
+    const ClusterTransportPlan *planRef,
+    const java::ArrayList<ElementSamples> *samplePoolsRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
     // Update the number of effectively used radiance coefficients on the
     // receiver element
-    int a = java::Math::min(interaction->getNumberOfBasisFunctionsOnReceiver(), interaction->getReceiverElement()->getBasisSize());
-    int b = java::Math::min(interaction->getNumberOfBasisFunctionsOnSource(), interaction->getSourceElement()->getBasisSize());
-    if ( a > interaction->getReceiverElement()->getBasisUsed() ) {
-        interaction->getReceiverElement()->setBasisUsed(static_cast<char>(a));
+    int a = java::Math::min(interactionRef->getNumberOfBasisFunctionsOnReceiver(), interactionRef->getReceiverElement()->getBasisSize());
+    int b = java::Math::min(interactionRef->getNumberOfBasisFunctionsOnSource(), interactionRef->getSourceElement()->getBasisSize());
+    if ( a > interactionRef->getReceiverElement()->getBasisUsed() ) {
+        interactionRef->getReceiverElement()->setBasisUsed(static_cast<char>(a));
     }
 
-    ColorRgb *srcRad;
-    ColorRgb *rcvRad;
-    if ( galerkinState->getGalerkinIterationMethod() == SOUTH_WELL ) {
-        srcRad = interaction->getSourceElement()->getUnShotRadiance();
+    /// BORROW: result of `GalerkinElement::getRadiance`, result of
+    /// `GalerkinElement::getUnShotRadiance`, `linkClusterRad`; valid in this function; never
+    /// deleted here.
+    ColorRgb *srcRadRef;
+    /// BORROW: result of `GalerkinElement::getReceivedRadiance`; valid in this function; never
+    /// deleted here.
+    ColorRgb *rcvRadRef;
+    if ( galerkinStateRef->getGalerkinIterationMethod() == SOUTH_WELL ) {
+        srcRadRef = interactionRef->getSourceElement()->getUnShotRadiance();
     } else {
-        srcRad = interaction->getSourceElement()->getRadiance();
+        srcRadRef = interactionRef->getSourceElement()->getRadiance();
     }
 
     ColorRgb linkClusterRad(0.0, 0.0, 0.0);
-    if ( interaction->getSourceElement()->isCluster() && interaction->getSourceElement() != interaction->getReceiverElement() ) {
-        if ( plan != nullptr && plan->hasSourceRadiance() ) {
-            linkClusterRad = plan->getSourceRadiance();
+    if ( interactionRef->getSourceElement()->isCluster() && interactionRef->getSourceElement() != interactionRef->getReceiverElement() ) {
+        if ( planRef != nullptr && planRef->hasSourceRadiance() ) {
+            linkClusterRad = planRef->getSourceRadiance();
         } else {
-            linkClusterRad = ClusterTraversalStrategy::sourceClusterRadiance(const_cast<Interaction *>(interaction), scratch, galerkinState, epsilon);
+            linkClusterRad = ClusterTraversalStrategy::sourceClusterRadiance(const_cast<Interaction *>(interactionRef), scratchRef, galerkinStateRef, epsilon);
         }
-        srcRad = &linkClusterRad;
+        srcRadRef = &linkClusterRad;
     }
 
-    if ( interaction->getReceiverElement()->isCluster() && interaction->getSourceElement() != interaction->getReceiverElement() ) {
-        if ( plan != nullptr && plan->hasReceiverSamples() ) {
+    if ( interactionRef->getReceiverElement()->isCluster() && interactionRef->getSourceElement() != interactionRef->getReceiverElement() ) {
+        if ( planRef != nullptr && planRef->hasReceiverSamples() ) {
             ClusterTraversalStrategy::gatherRadianceFromSamples(
-                const_cast<Interaction *>(interaction), srcRad, plan->getPixelArea(),
-                ArrayListStorage::data(samplePools[plan->getPool()]) + plan->getFirstSample(), plan->getNumberOfSamples());
+                const_cast<Interaction *>(interactionRef), srcRadRef, planRef->getPixelArea(),
+                ArrayListStorage::data(samplePoolsRef[planRef->getPool()]) + planRef->getFirstSample(), planRef->getNumberOfSamples());
         } else {
-            ClusterTraversalStrategy::gatherRadiance(const_cast<Interaction *>(interaction), srcRad, scratch, galerkinState, epsilon);
+            ClusterTraversalStrategy::gatherRadiance(const_cast<Interaction *>(interactionRef), srcRadRef, scratchRef, galerkinStateRef, epsilon);
         }
     } else {
-        rcvRad = interaction->getReceiverElement()->getReceivedRadiance();
-        if ( interaction->getNumberOfBasisFunctionsOnReceiver() == 1 && interaction->getNumberOfBasisFunctionsOnSource() == 1 ) {
-            rcvRad[0] = rcvRad[0].addScaled(interaction->getK()[0], srcRad[0]);
+        rcvRadRef = interactionRef->getReceiverElement()->getReceivedRadiance();
+        if ( interactionRef->getNumberOfBasisFunctionsOnReceiver() == 1 && interactionRef->getNumberOfBasisFunctionsOnSource() == 1 ) {
+            rcvRadRef[0] = rcvRadRef[0].addScaled(interactionRef->getK()[0], srcRadRef[0]);
         } else {
             for ( int alpha = 0; alpha < a; alpha++ ) {
                 for ( int beta = 0; beta < b; beta++ ) {
-                    rcvRad[alpha] = rcvRad[alpha].addScaled(interaction->getK()[alpha * interaction->getNumberOfBasisFunctionsOnSource() + beta], srcRad[beta]);
+                    rcvRadRef[alpha] = rcvRadRef[alpha].addScaled(interactionRef->getK()[alpha * interactionRef->getNumberOfBasisFunctionsOnSource() + beta], srcRadRef[beta]);
                 }
             }
         }
     }
 
-    if ( galerkinState->getImportanceDriven() && galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
-        double K = interaction->getK()[0];
+    if ( galerkinStateRef->getImportanceDriven() && galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
+        double K = interactionRef->getK()[0];
         ColorRgb srcRho(0.0, 0.0, 0.0);
-        if ( interaction->getSourceElement()->isCluster() ) {
+        if ( interactionRef->getSourceElement()->isCluster() ) {
             srcRho = ColorRgb(1.0, 1.0, 1.0);
         } else {
-            srcRho = interaction->getSourceElement()->getGalerkinState()->topLevelElement(interaction->getSourceElement()->getFaceIndex())->getRd();
+            srcRho = interactionRef->getSourceElement()->getGalerkinState()->topLevelElement(interactionRef->getSourceElement()->getFaceIndex())->getRd();
         }
-        GalerkinElement *potentialReceiver = interaction->getReceiverElement();
-        potentialReceiver->setReceivedPotential(potentialReceiver->getReceivedPotential() +
-            static_cast<double>(K * hierarchicRefinementColorToError(srcRho) * interaction->getSourceElement()->getUnShotPotential()));
+        /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never
+        /// deleted here.
+        GalerkinElement *potentialReceiverRef = interactionRef->getReceiverElement();
+        potentialReceiverRef->setReceivedPotential(potentialReceiverRef->getReceivedPotential() +
+            static_cast<double>(K * hierarchicRefinementColorToError(srcRho) * interactionRef->getSourceElement()->getUnShotPotential()));
     }
 }
 
@@ -463,28 +472,30 @@ potential. It reads only the receiver potential (frozen during gathering)
 */
 void
 HierarchicalRefinementStrategy::sourceLightTransport(
-    const Interaction *interaction,
-    const GalerkinState *galerkinState)
+    const Interaction *interactionRef,
+    const GalerkinState *galerkinStateRef)
 {
-    int b = java::Math::min(interaction->getNumberOfBasisFunctionsOnSource(), interaction->getSourceElement()->getBasisSize());
-    if ( b > interaction->getSourceElement()->getBasisUsed() ) {
-        interaction->getSourceElement()->setBasisUsed(static_cast<char>(b));
+    int b = java::Math::min(interactionRef->getNumberOfBasisFunctionsOnSource(), interactionRef->getSourceElement()->getBasisSize());
+    if ( b > interactionRef->getSourceElement()->getBasisUsed() ) {
+        interactionRef->getSourceElement()->setBasisUsed(static_cast<char>(b));
     }
 
-    if ( galerkinState->getImportanceDriven() ) {
-        if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL ||
-             galerkinState->isJacobi() ) {
-            double K = interaction->getK()[0];
+    if ( galerkinStateRef->getImportanceDriven() ) {
+        if ( galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::GAUSS_SEIDEL ||
+             galerkinStateRef->isJacobi() ) {
+            double K = interactionRef->getK()[0];
             ColorRgb rcvRho(0.0, 0.0, 0.0);
-            if ( interaction->getReceiverElement()->isCluster() ) {
+            if ( interactionRef->getReceiverElement()->isCluster() ) {
                 rcvRho = ColorRgb(1.0, 1.0, 1.0);
             } else {
-                rcvRho = interaction->getReceiverElement()->getGalerkinState()->topLevelElement(interaction->getReceiverElement()->getFaceIndex())->getRd();
+                rcvRho = interactionRef->getReceiverElement()->getGalerkinState()->topLevelElement(interactionRef->getReceiverElement()->getFaceIndex())->getRd();
             }
-            GalerkinElement *potentialReceiver = interaction->getSourceElement();
-            potentialReceiver->setReceivedPotential(potentialReceiver->getReceivedPotential() +
-                static_cast<double>(K * hierarchicRefinementColorToError(rcvRho) * interaction->getReceiverElement()->getPotential()));
-        } else if ( galerkinState->getGalerkinIterationMethod() != GalerkinIterationMethod::SOUTH_WELL ) {
+            /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never
+            /// deleted here.
+            GalerkinElement *potentialReceiverRef = interactionRef->getSourceElement();
+            potentialReceiverRef->setReceivedPotential(potentialReceiverRef->getReceivedPotential() +
+                static_cast<double>(K * hierarchicRefinementColorToError(rcvRho) * interactionRef->getReceiverElement()->getPotential()));
+        } else if ( galerkinStateRef->getGalerkinIterationMethod() != GalerkinIterationMethod::SOUTH_WELL ) {
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::FATAL_ERROR, "hierarchicRefinementComputeLightTransport", "Did you introduce a new iteration method or so??");
         }
     }
@@ -501,53 +512,57 @@ and true is returned. If the elements don't interact, false is returned
 */
 int
 HierarchicalRefinementStrategy::hierarchicRefinementCreateSubdivisionLink(
-    const GalerkinCandidateList *candidatesList,
-    GalerkinElement *receiverElement,
-    GalerkinElement *sourceElement,
-    Interaction *interaction,
-    const GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    const GalerkinCandidateList *candidatesListRef,
+    GalerkinElement *receiverElementRef,
+    GalerkinElement *sourceElementRef,
+    Interaction *interactionRef,
+    const GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    interaction->setReceiverElement(receiverElement);
-    interaction->setSourceElement(sourceElement);
+    interactionRef->setReceiverElement(receiverElementRef);
+    interactionRef->setSourceElement(sourceElementRef);
 
     // Always a constant approximation on cluster elements
-    if ( interaction->getReceiverElement()->isCluster() ) {
-        interaction->setNumberOfBasisFunctionsOnReceiver(1);
+    if ( interactionRef->getReceiverElement()->isCluster() ) {
+        interactionRef->setNumberOfBasisFunctionsOnReceiver(1);
     } else {
-        interaction->setNumberOfBasisFunctionsOnReceiver(receiverElement->getBasisSize());
+        interactionRef->setNumberOfBasisFunctionsOnReceiver(receiverElementRef->getBasisSize());
     }
 
-    if ( interaction->getSourceElement()->isCluster() ) {
-        interaction->setNumberOfBasisFunctionsOnSource(1);
+    if ( interactionRef->getSourceElement()->isCluster() ) {
+        interactionRef->setNumberOfBasisFunctionsOnSource(1);
     } else {
-        interaction->setNumberOfBasisFunctionsOnSource(sourceElement->getBasisSize());
+        interactionRef->setNumberOfBasisFunctionsOnSource(sourceElementRef->getBasisSize());
     }
 
-    const bool isSceneGeometry = (candidatesList == galerkinState->getSceneWorld());
-    const bool isClusteredGeometry = (candidatesList == galerkinState->getClusterWorld());
+    const bool isSceneGeometry = (candidatesListRef == galerkinStateRef->getSceneWorld());
+    const bool isClusteredGeometry = (candidatesListRef == galerkinStateRef->getClusterWorld());
     FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
-        workspace->getVisibilityWorkspace(),
-        workspace->getFormFactorWorkspace(),
-        candidatesList,
+        workspaceRef->getVisibilityWorkspace(),
+        workspaceRef->getFormFactorWorkspace(),
+        candidatesListRef,
         isSceneGeometry,
         isClusteredGeometry,
-        interaction,
-        galerkinState,
+        interactionRef,
+        galerkinStateRef,
         epsilon);
 
     // Warnings kept by a parallel worker become events, in their order
-    RefinementRecord *record = workspace->getRecord();
-    if ( record != nullptr ) {
-        java::ArrayList<const GalerkinElement *> *pairs = record->getNodesTooClose();
-        for ( long int i = 0; i + 1 < pairs->size(); i += 2 ) {
-            record->getEvents()->add(RefinementEvent::nodesTooClose(pairs->get(i), pairs->get(i + 1)));
+    /// BORROW: result of `RefinementWorkspace::getRecord`; valid in this function; never deleted
+    /// here.
+    RefinementRecord *recordRef = workspaceRef->getRecord();
+    if ( recordRef != nullptr ) {
+        /// BORROW: result of `RefinementRecord::getNodesTooClose`; valid in this function; never
+        /// deleted here.
+        java::ArrayList<const GalerkinElement *> *pairsRef = recordRef->getNodesTooClose();
+        for ( long int i = 0; i + 1 < pairsRef->size(); i += 2 ) {
+            recordRef->getEvents()->add(RefinementEvent::nodesTooClose(pairsRef->get(i), pairsRef->get(i + 1)));
         }
-        pairs->clear();
+        pairsRef->clear();
     }
 
-    return interaction->getVisibility() != 0;
+    return interactionRef->getVisibility() != 0;
 }
 
 /**
@@ -556,23 +571,27 @@ if doing gathering and with the source for shooting
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementStoreInteraction(
-    Interaction *interaction,
-    const GalerkinState *galerkinState,
-    RefinementWorkspace *workspace)
+    Interaction *interactionRef,
+    const GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef)
 {
-    RefinementRecord *record = workspace->getRecord();
-    if ( record != nullptr ) {
+    /// BORROW: result of `RefinementWorkspace::getRecord`; valid in this function; never deleted
+    /// here.
+    RefinementRecord *recordRef = workspaceRef->getRecord();
+    if ( recordRef != nullptr ) {
         // Parallel Jacobi: counted, stored and transported over when committed
-        record->getEvents()->add(RefinementEvent::newLink(Interaction::uncountedDuplicate(interaction)));
+        recordRef->getEvents()->add(RefinementEvent::newLink(Interaction::uncountedDuplicate(interactionRef)));
         return;
     }
 
-    Interaction *newInteraction = Interaction::interactionDuplicate(interaction);
+    /// BORROW: result of `Interaction::interactionDuplicate`; valid in this function; never deleted
+    /// here.
+    Interaction *newInteractionRef = Interaction::interactionDuplicate(interactionRef);
 
-    if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
-        interaction->getSourceElement()->addInteraction(newInteraction);
+    if ( galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
+        interactionRef->getSourceElement()->addInteraction(newInteractionRef);
     } else {
-        interaction->getReceiverElement()->addInteraction(newInteraction);
+        interactionRef->getReceiverElement()->addInteraction(newInteractionRef);
     }
 }
 
@@ -583,22 +602,24 @@ frozen state of the parent) and record the event: the ids of new children are
 0 until the commit gives them the ids of the serial order
 */
 void
-HierarchicalRefinementStrategy::regularSubDivide(GalerkinElement *element, RefinementWorkspace *workspace, double epsilon) {
-    java::ReentrantLock *lock = workspace->getSubdivisionLock();
-    if ( lock == nullptr ) {
-        element->regularSubDivide(epsilon);
+HierarchicalRefinementStrategy::regularSubDivide(GalerkinElement *elementRef, RefinementWorkspace *workspaceRef, double epsilon) {
+    /// BORROW: result of `RefinementWorkspace::getSubdivisionLock`; valid in this function; never
+    /// deleted here.
+    java::ReentrantLock *lockRef = workspaceRef->getSubdivisionLock();
+    if ( lockRef == nullptr ) {
+        elementRef->regularSubDivide(epsilon);
         return;
     }
 
-    lock->lock();
-    if ( element->getRegularSubElements() == nullptr ) {
-        element->regularSubDivide(epsilon);
+    lockRef->lock();
+    if ( elementRef->getRegularSubElements() == nullptr ) {
+        elementRef->regularSubDivide(epsilon);
         for ( int i = 0; i < 4; i++ ) {
-            element->getRegularSubElements()[i]->setId(0);
+            elementRef->getRegularSubElements()[i]->setId(0);
         }
     }
-    lock->unlock();
-    workspace->getRecord()->getEvents()->add(RefinementEvent::subdivision(element));
+    lockRef->unlock();
+    workspaceRef->getRecord()->getEvents()->add(RefinementEvent::subdivision(elementRef));
 }
 
 /**
@@ -609,52 +630,56 @@ a new task: the FORK event keeps its place in the serial order
 */
 void
 HierarchicalRefinementStrategy::refineOrForkSubInteraction(
-    const GalerkinCandidateList *candidatesList,
-    GalerkinElement *receiverElement,
-    GalerkinElement *sourceElement,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    const GalerkinCandidateList *candidatesListRef,
+    GalerkinElement *receiverElementRef,
+    GalerkinElement *sourceElementRef,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    RefinementScheduler *scheduler = workspace->getScheduler();
-    if ( scheduler != nullptr && scheduler->wantsMoreTasks() ) {
-        const long int task = scheduler->fork(new RefinementTask(receiverElement, sourceElement, candidatesList));
-        workspace->getRecord()->getEvents()->add(RefinementEvent::fork(task));
+    /// BORROW: result of `RefinementWorkspace::getScheduler`; valid in this function; never deleted
+    /// here.
+    RefinementScheduler *schedulerRef = workspaceRef->getScheduler();
+    if ( schedulerRef != nullptr && schedulerRef->wantsMoreTasks() ) {
+        const long int task = schedulerRef->fork(new RefinementTask(receiverElementRef, sourceElementRef, candidatesListRef));
+        workspaceRef->getRecord()->getEvents()->add(RefinementEvent::fork(task));
         return;
     }
-    refineSubInteraction(candidatesList, receiverElement, sourceElement, galerkinState, workspace, epsilon);
+    refineSubInteraction(candidatesListRef, receiverElementRef, sourceElementRef, galerkinStateRef, workspaceRef, epsilon);
 }
 
 void
 HierarchicalRefinementStrategy::refineSubInteraction(
-    const GalerkinCandidateList *candidatesList,
-    GalerkinElement *receiverElement,
-    GalerkinElement *sourceElement,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    const GalerkinCandidateList *candidatesListRef,
+    GalerkinElement *receiverElementRef,
+    GalerkinElement *sourceElementRef,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    Interaction *subInteraction = Interaction::createWork(galerkinState);
+    /// BORROW: result of `Interaction::createWork`; valid in this function; never deleted here.
+    Interaction *subInteractionRef = Interaction::createWork(galerkinStateRef);
 
-    const GalerkinCandidateList *candidates = candidatesList;
+    /// BORROW: parameter `candidatesListRef`; valid in this function; never deleted here.
+    const GalerkinCandidateList *candidatesRef = candidatesListRef;
     if ( hierarchicRefinementCreateSubdivisionLink(
-            candidates,
-            receiverElement,
-            sourceElement,
-            subInteraction,
-            galerkinState,
-            workspace,
+            candidatesRef,
+            receiverElementRef,
+            sourceElementRef,
+            subInteractionRef,
+            galerkinStateRef,
+            workspaceRef,
             epsilon) &&
          !refineRecursive(
-            &candidates,
-            subInteraction,
-            galerkinState,
-            workspace,
+            &candidatesRef,
+            subInteractionRef,
+            galerkinStateRef,
+            workspaceRef,
             epsilon) ) {
-        hierarchicRefinementStoreInteraction(subInteraction, galerkinState, workspace);
+        hierarchicRefinementStoreInteraction(subInteractionRef, galerkinStateRef, workspaceRef);
     }
 
-    Interaction::releaseWork(subInteraction);
+    Interaction::releaseWork(subInteractionRef);
 }
 
 /**
@@ -666,26 +691,32 @@ lower level sub-interactions
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementRegularSubdivideSource(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
     bool isClusteredGeometry,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    const GalerkinCandidateList *backup = *candidatesList;
-    hierarchicRefinementCull(candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
-    GalerkinElement *sourceElement = interaction->getSourceElement();
-    GalerkinElement *receiverElement = interaction->getReceiverElement();
+    /// BORROW: element of `candidatesListRef`; valid in this function; never deleted here.
+    const GalerkinCandidateList *backupRef = *candidatesListRef;
+    hierarchicRefinementCull(candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, epsilon);
+    /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *sourceElementRef = interactionRef->getSourceElement();
+    /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *receiverElementRef = interactionRef->getReceiverElement();
 
-    regularSubDivide(sourceElement, workspace, epsilon);
+    regularSubDivide(sourceElementRef, workspaceRef, epsilon);
     for ( int i = 0; i < 4; i++ ) {
-        GalerkinElement *child = static_cast<GalerkinElement *>(sourceElement->getRegularSubElements()[i]);
-        refineOrForkSubInteraction(*candidatesList, receiverElement, child, galerkinState, workspace, epsilon);
+        /// BORROW: element of `getRegularSubElements`; valid in this function; never deleted here.
+        GalerkinElement *childRef = static_cast<GalerkinElement *>(sourceElementRef->getRegularSubElements()[i]);
+        refineOrForkSubInteraction(*candidatesListRef, receiverElementRef, childRef, galerkinStateRef, workspaceRef, epsilon);
     }
 
-    hierarchicRefinementUnCull(candidatesList, galerkinState);
-    *candidatesList = backup;
+    hierarchicRefinementUnCull(candidatesListRef, galerkinStateRef);
+    *candidatesListRef = backupRef;
 }
 
 /**
@@ -693,26 +724,32 @@ Same, but subdivides the receiver element
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementRegularSubdivideReceiver(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
     bool isClusteredGeometry,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    const GalerkinCandidateList *backup = *candidatesList;
-    hierarchicRefinementCull(candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
-    GalerkinElement *sourceElement = interaction->getSourceElement();
-    GalerkinElement *receiverElement = interaction->getReceiverElement();
+    /// BORROW: element of `candidatesListRef`; valid in this function; never deleted here.
+    const GalerkinCandidateList *backupRef = *candidatesListRef;
+    hierarchicRefinementCull(candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, epsilon);
+    /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *sourceElementRef = interactionRef->getSourceElement();
+    /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *receiverElementRef = interactionRef->getReceiverElement();
 
-    regularSubDivide(receiverElement, workspace, epsilon);
+    regularSubDivide(receiverElementRef, workspaceRef, epsilon);
     for ( int i = 0; i < 4; i++ ) {
-        GalerkinElement *child = static_cast<GalerkinElement *>(receiverElement->getRegularSubElements()[i]);
-        refineOrForkSubInteraction(*candidatesList, child, sourceElement, galerkinState, workspace, epsilon);
+        /// BORROW: element of `getRegularSubElements`; valid in this function; never deleted here.
+        GalerkinElement *childRef = static_cast<GalerkinElement *>(receiverElementRef->getRegularSubElements()[i]);
+        refineOrForkSubInteraction(*candidatesListRef, childRef, sourceElementRef, galerkinStateRef, workspaceRef, epsilon);
     }
 
-    hierarchicRefinementUnCull(candidatesList, galerkinState);
-    *candidatesList = backup;
+    hierarchicRefinementUnCull(candidatesListRef, galerkinStateRef);
+    *candidatesListRef = backupRef;
 }
 
 /**
@@ -721,35 +758,41 @@ which is a cluster
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementSubdivideSourceCluster(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
     bool isClusteredGeometry,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    const GalerkinCandidateList *backup = *candidatesList;
-    hierarchicRefinementCull(candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
-    const GalerkinElement *sourceElement = interaction->getSourceElement();
-    GalerkinElement *receiverElement = interaction->getReceiverElement();
+    /// BORROW: element of `candidatesListRef`; valid in this function; never deleted here.
+    const GalerkinCandidateList *backupRef = *candidatesListRef;
+    hierarchicRefinementCull(candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, epsilon);
+    /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never deleted
+    /// here.
+    const GalerkinElement *sourceElementRef = interactionRef->getSourceElement();
+    /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *receiverElementRef = interactionRef->getReceiverElement();
 
     for ( int i = 0;
-          sourceElement->getIrregularSubElements() != nullptr && i < sourceElement->getIrregularSubElements()->size();
+          sourceElementRef->getIrregularSubElements() != nullptr && i < sourceElementRef->getIrregularSubElements()->size();
           i++ ) {
-        GalerkinElement *childElement = static_cast<GalerkinElement *>(sourceElement->getIrregularSubElements()->get(i));
-        if ( !childElement->isCluster() ) {
-            const PlanarFace &theFace = childElement->getFace();
-            if ( (receiverElement->isCluster()
-              && receiverElement->getClusterBounds().isBehindPlane(theFace.getNormal(), theFace.getPlaneConstant())) ||
-                (!receiverElement->isCluster() && !receiverElement->getFace().facing(theFace)) ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        GalerkinElement *childElementRef = static_cast<GalerkinElement *>(sourceElementRef->getIrregularSubElements()->get(i));
+        if ( !childElementRef->isCluster() ) {
+            const PlanarFace &theFace = childElementRef->getFace();
+            if ( (receiverElementRef->isCluster()
+              && receiverElementRef->getClusterBounds().isBehindPlane(theFace.getNormal(), theFace.getPlaneConstant())) ||
+                (!receiverElementRef->isCluster() && !receiverElementRef->getFace().facing(theFace)) ) {
                 continue;
             }
         }
-        refineOrForkSubInteraction(*candidatesList, receiverElement, childElement, galerkinState, workspace, epsilon);
+        refineOrForkSubInteraction(*candidatesListRef, receiverElementRef, childElementRef, galerkinStateRef, workspaceRef, epsilon);
     }
 
-    hierarchicRefinementUnCull(candidatesList, galerkinState);
-    *candidatesList = backup;
+    hierarchicRefinementUnCull(candidatesListRef, galerkinStateRef);
+    *candidatesListRef = backupRef;
 }
 
 /**
@@ -758,35 +801,41 @@ which is a cluster
 */
 void
 HierarchicalRefinementStrategy::hierarchicRefinementSubdivideReceiverCluster(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
     bool isClusteredGeometry,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    const GalerkinCandidateList *backup = *candidatesList;
-    hierarchicRefinementCull(candidatesList, interaction, isClusteredGeometry, galerkinState, epsilon);
-    GalerkinElement *sourceElement = interaction->getSourceElement();
-    const GalerkinElement *receiverElement = interaction->getReceiverElement();
+    /// BORROW: element of `candidatesListRef`; valid in this function; never deleted here.
+    const GalerkinCandidateList *backupRef = *candidatesListRef;
+    hierarchicRefinementCull(candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, epsilon);
+    /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *sourceElementRef = interactionRef->getSourceElement();
+    /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never deleted
+    /// here.
+    const GalerkinElement *receiverElementRef = interactionRef->getReceiverElement();
 
     for ( int i = 0;
-          receiverElement->getIrregularSubElements() != nullptr && i < receiverElement->getIrregularSubElements()->size();
+          receiverElementRef->getIrregularSubElements() != nullptr && i < receiverElementRef->getIrregularSubElements()->size();
           i++ ) {
-        GalerkinElement *child = static_cast<GalerkinElement *>(receiverElement->getIrregularSubElements()->get(i));
-        if ( !child->isCluster() ) {
-            const PlanarFace &theFace = child->getFace();
-            if ( (sourceElement->isCluster()
-               && sourceElement->getClusterBounds().isBehindPlane(theFace.getNormal(), theFace.getPlaneConstant())) ||
-                (!sourceElement->isCluster() && !sourceElement->getFace().facing(theFace)) ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        GalerkinElement *childRef = static_cast<GalerkinElement *>(receiverElementRef->getIrregularSubElements()->get(i));
+        if ( !childRef->isCluster() ) {
+            const PlanarFace &theFace = childRef->getFace();
+            if ( (sourceElementRef->isCluster()
+               && sourceElementRef->getClusterBounds().isBehindPlane(theFace.getNormal(), theFace.getPlaneConstant())) ||
+                (!sourceElementRef->isCluster() && !sourceElementRef->getFace().facing(theFace)) ) {
                 continue;
             }
         }
-        refineOrForkSubInteraction(*candidatesList, child, sourceElement, galerkinState, workspace, epsilon);
+        refineOrForkSubInteraction(*candidatesListRef, childRef, sourceElementRef, galerkinStateRef, workspaceRef, epsilon);
     }
 
-    hierarchicRefinementUnCull(candidatesList, galerkinState);
-    *candidatesList = backup;
+    hierarchicRefinementUnCull(candidatesListRef, galerkinStateRef);
+    *candidatesListRef = backupRef;
 }
 
 /**
@@ -797,41 +846,41 @@ does not need to be refined, light transport over the interaction is computed
 */
 bool
 HierarchicalRefinementStrategy::refineRecursive(
-    const GalerkinCandidateList **candidatesList,
-    Interaction *interaction,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    const GalerkinCandidateList **candidatesListRef,
+    Interaction *interactionRef,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
     bool refined = false;
 
-    bool isClusteredGeometry = (*candidatesList == galerkinState->getClusterWorld());
-    switch ( hierarchicRefinementEvaluateInteraction(interaction, workspace->getScratchVisibilityWorkspace(), galerkinState, epsilon) ) {
+    bool isClusteredGeometry = (*candidatesListRef == galerkinStateRef->getClusterWorld());
+    switch ( hierarchicRefinementEvaluateInteraction(interactionRef, workspaceRef->getScratchVisibilityWorkspace(), galerkinStateRef, epsilon) ) {
         case InteractionEvaluationCode::ACCURATE_ENOUGH:
             // A parallel Jacobi worker leaves light transport to the commit
-            if ( workspace->getRecord() == nullptr ) {
-                hierarchicRefinementComputeLightTransport(interaction, workspace->getScratchVisibilityWorkspace(), galerkinState, epsilon);
+            if ( workspaceRef->getRecord() == nullptr ) {
+                hierarchicRefinementComputeLightTransport(interactionRef, workspaceRef->getScratchVisibilityWorkspace(), galerkinStateRef, epsilon);
             }
             refined = false;
             break;
         case InteractionEvaluationCode::REGULAR_SUBDIVIDE_SOURCE:
             hierarchicRefinementRegularSubdivideSource(
-                    candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
+                    candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, workspaceRef, epsilon);
             refined = true;
             break;
         case InteractionEvaluationCode::REGULAR_SUBDIVIDE_RECEIVER:
             hierarchicRefinementRegularSubdivideReceiver(
-                    candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
+                    candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, workspaceRef, epsilon);
             refined = true;
             break;
         case InteractionEvaluationCode::SUBDIVIDE_SOURCE_CLUSTER:
             hierarchicRefinementSubdivideSourceCluster(
-                    candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
+                    candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, workspaceRef, epsilon);
             refined = true;
             break;
         case InteractionEvaluationCode::SUBDIVIDE_RECEIVER_CLUSTER:
             hierarchicRefinementSubdivideReceiverCluster(
-                    candidatesList, interaction, isClusteredGeometry, galerkinState, workspace, epsilon);
+                    candidatesListRef, interactionRef, isClusteredGeometry, galerkinStateRef, workspaceRef, epsilon);
             refined = true;
             break;
         default:
@@ -846,19 +895,21 @@ Candidate occluder list for a pair of patches, note it is changed inside the met
 */
 bool
 HierarchicalRefinementStrategy::refineInteraction(
-    Interaction *interaction,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    Interaction *interactionRef,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
-    const GalerkinCandidateList *candidateOccluderList = galerkinState->getClusterWorld();
+    /// BORROW: result of `GalerkinState::getClusterWorld`; valid in this function; never deleted
+    /// here.
+    const GalerkinCandidateList *candidateOccluderListRef = galerkinStateRef->getClusterWorld();
 
-    if ( galerkinState->getExactVisibility() && interaction->getVisibility() == 255 ) {
-        candidateOccluderList = nullptr;
+    if ( galerkinStateRef->getExactVisibility() && interactionRef->getVisibility() == 255 ) {
+        candidateOccluderListRef = nullptr;
     }
 
     // We know for sure that there is full visibility
-    return refineRecursive(&candidateOccluderList, interaction, galerkinState, workspace, epsilon);
+    return refineRecursive(&candidateOccluderListRef, interactionRef, galerkinStateRef, workspaceRef, epsilon);
 }
 
 /**
@@ -867,9 +918,9 @@ toplevel element
 */
 void
 HierarchicalRefinementStrategy::refineInteractionsRecursive(
-    const GalerkinElement *parentElement,
-    GalerkinState *galerkinState,
-    RefinementWorkspace *workspace,
+    const GalerkinElement *parentElementRef,
+    GalerkinState *galerkinStateRef,
+    RefinementWorkspace *workspaceRef,
     double epsilon)
 {
     // Interactions will only be replaced by lower level interactions. We try refinement
@@ -877,21 +928,21 @@ HierarchicalRefinementStrategy::refineInteractionsRecursive(
     // prevent already refined interactions from being tested for refinement
     // again
     for ( int i = 0;
-          parentElement->getIrregularSubElements() != nullptr && i < parentElement->getIrregularSubElements()->size();
+          parentElementRef->getIrregularSubElements() != nullptr && i < parentElementRef->getIrregularSubElements()->size();
           i++ ) {
         refineInteractionsRecursive(
-            static_cast<GalerkinElement *>(parentElement->getIrregularSubElements()->get(i)),
-            galerkinState,
-            workspace,
+            static_cast<GalerkinElement *>(parentElementRef->getIrregularSubElements()->get(i)),
+            galerkinStateRef,
+            workspaceRef,
             epsilon);
     }
 
-    if ( parentElement->getRegularSubElements() != nullptr ) {
+    if ( parentElementRef->getRegularSubElements() != nullptr ) {
         for ( int i = 0; i < 4; i++ ) {
             refineInteractionsRecursive(
-                static_cast<GalerkinElement *>(parentElement->getRegularSubElements()[i]),
-                galerkinState,
-                workspace,
+                static_cast<GalerkinElement *>(parentElementRef->getRegularSubElements()[i]),
+                galerkinStateRef,
+                workspaceRef,
                 epsilon);
         }
     }
@@ -904,37 +955,39 @@ HierarchicalRefinementStrategy::refineInteractionsRecursive(
     // original RenderPark prepends them (InteractionListAdd), out of the
     // iteration's way; this list appends them, so they are kept but not
     // visited, or their light would be transported twice in the iteration
-    const int numberOfInteractions = parentElement->getNumberOfInteractions();
+    const int numberOfInteractions = parentElementRef->getNumberOfInteractions();
     int writeIndex = 0;
-    for ( int readIndex = 0; readIndex < parentElement->getNumberOfInteractions(); readIndex++ ) {
-        Interaction *interaction = parentElement->getInteraction(readIndex);
-        if ( readIndex < numberOfInteractions && refineInteraction(interaction, galerkinState, workspace, epsilon) ) {
-            Interaction::interactionDestroy(interaction);
+    for ( int readIndex = 0; readIndex < parentElementRef->getNumberOfInteractions(); readIndex++ ) {
+        /// BORROW: result of `GalerkinElement::getInteraction`; valid in this function; never
+        /// deleted here.
+        Interaction *interactionRef = parentElementRef->getInteraction(readIndex);
+        if ( readIndex < numberOfInteractions && refineInteraction(interactionRef, galerkinStateRef, workspaceRef, epsilon) ) {
+            Interaction::interactionDestroy(interactionRef);
         } else {
             if ( writeIndex != readIndex ) {
-                parentElement->setInteraction(writeIndex, interaction);
+                parentElementRef->setInteraction(writeIndex, interactionRef);
             }
             writeIndex++;
         }
     }
-    parentElement->truncateInteractions(writeIndex);
+    parentElementRef->truncateInteractions(writeIndex);
 }
 
 void
 HierarchicalRefinementStrategy::refineInteractions(
-    const GalerkinElement *parentElement,
-    GalerkinState *galerkinState,
+    const GalerkinElement *parentElementRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    prepareRefinementIterationState(galerkinState);
+    prepareRefinementIterationState(galerkinStateRef);
     RefinementWorkspace workspace(
-        galerkinState->getVisibilityWorkspace(),
-        galerkinState->getFormFactorWorkspace(),
-        galerkinState->getScratchVisibilityWorkspace(),
+        galerkinStateRef->getVisibilityWorkspace(),
+        galerkinStateRef->getFormFactorWorkspace(),
+        galerkinStateRef->getScratchVisibilityWorkspace(),
         nullptr,
         nullptr,
         nullptr);
-    refineInteractionsRecursive(parentElement, galerkinState, &workspace, epsilon);
+    refineInteractionsRecursive(parentElementRef, galerkinStateRef, &workspace, epsilon);
 }
 
 /**
@@ -955,16 +1008,16 @@ subdivided): their light transport was done when they were created.
 */
 
 bool
-HierarchicalRefinementStrategy::parallelRefinementSupported(const GalerkinState *galerkinState) {
-    return (galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
-            || galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY)
-        && galerkinState->getShaftCullMode() == GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING
-        && !galerkinState->getMultiResolutionVisibility();
+HierarchicalRefinementStrategy::parallelRefinementSupported(const GalerkinState *galerkinStateRef) {
+    return (galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
+            || galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY)
+        && galerkinStateRef->getShaftCullMode() == GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING
+        && !galerkinStateRef->getMultiResolutionVisibility();
 }
 
 int
-HierarchicalRefinementStrategy::numberOfRefinementThreads(const GalerkinState *galerkinState) {
-    int threads = galerkinState->getNumberOfThreads();
+HierarchicalRefinementStrategy::numberOfRefinementThreads(const GalerkinState *galerkinStateRef) {
+    int threads = galerkinStateRef->getNumberOfThreads();
     if ( threads <= 0 ) {
         threads = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
     }
@@ -977,29 +1030,29 @@ interactions and their interactions
 */
 void
 HierarchicalRefinementStrategy::collectRefinementItems(
-    const GalerkinElement *parentElement,
-    java::ArrayList<RefinementGroup> *groups,
-    java::ArrayList<Interaction *> *items)
+    const GalerkinElement *parentElementRef,
+    java::ArrayList<RefinementGroup> *groupsRef,
+    java::ArrayList<Interaction *> *itemsRef)
 {
     for ( int i = 0;
-          parentElement->getIrregularSubElements() != nullptr && i < parentElement->getIrregularSubElements()->size();
+          parentElementRef->getIrregularSubElements() != nullptr && i < parentElementRef->getIrregularSubElements()->size();
           i++ ) {
         collectRefinementItems(
-            static_cast<GalerkinElement *>(parentElement->getIrregularSubElements()->get(i)), groups, items);
+            static_cast<GalerkinElement *>(parentElementRef->getIrregularSubElements()->get(i)), groupsRef, itemsRef);
     }
 
-    if ( parentElement->getRegularSubElements() != nullptr ) {
+    if ( parentElementRef->getRegularSubElements() != nullptr ) {
         for ( int i = 0; i < 4; i++ ) {
             collectRefinementItems(
-                static_cast<GalerkinElement *>(parentElement->getRegularSubElements()[i]), groups, items);
+                static_cast<GalerkinElement *>(parentElementRef->getRegularSubElements()[i]), groupsRef, itemsRef);
         }
     }
 
-    const int numberOfInteractions = parentElement->getNumberOfInteractions();
+    const int numberOfInteractions = parentElementRef->getNumberOfInteractions();
     if ( numberOfInteractions > 0 ) {
-        groups->add(RefinementGroup(parentElement, items->size(), numberOfInteractions));
+        groupsRef->add(RefinementGroup(parentElementRef, itemsRef->size(), numberOfInteractions));
         for ( int i = 0; i < numberOfInteractions; i++ ) {
-            items->add(parentElement->getInteraction(i));
+            itemsRef->add(parentElementRef->getInteraction(i));
         }
     }
 }
@@ -1031,8 +1084,8 @@ HierarchicalRefinementStrategy::runWorkers(int numberOfThreads, const F &body) {
 Worker owning the light transport writes of an element
 */
 int
-HierarchicalRefinementStrategy::ownerOf(const GalerkinElement *element, int numberOfThreads) {
-    unsigned long long x = static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(element)) >> 4;
+HierarchicalRefinementStrategy::ownerOf(const GalerkinElement *elementRef, int numberOfThreads) {
+    unsigned long long x = static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(elementRef)) >> 4;
     x *= 0x9E3779B97F4A7C15ULL;
     return static_cast<int>((x >> 32) % static_cast<unsigned long long>(numberOfThreads));
 }
@@ -1050,19 +1103,19 @@ made ahead in parallel (applyClusterLightTransports).
 */
 void
 HierarchicalRefinementStrategy::applyLightTransports(
-    const java::ArrayList<Interaction *> *transports,
-    GalerkinState *galerkinState,
+    const java::ArrayList<Interaction *> *transportsRef,
+    GalerkinState *galerkinStateRef,
     int numberOfThreads,
     double epsilon)
 {
-    const long int n = transports->size();
-    if ( numberOfThreads > 1 && galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
-        applyClusterLightTransports(transports, galerkinState, numberOfThreads, epsilon);
+    const long int n = transportsRef->size();
+    if ( numberOfThreads > 1 && galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+        applyClusterLightTransports(transportsRef, galerkinStateRef, numberOfThreads, epsilon);
         return;
     }
-    if ( numberOfThreads <= 1 || n < 4096 || galerkinState->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
+    if ( numberOfThreads <= 1 || n < 4096 || galerkinStateRef->getClusteringStrategy() != GalerkinClusteringStrategy::ISOTROPIC ) {
         for ( long int i = 0; i < n; i++ ) {
-            hierarchicRefinementComputeLightTransport(transports->get(i), galerkinState->getScratchVisibilityWorkspace(), galerkinState, epsilon);
+            hierarchicRefinementComputeLightTransport(transportsRef->get(i), galerkinStateRef->getScratchVisibilityWorkspace(), galerkinStateRef, epsilon);
         }
         return;
     }
@@ -1080,24 +1133,27 @@ HierarchicalRefinementStrategy::applyLightTransports(
         const long int first = slice * sliceSize;
         const long int end = java::Math::min(first + sliceSize, n);
         for ( long int i = first; i < end; i++ ) {
-            const Interaction *interaction = transports->get(i);
-            receiverParts.get(static_cast<long int>(slice) * W + ownerOf(interaction->getReceiverElement(), W))->add(static_cast<int>(i));
-            sourceParts.get(static_cast<long int>(slice) * W + ownerOf(interaction->getSourceElement(), W))->add(static_cast<int>(i));
+            /// BORROW: element of `transportsRef`; valid in this function; never deleted here.
+            const Interaction *interactionRef = transportsRef->get(i);
+            receiverParts.get(static_cast<long int>(slice) * W + ownerOf(interactionRef->getReceiverElement(), W))->add(static_cast<int>(i));
+            sourceParts.get(static_cast<long int>(slice) * W + ownerOf(interactionRef->getSourceElement(), W))->add(static_cast<int>(i));
         }
     });
     runWorkers(W, [&](int owner) {
         for ( int slice = 0; slice < W; slice++ ) {
-            const java::ArrayList<int> *part = receiverParts.get(static_cast<long int>(slice) * W + owner);
-            for ( long int k = 0; k < part->size(); k++ ) {
-                receiverLightTransport(transports->get(part->get(k)), nullptr, nullptr, nullptr, galerkinState, epsilon);
+            /// BORROW: element of `receiverParts`; valid in this function; never deleted here.
+            const java::ArrayList<int> *partRef = receiverParts.get(static_cast<long int>(slice) * W + owner);
+            for ( long int k = 0; k < partRef->size(); k++ ) {
+                receiverLightTransport(transportsRef->get(partRef->get(k)), nullptr, nullptr, nullptr, galerkinStateRef, epsilon);
             }
         }
     });
     runWorkers(W, [&](int owner) {
         for ( int slice = 0; slice < W; slice++ ) {
-            const java::ArrayList<int> *part = sourceParts.get(static_cast<long int>(slice) * W + owner);
-            for ( long int k = 0; k < part->size(); k++ ) {
-                sourceLightTransport(transports->get(part->get(k)), galerkinState);
+            /// BORROW: element of `sourceParts`; valid in this function; never deleted here.
+            const java::ArrayList<int> *partRef = sourceParts.get(static_cast<long int>(slice) * W + owner);
+            for ( long int k = 0; k < partRef->size(); k++ ) {
+                sourceLightTransport(transportsRef->get(partRef->get(k)), galerkinStateRef);
             }
         }
     });
@@ -1115,28 +1171,29 @@ outside. It reads only state frozen during the iteration
 */
 void
 HierarchicalRefinementStrategy::planClusterTransport(
-    const Interaction *interaction,
-    ScratchVisibilityWorkspace *scratch,
-    GalerkinState *galerkinState,
+    const Interaction *interactionRef,
+    ScratchVisibilityWorkspace *scratchRef,
+    GalerkinState *galerkinStateRef,
     int pool,
-    java::ArrayList<ElementSamples> *samplePool,
-    ClusterTransportPlan *plan,
+    java::ArrayList<ElementSamples> *samplePoolRef,
+    ClusterTransportPlan *planRef,
     double epsilon)
 {
-    Interaction *link = const_cast<Interaction *>(interaction);
-    if ( interaction->getSourceElement() == interaction->getReceiverElement() ) {
+    /// BORROW: parameter `interactionRef`; valid in this function; never deleted here.
+    Interaction *linkRef = const_cast<Interaction *>(interactionRef);
+    if ( interactionRef->getSourceElement() == interactionRef->getReceiverElement() ) {
         return;
     }
-    if ( interaction->getSourceElement()->isCluster() ) {
-        plan->setSourceRadiance(ClusterTraversalStrategy::sourceClusterRadiance(link, scratch, galerkinState, epsilon));
+    if ( interactionRef->getSourceElement()->isCluster() ) {
+        planRef->setSourceRadiance(ClusterTraversalStrategy::sourceClusterRadiance(linkRef, scratchRef, galerkinStateRef, epsilon));
     }
     double pixelArea;
-    if ( interaction->getReceiverElement()->isCluster()
-      && ClusterTraversalStrategy::receiverSamples(link, scratch, galerkinState, &pixelArea, epsilon) ) {
-        const java::ArrayList<ElementSamples> &visible = scratch->getVisibleElements();
-        plan->setReceiverSamples(pixelArea, pool, samplePool->size(), visible.size());
+    if ( interactionRef->getReceiverElement()->isCluster()
+      && ClusterTraversalStrategy::receiverSamples(linkRef, scratchRef, galerkinStateRef, &pixelArea, epsilon) ) {
+        const java::ArrayList<ElementSamples> &visible = scratchRef->getVisibleElements();
+        planRef->setReceiverSamples(pixelArea, pool, samplePoolRef->size(), visible.size());
         for ( long int i = 0; i < visible.size(); i++ ) {
-            samplePool->add(visible.get(i));
+            samplePoolRef->add(visible.get(i));
         }
     }
 }
@@ -1150,34 +1207,37 @@ from those plans
 */
 void
 HierarchicalRefinementStrategy::applyClusterLightTransports(
-    const java::ArrayList<Interaction *> *transports,
-    GalerkinState *galerkinState,
+    const java::ArrayList<Interaction *> *transportsRef,
+    GalerkinState *galerkinStateRef,
     int numberOfThreads,
     double epsilon)
 {
-    const long int n = transports->size();
+    const long int n = transportsRef->size();
     const long int batchSize = 16384;
+    /// OWN: deleted in this function.
     ScratchVisibilityWorkspace **workspaces = new ScratchVisibilityWorkspace *[numberOfThreads];
     // The samples the plans of each worker count; cleared, keeping their
     // storage, from one batch to the next
+    /// OWN: deleted in this function.
     java::ArrayList<ElementSamples> *samplePools = new java::ArrayList<ElementSamples>[numberOfThreads];
     for ( int w = 0; w < numberOfThreads; w++ ) {
-        workspaces[w] = new ScratchVisibilityWorkspace(galerkinState->getScratchFrameBufferSize());
+        workspaces[w] = new ScratchVisibilityWorkspace(galerkinStateRef->getScratchFrameBufferSize());
     }
     for ( long int first = 0; first < n; first += batchSize ) {
         const long int end = java::Math::min(first + batchSize, n);
+        /// OWN: deleted in this function.
         ClusterTransportPlan *plans = new ClusterTransportPlan[end - first];
         java::AtomicLong next(first);
         runWorkers(numberOfThreads, [&](int w) {
             samplePools[w].clear();
             for ( long int i = next.getAndAdd(1); i < end; i = next.getAndAdd(1) ) {
-                planClusterTransport(transports->get(i), workspaces[w], galerkinState, w, &samplePools[w], &plans[i - first], epsilon);
+                planClusterTransport(transportsRef->get(i), workspaces[w], galerkinStateRef, w, &samplePools[w], &plans[i - first], epsilon);
             }
         });
         for ( long int i = first; i < end; i++ ) {
             receiverLightTransport(
-                transports->get(i), galerkinState->getScratchVisibilityWorkspace(), &plans[i - first], samplePools, galerkinState, epsilon);
-            sourceLightTransport(transports->get(i), galerkinState);
+                transportsRef->get(i), galerkinStateRef->getScratchVisibilityWorkspace(), &plans[i - first], samplePools, galerkinStateRef, epsilon);
+            sourceLightTransport(transportsRef->get(i), galerkinStateRef);
         }
         delete[] plans;
     }
@@ -1199,22 +1259,25 @@ that it is to be destroyed
 */
 bool
 HierarchicalRefinementStrategy::commitRefinementTask(
-    const RefinementScheduler *scheduler,
-    const RefinementTask *task,
-    RefinementRecord *records,
-    java::ArrayList<Interaction *> *transports,
-    int *nextElementId)
+    const RefinementScheduler *schedulerRef,
+    const RefinementTask *taskRef,
+    RefinementRecord *recordsRef,
+    java::ArrayList<Interaction *> *transportsRef,
+    int *nextElementIdRef)
 {
-    const java::ArrayList<RefinementEvent> *events = records[task->getWorker()].getEvents();
+    /// BORROW: result of `RefinementRecord::getEvents`; valid in this function; never deleted here.
+    const java::ArrayList<RefinementEvent> *eventsRef = recordsRef[taskRef->getWorker()].getEvents();
 
-    for ( long int i = task->getFirstEvent(); i < task->getEndEvent(); i++ ) {
-        const RefinementEvent event = events->get(i);
+    for ( long int i = taskRef->getFirstEvent(); i < taskRef->getEndEvent(); i++ ) {
+        const RefinementEvent event = eventsRef->get(i);
         switch ( event.getKind() ) {
             case RefinementEvent::SUBDIVISION: {
-                GalerkinElement **children = event.getReceiver()->getRegularSubElements();
+                /// BORROW: result of `GalerkinElement::getRegularSubElements`; valid in this
+                /// function; never deleted here.
+                GalerkinElement **childrenRef = event.getReceiver()->getRegularSubElements();
                 for ( int j = 0; j < 4; j++ ) {
-                    if ( children[j]->getId() == 0 ) {
-                        children[j]->setId((*nextElementId)++);
+                    if ( childrenRef[j]->getId() == 0 ) {
+                        childrenRef[j]->setId((*nextElementIdRef)++);
                     }
                 }
                 break;
@@ -1223,47 +1286,50 @@ HierarchicalRefinementStrategy::commitRefinementTask(
                 FormFactorStrategy::reportNodesTooClose(event.getReceiver(), event.getSource());
                 break;
             case RefinementEvent::LINK: {
-                Interaction *link = event.getLink();
-                Interaction::countCreated(link);
-                transports->add(link);
-                link->getReceiverElement()->addInteraction(link);
+                /// BORROW: result of `RefinementEvent::getLink`; valid in this function; never
+                /// deleted here.
+                Interaction *linkRef = event.getLink();
+                Interaction::countCreated(linkRef);
+                transportsRef->add(linkRef);
+                linkRef->getReceiverElement()->addInteraction(linkRef);
                 break;
             }
             case RefinementEvent::FORK:
-                commitRefinementTask(scheduler, scheduler->getForked(event.getTask()), records, transports, nextElementId);
+                commitRefinementTask(schedulerRef, schedulerRef->getForked(event.getTask()), recordsRef, transportsRef, nextElementIdRef);
                 break;
         }
     }
 
-    if ( task->getInteraction() != nullptr && !task->isRefined() ) {
-        transports->add(task->getInteraction());
+    if ( taskRef->getInteraction() != nullptr && !taskRef->isRefined() ) {
+        transportsRef->add(taskRef->getInteraction());
     }
-    return task->isRefined();
+    return taskRef->isRefined();
 }
 
 void
 HierarchicalRefinementStrategy::refineInteractionsInParallel(
-    const GalerkinElement *parentElement,
-    GalerkinState *galerkinState,
+    const GalerkinElement *parentElementRef,
+    GalerkinState *galerkinStateRef,
     double epsilon)
 {
-    if ( !parallelRefinementSupported(galerkinState) ) {
-        if ( galerkinState->getIterationNumber() <= 1 ) {
+    if ( !parallelRefinementSupported(galerkinStateRef) ) {
+        if ( galerkinStateRef->getIterationNumber() <= 1 ) {
             Logger::reportMessage("HierarchicalRefinementStrategy", Logger::WARNING, "refineInteractionsInParallel",
                 "Parallel Jacobi needs isotropic or Z-visibility clustering, no shaft culling "
                 "and no multi-resolution visibility: refining serially");
         }
-        refineInteractions(parentElement, galerkinState, epsilon);
+        refineInteractions(parentElementRef, galerkinStateRef, epsilon);
         return;
     }
 
-    prepareRefinementIterationState(galerkinState);
+    prepareRefinementIterationState(galerkinStateRef);
 
     // The interactions of the element lists are the items, in the serial order
-    const int numberOfThreads = numberOfRefinementThreads(galerkinState);
+    const int numberOfThreads = numberOfRefinementThreads(galerkinStateRef);
     java::ArrayList<RefinementGroup> groups;
     java::ArrayList<Interaction *> items;
-    collectRefinementItems(parentElement, &groups, &items);
+    collectRefinementItems(parentElementRef, &groups, &items);
+    /// OWN: handed to `items`.
     java::ArrayList<RefinementTask *> *itemTasks = new java::ArrayList<RefinementTask *>();
     itemTasks->ensureCapacity(items.size());
     for ( long int i = 0; i < items.size(); i++ ) {
@@ -1275,15 +1341,19 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     // Phase 1: workers refine the items, and the sub-interactions subdivisions fork
     const int firstNewElementId = GalerkinElement::getNumberOfElements() + 1;
     java::ReentrantLock subdivisionLock;
+    /// OWN: deleted in this function.
     RefinementRecord *records = new RefinementRecord[numberOfThreads];
+    /// OWN: deleted in this function.
     RenderRayStatistics *shadowStatistics = new RenderRayStatistics[numberOfThreads];
     runWorkers(numberOfThreads, [&](int w) {
-        GalerkinVisibilityWorkspace *visibilityWorkspace = galerkinState->getVisibility()->newWorkspace();
+        /// OWN: new workspace of this worker; deleted at the end of the worker.
+        GalerkinVisibilityWorkspace *visibilityWorkspace = galerkinStateRef->getVisibility()->newWorkspace();
         FormFactorWorkspace formFactorWorkspace(&shadowStatistics[w]);
         formFactorWorkspace.setDeferredNodesTooClose(records[w].getNodesTooClose());
+        /// OWN: deleted in this function, handed to `scratchVisibilityWorkspaceRef`.
         ScratchVisibilityWorkspace *scratchVisibilityWorkspace = nullptr;
-        if ( galerkinState->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
-            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState->getScratchFrameBufferSize());
+        if ( galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::Z_VISIBILITY ) {
+            scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinStateRef->getScratchFrameBufferSize());
         }
         RefinementWorkspace workspace(
             visibilityWorkspace,
@@ -1292,30 +1362,36 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
             &records[w],
             &subdivisionLock,
             &scheduler);
-        java::ArrayList<RefinementEvent> *events = records[w].getEvents();
+        /// BORROW: result of `RefinementRecord::getEvents`; valid in this function; never deleted
+        /// here.
+        java::ArrayList<RefinementEvent> *eventsRef = records[w].getEvents();
         try {
             long int first;
             long int end;
             scheduler.startItems();
             while ( scheduler.takeItems(&first, &end) ) {
                 for ( long int i = first; i < end; i++ ) {
-                    RefinementTask *task = scheduler.getItem(i);
-                    const long int firstEvent = events->size();
-                    const bool refined = refineInteraction(task->getInteraction(), galerkinState, &workspace, epsilon);
-                    task->setResult(w, firstEvent, events->size(), refined);
+                    /// BORROW: result of `RefinementScheduler::getItem`; valid in this function;
+                    /// never deleted here.
+                    RefinementTask *taskRef = scheduler.getItem(i);
+                    const long int firstEvent = eventsRef->size();
+                    const bool refined = refineInteraction(taskRef->getInteraction(), galerkinStateRef, &workspace, epsilon);
+                    taskRef->setResult(w, firstEvent, eventsRef->size(), refined);
                 }
             }
             scheduler.done();
-            for ( RefinementTask *task = scheduler.takeForked(); task != nullptr; task = scheduler.takeForked() ) {
-                const long int firstEvent = events->size();
+            /// BORROW: result of `RefinementScheduler::takeForked`; valid in this function; never
+            /// deleted here.
+            for ( RefinementTask *taskRef = scheduler.takeForked(); taskRef != nullptr; taskRef = scheduler.takeForked() ) {
+                const long int firstEvent = eventsRef->size();
                 refineSubInteraction(
-                    task->getCandidatesList(),
-                    task->getReceiver(),
-                    task->getSource(),
-                    galerkinState,
+                    taskRef->getCandidatesList(),
+                    taskRef->getReceiver(),
+                    taskRef->getSource(),
+                    galerkinStateRef,
                     &workspace,
                     epsilon);
-                task->setResult(w, firstEvent, events->size(), false);
+                taskRef->setResult(w, firstEvent, eventsRef->size(), false);
                 scheduler.done();
             }
         } catch ( ... ) {
@@ -1325,7 +1401,7 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
         delete visibilityWorkspace;
     });
     for ( int w = 0; w < numberOfThreads; w++ ) {
-        galerkinState->getShadowStatistics()->add(shadowStatistics[w]);
+        galerkinStateRef->getShadowStatistics()->add(shadowStatistics[w]);
     }
     delete[] shadowStatistics;
     if ( scheduler.hasFailed() ) {
@@ -1339,10 +1415,14 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
     int nextElementId = firstNewElementId;
     for ( long int g = 0; g < groups.size(); g++ ) {
         const RefinementGroup &group = groups.get(g);
-        const GalerkinElement *element = group.getElement();
+        /// BORROW: result of `RefinementGroup::getElement`; valid in this function; never deleted
+        /// here.
+        const GalerkinElement *elementRef = group.getElement();
         int writeIndex = 0;
-        for ( int readIndex = 0; readIndex < element->getNumberOfInteractions(); readIndex++ ) {
-            Interaction *interaction = element->getInteraction(readIndex);
+        for ( int readIndex = 0; readIndex < elementRef->getNumberOfInteractions(); readIndex++ ) {
+            /// BORROW: result of `GalerkinElement::getInteraction`; valid in this function; never
+            /// deleted here.
+            Interaction *interactionRef = elementRef->getInteraction(readIndex);
             // A link appended by this element's refinement (readIndex beyond the
             // items) is kept: its light transport was collected when committed
             bool refined = false;
@@ -1351,18 +1431,18 @@ HierarchicalRefinementStrategy::refineInteractionsInParallel(
                     &scheduler, scheduler.getItem(group.getFirstItem() + readIndex), records, &transports, &nextElementId);
             }
             if ( refined ) {
-                Interaction::interactionDestroy(interaction);
+                Interaction::interactionDestroy(interactionRef);
             } else {
                 if ( writeIndex != readIndex ) {
-                    element->setInteraction(writeIndex, interaction);
+                    elementRef->setInteraction(writeIndex, interactionRef);
                 }
                 writeIndex++;
             }
         }
-        element->truncateInteractions(writeIndex);
+        elementRef->truncateInteractions(writeIndex);
     }
     delete[] records;
-    applyLightTransports(&transports, galerkinState, numberOfThreads, epsilon);
+    applyLightTransports(&transports, galerkinStateRef, numberOfThreads, epsilon);
 
     if ( nextElementId != GalerkinElement::getNumberOfElements() + 1 ) {
         Logger::reportMessage("HierarchicalRefinementStrategy", Logger::FATAL_ERROR, "refineInteractionsInParallel", "Element ids out of the serial order");

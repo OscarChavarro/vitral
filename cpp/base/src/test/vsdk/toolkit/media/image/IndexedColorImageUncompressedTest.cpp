@@ -16,9 +16,9 @@ static void expectPixel(const Image &image, int x, int y, int r, int g, int b) {
     RGBPixel pixel;
 
     image.getPixelRgb(x, y, &pixel);
-    EXPECT_EQ((int)(unsigned char)pixel.r, r);
-    EXPECT_EQ((int)(unsigned char)pixel.g, g);
-    EXPECT_EQ((int)(unsigned char)pixel.b, b);
+    EXPECT_EQ((int)(unsigned char)pixel.getR(), r);
+    EXPECT_EQ((int)(unsigned char)pixel.getG(), g);
+    EXPECT_EQ((int)(unsigned char)pixel.getB(), b);
 }
 
 class IndexedColorImageUncompressedTest : public ::testing::Test {
@@ -88,13 +88,6 @@ static RGBColorPalette *ramp(double r, double g, double b)
     return palette;
 }
 
-/// Sets the palette of the image, which does not delete the one it had
-static void changePalette(IndexedColorImageUncompressed &image, RGBColorPalette *palette)
-{
-    delete image.getColorTable();
-    image.setColorTable(palette);
-}
-
 TEST_F(IndexedColorImageUncompressedTest, given_indices_when_stored_then_theyAreUnsignedAndRowByRow) {
     // Action
     image.putPixel(2, 0, (char)200);
@@ -161,7 +154,7 @@ TEST_F(IndexedColorImageUncompressedTest, given_otherPalette_when_setColorTable_
     image.putPixel(0, 0, (char)255);
 
     // Action
-    changePalette(image, green);
+    image.setColorTable(green);
 
     // Assert
     EXPECT_EQ(image.getColorTable(), green);
@@ -171,10 +164,7 @@ TEST_F(IndexedColorImageUncompressedTest, given_otherPalette_when_setColorTable_
 /// 85 of 255 is one third of the ramp
 TEST_F(IndexedColorImageUncompressedTest, given_grayPixels_when_putPixelRgb_then_nearestLevelIsStored) {
     // 1. Arrange
-    RGBPixel pixel;
-    pixel.r = (char)80;
-    pixel.g = (char)85;
-    pixel.b = (char)90;
+    RGBPixel pixel((char)80, (char)85, (char)90);
 
     // Action
     image.putPixelRgb(1, 1, &pixel);

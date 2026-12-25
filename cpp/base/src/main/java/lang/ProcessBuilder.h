@@ -60,6 +60,7 @@ class ProcessBuilder {
     @return the new process, owned by the caller
     @throws IOException when the process cannot be started
     */
+    /// OWN (return): new object; the caller deletes it.
     Process *start();
 };
 

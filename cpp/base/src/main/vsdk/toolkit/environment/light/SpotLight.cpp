@@ -55,17 +55,17 @@ SpotLight::getFalloff() const
 
 void
 SpotLight::getDirectionAndDistance(const Vector3Dd &surfacePoint,
-    Vector3Dd *directionOut, double *maxShadowDistanceOut) const
+    Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const
 {
     Vector3Dd toLight = getPosition().subtract(surfacePoint);
     double distance = toLight.length();
     if ( distance <= VSDK::EPSILON ) {
-        *directionOut = Vector3Dd(0, 0, 0);
-        *maxShadowDistanceOut = 0.0;
+        *directionOutRef = Vector3Dd(0, 0, 0);
+        *maxShadowDistanceOutRef = 0.0;
         return;
     }
-    *directionOut = Vector3Dd(toLight.x() / distance, toLight.y() / distance, toLight.z() / distance);
-    *maxShadowDistanceOut = distance - VSDK::EPSILON;
+    *directionOutRef = Vector3Dd(toLight.x() / distance, toLight.y() / distance, toLight.z() / distance);
+    *maxShadowDistanceOutRef = distance - VSDK::EPSILON;
 }
 
 double
@@ -86,7 +86,7 @@ SpotLight::cubicSpline(double low, double high, double pos)
 }
 
 double
-SpotLight::evaluateLightResponseFactor(const Ray *lightSourceRay) const
+SpotLight::evaluateLightResponseFactor(const Ray *lightSourceRayRef) const
 {
     double attenuation;
     Vector3Dd spotDirection = getPointsAt().subtract(getPosition());
@@ -94,7 +94,7 @@ SpotLight::evaluateLightResponseFactor(const Ray *lightSourceRay) const
     double len = spotDirection.length();
     if ( len > 0.0 ) {
         spotDirection = Vector3Dd(spotDirection.x() / len, spotDirection.y() / len, spotDirection.z() / len);
-        double cosTheta = lightSourceRay->getDirection().dotProduct(spotDirection);
+        double cosTheta = lightSourceRayRef->getDirection().dotProduct(spotDirection);
         cosTheta *= -1.0;
         if ( cosTheta > 0.0 ) {
             attenuation = java::Math::pow(cosTheta, getCoefficient());

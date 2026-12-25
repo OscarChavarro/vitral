@@ -7,22 +7,23 @@
 
 bool
 PersistenceWrl::importEnvironment(
-    PersistenceElement *source,
+    PersistenceElement *sourceRef,
     const java::String &baseUrl,
-    WrlResourceProvider *provider,
-    SimpleScene *scene,
-    java::ArrayList<WrlDiagnostic> *diagnostics)
+    WrlResourceProvider *providerRef,
+    SimpleScene *sceneRef,
+    java::ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
     java::ArrayList<WrlDiagnostic> found;
-    WrlDocument *document = ReaderWrl::readDocument(source, &found);
+    /// OWN: deleted in this function.
+    WrlDocument *document = ReaderWrl::readDocument(sourceRef, &found);
     bool readable = document != nullptr && !ReaderWrl::hasErrors(found);
     if ( readable ) {
-        WrlSceneImporter::importScene(*document, baseUrl, provider, scene, &found);
+        WrlSceneImporter::importScene(*document, baseUrl, providerRef, sceneRef, &found);
     }
     delete document;
-    if ( diagnostics != nullptr ) {
+    if ( diagnosticsRef != nullptr ) {
         for ( long i = 0; i < found.size(); i++ ) {
-            diagnostics->add(found.get(i));
+            diagnosticsRef->add(found.get(i));
         }
     }
     return readable;
@@ -30,13 +31,14 @@ PersistenceWrl::importEnvironment(
 
 bool
 PersistenceWrl::exportEnvironment(
-    PersistenceElement *destination,
+    PersistenceElement *destinationRef,
     const SimpleScene &scene,
     const WrlExportConfiguration &configuration,
-    java::ArrayList<WrlDiagnostic> *diagnostics)
+    java::ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    WrlDocument *document = WrlSceneExporter::exportScene(scene, configuration, diagnostics);
-    bool written = WriterWrl::writeDocument(*document, destination, configuration.getSignificantDigits());
+    /// OWN: deleted in this function.
+    WrlDocument *document = WrlSceneExporter::exportScene(scene, configuration, diagnosticsRef);
+    bool written = WriterWrl::writeDocument(*document, destinationRef, configuration.getSignificantDigits());
     delete document;
     return written;
 }

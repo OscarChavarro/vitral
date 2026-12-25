@@ -23,8 +23,12 @@ public:
     arrays the image creates from now on (`init`, `initNoFill`,
     `setRawImage`) use it too
     */
-    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image; never
+    /// deleted here.
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the
+    /// setter; never deleted here.
     ArrayAllocator *getArrayAllocator() const;
 
     /**
@@ -71,9 +75,10 @@ public:
     width minus 1
     @param y - y coordinate of desired pixel, must be between 0 and image
     height minus 1
-    @param p
+    @param pRef
     */
-    virtual void putPixelRgb(int x, int y, RGBPixel* p) = 0;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef) = 0;
 
     /**
     Given an image position inside its current boundaries, an RGBPixel is
@@ -85,6 +90,7 @@ public:
     @return the RGBPixel corresponding to requested pixel coordinate
     inside the image.
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const = 0;
 
     /**
@@ -96,9 +102,10 @@ public:
     height minus 1
     Modifies the RGBPixel corresponding to requested pixel coordinate
     inside the image.
-    @param p
+    @param pRef
     */
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const = 0;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const = 0;
 
     /**
     Given an image position inside its current boundaries, an RGBPixel is
@@ -120,6 +127,7 @@ public:
     @param y
     @return
     */
+    /// OWN (return): new object; the caller deletes it.
     ColorRgb* getColorRgbNearest(double x, double y) const;
 
     /**
@@ -133,6 +141,7 @@ public:
     @param y
     @return
     */
+    /// OWN (return): new object; the caller deletes it.
     ColorRgb* getColorRgbBiLinear(double x, double y) const;
 
     /**
@@ -144,7 +153,9 @@ public:
 
 private:
     // Allocates the pixel arrays of the subclasses (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must
+    /// outlive this image; never deleted.
+    ArrayAllocator *arrayAllocatorRef;
 
     static int positiveMod(int value, int modulus);
 };

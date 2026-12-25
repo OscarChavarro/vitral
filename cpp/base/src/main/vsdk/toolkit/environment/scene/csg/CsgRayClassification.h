@@ -36,6 +36,7 @@ public:
     bool addOwner(const CsgRayEventReference& reference);
     long int getOwnerGroupCount() const;
     long int getOwnerCount(long int boundaryIndex) const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayEventReference* getOwner(long int boundaryIndex, long int ownerIndex) const;
 };
 #endif

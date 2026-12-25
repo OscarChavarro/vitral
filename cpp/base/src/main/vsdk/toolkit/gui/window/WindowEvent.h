@@ -103,7 +103,8 @@ class WindowEvent
 
     explicit WindowEvent(int inType);
 
-    void copyText(const char *source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    void copyText(const char *sourceRef);
 
   public:
     WindowEvent();
@@ -119,7 +120,8 @@ class WindowEvent
     */
     static WindowEvent key(bool down, const KeyEvent &pressedKey);
 
-    static WindowEvent textInput(const char *utf8);
+    /// BORROW: `utf8Ref`: valid during the call; never deleted here.
+    static WindowEvent textInput(const char *utf8Ref);
 
     static WindowEvent mouseMotion(int buttonState, int x, int y, int xrel, int yrel);
 
@@ -141,6 +143,7 @@ class WindowEvent
 
     KeyEvent getKeyEvent() const;
 
+    /// BORROW (return): array `text`; never deleted by the caller.
     const char *getText() const;
 
     int getX() const;
@@ -171,16 +174,16 @@ inline WindowEvent::WindowEvent(int inType)
 /**
 Copies the text, cut at a whole UTF-8 character, as SDL_utf8strlcpy.
 */
-inline void WindowEvent::copyText(const char *source)
+inline void WindowEvent::copyText(const char *sourceRef)
 {
     int bytes = 0;
-    while (source[bytes] != '\0' && bytes < TEXT_SIZE - 1)
+    while (sourceRef[bytes] != '\0' && bytes < TEXT_SIZE - 1)
     {
         bytes++;
     }
     if (bytes > 0)
     {
-        unsigned char c = static_cast<unsigned char>(source[bytes - 1]);
+        unsigned char c = static_cast<unsigned char>(sourceRef[bytes - 1]);
         if (c >= 0xC0 && c <= 0xF4)
         {
             // A lead byte without its trailing bytes
@@ -190,7 +193,7 @@ inline void WindowEvent::copyText(const char *source)
         {
             for (int i = bytes - 1; i != 0; --i)
             {
-                c = static_cast<unsigned char>(source[i]);
+                c = static_cast<unsigned char>(sourceRef[i]);
                 const int trailing = (c >= 0xC0 && c <= 0xDF)   ? 1
                                      : (c >= 0xE0 && c <= 0xEF) ? 2
                                      : (c >= 0xF0 && c <= 0xF4) ? 3
@@ -208,7 +211,7 @@ inline void WindowEvent::copyText(const char *source)
     }
     for (int i = 0; i < bytes; i++)
     {
-        text[i] = source[i];
+        text[i] = sourceRef[i];
     }
     text[bytes] = '\0';
 }
@@ -235,10 +238,10 @@ inline WindowEvent WindowEvent::window(int windowEvent, int data1, int data2)
     return event;
 }
 
-inline WindowEvent WindowEvent::textInput(const char *utf8)
+inline WindowEvent WindowEvent::textInput(const char *utf8Ref)
 {
     WindowEvent event(TEXT_INPUT);
-    event.copyText(utf8);
+    event.copyText(utf8Ref);
     return event;
 }
 

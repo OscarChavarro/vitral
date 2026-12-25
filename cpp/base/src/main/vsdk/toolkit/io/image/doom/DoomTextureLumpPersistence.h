@@ -47,12 +47,15 @@ class DoomTextureLumpPersistence
     A texture without an animation: its only frame is the picture of the lump
     @param kind the kind of the DoomTextureLump
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importStillTexture(PersistenceElement &wad, const WadDirectory &directory, int lump,
                                                int kind);
 
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importFlat(PersistenceElement &wad, const WadDirectory &directory,
                                        const java::ArrayList<int> &kinds, int lump);
 
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importWallPatch(PersistenceElement &wad, const WadDirectory &directory, int lump);
 
     /**
@@ -60,6 +63,7 @@ class DoomTextureLumpPersistence
     @param own the frame of the texture that has the patch
     @param place the place of the patch among the patches of that texture
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importWallAnimation(PersistenceElement &wad, const WadDirectory &directory, int lump,
                                                 DoomPictureAnimationRange range,
                                                 const java::ArrayList<DoomTextureDefinition> &definitions,
@@ -70,6 +74,7 @@ class DoomTextureLumpPersistence
     */
     static int angleAt(const java::String &name, int place);
 
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importSprite(PersistenceElement &wad, const WadDirectory &directory,
                                          const java::ArrayList<int> &kinds, int lump);
 
@@ -85,6 +90,7 @@ class DoomTextureLumpPersistence
     @param lump the index of the lump in the directory
     @return the texture, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importTextureLump(PersistenceElement &wad, const WadDirectory &directory, int lump);
 };
 

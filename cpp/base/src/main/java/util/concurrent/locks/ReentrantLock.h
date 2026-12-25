@@ -85,6 +85,7 @@ class ReentrantLock {
     As Java `ReentrantLock.newCondition`: a new condition bound to this lock.
     The caller owns it (deletes it before the lock is destroyed).
     */
+    /// OWN (return): new object; the caller deletes it.
     Condition *
     newCondition()
     {

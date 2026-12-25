@@ -55,31 +55,33 @@ void writeIndent(java::String& out, bool indent, int level)
     }
 }
 
-void writeNode(java::String& out, const org::w3c::dom::Node* node,
+/// BORROW: `nodeRef`: valid during the call; never deleted here.
+void writeNode(java::String& out, const org::w3c::dom::Node* nodeRef,
                bool indent, int level)
 {
-    if ( node->getNodeType() == org::w3c::dom::Node::TEXT_NODE ) {
-        out += escape(node->getNodeValue(), false);
+    if ( nodeRef->getNodeType() == org::w3c::dom::Node::TEXT_NODE ) {
+        out += escape(nodeRef->getNodeValue(), false);
         return;
     }
-    if ( node->getNodeType() != org::w3c::dom::Node::ELEMENT_NODE ) {
+    if ( nodeRef->getNodeType() != org::w3c::dom::Node::ELEMENT_NODE ) {
         return;
     }
 
     writeIndent(out, indent, level);
     out += "<";
-    out += node->getNodeName();
-    const org::w3c::dom::NamedNodeMap* attributes = node->getAttributes();
+    out += nodeRef->getNodeName();
+    /// BORROW: result of `Node::getAttributes`; valid in this function; never deleted here.
+    const org::w3c::dom::NamedNodeMap* attributesRef = nodeRef->getAttributes();
     int i;
-    for ( i = 0; attributes != nullptr && i < attributes->getLength(); i++ ) {
+    for ( i = 0; attributesRef != nullptr && i < attributesRef->getLength(); i++ ) {
         out += " ";
-        out += attributes->item(i)->getNodeName();
+        out += attributesRef->item(i)->getNodeName();
         out += "=\"";
-        out += escape(attributes->item(i)->getNodeValue(), true);
+        out += escape(attributesRef->item(i)->getNodeValue(), true);
         out += "\"";
     }
 
-    org::w3c::dom::NodeList children = node->getChildNodes();
+    org::w3c::dom::NodeList children = nodeRef->getChildNodes();
     if ( children.getLength() == 0 ) {
         out += "/>";
         if ( indent ) {
@@ -112,7 +114,7 @@ void writeNode(java::String& out, const org::w3c::dom::Node* node,
         writeIndent(out, indent, level);
     }
     out += "</";
-    out += node->getNodeName();
+    out += nodeRef->getNodeName();
     out += ">";
     if ( indent ) {
         out += "\n";
@@ -141,22 +143,24 @@ void Transformer::setOutputProperty(const java::String& name,
 }
 
 java::String Transformer::toXmlText(
-    const org::w3c::dom::Document* document) const
+    const org::w3c::dom::Document* documentRef) const
 {
     java::String out;
     out += "<?xml version=\"1.0\" encoding=\"";
     out += encoding;
     out += "\" standalone=\"no\"?>";
-    const org::w3c::dom::Element* root = nullptr;
-    if ( document != nullptr ) {
-        root = document->getDocumentElement();
+    /// BORROW: result of `Document::getDocumentElement`; valid in this function; never deleted
+    /// here.
+    const org::w3c::dom::Element* rootRef = nullptr;
+    if ( documentRef != nullptr ) {
+        rootRef = documentRef->getDocumentElement();
     }
-    if ( root != nullptr && !doctypeSystem.isEmpty() ) {
+    if ( rootRef != nullptr && !doctypeSystem.isEmpty() ) {
         if ( indent ) {
             out += "\n";
         }
         out += "<!DOCTYPE ";
-        out += root->getNodeName();
+        out += rootRef->getNodeName();
         out += " SYSTEM \"";
         out += doctypeSystem;
         out += "\">";
@@ -164,23 +168,24 @@ java::String Transformer::toXmlText(
     if ( indent ) {
         out += "\n";
     }
-    if ( root != nullptr ) {
-        writeNode(out, root, indent, 0);
+    if ( rootRef != nullptr ) {
+        writeNode(out, rootRef, indent, 0);
     }
     return out;
 }
 
-bool Transformer::transform(const org::w3c::dom::Document* document,
+bool Transformer::transform(const org::w3c::dom::Document* documentRef,
                             const java::File& file) const
 {
-    java::String xmlText = toXmlText(document);
-    FILE* fd = std::fopen(file.getPath().c_str(), "wb");
-    if ( fd == nullptr ) {
+    java::String xmlText = toXmlText(documentRef);
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fdRef = std::fopen(file.getPath().c_str(), "wb");
+    if ( fdRef == nullptr ) {
         return false;
     }
     size_t n = (size_t)xmlText.length();
-    bool ok = std::fwrite(xmlText.c_str(), 1, n, fd) == n;
-    std::fclose(fd);
+    bool ok = std::fwrite(xmlText.c_str(), 1, n, fdRef) == n;
+    std::fclose(fdRef);
     return ok;
 }
 

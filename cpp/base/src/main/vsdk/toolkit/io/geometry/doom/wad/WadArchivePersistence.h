@@ -20,10 +20,13 @@ class WadArchivePersistence
 {
   private:
     // Type names of the labels, as the classes are named in VITRAL
+    /// BORROW: string constant; never deleted.
     static constexpr const char *DIRECTORY_TYPE = "vsdk.toolkit.common.archive.WadDirectory";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LUMP_TYPE = "vsdk.toolkit.common.archive.WadLump";
 
-    static void check(int status, const char *what);
+    /// BORROW: `whatRef`: valid during the call; never deleted here.
+    static void check(int status, const char *whatRef);
 
     static int readInt(PersistenceElement &in);
 

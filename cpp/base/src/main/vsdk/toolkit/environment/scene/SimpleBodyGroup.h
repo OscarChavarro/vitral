@@ -11,6 +11,8 @@ class Ray;
 
 class SimpleBodyGroup : public Entity {
 private:
+    /// BORROW: bodies of whoever fills the list, who deletes them; they must outlive this group;
+    /// never deleted here.
     java::ArrayList<SimpleBody*> bodies;
     Vector3Dd position;
     Vector3Dd scale;
@@ -45,11 +47,13 @@ public:
     // its own transformation and the group by its position, rotation and scale.
     // Returns a new ray (with unit direction), or 0 when there is no
     // intersection or the scale of the group is not invertible.
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay);
 
     // Bounds of the bodies in the coordinates of the group (without the
     // transformation of the group itself), skipping bodies without geometry.
     // Without any geometry the minimums are greater than the maximums.
+    /// OWN (return): new array of 6 values; the caller deletes it with `delete[]`.
     double* getMinMax() const;
 };
 

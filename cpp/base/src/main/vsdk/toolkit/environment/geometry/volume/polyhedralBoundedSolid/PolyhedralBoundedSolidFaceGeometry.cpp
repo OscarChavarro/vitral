@@ -16,11 +16,16 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    _PolyhedralBoundedSolidLoop* loop;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* start;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef;
+    /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef;
     double lowX = java::Double::POSITIVE_INFINITY;
     double lowY = java::Double::POSITIVE_INFINITY;
     double lowZ = java::Double::POSITIVE_INFINITY;
@@ -31,16 +36,16 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
     double longest = 0.0;
     int i;
 
-    plane = face->getContainingPlane();
-    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
-        loop = face->getBoundariesList().get(i);
-        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
+    plane = faceRef->getContainingPlane();
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        loopRef = faceRef->getBoundariesList().get(i);
+        if ( loopRef == 0 || loopRef->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->getBoundaryStartHalfEdge();
-        he = start;
+        startRef = loopRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         do {
-            Vector3Dd p = he->getStartingVertex()->getPosition();
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
             lowX = java::Math::min(lowX, p.x());
             lowY = java::Math::min(lowY, p.y());
             lowZ = java::Math::min(lowZ, p.z());
@@ -51,13 +56,13 @@ PolyhedralBoundedSolidFaceGeometry::PolyhedralBoundedSolidFaceGeometry(
                 deviation = java::Math::max(deviation,
                     java::Math::abs(plane->pointDistance(p)));
             }
-            if ( he->next() == 0 ) {
+            if ( heRef->next() == 0 ) {
                 break;
             }
             longest = java::Math::max(longest, Vector3Dd::distance(p,
-                he->next()->getStartingVertex()->getPosition()));
-            he = he->next();
-        } while ( he != start );
+                heRef->next()->getStartingVertex()->getPosition()));
+            heRef = heRef->next();
+        } while ( heRef != startRef );
     }
     minX = lowX;
     minY = lowY;
@@ -90,21 +95,21 @@ int PolyhedralBoundedSolidFaceGeometry::dominantCoordinateOf(const Vector3Dd& n)
 }
 
 PolyhedralBoundedSolidFaceGeometry* PolyhedralBoundedSolidFaceGeometry::of(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    return new PolyhedralBoundedSolidFaceGeometry(face);
+    return new PolyhedralBoundedSolidFaceGeometry(faceRef);
 }
 
 java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>
-PolyhedralBoundedSolidFaceGeometry::of(PolyhedralBoundedSolid* solid)
+PolyhedralBoundedSolidFaceGeometry::of(PolyhedralBoundedSolid* solidRef)
 {
-    int n = solid->getPolygonsList().size();
+    int n = solidRef->getPolygonsList().size();
     java::ArrayList<PolyhedralBoundedSolidFaceGeometry*> out;
     int i;
 
     for ( i = 0; i < n; i++ ) {
         out.add(new PolyhedralBoundedSolidFaceGeometry(
-            solid->getPolygonsList().get(i)));
+            solidRef->getPolygonsList().get(i)));
     }
     return out;
 }
@@ -152,14 +157,14 @@ bool PolyhedralBoundedSolidFaceGeometry::projectionExcludes(
 }
 
 bool PolyhedralBoundedSolidFaceGeometry::boxSeparatedFrom(
-    const PolyhedralBoundedSolidFaceGeometry* other, double margin) const
+    const PolyhedralBoundedSolidFaceGeometry* otherRef, double margin) const
 {
-    return maxX + margin < other->minX - margin ||
-           other->maxX + margin < minX - margin ||
-           maxY + margin < other->minY - margin ||
-           other->maxY + margin < minY - margin ||
-           maxZ + margin < other->minZ - margin ||
-           other->maxZ + margin < minZ - margin;
+    return maxX + margin < otherRef->minX - margin ||
+           otherRef->maxX + margin < minX - margin ||
+           maxY + margin < otherRef->minY - margin ||
+           otherRef->maxY + margin < minY - margin ||
+           maxZ + margin < otherRef->minZ - margin ||
+           otherRef->maxZ + margin < minZ - margin;
 }
 
 bool PolyhedralBoundedSolidFaceGeometry::segmentSeparatedFrom(

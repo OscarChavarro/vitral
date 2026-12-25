@@ -17,6 +17,7 @@ class AudioCompressedPersistence
     The sound of the next length bytes, owned by the caller. Throws
     java::IOException when they can not be read or are of no known format.
     */
+    /// OWN (return): new object; the caller deletes it.
     static AudioCompressed *importAudio(PersistenceElement &in, int length);
 };
 

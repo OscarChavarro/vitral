@@ -14,33 +14,42 @@ recorded, and `checkError` reports it.
 */
 class PrintStream : public OutputStream, public Appendable {
   private:
-    OutputStream *stream;
+    /// BORROW: stream of the caller; must outlive this one; `close` closes it but never deletes it.
+    OutputStream *streamRef;
     bool autoFlush;
     mutable bool trouble;
 
+    /// BORROW: `streamRef`, `textRef`: valid during the call; never deleted here.
     static void
-    writeText(OutputStream *stream, const char *text);
+    writeText(OutputStream *streamRef, const char *textRef);
 
+    /// BORROW: `streamRef`, `formatRef`: valid during the call; never deleted here.
     static void
-    writeFormatted(OutputStream *stream, const char *format, va_list arguments);
+    writeFormatted(OutputStream *streamRef, const char *formatRef, va_list arguments);
 
   public:
-    explicit PrintStream(OutputStream *stream);
+    /// BORROW: `streamRef`: stream of the caller; must outlive this one; `close` closes it but
+    /// never deletes it.
+    explicit PrintStream(OutputStream *streamRef);
 
     /**
     @param autoFlush as Java: when true, the stream is flushed after each
     `println` and each `printf`
     */
-    PrintStream(OutputStream *stream, bool autoFlush);
+    /// BORROW: `streamRef`: stream of the caller; must outlive this one; `close` closes it but
+    /// never deletes it.
+    PrintStream(OutputStream *streamRef, bool autoFlush);
 
     void
     write(int value) override;
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length) override;
+    write(const unsigned char *bufferRef, int offset, int length) override;
 
+    /// BORROW: `formatRef`: valid during the call; never deleted here.
     PrintStream &
-    printf(const char *format, ...);
+    printf(const char *formatRef, ...);
 
     PrintStream &
     append(const String &text) override;
@@ -51,11 +60,13 @@ class PrintStream : public OutputStream, public Appendable {
     PrintStream &
     append(char ch) override;
 
+    /// BORROW: `textRef`: valid during the call; never deleted here.
     void
-    print(const char *text) const;
+    print(const char *textRef) const;
 
+    /// BORROW: `textRef`: valid during the call; never deleted here.
     void
-    println(const char *text) const;
+    println(const char *textRef) const;
 
     void
     println() const;

@@ -17,23 +17,27 @@ class _AppelEdgeOutput;
 
 class HiddenLineQuerySolid {
 private:
-    SimpleBody* body;
-    PolyhedralBoundedSolid* solid;
-    bool ownsSolid;
+    /// BORROW: body of the scene of the caller; must outlive the rendering; never deleted here.
+    SimpleBody* bodyRef;
+    /// BORROW: geometry of the body or solid of `_AppelRenderGeneration::ownedSolids`; must outlive
+    /// the rendering; never deleted here.
+    PolyhedralBoundedSolid* solidRef;
 
 public:
 
     HiddenLineQuerySolid()
-        : body(0), solid(0), ownsSolid(false)
+        : bodyRef(0), solidRef(0)
     {
     }
 
-    SimpleBody *getBody() const { return body; }
-    void setBody(SimpleBody *value) { body = value; }
-    PolyhedralBoundedSolid *getSolid() const { return solid; }
-    void setSolid(PolyhedralBoundedSolid *value) { solid = value; }
-    bool isOwnsSolid() const { return ownsSolid; }
-    void setOwnsSolid(bool value) { ownsSolid = value; }
+    /// BORROW (return): attribute `bodyRef`; never deleted by the caller.
+    SimpleBody *getBody() const { return bodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    void setBody(SimpleBody *valueRef) { bodyRef = valueRef; }
+    /// BORROW (return): attribute `solidRef`; never deleted by the caller.
+    PolyhedralBoundedSolid *getSolid() const { return solidRef; }
+    /// BORROW: `valueRef`: kept in attribute `solidRef` (see its owner); never deleted here.
+    void setSolid(PolyhedralBoundedSolid *valueRef) { solidRef = valueRef; }
 };
 
 /**
@@ -55,9 +59,13 @@ public:
     static const int VISIBLE_LINE = 1;
     static const int CONTOUR_LINE = 2;
 
+private:
+    static int debugEdgeIndex;
+
+public:
     /// Diagnostic: when >= 0, processLineToBeDrawn logs the contour-crossing /
     /// segment-splitting decisions for the cached edge with this edgeIndex.
-    static int debugEdgeIndex;
+    static void setDebugEdgeIndex(int value) { debugEdgeIndex = value; }
 
     class AppelSegmentDump : public RenderingElement {
     private:
@@ -166,16 +174,24 @@ public:
         java::ArrayList<AppelEdgeDump> &getEdges() { return edges; }
     };
 
+    /// BORROW: `faceRef`, `cameraRef`: valid during the call; never deleted here.
     static int isFaceVisibleFromCamera(
-        _PolyhedralBoundedSolidFace* face,
-        const Camera* camera);
+        _PolyhedralBoundedSolidFace* faceRef,
+        const Camera* cameraRef);
 
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     static void executeAppelAlgorithm(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet);
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef);
 
     /**
     As `executeAppelAlgorithm`, also presenting sets of free lines: lines
@@ -186,12 +202,19 @@ public:
     `outHiddenFreeLineSets[i]`, so each set can be drawn with its own
     style.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     static void executeAppelAlgorithm(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
         java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
         java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets);
@@ -202,23 +225,31 @@ public:
     @param outDump diagnostics (C++ port: an output parameter instead of the
     return value)
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     static void executeAppelAlgorithmWithDiagnostics(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         AppelAlgorithmDump& outDump);
 
     static java::String edgeTypeName(int edgeType);
 
     /**
-    @param solid a boundary representation
+    @param solidRef a boundary representation
     @return true while a rendering (serial or parallel) is querying the
     solid, whose visibility-query caches are then in use: the solid must not
     be edited until it ends
     */
-    static bool isQueryingSolid(const PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool isQueryingSolid(const PolyhedralBoundedSolid* solidRef);
 
     // The steps of a rendering, shared with `ParallelHiddenLineRenderer`
     // (Java package methods)
@@ -229,14 +260,15 @@ public:
     camera.
     @param inSimpleBodyArray bodies to draw; those whose geometry is not a
     volume exported to a boundary representation are left out
-    @param inCamera camera of the view; the generation keeps it, so it must
+    @param inCameraRef camera of the view; the generation keeps it, so it must
     stay unchanged while the generation is used
     @param collectDiagnostics true to collect the dump of each edge
     @param outGeneration the generation to prepare (a new one)
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
     static void prepareGeneration(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
+        const Camera* inCameraRef,
         bool collectDiagnostics,
         _AppelRenderGeneration& outGeneration);
 
@@ -245,22 +277,24 @@ public:
     several bodies is prepared once), waiting while another rendering
     queries any of them.
     @param generation prepared rendering
-    @param owner the rendering that takes the caches
+    @param ownerRef the rendering that takes the caches
     @param outQuerySolids the solids whose caches were begun, for
     `endVisibilityQueries`
     */
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef` (see its owner); never deleted here.
     static void beginVisibilityQueries(
         _AppelRenderGeneration& generation,
-        const void* owner,
+        const void* ownerRef,
         java::ArrayList<PolyhedralBoundedSolid*>& outQuerySolids);
 
     /**
     Releases the caches taken by `beginVisibilityQueries`; nobody may be
     querying the solids any more.
     */
+    /// BORROW: `ownerRef`: valid during the call; never deleted here.
     static void endVisibilityQueries(
         java::ArrayList<PolyhedralBoundedSolid*>& querySolids,
-        const void* owner);
+        const void* ownerRef);
 
     /**
     Processes the edges of a prepared rendering whose ordinals are in
@@ -286,17 +320,26 @@ public:
         java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets);
 
 private:
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`, `outHiddenFreeLineSetsRef`: valid
+    /// during the call; never deleted here.
     static void runAppelAlgorithm(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         bool collectDiagnostics,
         AppelAlgorithmDump& outDump,
-        const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSets,
-        java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSets,
-        java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSets);
+        const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSetsRef,
+        java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSetsRef,
+        java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSetsRef);
 };
 
 #endif

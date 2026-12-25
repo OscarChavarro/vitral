@@ -1,16 +1,18 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterCreationStrategy.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ScratchVisibilityWorkspace.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.h"
 
 GalerkinState::GalerkinState():
-    faces(),
-    geometries(),
-    clusterWorld(),
-    sceneWorld(),
-    visibility(),
-    visibilityWorkspace(),
+    facesRef(),
+    geometriesRef(),
+    clusterWorldRef(),
+    sceneWorldRef(),
+    visibilityRef(),
+    visibilityWorkspaceRef(),
     topLevelElements(),
     numberOfTopLevelElements(0),
     clusterElements(),
@@ -18,7 +20,7 @@ GalerkinState::GalerkinState():
     linkLists(),
     links(),
     radiometry(),
-    directPotentials(),
+    directPotentialsRef(),
     radianceChanged(false),
     shadowStatistics(),
     receiverTriangleCubatureRule(DEFAULT_GAL_RCV_CUBATURE_DEGREE, DEFAULT_GAL_RCV_CUBATURE_FAMILY),
@@ -62,15 +64,17 @@ GalerkinState::GalerkinState():
 
     // The form factor workspace sizes its per-node arrays for at most
     // MAXIMUM_CUBATURE_NODES nodes per rule
-    const CubatureRule *rules[] = {
+    /// BORROW: address of a cubature rule of this state; valid in this function.
+    const CubatureRule *rulesRef[] = {
         &receiverTriangleCubatureRule,
         &receiverQuadCubatureRule,
         &sourceTriangleCubatureRule,
         &sourceQuadCubatureRule,
         &clusterRule
     };
-    for ( const CubatureRule *rule : rules ) {
-        if ( rule->getNumberOfNodes() > FormFactorWorkspace::MAXIMUM_CUBATURE_NODES ) {
+    /// BORROW: address of a cubature rule of this state; valid in this function.
+    for ( const CubatureRule *ruleRef : rulesRef ) {
+        if ( ruleRef->getNumberOfNodes() > FormFactorWorkspace::MAXIMUM_CUBATURE_NODES ) {
             Logger::reportMessage("GalerkinState", Logger::FATAL_ERROR, "GalerkinState",
                 "A cubature rule has more nodes than the form factor workspace holds");
         }
@@ -78,6 +82,13 @@ GalerkinState::GalerkinState():
 }
 
 GalerkinState::~GalerkinState() {
+    // The elements give their numbers and links back to the tables, which are
+    // deleted after them
+    deleteScratchVisibilityWorkspace();
+    deleteClusters();
+    for ( int i = 0; i < numberOfTopLevelElements; i++ ) {
+        deleteTopLevelElement(i);
+    }
     delete[] topLevelElements;
     topLevelElements = nullptr;
     numberOfTopLevelElements = 0;
@@ -134,13 +145,15 @@ GalerkinState::prepareElements() {
 
 void
 GalerkinState::prepareLinks() {
-    const GalerkinElementTable *elementTable = prepareElements();
+    /// BORROW: result of `GalerkinState::prepareElements`; valid in this function; never deleted
+    /// here.
+    const GalerkinElementTable *elementTableRef = prepareElements();
     const int coefficients = coefficientsPerLink(basisType);
-    if ( links != nullptr && links->getCoefficientsPerLink() == coefficients && links->getElements() == elementTable ) {
+    if ( links != nullptr && links->getCoefficientsPerLink() == coefficients && links->getElements() == elementTableRef ) {
         return;
     }
     delete links;
-    links = new GalerkinLinkTable(coefficients, elementTable, HeapArrayAllocator::getInstance());
+    links = new GalerkinLinkTable(coefficients, elementTableRef, HeapArrayAllocator::getInstance());
 }
 
 /**
@@ -154,6 +167,7 @@ GalerkinState::setTopLevelElement(const int faceIndex, GalerkinElement *element)
         while ( capacity <= faceIndex ) {
             capacity *= 2;
         }
+        /// OWN: handed to `topLevelElements`.
         GalerkinElement **grown = new GalerkinElement *[capacity];
         for ( int i = 0; i < capacity; i++ ) {
             grown[i] = i < numberOfTopLevelElements ? topLevelElements[i] : nullptr;
@@ -178,11 +192,40 @@ Binds the cluster element of a node; the table grows to the node index, with
 null for the nodes without cluster
 */
 void
-GalerkinState::setClusterElement(const int node, GalerkinElement *element) {
+GalerkinState::setClusterElement(const int node, GalerkinElement *elementRef) {
     while ( clusterElements.size() <= node ) {
         clusterElements.add(nullptr);
     }
-    clusterElements.set(node, element);
+    clusterElements.set(node, elementRef);
+}
+
+void
+GalerkinState::deleteTopLevelElement(const int faceIndex) {
+    /// OWN: deleted in this function; may be null.
+    GalerkinElement *element = topLevelElementOrNull(faceIndex);
+    if ( element == nullptr ) {
+        return;
+    }
+    if ( element->getParent() != nullptr ) {
+        deleteClusters();
+    }
+    topLevelElements[faceIndex] = nullptr;
+    delete element;
+}
+
+void
+GalerkinState::deleteClusters() {
+    if ( topCluster != nullptr ) {
+        ClusterCreationStrategy::destroyClusterHierarchy(topCluster);
+        topCluster = nullptr;
+    }
+    clearClusterElements();
+}
+
+void
+GalerkinState::deleteScratchVisibilityWorkspace() {
+    delete scratchVisibilityWorkspace;
+    scratchVisibilityWorkspace = nullptr;
 }
 
 void

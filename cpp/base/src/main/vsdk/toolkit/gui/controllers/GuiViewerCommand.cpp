@@ -49,13 +49,13 @@ const java::String& GuiViewerCommand::getType() const
     return type;
 }
 
-void GuiViewerCommand::applyTo(GuiViewerController* controller) const
+void GuiViewerCommand::applyTo(GuiViewerController* controllerRef) const
 {
     if ( command.equals(SELECT_ELEMENT) ) {
-        controller->selectElement(elementName, type);
+        controllerRef->selectElement(elementName, type);
     }
     else {
-        controller->unselectAllElements();
+        controllerRef->unselectAllElements();
     }
 }
 
@@ -82,33 +82,36 @@ GuiViewerCommand* GuiViewerCommand::fromJson(const java::String& line)
     if ( !mapper.getReadProblem().isEmpty() || !root.isObject() ) {
         return reject(line, "it is not a JSON object");
     }
-    const jackson::databind::JsonNode* name = root.get("command");
-    if ( name == nullptr || !name->isString() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode* nameRef = root.get("command");
+    if ( nameRef == nullptr || !nameRef->isString() ) {
         return reject(line, "it has no command");
     }
-    if ( name->asText().equals(UNSELECT_ALL_ELEMENTS) ) {
+    if ( nameRef->asText().equals(UNSELECT_ALL_ELEMENTS) ) {
         return new GuiViewerCommand(unselectAllElements());
     }
-    if ( !name->asText().equals(SELECT_ELEMENT) ) {
+    if ( !nameRef->asText().equals(SELECT_ELEMENT) ) {
         return reject(line, "the command is unknown");
     }
-    const jackson::databind::JsonNode* element = root.get("elementName");
-    const jackson::databind::JsonNode* elementType = root.get("type");
-    if ( element == nullptr || !element->isString() ||
-         elementType == nullptr || !elementType->isString() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode* elementRef = root.get("elementName");
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode* elementTypeRef = root.get("type");
+    if ( elementRef == nullptr || !elementRef->isString() ||
+         elementTypeRef == nullptr || !elementTypeRef->isString() ) {
         return reject(line, "elementName or type is missing");
     }
-    return new GuiViewerCommand(selectElement(element->asText(),
-        elementType->asText()));
+    return new GuiViewerCommand(selectElement(elementRef->asText(),
+        elementTypeRef->asText()));
 }
 
 GuiViewerCommand* GuiViewerCommand::reject(const java::String& line,
-                                           const char* reason)
+                                           const char* reasonRef)
 {
     Logger::reportMessage(java::String(), Logger::WARNING,
         "GuiViewerCommand.fromJson",
         java::String("Ignoring the command line \"") + line + "\": " +
-        reason);
+        reasonRef);
     return nullptr;
 }
 

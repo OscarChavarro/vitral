@@ -29,11 +29,12 @@ private:
         return atEnd() ? '\0' : text.charAt(position);
     }
 
-    bool startsWithAt(const char* token) const
+    /// BORROW: `tokenRef`: valid during the call; never deleted here.
+    bool startsWithAt(const char* tokenRef) const
     {
         int i;
-        for ( i = 0; token[i] != '\0'; i++ ) {
-            if ( position + i >= length || text.charAt(position + i) != token[i] ) {
+        for ( i = 0; tokenRef[i] != '\0'; i++ ) {
+            if ( position + i >= length || text.charAt(position + i) != tokenRef[i] ) {
                 return false;
             }
         }
@@ -58,12 +59,13 @@ private:
         }
     }
 
-    bool skipPast(const char* token)
+    /// BORROW: `tokenRef`: valid during the call; never deleted here.
+    bool skipPast(const char* tokenRef)
     {
         while ( !atEnd() ) {
-            if ( startsWithAt(token) ) {
+            if ( startsWithAt(tokenRef) ) {
                 int i;
-                for ( i = 0; token[i] != '\0'; i++ ) {
+                for ( i = 0; tokenRef[i] != '\0'; i++ ) {
                     position++;
                 }
                 return true;
@@ -196,19 +198,22 @@ private:
         return true;
     }
 
-    void addText(org::w3c::dom::Node* parent, const java::String& raw,
+    /// BORROW: `parentRef`: valid during the call; never deleted here.
+    void addText(org::w3c::dom::Node* parentRef, const java::String& raw,
                  bool decode)
     {
-        if ( parent == nullptr || isWhitespaceOnly(raw) ) {
+        if ( parentRef == nullptr || isWhitespaceOnly(raw) ) {
             return;
         }
+        /// OWN: handed to list `children`, returned to the caller.
         org::w3c::dom::Node* textNode = new org::w3c::dom::Node(
             org::w3c::dom::Node::TEXT_NODE, "#text",
             decode ? decodeEntities(raw) : raw);
-        parent->appendChild(textNode);
+        parentRef->appendChild(textNode);
     }
 
-    bool parseAttributes(org::w3c::dom::Element* element, bool* selfClosing)
+    /// BORROW: `elementRef`, `selfClosingRef`: valid during the call; never deleted here.
+    bool parseAttributes(org::w3c::dom::Element* elementRef, bool* selfClosingRef)
     {
         while ( true ) {
             skipSpaces();
@@ -218,12 +223,12 @@ private:
             }
             if ( startsWithAt("/>") ) {
                 position += 2;
-                *selfClosing = true;
+                *selfClosingRef = true;
                 return true;
             }
             if ( current() == '>' ) {
                 position++;
-                *selfClosing = false;
+                *selfClosingRef = false;
                 return true;
             }
             java::String name = readName();
@@ -252,7 +257,7 @@ private:
                 failed = true;
                 return false;
             }
-            element->setAttribute(name,
+            elementRef->setAttribute(name,
                 decodeEntities(text.substring(start, position)));
             position++;
         }
@@ -264,11 +269,15 @@ public:
     {
     }
 
+    /// OWN (return): new document, or null when it can not be read; the caller deletes it.
     org::w3c::dom::Document* parse()
     {
+        /// OWN: deleted in this function, returned to the caller.
         org::w3c::dom::Document* document = new org::w3c::dom::Document();
         java::ArrayList<org::w3c::dom::Node*> stack;
-        org::w3c::dom::Node* parent = document;
+        /// BORROW: node of the document being read, which owns it; valid in this function; never
+        /// deleted here.
+        org::w3c::dom::Node* parentRef = document;
 
         while ( !atEnd() && !failed ) {
             if ( startsWithAt("<?") ) {
@@ -281,7 +290,7 @@ public:
                 position += 9;
                 int start = position;
                 if ( skipPast("]]>") ) {
-                    addText(parent, text.substring(start, position - 3),
+                    addText(parentRef, text.substring(start, position - 3),
                             false);
                 }
             }
@@ -299,7 +308,7 @@ public:
                 }
                 position++;
                 stack.remove((long)(stack.size() - 1));
-                parent = stack.size() == 0 ?
+                parentRef = stack.size() == 0 ?
                     static_cast<org::w3c::dom::Node*>(document) :
                     stack.get(stack.size() - 1);
             }
@@ -310,16 +319,17 @@ public:
                     failed = true;
                     break;
                 }
+                /// OWN: handed to list `children`, handed to list `stack`, returned to the caller.
                 org::w3c::dom::Element* element =
                     new org::w3c::dom::Element(name);
-                parent->appendChild(element);
+                parentRef->appendChild(element);
                 bool selfClosing = false;
                 if ( !parseAttributes(element, &selfClosing) ) {
                     break;
                 }
                 if ( !selfClosing ) {
                     stack.add(element);
-                    parent = element;
+                    parentRef = element;
                 }
             }
             else {
@@ -327,8 +337,8 @@ public:
                 while ( !atEnd() && current() != '<' ) {
                     position++;
                 }
-                if ( parent != document ) {
-                    addText(parent, text.substring(start, position), true);
+                if ( parentRef != document ) {
+                    addText(parentRef, text.substring(start, position), true);
                 }
             }
         }
@@ -357,20 +367,21 @@ org::w3c::dom::Document* DocumentBuilder::parseText(const java::String& text)
 
 org::w3c::dom::Document* DocumentBuilder::parse(const java::File& file)
 {
-    FILE* fd = std::fopen(file.getPath().c_str(), "rb");
-    if ( fd == nullptr ) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fdRef = std::fopen(file.getPath().c_str(), "rb");
+    if ( fdRef == nullptr ) {
         return nullptr;
     }
     java::ArrayList<char> bytes;
     char buffer[4096];
     size_t n;
-    while ( (n = std::fread(buffer, 1, sizeof(buffer), fd)) > 0 ) {
+    while ( (n = std::fread(buffer, 1, sizeof(buffer), fdRef)) > 0 ) {
         size_t i;
         for ( i = 0; i < n; i++ ) {
             bytes.add(buffer[i]);
         }
     }
-    std::fclose(fd);
+    std::fclose(fdRef);
     bytes.add('\0');
     return parseText(java::String(&bytes.get(0)));
 }

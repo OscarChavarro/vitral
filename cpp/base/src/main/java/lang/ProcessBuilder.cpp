@@ -20,11 +20,15 @@ namespace {
 // The standard output of a child process, or an empty stream
 class ProcessInputStream : public InputStream {
   private:
+    /// OWN: C stream opened by this object; closed with `fclose` in `close`, called by the
+    /// destructor.
     FILE *handle;
 
   public:
     explicit ProcessInputStream(int fd) : handle(fd >= 0 ? fdopen(fd, "r") : nullptr) {}
 
+    ProcessInputStream(const ProcessInputStream &) = delete;
+    ProcessInputStream &operator=(const ProcessInputStream &) = delete;
     ~ProcessInputStream() override
     {
         close();
@@ -36,16 +40,17 @@ class ProcessInputStream : public InputStream {
         return handle == nullptr ? -1 : std::fgetc(handle);
     }
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length) override
+    read(unsigned char *bufferRef, int offset, int length) override
     {
-        if ( handle == nullptr || buffer == nullptr || offset < 0 || length < 0 ) {
+        if ( handle == nullptr || bufferRef == nullptr || offset < 0 || length < 0 ) {
             return -1;
         }
         if ( length == 0 ) {
             return 0;
         }
-        int count = static_cast<int>(std::fread(&buffer[offset], 1, static_cast<size_t>(length), handle));
+        int count = static_cast<int>(std::fread(&bufferRef[offset], 1, static_cast<size_t>(length), handle));
         if ( count == 0 && std::feof(handle) ) {
             return -1;
         }
@@ -65,11 +70,15 @@ class ProcessInputStream : public InputStream {
 // The standard input of a child process, or a stream that discards
 class ProcessOutputStream : public OutputStream {
   private:
+    /// OWN: C stream opened by this object; closed with `fclose` in `close`, called by the
+    /// destructor.
     FILE *handle;
 
   public:
     explicit ProcessOutputStream(int fd) : handle(fd >= 0 ? fdopen(fd, "w") : nullptr) {}
 
+    ProcessOutputStream(const ProcessOutputStream &) = delete;
+    ProcessOutputStream &operator=(const ProcessOutputStream &) = delete;
     ~ProcessOutputStream() override
     {
         close();
@@ -83,11 +92,12 @@ class ProcessOutputStream : public OutputStream {
         }
     }
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length) override
+    write(const unsigned char *bufferRef, int offset, int length) override
     {
-        if ( handle != nullptr && buffer != nullptr && offset >= 0 && length > 0 ) {
-            std::fwrite(buffer + offset, 1, static_cast<size_t>(length), handle);
+        if ( handle != nullptr && bufferRef != nullptr && offset >= 0 && length > 0 ) {
+            std::fwrite(bufferRef + offset, 1, static_cast<size_t>(length), handle);
         }
     }
 
@@ -129,12 +139,16 @@ class ShellProcess : public Process {
         waitFor();
     }
 
+    /// BORROW (return): stream inside this process; valid while it lives; never deleted by the
+    /// caller.
     InputStream *
     getInputStream() override
     {
         return &input;
     }
 
+    /// BORROW (return): stream inside this process; valid while it lives; never deleted by the
+    /// caller.
     OutputStream *
     getOutputStream() override
     {
@@ -194,25 +208,27 @@ class ShellProcess : public Process {
 };
 
 // The pipe ends are not inherited by the other processes started later
+/// BORROW: `fdsRef`: valid during the call; never deleted here.
 void
-closeOnExec(int fds[2])
+closeOnExec(int fdsRef[2])
 {
-    if ( fds[0] >= 0 ) {
-        fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+    if ( fdsRef[0] >= 0 ) {
+        fcntl(fdsRef[0], F_SETFD, FD_CLOEXEC);
     }
-    if ( fds[1] >= 0 ) {
-        fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+    if ( fdsRef[1] >= 0 ) {
+        fcntl(fdsRef[1], F_SETFD, FD_CLOEXEC);
     }
 }
 
+/// BORROW: `fdsRef`: valid during the call; never deleted here.
 void
-closePipe(int fds[2])
+closePipe(int fdsRef[2])
 {
-    if ( fds[0] >= 0 ) {
-        ::close(fds[0]);
+    if ( fdsRef[0] >= 0 ) {
+        ::close(fdsRef[0]);
     }
-    if ( fds[1] >= 0 ) {
-        ::close(fds[1]);
+    if ( fdsRef[1] >= 0 ) {
+        ::close(fdsRef[1]);
     }
 }
 

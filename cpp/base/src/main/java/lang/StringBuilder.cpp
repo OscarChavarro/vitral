@@ -14,6 +14,7 @@ StringBuilder::ensureCapacity(int requiredLength) {
     while ( newCapacity < requiredLength + 1 ) {
         newCapacity *= 2;
     }
+    /// OWN: handed to `value`.
     char *newValue = new char[static_cast<std::size_t>(newCapacity)];
     if ( value == nullptr ) {
         newValue[0] = '\0';
@@ -27,10 +28,10 @@ StringBuilder::ensureCapacity(int requiredLength) {
 }
 
 void
-StringBuilder::assignText(const char *text, int textLength) {
+StringBuilder::assignText(const char *textRef, int textLength) {
     ensureCapacity(textLength);
     if ( textLength > 0 ) {
-        std::memcpy(value, text, static_cast<std::size_t>(textLength));
+        std::memcpy(value, textRef, static_cast<std::size_t>(textLength));
     }
     value[textLength] = '\0';
     lengthValue = textLength;
@@ -126,29 +127,29 @@ StringBuilder::append(const String &text, int start, int end) {
 }
 
 StringBuilder &
-StringBuilder::append(const char *text) {
-    if ( text == nullptr ) {
+StringBuilder::append(const char *textRef) {
+    if ( textRef == nullptr ) {
         return *this;
     }
-    const int textLength = static_cast<int>(std::strlen(text));
+    const int textLength = static_cast<int>(std::strlen(textRef));
     if ( textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
     // Copied at the known end (`strcat` would scan the whole text on each
     // append, making long builders quadratic)
-    std::memcpy(value + lengthValue, text, static_cast<std::size_t>(textLength) + 1);
+    std::memcpy(value + lengthValue, textRef, static_cast<std::size_t>(textLength) + 1);
     lengthValue += textLength;
     return *this;
 }
 
 StringBuilder &
-StringBuilder::append(const char *text, int offset, int textLength) {
-    if ( text == nullptr || textLength <= 0 ) {
+StringBuilder::append(const char *textRef, int offset, int textLength) {
+    if ( textRef == nullptr || textLength <= 0 ) {
         return *this;
     }
     ensureCapacity(lengthValue + textLength);
-    std::memcpy(value + lengthValue, text + offset, static_cast<std::size_t>(textLength));
+    std::memcpy(value + lengthValue, textRef + offset, static_cast<std::size_t>(textLength));
     lengthValue += textLength;
     value[lengthValue] = '\0';
     return *this;

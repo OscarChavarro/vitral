@@ -163,7 +163,7 @@ Tube::slabInterval(const Vector3Dd& origin, const Vector3Dd& direction,
 
 int
 Tube::computeInteriorIntervals(const Vector3Dd& origin,
-    const Vector3Dd& direction, Interval out[2]) const
+    const Vector3Dd& direction, Interval outRef[2]) const
 {
     if ( isWasher() ) {
         return 0;
@@ -200,17 +200,17 @@ Tube::computeInteriorIntervals(const Vector3Dd& origin,
             SURFACE_INTERNAL, hole);
     }
     if ( !withHole || hole.end <= body.start || hole.start >= body.end ) {
-        out[0] = body;
+        outRef[0] = body;
         return 1;
     }
 
     int n = 0;
     if ( hole.start > body.start ) {
-        out[n++] = Interval(body.start, body.startSurface, hole.start,
+        outRef[n++] = Interval(body.start, body.startSurface, hole.start,
             SURFACE_INTERNAL);
     }
     if ( hole.end < body.end ) {
-        out[n++] = Interval(hole.end, SURFACE_INTERNAL, body.end,
+        outRef[n++] = Interval(hole.end, SURFACE_INTERNAL, body.end,
             body.endSurface);
     }
     return n;
@@ -279,7 +279,7 @@ Tube::doIntersectionFirstHit(const Ray& inOutRay) const
 }
 
 bool
-Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
+Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const
 {
     if ( !hasValidParameters() ) {
         return false;
@@ -290,28 +290,28 @@ Tube::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
     if ( java::Double::isNaN(t) ) {
         return false;
     }
-    if ( outHit != nullptr ) {
-        if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
-            outHit->setRay(inOutRay.withT(t));
+    if ( outHitRef != nullptr ) {
+        if ( outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData() ) {
+            outHitRef->setRay(inOutRay.withT(t));
         }
         else {
-            outHit->setHitDistance(t);
+            outHitRef->setHitDistance(t);
         }
-        if ( outHit->needsAnySurfaceData() ) {
-            fillSurfaceData(inOutRay, t, surface, outHit);
+        if ( outHitRef->needsAnySurfaceData() ) {
+            fillSurfaceData(inOutRay, t, surface, outHitRef);
         }
     }
     return true;
 }
 
 void
-Tube::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+Tube::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if ( outData == nullptr ) {
+    if ( outDataRef == nullptr ) {
         return;
     }
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-    fillSurfaceData(inRay, inT, surfaceAt(p, inRay.getDirection()), outData);
+    fillSurfaceData(inRay, inT, surfaceAt(p, inRay.getDirection()), outDataRef);
 }
 
 int
@@ -345,9 +345,9 @@ Tube::surfaceAt(const Vector3Dd& p, const Vector3Dd& rayDirection) const
 
 void
 Tube::fillSurfaceData(const Ray& ray, double t, int surface,
-    RayHit* outData) const
+    RayHit* outDataRef) const
 {
-    outData->beginDetailEvaluation();
+    outDataRef->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
     double rho = java::Math::sqrt(p.x() * p.x() + p.y() * p.y());
     double angle = std::atan2(p.y(), p.x());
@@ -373,28 +373,28 @@ Tube::fillSurfaceData(const Ray& ray, double t, int surface,
         break;
     }
 
-    if ( outData->needsPoint() ) {
-        outData->setPoint(p);
-        outData->markDetailAvailable(RayHit::DETAIL_POINT);
+    if ( outDataRef->needsPoint() ) {
+        outDataRef->setPoint(p);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if ( outData->needsNormal() ) {
-        outData->setNormal(normal);
-        outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if ( outDataRef->needsNormal() ) {
+        outDataRef->setNormal(normal);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
-    if ( outData->needsTangent() ) {
-        outData->setTangent(Vector3Dd(-s, c, 0));
-        outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
+    if ( outDataRef->needsTangent() ) {
+        outDataRef->setTangent(Vector3Dd(-s, c, 0));
+        outDataRef->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
-    if ( outData->needsTextureCoordinates() ) {
-        outData->setU(angle / (2 * java::Math::PI));
+    if ( outDataRef->needsTextureCoordinates() ) {
+        outDataRef->setU(angle / (2 * java::Math::PI));
         if ( surface == SURFACE_TOP || surface == SURFACE_BOTTOM ) {
-            outData->setV((rho - internalRadius) /
+            outDataRef->setV((rho - internalRadius) /
                 (externalRadius - internalRadius));
         }
         else {
-            outData->setV(height > 0 ? p.z() / height : 0);
+            outDataRef->setV(height > 0 ? p.z() / height : 0);
         }
-        outData->markDetailAvailable(RayHit::DETAIL_UV);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_UV);
     }
 }
 
@@ -477,13 +477,13 @@ Tube::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus
 Tube::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if ( result != nullptr ) {
-        result->clear();
+    if ( resultRef != nullptr ) {
+        resultRef->clear();
     }
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary();
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary();
     }
     RayFirstHitStatus invalid;
     if ( validateQuery(ray, query, invalid) ) {
@@ -500,16 +500,16 @@ Tube::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     if ( java::Double::isNaN(t) || t > query.getMaxT() ) {
         return RayFirstHitStatus::Miss;
     }
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary(t, this);
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary(t, this);
     }
-    if ( result != nullptr ) {
-        result->setHitDistance(t);
-        if ( result->shouldStoreRay() ) {
-            result->setRay(ray.withT(t));
+    if ( resultRef != nullptr ) {
+        resultRef->setHitDistance(t);
+        if ( resultRef->shouldStoreRay() ) {
+            resultRef->setRay(ray.withT(t));
         }
-        if ( result->needsAnySurfaceData() ) {
-            fillSurfaceData(ray, t, surface, result);
+        if ( resultRef->needsAnySurfaceData() ) {
+            fillSurfaceData(ray, t, surface, resultRef);
         }
     }
     return RayFirstHitStatus::Hit;
@@ -517,12 +517,12 @@ Tube::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus
 Tube::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if ( hit != nullptr ) {
-        hit->clear();
+    if ( hitRef != nullptr ) {
+        hitRef->clear();
     }
-    if ( hit == nullptr || boundary.getGeometry() != this ||
+    if ( hitRef == nullptr || boundary.getGeometry() != this ||
          !java::Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
@@ -534,14 +534,14 @@ Tube::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    hit->setHitDistance(boundary.getT());
-    if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(boundary.getT()));
+    hitRef->setHitDistance(boundary.getT());
+    if ( hitRef->shouldStoreRay() ) {
+        hitRef->setRay(ray.withT(boundary.getT()));
     }
-    doExtraInformation(ray, boundary.getT(), hit);
-    if ( boundary.isNormalReversed() && hit->needsNormal() &&
-         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
-        hit->setNormal(hit->getNormal().multiply(-1));
+    doExtraInformation(ray, boundary.getT(), hitRef);
+    if ( boundary.isNormalReversed() && hitRef->needsNormal() &&
+         (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     }
     return RayFirstHitStatus::Hit;
 }
@@ -654,6 +654,7 @@ Tube::getBounds(GeometryBounds& result) const
 double*
 Tube::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
 
     minmax[0] = -externalRadius;
@@ -684,6 +685,7 @@ PolyhedralBoundedSolid*
 Tube::createWasherLamina(double ri, double re, double h, int n,
     bool withQuadrilaterals)
 {
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid;
 
     solid = PolyhedralBoundedSolidEulerConstructions::createCircularLamina(
@@ -718,55 +720,62 @@ Tube::createWasherLamina(double ri, double re, double h, int n,
     return solid;
 }
 
-int Tube::splitFaceIntoFan(PolyhedralBoundedSolid* solid, int faceId,
+int Tube::splitFaceIntoFan(PolyhedralBoundedSolid* solidRef, int faceId,
     const Vector3Dd& center)
 {
-    _PolyhedralBoundedSolidFace* face = solid->findFace(faceId);
-    if ( face == nullptr || face->getBoundariesList().size() <= 0 ) {
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* faceRef = solidRef->findFace(faceId);
+    if ( faceRef == nullptr || faceRef->getBoundariesList().size() <= 0 ) {
         return 0;
     }
 
-    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
-    if ( start == nullptr ) {
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(0);
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef = loopRef->getBoundaryStartHalfEdge();
+    if ( startRef == nullptr ) {
         return 0;
     }
 
     java::ArrayList<int> ringVertexIds;
-    _PolyhedralBoundedSolidHalfEdge* he = start;
+    /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
     do {
-        ringVertexIds.add(he->getStartingVertex()->getId());
-        he = he->next();
-    } while ( he != start );
+        ringVertexIds.add(heRef->getStartingVertex()->getId());
+        heRef = heRef->next();
+    } while ( heRef != startRef );
 
     if ( ringVertexIds.size() < 3 ) {
         return 0;
     }
 
-    int centerVertexId = solid->getMaxVertexId() + 1;
-    PolyhedralBoundedSolidEulerOperators::smev(solid, faceId,
+    int centerVertexId = solidRef->getMaxVertexId() + 1;
+    PolyhedralBoundedSolidEulerOperators::smev(solidRef, faceId,
         ringVertexIds.get(0), centerVertexId, center);
 
     long int i;
     for ( i = 0; i < ringVertexIds.size() - 2; i++ ) {
-        PolyhedralBoundedSolidEulerOperators::mef(solid, faceId, faceId,
+        PolyhedralBoundedSolidEulerOperators::mef(solidRef, faceId, faceId,
             centerVertexId,
             ringVertexIds.get(i),
             ringVertexIds.get(i+1),
             ringVertexIds.get(i+2),
-            solid->getMaxFaceId() + 1);
+            solidRef->getMaxFaceId() + 1);
     }
 
-    PolyhedralBoundedSolidEulerOperators::mef(solid, faceId, faceId,
+    PolyhedralBoundedSolidEulerOperators::mef(solidRef, faceId, faceId,
         centerVertexId,
         ringVertexIds.get(ringVertexIds.size()-2),
         ringVertexIds.get(ringVertexIds.size()-1),
         ringVertexIds.get(0),
-        solid->getMaxFaceId() + 1);
+        solidRef->getMaxFaceId() + 1);
     return centerVertexId;
 }
 
-int Tube::findFaceWithVertices(PolyhedralBoundedSolid* solid,
+int Tube::findFaceWithVertices(PolyhedralBoundedSolid* solidRef,
     const java::ArrayList<int>& candidateFaceIds, int vertexId1,
     int vertexId2)
 {
@@ -774,16 +783,20 @@ int Tube::findFaceWithVertices(PolyhedralBoundedSolid* solid,
     long int j;
 
     for ( i = 0; i < candidateFaceIds.size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face =
-            solid->findFace(candidateFaceIds.get(i));
-        if ( face == nullptr ) {
+        /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidFace* faceRef =
+            solidRef->findFace(candidateFaceIds.get(i));
+        if ( faceRef == nullptr ) {
             continue;
         }
-        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
-            if ( loop->firstHalfEdgeAtVertex(vertexId1) != nullptr &&
-                 loop->firstHalfEdgeAtVertex(vertexId2) != nullptr ) {
-                return face->getId();
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(j);
+            if ( loopRef->firstHalfEdgeAtVertex(vertexId1) != nullptr &&
+                 loopRef->firstHalfEdgeAtVertex(vertexId2) != nullptr ) {
+                return faceRef->getId();
             }
         }
     }
@@ -796,7 +809,7 @@ and the internal one n+1..2n, clockwise: vertex n+1+j is at -j*360/n
 degrees, so the external vertex k+1 pairs with the internal vertex
 n+1+((n-k) mod n), at its same angle.
 */
-void Tube::splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solid,
+void Tube::splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solidRef,
     int n)
 {
     int nextFaceId = 3;
@@ -806,15 +819,17 @@ void Tube::splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solid,
     for ( side = 1; side <= 2; side++ ) {
         java::ArrayList<int> sideFaces;
         sideFaces.add(side);
-        _PolyhedralBoundedSolidFace* face = solid->findFace(side);
-        PolyhedralBoundedSolidEulerOperators::lmekr(solid,
-            face->findHalfEdge(1), face->findHalfEdge(n + 1));
+        /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->findFace(side);
+        PolyhedralBoundedSolidEulerOperators::lmekr(solidRef,
+            faceRef->findHalfEdge(1), faceRef->findHalfEdge(n + 1));
         for ( k = 1; k < n; k++ ) {
             int externalId = k + 1;
             int internalId = n + 1 + (n - k);
-            int faceId = findFaceWithVertices(solid, sideFaces, externalId,
+            int faceId = findFaceWithVertices(solidRef, sideFaces, externalId,
                 internalId);
-            PolyhedralBoundedSolidEulerOperators::smef(solid, faceId,
+            PolyhedralBoundedSolidEulerOperators::smef(solidRef, faceId,
                 externalId, internalId, nextFaceId);
             sideFaces.add(nextFaceId);
             nextFaceId++;
@@ -825,6 +840,7 @@ void Tube::splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solid,
 PolyhedralBoundedSolid*
 Tube::buildPolyhedralBoundedSolid(int nsides)
 {
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid = createWasherLamina(internalRadius,
         externalRadius, 0.0, nsides);
 

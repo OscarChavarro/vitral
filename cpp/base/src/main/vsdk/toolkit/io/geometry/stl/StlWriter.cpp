@@ -18,9 +18,10 @@ C++ port of the `java.io.ByteArrayOutputStream` used by Java's
 stream only when it is complete (`writeTo`).
 */
 class _StlByteArrayOutputStream : public java::OutputStream {
-public:
+private:
     java::ArrayList<unsigned char> bytes;
 
+public:
     explicit _StlByteArrayOutputStream(long int initialSize)
     {
         bytes.ensureCapacity(initialSize);
@@ -31,42 +32,44 @@ public:
         bytes.add((unsigned char)(value & 0xFF));
     }
 
-    virtual void write(const unsigned char* buffer, int offset,
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual void write(const unsigned char* bufferRef, int offset,
                        int length) override
     {
         int i;
         for ( i = 0; i < length; i++ ) {
-            bytes.add(buffer[offset + i]);
+            bytes.add(bufferRef[offset + i]);
         }
     }
 
     virtual void flush() override {}
     virtual void close() override {}
 
-    void writeTo(java::OutputStream* out)
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void writeTo(java::OutputStream* outRef)
     {
         if ( bytes.size() > 0 ) {
-            out->write(ArrayListStorage::data(bytes), 0, (int)bytes.size());
+            outRef->write(ArrayListStorage::data(bytes), 0, (int)bytes.size());
         }
     }
 };
 
 }
 
-void StlWriter::exportSolid(PolyhedralBoundedSolid* solid,
-                            java::OutputStream* outputStream)
+void StlWriter::exportSolid(PolyhedralBoundedSolid* solidRef,
+                            java::OutputStream* outputStreamRef)
 {
-    exportSolid(solid, outputStream, 1.0);
+    exportSolid(solidRef, outputStreamRef, 1.0);
 }
 
-void StlWriter::exportSolid(PolyhedralBoundedSolid* solid,
-                            java::OutputStream* outputStream,
+void StlWriter::exportSolid(PolyhedralBoundedSolid* solidRef,
+                            java::OutputStream* outputStreamRef,
                             double scaleFactor)
 {
-    if ( solid == nullptr ) {
+    if ( solidRef == nullptr ) {
         throw java::IllegalArgumentException("solid is null");
     }
-    if ( outputStream == nullptr ) {
+    if ( outputStreamRef == nullptr ) {
         throw java::IllegalArgumentException("outputStream is null");
     }
     if ( !java::Double::isFinite(scaleFactor) || scaleFactor <= 0.0 ) {
@@ -74,13 +77,13 @@ void StlWriter::exportSolid(PolyhedralBoundedSolid* solid,
             "scaleFactor must be finite and > 0");
     }
 
-    _StlSolidValidator::validate(solid);
+    _StlSolidValidator::validate(solidRef);
     java::ArrayList<_StlFacetEmitter::Facet> facets =
-        _StlFaceTriangulator::triangulateSolid(solid);
+        _StlFaceTriangulator::triangulateSolid(solidRef);
 
     _StlByteArrayOutputStream buffer(
         STL_BINARY_HEADER_LENGTH + 4 + facets.size() * 50);
     java::String headerLabel(HEADER_LABEL);
     _StlFacetEmitter::writeBinaryStl(buffer, &headerLabel, facets, scaleFactor);
-    buffer.writeTo(outputStream);
+    buffer.writeTo(outputStreamRef);
 }

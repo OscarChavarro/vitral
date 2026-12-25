@@ -16,27 +16,28 @@
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
 
 /** `values`, in a new array of the allocator */
+/// BORROW: `allocatorRef`: valid during the call; never deleted here.
 static void
-copyHeights(ArrayAllocator *allocator, const java::ArrayList<float> &values,
+copyHeights(ArrayAllocator *allocatorRef, const java::ArrayList<float> &values,
     java::ArrayList<float> &outArray)
 {
     java::ArrayList<float> copy;
-    allocator->allocateFloat32(copy, values.size());
+    allocatorRef->allocateFloat32(copy, values.size());
     for (long int i = 0; i < values.size(); i++) {
         copy.get(i) = values.get(i);
     }
     outArray = copy;
 }
 
-void HeightFieldSolid::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void HeightFieldSolid::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
-    copyHeights(arrayAllocator, heights, heights);
+    arrayAllocatorRef = inArrayAllocatorRef;
+    copyHeights(arrayAllocatorRef, heights, heights);
 }
 
 ArrayAllocator *HeightFieldSolid::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int HeightFieldSolid::getSizeInBytes() const
@@ -50,21 +51,21 @@ int HeightFieldSolid::getSizeInBytes() const
 HeightFieldSolid::HeightFieldSolid(long columnCount, long rowCount, const Vector3Dd& minimumCorner,
     const Vector3Dd& maximumCorner) :
     columns(columnCount < 2 ? 2 : columnCount), rows(rowCount < 2 ? 2 : rowCount), heights(),
-    arrayAllocator(HeapArrayAllocator::getInstance()),
+    arrayAllocatorRef(HeapArrayAllocator::getInstance()),
     minimum(minimumCorner), maximum(maximumCorner), blockSize(0), inverseBlockSize(0),
     blockColumns(0), blockRows(0), blocks(), blocksValid(false)
 {
-    arrayAllocator->allocateFloat32(heights, columns*rows);
+    arrayAllocatorRef->allocateFloat32(heights, columns*rows);
 }
 
 HeightFieldSolid::HeightFieldSolid(const HeightFieldSolid& other) :
     Solid(other), columns(other.columns), rows(other.rows), heights(),
-    arrayAllocator(other.arrayAllocator),
+    arrayAllocatorRef(other.arrayAllocatorRef),
     minimum(other.minimum), maximum(other.maximum), blockSize(other.blockSize),
     inverseBlockSize(other.inverseBlockSize), blockColumns(other.blockColumns),
     blockRows(other.blockRows), blocks(other.blocks), blocksValid(other.blocksValid)
 {
-    copyHeights(arrayAllocator, other.heights, heights);
+    copyHeights(arrayAllocatorRef, other.heights, heights);
 }
 
 HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
@@ -73,8 +74,8 @@ HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
         Solid::operator=(other);
         columns = other.columns;
         rows = other.rows;
-        arrayAllocator = other.arrayAllocator;
-        copyHeights(arrayAllocator, other.heights, heights);
+        arrayAllocatorRef = other.arrayAllocatorRef;
+        copyHeights(arrayAllocatorRef, other.heights, heights);
         minimum = other.minimum;
         maximum = other.maximum;
         blockSize = other.blockSize;
@@ -273,11 +274,11 @@ int HeightFieldSolid::intersectPixel(int x, int z, const Vector3Dd& origin,
     return (true);
 }
 
-int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* block, const Vector3Dd& origin,
+int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* blockRef, const Vector3Dd& origin,
     const Vector3Dd& direction, HeightFieldTraversal& state,
-    const Vector3Dd* start, const Vector3Dd* end) const
+    const Vector3Dd* startRef, const Vector3Dd* endRef) const
 {
-    if (block == nullptr) {
+    if (blockRef == nullptr) {
         return (false);
     }
     double y1;
@@ -293,19 +294,19 @@ int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* block, const Vec
     int length;
     int i;
 
-    if (minValue(start->y(), end->y()) > block->getMaximumHeight()) {
+    if (minValue(startRef->y(), endRef->y()) > blockRef->getMaximumHeight()) {
         return (false);
     }
 
-    if (maxValue(start->y(), end->y()) < block->getMinimumHeight()) {
+    if (maxValue(startRef->y(), endRef->y()) < blockRef->getMinimumHeight()) {
         return (false);
     }
 
-    sx = start->x();
-    sy = start->y();
-    sz = start->z();
-    ex = end->x();
-    ez = end->z();
+    sx = startRef->x();
+    sy = startRef->y();
+    sz = startRef->z();
+    ex = endRef->x();
+    ez = endRef->z();
 
     if (state.getXDom()) {
         if (state.getIsdx() >= 0) {
@@ -416,11 +417,14 @@ int HeightFieldSolid::intersectSubBlock(const HeightFieldBlock* block, const Vec
 
 
 int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& direction,
-    HeightFieldTraversal& state, const Vector3Dd* start, const Vector3Dd* end) const
+    HeightFieldTraversal& state, const Vector3Dd* startRef, const Vector3Dd* endRef) const
 {
-    Vector3Dd *curr;
-    Vector3Dd *next;
-    Vector3Dd *temp;
+    /// BORROW: `nextRef`, `temp1`; valid in this function; never deleted here.
+    Vector3Dd *currRef;
+    /// BORROW: `tempRef`, `temp2`; valid in this function; never deleted here.
+    Vector3Dd *nextRef;
+    /// BORROW: `currRef`; valid in this function; never deleted here.
+    Vector3Dd *tempRef;
     Vector3Dd temp1;
     Vector3Dd temp2;
     double sx;
@@ -443,12 +447,12 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
     int length;
     int i;
 
-    x = sx = start->x();
-    y = sy = start->y();
-    z = sz = start->z();
-    ex = end->x();
-    ey = end->y();
-    ez = end->z();
+    x = sx = startRef->x();
+    y = sy = startRef->y();
+    z = sz = startRef->z();
+    ex = endRef->x();
+    ey = endRef->y();
+    ez = endRef->z();
 
     blockSize = this->blockSize;
     invBlkSize = this->inverseBlockSize;
@@ -457,9 +461,9 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
     zSize = java::Math::abs((int)(ez * invBlkSize) - (int)(sz * invBlkSize));
     length = xSize + zSize;
 
-    curr = &temp1;
-    next = &temp2;
-    *curr = Vector3Dd(x, y, z);
+    currRef = &temp1;
+    nextRef = &temp2;
+    *currRef = Vector3Dd(x, y, z);
     double t;
 
     if (state.getXDom()) {
@@ -480,13 +484,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     x = sx + t;
                     y = sy + state.getMyx() * t;
                     z = sz + state.getMzx() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     ix++;
                     tnear = blockSize * (ix + 1) - sx;
                 } else {
@@ -494,13 +498,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     x = sx + t;
                     y = sy + state.getMyx() * t;
                     z = sz + state.getMzx() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     iz += state.getIsdz();
                     if (state.getIsdz() >= 0) {
                         tfar = state.getGdx() * (blockSize * (iz + 1) - sz);
@@ -527,13 +531,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     x = sx - t;
                     y = sy - state.getMyx() * t;
                     z = sz - state.getMzx() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     ix--;
                     tnear = sx - blockSize * (ix);
                 } else {
@@ -541,13 +545,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     x = sx - t;
                     y = sy - state.getMyx() * t;
                     z = sz - state.getMzx() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     iz += state.getIsdz();
                     if (state.getIsdz() >= 0) {
                         tfar = state.getGdx() * (blockSize * (iz + 1) - sz);
@@ -575,13 +579,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     z = sz + t;
                     y = sy + state.getMyz() * t;
                     x = sx + state.getMxz() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     iz++;
                     tnear = blockSize * (iz + 1) - sz;
                 } else {
@@ -589,13 +593,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     z = sz + t;
                     y = sy + state.getMyz() * t;
                     x = sx + state.getMxz() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     ix += state.getIsdx();
                     if (state.getIsdx() >= 0) {
                         tfar = state.getGdz() * (blockSize * (ix + 1) - sx);
@@ -621,13 +625,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     z = sz - t;
                     y = sy - state.getMyz() * t;
                     x = sx - state.getMxz() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     iz--;
                     tnear = sz - blockSize * iz;
                 } else {
@@ -635,13 +639,13 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
                     z = sz - t;
                     y = sy - state.getMyz() * t;
                     x = sx - state.getMxz() * t;
-                    *next = Vector3Dd(x, y, z);
-                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+                    *nextRef = Vector3Dd(x, y, z);
+                    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
                         return (true);
                     }
-                    temp = curr;
-                    curr = next;
-                    next = temp;
+                    tempRef = currRef;
+                    currRef = nextRef;
+                    nextRef = tempRef;
                     ix += state.getIsdx();
                     if (state.getIsdx() >= 0) {
                         tfar = state.getGdz() * (blockSize * (ix + 1) - sx);
@@ -652,7 +656,7 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
             }
         }
     }
-    *next = Vector3Dd(ex, ey, ez);
+    *nextRef = Vector3Dd(ex, ey, ez);
     if (state.getIsdx() >= 0) {
         ix = (int)java::Math::floor(ex * invBlkSize);
     } else {
@@ -663,7 +667,7 @@ int HeightFieldSolid::intersectHfNode(const Vector3Dd& origin, const Vector3Dd& 
     } else {
         iz = (int)java::Math::ceil(ez * invBlkSize) - 1;
     }
-    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, curr, next)) {
+    if (intersectSubBlock(blockAt(ix, iz), origin, direction, state, currRef, nextRef)) {
         return (true);
     }
     return (false);
@@ -954,10 +958,10 @@ RayCrossingSupport HeightFieldSolid::emitRayCrossings(const Ray& ray, const RayC
 }
 
 RayFirstHitStatus HeightFieldSolid::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     if (!java::Double::isNaN(query.getMinT()) && query.getMinT() == query.getMaxT()) return RayFirstHitStatus::Unsupported;
     RaySolidClassification classification;
     const RaySolidQueryStatus status = classifyRay(ray, query, classification);
@@ -966,20 +970,20 @@ RayFirstHitStatus HeightFieldSolid::queryFirstHit(const Ray& ray, const RayCross
     if (status != RaySolidQueryStatus::Supported) return RayFirstHitStatus::Indeterminate;
     if (classification.getBoundaries().isEmpty()) return RayFirstHitStatus::Miss;
     const RayBoundary& first = classification.getBoundaries().get(0);
-    if (boundary) *boundary = first;
-    if (hit) {
-        hit->setHitDistance(first.getT());
-        if (hit->shouldStoreRay()) hit->setRay(ray.withT(first.getT()));
-        if (hit->needsAnySurfaceData()) {
-            hit->beginDetailEvaluation();
+    if (boundaryRef) *boundaryRef = first;
+    if (hitRef) {
+        hitRef->setHitDistance(first.getT());
+        if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(first.getT()));
+        if (hitRef->needsAnySurfaceData()) {
+            hitRef->beginDetailEvaluation();
             const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(first.getT()));
-            if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-            if (hit->needsNormal()) {
+            if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+            if (hitRef->needsNormal()) {
                 const Vector3Dd normal = surfaceNormal(point, first.getSurfaceIndex());
                 const double length = normal.length();
                 if (java::Double::isFinite(length) && length > 0) {
-                    hit->setNormal(normal.multiply(1.0/length));
-                    hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+                    hitRef->setNormal(normal.multiply(1.0/length));
+                    hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
                 }
             }
         }
@@ -988,24 +992,24 @@ RayFirstHitStatus HeightFieldSolid::queryFirstHit(const Ray& ray, const RayCross
 }
 
 RayFirstHitStatus HeightFieldSolid::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()) ||
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()) ||
         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() > 6)
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    hit->beginDetailEvaluation();
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    hitRef->beginDetailEvaluation();
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(boundary.getT()));
-    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-    if (hit->needsNormal()) {
+    if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hitRef->needsNormal()) {
         const Vector3Dd normal = surfaceNormal(point, boundary.getSurfaceIndex());
         const double length = normal.length();
         if (java::Double::isFinite(length) && length > 0) {
-            hit->setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0)/length));
-            hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0)/length));
+            hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
     return RayFirstHitStatus::Hit;
@@ -1104,24 +1108,24 @@ void HeightFieldSolid::getBounds(GeometryBounds& result) const
     if (!result.setFinite(minimum, Vector3Dd(maximum.x(), top, maximum.z()))) result.setIndeterminate();
 }
 
-bool HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+bool HeightFieldSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(1e-9, java::Double::POSITIVE_INFINITY), hit) ==
+    return queryFirstHit(ray, RayCrossingQuery(1e-9, java::Double::POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus::Hit;
 }
 
-void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void HeightFieldSolid::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-    if (hit->needsNormal()) {
+    if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hitRef->needsNormal()) {
         const Vector3Dd normal = surfaceNormal(point, nearestSurface(point));
         const double length = normal.length();
         if (java::Double::isFinite(length) && length > 0) {
-            hit->setNormal(normal.multiply(1.0/length));
-            hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normal.multiply(1.0/length));
+            hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 }

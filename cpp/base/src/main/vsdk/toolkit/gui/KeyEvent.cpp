@@ -3,6 +3,7 @@
 The names of the keys, indexed by their codes (from KEY_NONE, 0, to
 KEY_SCROLLLOCK, without gaps).
 */
+/// BORROW: string constant; never deleted.
 static const char* const KEY_NAMES[] = {
     "KEY_NONE", "KEY_A", "KEY_B", "KEY_C",
     "KEY_D", "KEY_E", "KEY_F", "KEY_G",

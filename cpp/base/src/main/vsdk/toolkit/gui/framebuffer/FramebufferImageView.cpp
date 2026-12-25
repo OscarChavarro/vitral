@@ -5,13 +5,13 @@
 #include "vsdk/toolkit/gui/framebuffer/FramebufferTheme.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
-FramebufferImageView::FramebufferImageView(int w, int h, const uint32_t *rgb)
+FramebufferImageView::FramebufferImageView(int w, int h, const uint32_t *rgbRef)
     : imageWidth(w > 0 ? w : 0), imageHeight(h > 0 ? h : 0) {
-    if (rgb) {
+    if (rgbRef) {
         long count = (long)imageWidth * imageHeight;
         pixels.ensureCapacity(count);
         for (long i = 0; i < count; i++) {
-            pixels.add(rgb[i]);
+            pixels.add(rgbRef[i]);
         }
     }
 }

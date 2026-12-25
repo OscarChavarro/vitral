@@ -41,11 +41,11 @@ const double BAND_INNER_REACH = 0.52;
 const double BAND_OUTER_REACH = 0.73;
 }
 
-ScaleGizmo::ScaleGizmo(Camera* cam)
+ScaleGizmo::ScaleGizmo(Camera* camRef)
     : inputGizmo(AXIS_COUNT, InputGizmo::DECIMALS, 1,
                  InputGizmoValueChangeRules::forScale())
 {
-    init(cam);
+    init(camRef);
 }
 
 ScaleGizmo::ScaleGizmo()
@@ -55,9 +55,9 @@ ScaleGizmo::ScaleGizmo()
     init(nullptr);
 }
 
-void ScaleGizmo::init(Camera* cam)
+void ScaleGizmo::init(Camera* camRef)
 {
-    camera = nullptr;
+    cameraRef = nullptr;
     scale = Vector3Dd(1, 1, 1);
     baseApparentSizeInPixels = DEFAULT_APPARENT_SIZE_IN_PIXELS;
     apparentSizeInPixels = DEFAULT_APPARENT_SIZE_IN_PIXELS;
@@ -82,7 +82,7 @@ void ScaleGizmo::init(Camera* cam)
         elements.add(new SimpleBody());
     }
 
-    setCamera(cam);
+    setCamera(camRef);
 }
 
 ScaleGizmo::~ScaleGizmo()
@@ -97,14 +97,14 @@ ScaleGizmo::~ScaleGizmo()
 
 //= Camera and size =======================================================
 
-void ScaleGizmo::setCamera(Camera* cam)
+void ScaleGizmo::setCamera(Camera* camRef)
 {
-    camera = cam;
+    cameraRef = camRef;
 }
 
 Camera* ScaleGizmo::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 int ScaleGizmo::getApparentSizeInPixels() const
@@ -141,13 +141,13 @@ void ScaleGizmo::setLineWidth(double lineWidth)
     }
 }
 
-void ScaleGizmo::applyScale(const ViewportElementScaler* scaler)
+void ScaleGizmo::applyScale(const ViewportElementScaler* scalerRef)
 {
-    if ( scaler == nullptr ) {
+    if ( scalerRef == nullptr ) {
         return;
     }
-    setApparentSizeInPixels(scaler->scaleSize(baseApparentSizeInPixels));
-    setLineWidth(scaler->scaleLength(DEFAULT_LINE_WIDTH));
+    setApparentSizeInPixels(scalerRef->scaleSize(baseApparentSizeInPixels));
+    setLineWidth(scalerRef->scaleLength(DEFAULT_LINE_WIDTH));
 }
 
 double ScaleGizmo::getCurrentScale() const
@@ -202,18 +202,18 @@ void ScaleGizmo::updateGeometryState()
 
 void ScaleGizmo::updateScale()
 {
-    if ( camera == nullptr ) {
+    if ( cameraRef == nullptr ) {
         return;
     }
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd p = getPosition();
-    Vector3Dd right = camera->getLeft().multiply(-1).normalized();
+    Vector3Dd right = cameraRef->getLeft().multiply(-1).normalized();
     Vector3Dd a;
     Vector3Dd b;
 
-    if ( camera->projectPointUsingRayMethod(p, &a) &&
-         camera->projectPointUsingRayMethod(p.add(right), &b) ) {
+    if ( cameraRef->projectPointUsingRayMethod(p, &a) &&
+         cameraRef->projectPointUsingRayMethod(p.add(right), &b) ) {
         double factor = a.subtract(b).length();
 
         if ( factor > VSDK::EPSILON ) {
@@ -314,13 +314,13 @@ ScaleGizmo::buildContourSegments() const
 
 void ScaleGizmo::addContourEdge(java::ArrayList<ContourSegment>& segments,
                                 const Vector3Dd& a, const Vector3Dd& b,
-                                const int axes[2], bool highlighted) const
+                                const int axesRef[2], bool highlighted) const
 {
     Vector3Dd middle = a.add(b).multiply(0.5);
     ColorRgb colorA = highlighted ? InputGizmo::HIGHLIGHT_COLOR :
-        axisColors[axes[0]];
+        axisColors[axesRef[0]];
     ColorRgb colorB = highlighted ? InputGizmo::HIGHLIGHT_COLOR :
-        axisColors[axes[1]];
+        axisColors[axesRef[1]];
 
     segments.add(ContourSegment(a, middle, colorA));
     segments.add(ContourSegment(middle, b, colorB));
@@ -334,9 +334,11 @@ int ScaleGizmo::pickElement(const Ray& ray) const
     long i;
 
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements.get(i);
-        Ray* hit = element->getGeometry() != nullptr ?
-            element->doIntersectionFirstHit(ray.withT(DBL_MAX)) : nullptr;
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
+        /// OWN: deleted in this function.
+        Ray* hit = elementRef->getGeometry() != nullptr ?
+            elementRef->doIntersectionFirstHit(ray.withT(DBL_MAX)) : nullptr;
 
         if ( hit != nullptr && hit->getT() < nearestDistance ) {
             nearestDistance = hit->getT();
@@ -420,20 +422,20 @@ Vector3Dd ScaleGizmo::axisPoint(int axis, double reach) const
         getAxisDirection(axis).multiply(reach*currentScale*AXIS_LENGTH));
 }
 
-void ScaleGizmo::bandAxes(int group, int outAxes[2])
+void ScaleGizmo::bandAxes(int group, int outAxesRef[2])
 {
     switch ( group ) {
       case XY_GROUP:
-        outAxes[0] = 0;
-        outAxes[1] = 1;
+        outAxesRef[0] = 0;
+        outAxesRef[1] = 1;
         break;
       case YZ_GROUP:
-        outAxes[0] = 1;
-        outAxes[1] = 2;
+        outAxesRef[0] = 1;
+        outAxesRef[1] = 2;
         break;
       case XZ_GROUP:
-        outAxes[0] = 0;
-        outAxes[1] = 2;
+        outAxesRef[0] = 0;
+        outAxesRef[1] = 2;
         break;
       default:
         throw VSDKFatalException(java::String("Invalid two-axis group: ") +
@@ -442,15 +444,15 @@ void ScaleGizmo::bandAxes(int group, int outAxes[2])
     }
 }
 
-void ScaleGizmo::buildBandQuad(int group, Vector3Dd outQuad[4]) const
+void ScaleGizmo::buildBandQuad(int group, Vector3Dd outQuadRef[4]) const
 {
     int axes[2];
     bandAxes(group, axes);
 
-    outQuad[0] = axisPoint(axes[0], BAND_INNER_REACH);
-    outQuad[1] = axisPoint(axes[0], BAND_OUTER_REACH);
-    outQuad[2] = axisPoint(axes[1], BAND_INNER_REACH);
-    outQuad[3] = axisPoint(axes[1], BAND_OUTER_REACH);
+    outQuadRef[0] = axisPoint(axes[0], BAND_INNER_REACH);
+    outQuadRef[1] = axisPoint(axes[0], BAND_OUTER_REACH);
+    outQuadRef[2] = axisPoint(axes[1], BAND_INNER_REACH);
+    outQuadRef[3] = axisPoint(axes[1], BAND_OUTER_REACH);
 }
 
 java::ArrayList<Vector3Dd> ScaleGizmo::buildUniformTriangles() const
@@ -488,21 +490,23 @@ void ScaleGizmo::calculateGeometryState()
         Matrix4x4d eleR = R.multiply(axisTilt(axis));
         Matrix4x4d eleRi = eleR.invert();
 
-        SimpleBody* shaft = elements.get(2*axis);
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* shaftRef = elements.get(2*axis);
 
-        shaft->setGeometryReference(shaftModel);
-        shaft->setMaterial(new SimpleMaterial(material));
-        shaft->setRotation(eleR);
-        shaft->setRotationInverse(eleRi);
-        shaft->setPosition(origin);
+        shaftRef->setGeometryReference(shaftModel);
+        shaftRef->setMaterial(new SimpleMaterial(material));
+        shaftRef->setRotation(eleR);
+        shaftRef->setRotationInverse(eleRi);
+        shaftRef->setPosition(origin);
 
-        SimpleBody* tip = elements.get(2*axis + 1);
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* tipRef = elements.get(2*axis + 1);
 
-        tip->setGeometryReference(tipModel);
-        tip->setMaterial(new SimpleMaterial(material));
-        tip->setRotation(eleR);
-        tip->setRotationInverse(eleRi);
-        tip->setPosition(getTipPosition(axis));
+        tipRef->setGeometryReference(tipModel);
+        tipRef->setMaterial(new SimpleMaterial(material));
+        tipRef->setRotation(eleR);
+        tipRef->setRotationInverse(eleRi);
+        tipRef->setPosition(getTipPosition(axis));
     }
 }
 
@@ -528,7 +532,7 @@ Matrix4x4d ScaleGizmo::axisTilt(int axis)
 bool ScaleGizmo::nearestOfTwoTriangles(const Ray& ray,
     const Vector3Dd& a1, const Vector3Dd& b1, const Vector3Dd& c1,
     const Vector3Dd& a2, const Vector3Dd& b2, const Vector3Dd& c2,
-    double* outT)
+    double* outTRef)
 {
     double t1;
     double t2;
@@ -541,19 +545,19 @@ bool ScaleGizmo::nearestOfTwoTriangles(const Ray& ray,
         return false;
     }
     if ( !hit1 ) {
-        *outT = t2;
+        *outTRef = t2;
     }
     else if ( !hit2 ) {
-        *outT = t1;
+        *outTRef = t1;
     }
     else {
-        *outT = std::fmin(t1, t2);
+        *outTRef = std::fmin(t1, t2);
     }
     return true;
 }
 
 bool ScaleGizmo::rayTriangleT(const Vector3Dd& origin, const Vector3Dd& dir,
-    const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c, double* outT)
+    const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c, double* outTRef)
 {
     // Ray-triangle intersection (Moller-Trumbore), used to pick the flat
     // handles, which are not backed by a `SimpleBody`.
@@ -584,7 +588,7 @@ bool ScaleGizmo::rayTriangleT(const Vector3Dd& origin, const Vector3Dd& dir,
     double t = invDet*edge2.dotProduct(q);
 
     if ( t > VSDK::EPSILON ) {
-        *outT = t;
+        *outTRef = t;
         return true;
     }
     return false;

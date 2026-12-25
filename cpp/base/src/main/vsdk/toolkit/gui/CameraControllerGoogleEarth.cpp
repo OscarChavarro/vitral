@@ -11,8 +11,8 @@
 const double CameraControllerGoogleEarth::MINIMUM_HEIGHT = 12;
 const double CameraControllerGoogleEarth::MAXIMUM_HEIGHT = 1.0e24;
 
-CameraControllerGoogleEarth::CameraControllerGoogleEarth(Camera* camera)
-    : camera(camera), jumpStep(0.00000000000000001), xOld(0), yOld(0)
+CameraControllerGoogleEarth::CameraControllerGoogleEarth(Camera* cameraRef)
+    : cameraRef(cameraRef), jumpStep(0.00000000000000001), xOld(0), yOld(0)
 {
 }
 
@@ -25,7 +25,7 @@ bool CameraControllerGoogleEarth::processMousePressedEvent(const MouseEvent& e)
 {
     xOld = e.getX();
     yOld = e.getY();
-    camera->updateVectors();
+    cameraRef->updateVectors();
     return false;
 }
 
@@ -47,16 +47,17 @@ bool CameraControllerGoogleEarth::processMouseMovedEvent(const MouseEvent&)
 /**
 Finds the point where the ray of the pixel hits the ground plane.
 C++ port note: Java returns the point, or null if the ray does not hit;
-here the point goes to `point` and the result tells if it hits.
+here the point goes to `pointRef` and the result tells if it hits.
 */
-bool CameraControllerGoogleEarth::groundPoint(int x, int y, Vector3Dd* point) const
+bool CameraControllerGoogleEarth::groundPoint(int x, int y, Vector3Dd* pointRef) const
 {
     InfinitePlane ground(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, 0));
-    Ray* hit = ground.doIntersectionFirstHit(CameraRaySampler(*camera).generateRay(x, y));
+    /// OWN: deleted in this function.
+    Ray* hit = ground.doIntersectionFirstHit(CameraRaySampler(*cameraRef).generateRay(x, y));
     if ( hit == nullptr ) {
         return false;
     }
-    *point = hit->getOrigin().add(hit->getDirection().multiply(hit->getT()));
+    *pointRef = hit->getOrigin().add(hit->getDirection().multiply(hit->getT()));
     delete hit;
     return true;
 }
@@ -71,8 +72,8 @@ bool CameraControllerGoogleEarth::processMouseDraggedEvent(const MouseEvent& e)
     }
 
     Vector3Dd d = pointB.subtract(pointA);
-    Vector3Dd currentPosition = camera->getPosition();
-    camera->setPosition(Vector3Dd(
+    Vector3Dd currentPosition = cameraRef->getPosition();
+    cameraRef->setPosition(Vector3Dd(
         currentPosition.x() - d.x(),
         currentPosition.y() - d.y(),
         currentPosition.z()));
@@ -98,15 +99,15 @@ times the height before the change.
 */
 void CameraControllerGoogleEarth::changeHeight(double change)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
+    Vector3Dd eyePosition = cameraRef->getPosition();
+    Vector3Dd focusedPosition = cameraRef->getFocusedPosition();
     double height = eyePosition.z();
 
-    camera->setNearPlaneDistance(height * 0.1);
-    camera->setFarPlaneDistance(height * 110);
-    setPose(camera, eyePosition.withZ(height + change),
+    cameraRef->setNearPlaneDistance(height * 0.1);
+    cameraRef->setFarPlaneDistance(height * 110);
+    setPose(cameraRef, eyePosition.withZ(height + change),
         focusedPosition.withZ(focusedPosition.z() + change),
-        camera->getRotation());
+        cameraRef->getRotation());
 }
 
 /**
@@ -116,7 +117,7 @@ if it would leave the range of heights
 */
 bool CameraControllerGoogleEarth::stepHeight(int direction)
 {
-    double height = camera->getPosition().z();
+    double height = cameraRef->getPosition().z();
     if ( !(height > 0) ) {
         return false;
     }
@@ -142,12 +143,12 @@ bool CameraControllerGoogleEarth::processMouseWheelEvent(const MouseEvent& e)
 
 Camera* CameraControllerGoogleEarth::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
-void CameraControllerGoogleEarth::setCamera(Camera* camera)
+void CameraControllerGoogleEarth::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
 }
 
 /**
@@ -155,13 +156,13 @@ Turns the camera, in place, by the given changes of its Euler angles.
 */
 void CameraControllerGoogleEarth::turn(double yawChange, double pitchChange, double rollChange)
 {
-    setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
-        turned(camera->getRotation(), yawChange, pitchChange, rollChange));
+    setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(),
+        turned(cameraRef->getRotation(), yawChange, pitchChange, rollChange));
 }
 
 bool CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    double angleStep = angleStepForFov(camera->getFov());
+    double angleStep = angleStepForFov(cameraRef->getFov());
 
     switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
@@ -184,16 +185,16 @@ bool CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEven
         return true;
 
       case KeyEvent::KEY_x:
-        translate(camera, -jumpStep, 0, 0);
+        translate(cameraRef, -jumpStep, 0, 0);
         return true;
       case KeyEvent::KEY_X:
-        translate(camera, jumpStep, 0, 0);
+        translate(cameraRef, jumpStep, 0, 0);
         return true;
       case KeyEvent::KEY_y:
-        translate(camera, 0, -jumpStep, 0);
+        translate(cameraRef, 0, -jumpStep, 0);
         return true;
       case KeyEvent::KEY_Y:
-        translate(camera, 0, jumpStep, 0);
+        translate(cameraRef, 0, jumpStep, 0);
         return true;
       case KeyEvent::KEY_z:
         return stepHeight(-1);
@@ -201,24 +202,24 @@ bool CameraControllerGoogleEarth::processKeyPressedEvent(const KeyEvent& keyEven
         return stepHeight(1);
 
       case KeyEvent::KEY_N:
-        camera->setNearPlaneDistance(camera->getNearPlaneDistance() + 0.5);
+        cameraRef->setNearPlaneDistance(cameraRef->getNearPlaneDistance() + 0.5);
         return true;
       case KeyEvent::KEY_n:
-        camera->setNearPlaneDistance(camera->getNearPlaneDistance() - 0.5);
+        cameraRef->setNearPlaneDistance(cameraRef->getNearPlaneDistance() - 0.5);
         return true;
       case KeyEvent::KEY_F:
-        camera->setFarPlaneDistance(camera->getFarPlaneDistance() + 0.5);
+        cameraRef->setFarPlaneDistance(cameraRef->getFarPlaneDistance() + 0.5);
         return true;
       case KeyEvent::KEY_f:
-        camera->setFarPlaneDistance(camera->getFarPlaneDistance() - 0.5);
+        cameraRef->setFarPlaneDistance(cameraRef->getFarPlaneDistance() - 0.5);
         return true;
 
       case KeyEvent::KEY_i:
-        fprintf(stdout, "%s\n", camera->toString().c_str());
+        fprintf(stdout, "%s\n", cameraRef->toString().c_str());
         return false;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+        return changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
     }
 }
 
@@ -233,14 +234,14 @@ void CameraControllerGoogleEarth::setDeltaMovement(double)
 
 void CameraControllerGoogleEarth::zoomOut(double jumpValue)
 {
-    if ( camera->getPosition().z() + jumpValue < MAXIMUM_HEIGHT ) {
+    if ( cameraRef->getPosition().z() + jumpValue < MAXIMUM_HEIGHT ) {
         changeHeight(jumpValue);
     }
 }
 
 void CameraControllerGoogleEarth::zoomIn(double jumpValue)
 {
-    if ( camera->getPosition().z() - jumpValue >= MINIMUM_HEIGHT ) {
+    if ( cameraRef->getPosition().z() - jumpValue >= MINIMUM_HEIGHT ) {
         changeHeight(-jumpValue);
     }
 }

@@ -30,7 +30,8 @@ class GeometryStatistics {
 
   public:
     GeometryStatistics() { reset(); }
-    explicit GeometryStatistics(java::ArrayList<GeometryStatistics*> *partsPerThread);
+    /// BORROW: `partsPerThreadRef`: valid during the call; never deleted here.
+    explicit GeometryStatistics(java::ArrayList<GeometryStatistics*> *partsPerThreadRef);
     long getRaySphereTests() const;
     void incrementRaySphereTests();
     long getRaySphereTestsSucceeded() const;

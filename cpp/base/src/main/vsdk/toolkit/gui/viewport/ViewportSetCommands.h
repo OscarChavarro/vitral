@@ -37,41 +37,56 @@ application knows how to replace the drawing surface.
 */
 class ViewportSetCommands {
 public:
+    /// BORROW: string constant; never deleted.
     static constexpr const char* POPUP_PROJECTION_LOCATION =
         "VIEWPORT_SET_PROJECTION_LOCATION";
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_PROJECTION_LOCATION_PERSPECTIVE =
         "IDV_VIEWPORT_SET_PROJECTION_LOCATION_PERSPECTIVE";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_PROJECTION_LOCATION_TOP =
         "IDV_VIEWPORT_SET_PROJECTION_LOCATION_TOP";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_PROJECTION_LOCATION_BOTTOM =
         "IDV_VIEWPORT_SET_PROJECTION_LOCATION_BOTTOM";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_PROJECTION_LOCATION_LEFT =
         "IDV_VIEWPORT_SET_PROJECTION_LOCATION_LEFT";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_PROJECTION_LOCATION_FRONT =
         "IDV_VIEWPORT_SET_PROJECTION_LOCATION_FRONT";
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char* POPUP_RENDER_MODE =
         "VIEWPORT_SET_RENDER_MODE";
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_GPU =
         "IDV_VIEWPORT_SET_RENDER_MODE_GPU";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_CPU =
         "IDV_VIEWPORT_SET_RENDER_MODE_CPU";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_CPU_HIDDEN_LINES =
         "IDV_VIEWPORT_SET_RENDER_MODE_CPU_HIDDEN_LINES";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_CPU_HIDDEN_SURFACES =
         "IDV_VIEWPORT_SET_RENDER_MODE_CPU_HIDDEN_SURFACES";
     /// Raytracing in the GPU. The popup does not have it: the applications
     /// that offer it add its item
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_GPU_RAYTRACING =
         "IDV_VIEWPORT_SET_RENDER_MODE_GPU_RAYTRACING";
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char* POPUP_RENDER_TECHNOLOGY =
         "VIEWPORT_SET_RENDER_TECHNOLOGY";
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_TECHNOLOGY_OPENGL4 =
         "IDV_VIEWPORT_SET_RENDER_TECHNOLOGY_OPENGL4";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_TECHNOLOGY_AWT =
         "IDV_VIEWPORT_SET_RENDER_TECHNOLOGY_AWT";
 

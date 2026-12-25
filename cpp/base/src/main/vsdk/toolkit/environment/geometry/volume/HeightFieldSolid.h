@@ -32,7 +32,9 @@ private:
     long rows;
     java::ArrayList<float> heights;
     // Allocates `heights` (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
     Vector3Dd minimum;
     Vector3Dd maximum;
     double blockSize;
@@ -46,14 +48,17 @@ private:
     static double maxValue(double x, double y) { return (x < y) ? y : x; }
     static int signOf(double x) { return (x > 0.0) ? 1 : ((x == 0.0) ? 0 : -1); }
     double heightAt(int x, int z) const { return (double)heights.get((long)z*columns + x); }
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const HeightFieldBlock* blockAt(int x, int z) const;
     int intersectPixel(int x, int z, const Vector3Dd& origin, const Vector3Dd& direction,
         HeightFieldTraversal& state, double height1, double height2) const;
-    int intersectSubBlock(const HeightFieldBlock* block, const Vector3Dd& origin,
+    /// BORROW: `blockRef`, `startRef`, `endRef`: valid during the call; never deleted here.
+    int intersectSubBlock(const HeightFieldBlock* blockRef, const Vector3Dd& origin,
         const Vector3Dd& direction, HeightFieldTraversal& state,
-        const Vector3Dd* start, const Vector3Dd* end) const;
+        const Vector3Dd* startRef, const Vector3Dd* endRef) const;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
     int intersectHfNode(const Vector3Dd& origin, const Vector3Dd& direction,
-        HeightFieldTraversal& state, const Vector3Dd* start, const Vector3Dd* end) const;
+        HeightFieldTraversal& state, const Vector3Dd* startRef, const Vector3Dd* endRef) const;
     bool isInsideGrid(double x, double z) const;
     double heightDifference(const Vector3Dd& origin, const Vector3Dd& direction, double t,
         long cellX, long cellZ, bool firstTriangle) const;
@@ -85,8 +90,11 @@ public:
     /** The allocator of the heights: they move to an array of the given
     allocator now (the constructors allocate them, with the heap), and copies
     of this field use it too (not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the height field: its heights, its traversal blocks and its
@@ -122,6 +130,7 @@ public:
     HeightFieldTraceResult traceFirstHit(const Vector3Dd& origin, const Vector3Dd& direction,
         double& depth) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     void getBounds(GeometryBounds& result) const override;
     GeometryContainment classifyPoint(const Vector3Dd& point, double tolerance) const override;
@@ -131,13 +140,18 @@ public:
         RaySolidClassification& result) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = nullptr) const override;
+        RayHit* hitRef, RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+        RayHit* hitRef) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const override;
     int doContainmentTest(const Vector3Dd& point, double tolerance) override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     //= Boundary representation =============================================
@@ -155,6 +169,8 @@ public:
     of the box where the solid is empty is approximated by a thin layer.
     @return a new polyhedral solid, or null if the height field is not valid
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 };
 #endif

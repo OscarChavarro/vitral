@@ -21,71 +21,101 @@ const int SEG_CUBICTO = 3;
 const int SEG_CLOSE = 4;
 
 /** One outline segment, as `PathIterator.currentSegment` reports it. */
-struct OutlineSegment {
+class OutlineSegment {
+private:
     int type;
     double coords[6];
+
+public:
+    explicit OutlineSegment(int type = SEG_CLOSE) : type(type), coords() {}
+
+    int getType() const { return type; }
+    /// BORROW (return): array of 6 values of this segment; never deleted by the caller.
+    const double* getCoords() const { return coords; }
+    void setCoord(int index, double value) { coords[index] = value; }
 };
 
-struct DecomposeState {
-    java::ArrayList<OutlineSegment>* segments;
+class DecomposeState {
+private:
+    /// BORROW: list of segments of `extractGlyph`; valid during the outline decomposition.
+    java::ArrayList<OutlineSegment>* segmentsRef;
     bool open;
+
+public:
+    /// BORROW (return): the attribute `segmentsRef`; never deleted by the caller.
+    java::ArrayList<OutlineSegment>* getSegmentsRef() const { return segmentsRef; }
+    /// BORROW: `value`: kept in attribute `segmentsRef`; never deleted here.
+    void setSegmentsRef(java::ArrayList<OutlineSegment>* value) { segmentsRef = value; }
+    bool isOpen() const { return open; }
+    void setOpen(bool value) { open = value; }
 };
 
 /** AWT's `F26Dot6ToFloat`, with its Y negation, into a path coordinate. */
-void setCoordinates(OutlineSegment& segment, int index, const FT_Vector* v)
+/// BORROW: `vRef`: valid during the call; never deleted here.
+void setCoordinates(OutlineSegment& segment, int index, const FT_Vector* vRef)
 {
-    segment.coords[index] = (double)((float)v->x / 64.0f);
-    segment.coords[index + 1] = (double)(-((float)v->y / 64.0f));
+    segment.setCoord(index, (double)((float)vRef->x / 64.0f));
+    segment.setCoord(index + 1, (double)(-((float)vRef->y / 64.0f)));
 }
 
-void closeIfOpen(DecomposeState* state)
+/// BORROW: `stateRef`: valid during the call; never deleted here.
+void closeIfOpen(DecomposeState* stateRef)
 {
-    if ( state->open ) {
-        OutlineSegment close = { SEG_CLOSE, { 0, 0, 0, 0, 0, 0 } };
-        state->segments->add(close);
-        state->open = false;
+    if ( stateRef->isOpen() ) {
+        OutlineSegment close(SEG_CLOSE);
+        stateRef->getSegmentsRef()->add(close);
+        stateRef->setOpen(false);
     }
 }
 
-int moveTo(const FT_Vector* to, void* user)
+/// BORROW: `toRef`, `userRef`: valid during the call; never deleted here.
+int moveTo(const FT_Vector* toRef, void* userRef)
 {
-    DecomposeState* state = (DecomposeState*)user;
-    closeIfOpen(state);
-    OutlineSegment segment = { SEG_MOVETO, { 0, 0, 0, 0, 0, 0 } };
-    setCoordinates(segment, 0, to);
-    state->segments->add(segment);
-    state->open = true;
+    /// BORROW: parameter `userRef`; valid in this function; never deleted here.
+    DecomposeState* stateRef = (DecomposeState*)userRef;
+    closeIfOpen(stateRef);
+    OutlineSegment segment(SEG_MOVETO);
+    setCoordinates(segment, 0, toRef);
+    stateRef->getSegmentsRef()->add(segment);
+    stateRef->setOpen(true);
     return 0;
 }
 
-int lineTo(const FT_Vector* to, void* user)
+/// BORROW: `toRef`, `userRef`: valid during the call; never deleted here.
+int lineTo(const FT_Vector* toRef, void* userRef)
 {
-    DecomposeState* state = (DecomposeState*)user;
-    OutlineSegment segment = { SEG_LINETO, { 0, 0, 0, 0, 0, 0 } };
-    setCoordinates(segment, 0, to);
-    state->segments->add(segment);
+    /// BORROW: parameter `userRef`; valid in this function; never deleted here.
+    DecomposeState* stateRef = (DecomposeState*)userRef;
+    OutlineSegment segment(SEG_LINETO);
+    setCoordinates(segment, 0, toRef);
+    stateRef->getSegmentsRef()->add(segment);
     return 0;
 }
 
-int conicTo(const FT_Vector* control, const FT_Vector* to, void* user)
+/// BORROW: `controlRef`, `toRef`, `userRef`: valid during the call; never deleted here.
+int conicTo(const FT_Vector* controlRef, const FT_Vector* toRef, void* userRef)
 {
-    DecomposeState* state = (DecomposeState*)user;
-    OutlineSegment segment = { SEG_QUADTO, { 0, 0, 0, 0, 0, 0 } };
-    setCoordinates(segment, 0, control);
-    setCoordinates(segment, 2, to);
-    state->segments->add(segment);
+    /// BORROW: parameter `userRef`; valid in this function; never deleted here.
+    DecomposeState* stateRef = (DecomposeState*)userRef;
+    OutlineSegment segment(SEG_QUADTO);
+    setCoordinates(segment, 0, controlRef);
+    setCoordinates(segment, 2, toRef);
+    stateRef->getSegmentsRef()->add(segment);
     return 0;
 }
 
-int cubicTo(const FT_Vector* control1, const FT_Vector* control2,
-    const FT_Vector* to, void* user)
+/// BORROW: `control1Ref`, `control2Ref`, `toRef`, `userRef`: valid during the call; never deleted
+/// here.
+int cubicTo(const FT_Vector* control1Ref, const FT_Vector* control2Ref,
+    const FT_Vector* toRef, void* userRef)
 {
-    DecomposeState* state = (DecomposeState*)user;
-    OutlineSegment segment = { SEG_CUBICTO, { 0, 0, 0, 0, 0, 0 } };
-    setCoordinates(segment, 0, control1);
-    setCoordinates(segment, 2, control2);
-    setCoordinates(segment, 4, to);
-    state->segments->add(segment);
+    /// BORROW: parameter `userRef`; valid in this function; never deleted here.
+    DecomposeState* stateRef = (DecomposeState*)userRef;
+    OutlineSegment segment(SEG_CUBICTO);
+    setCoordinates(segment, 0, control1Ref);
+    setCoordinates(segment, 2, control2Ref);
+    setCoordinates(segment, 4, toRef);
+    stateRef->getSegmentsRef()->add(segment);
     return 0;
 }
 
@@ -95,51 +125,54 @@ character of `characterAndItsContext` for the glyph vector.
 */
 unsigned long firstCodePoint(const java::String& text)
 {
-    const unsigned char* s = (const unsigned char*)text.c_str();
-    if ( s == 0 || s[0] == 0 ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const unsigned char* sRef = (const unsigned char*)text.c_str();
+    if ( sRef == 0 || sRef[0] == 0 ) {
         return 0;
     }
-    if ( s[0] < 0x80 ) {
-        return s[0];
+    if ( sRef[0] < 0x80 ) {
+        return sRef[0];
     }
-    if ( (s[0] & 0xE0) == 0xC0 && s[1] != 0 ) {
-        return ((unsigned long)(s[0] & 0x1F) << 6) | (s[1] & 0x3F);
+    if ( (sRef[0] & 0xE0) == 0xC0 && sRef[1] != 0 ) {
+        return ((unsigned long)(sRef[0] & 0x1F) << 6) | (sRef[1] & 0x3F);
     }
-    if ( (s[0] & 0xF0) == 0xE0 && s[1] != 0 && s[2] != 0 ) {
-        return ((unsigned long)(s[0] & 0x0F) << 12) |
-            ((unsigned long)(s[1] & 0x3F) << 6) | (s[2] & 0x3F);
+    if ( (sRef[0] & 0xF0) == 0xE0 && sRef[1] != 0 && sRef[2] != 0 ) {
+        return ((unsigned long)(sRef[0] & 0x0F) << 12) |
+            ((unsigned long)(sRef[1] & 0x3F) << 6) | (sRef[2] & 0x3F);
     }
-    if ( (s[0] & 0xF8) == 0xF0 && s[1] != 0 && s[2] != 0 && s[3] != 0 ) {
-        return ((unsigned long)(s[0] & 0x07) << 18) |
-            ((unsigned long)(s[1] & 0x3F) << 12) |
-            ((unsigned long)(s[2] & 0x3F) << 6) | (s[3] & 0x3F);
+    if ( (sRef[0] & 0xF8) == 0xF0 && sRef[1] != 0 && sRef[2] != 0 && sRef[3] != 0 ) {
+        return ((unsigned long)(sRef[0] & 0x07) << 18) |
+            ((unsigned long)(sRef[1] & 0x3F) << 12) |
+            ((unsigned long)(sRef[2] & 0x3F) << 6) | (sRef[3] & 0x3F);
     }
-    return s[0];
+    return sRef[0];
 }
 
-bool shouldAddEndpoint(const Vector3Dd* lastAddedEndpoint,
+/// BORROW: `lastAddedEndpointRef`: valid during the call; never deleted here.
+bool shouldAddEndpoint(const Vector3Dd* lastAddedEndpointRef,
     const Vector3Dd& candidateEndpoint)
 {
-    return lastAddedEndpoint == 0 ||
-        lastAddedEndpoint->subtract(candidateEndpoint).length() >= VSDK::EPSILON;
+    return lastAddedEndpointRef == 0 ||
+        lastAddedEndpointRef->subtract(candidateEndpoint).length() >= VSDK::EPSILON;
 }
 
-void attachBezierControlToPreviousPoint(ParametricCurve* curve,
+/// BORROW: `curveRef`: valid during the call; never deleted here.
+void attachBezierControlToPreviousPoint(ParametricCurve* curveRef,
     const Vector3Dd& controlPoint)
 {
-    if ( curve->getPointSize() == 0 ) {
+    if ( curveRef->getPointSize() == 0 ) {
         return;
     }
 
-    int lastIndex = curve->getPointSize() - 1;
-    java::ArrayList<Vector3Dd> previous = curve->getPointVector(lastIndex);
+    int lastIndex = curveRef->getPointSize() - 1;
+    java::ArrayList<Vector3Dd> previous = curveRef->getPointVector(lastIndex);
     if ( previous.size() == 0 ) {
         return;
     }
 
     if ( previous.size() >= 3 ) {
         previous.set(2, controlPoint);
-        curve->setPointAt(previous, lastIndex);
+        curveRef->setPointAt(previous, lastIndex);
         return;
     }
 
@@ -149,7 +182,7 @@ void attachBezierControlToPreviousPoint(ParametricCurve* curve,
     expanded.add(previous.get(0));
     expanded.add(previous.size() > 1 ? previous.get(1) : Vector3Dd());
     expanded.add(controlPoint);
-    curve->setPointAt(expanded, lastIndex);
+    curveRef->setPointAt(expanded, lastIndex);
 }
 
 }
@@ -157,6 +190,7 @@ void attachBezierControlToPreviousPoint(ParametricCurve* curve,
 Freetype2FontReader::Freetype2FontReader()
     : library(0), currentFace(0)
 {
+    /// OWN: handed to attribute `library`; released with `FT_Done_FreeType` in the destructor.
     FT_Library ftLibrary;
     if ( FT_Init_FreeType(&ftLibrary) == 0 ) {
         library = ftLibrary;
@@ -187,6 +221,8 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
     if ( currentFace == 0 || fileName.length() == 0 || !(fontFile.equals(fileName)) ) {
         fileName = fontFile;
         releaseFace();
+        /// OWN: handed to attribute `currentFace`, or released here with `FT_Done_Face` if its size
+        /// fails.
         FT_Face face;
         if ( library == 0 ||
              FT_New_Face((FT_Library)library, fontFile.c_str(), 0, &face) != 0 ) {
@@ -202,14 +238,15 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
         currentFace = face;
     }
 
-    FT_Face face = (FT_Face)currentFace;
+    /// BORROW: `currentFace`; valid in this function; never deleted here.
+    FT_Face faceRef = (FT_Face)currentFace;
 
     //- Glyph analisys -------------------------------------------
     // AWT's `FontRenderContext(identity, antialiased, fractional metrics)`
     // loads the outline without hinting
-    FT_UInt glyphIndex = FT_Get_Char_Index(face, firstCodePoint(characterAndItsContext));
-    if ( FT_Load_Glyph(face, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP) != 0 ||
-         face->glyph->format != FT_GLYPH_FORMAT_OUTLINE ) {
+    FT_UInt glyphIndex = FT_Get_Char_Index(faceRef, firstCodePoint(characterAndItsContext));
+    if ( FT_Load_Glyph(faceRef, glyphIndex, FT_LOAD_NO_HINTING | FT_LOAD_NO_BITMAP) != 0 ||
+         faceRef->glyph->format != FT_GLYPH_FORMAT_OUTLINE ) {
         fprintf(stderr, "Glyph outline is null for [%s] in font %s\n",
             characterAndItsContext.c_str(), fontFile.c_str());
         return 0;
@@ -217,8 +254,8 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
 
     java::ArrayList<OutlineSegment> p;
     DecomposeState state;
-    state.segments = &p;
-    state.open = false;
+    state.setSegmentsRef(&p);
+    state.setOpen(false);
     FT_Outline_Funcs funcs;
     funcs.move_to = moveTo;
     funcs.line_to = lineTo;
@@ -226,13 +263,14 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
     funcs.cubic_to = cubicTo;
     funcs.shift = 0;
     funcs.delta = 0;
-    if ( FT_Outline_Decompose(&face->glyph->outline, &funcs, &state) != 0 ) {
+    if ( FT_Outline_Decompose(&faceRef->glyph->outline, &funcs, &state) != 0 ) {
         fprintf(stderr, "Glyph outline is null for [%s] in font %s\n",
             characterAndItsContext.c_str(), fontFile.c_str());
         return 0;
     }
     closeIfOpen(&state);
 
+    /// OWN: deleted in this function, returned to the caller.
     ParametricCurve* curve = new ParametricCurve();
     bool endIt = false;
     int code;
@@ -240,8 +278,9 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
     Vector3Dd lastAddedEndpoint;
 
     for ( size_t s = 0; s < static_cast<size_t>(p.size()); s++ ) {
-        const double* coords = p.get(s).coords;
-        int type = p.get(s).type;
+        /// BORROW: array `coords`; valid in this function; never deleted here.
+        const double* coordsRef = p.get(s).getCoords();
+        int type = p.get(s).getType();
         java::ArrayList<Vector3Dd> pointParameters;
 
         code = 0;
@@ -272,7 +311,7 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
                 curve->addPoint(java::ArrayList<Vector3Dd>(), ParametricCurve::BREAK);
                 hasLastAddedEndpoint = false;
 
-                pointParameters.add(Vector3Dd(coords[0]/factor, -coords[1]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[0]/factor, -coordsRef[1]/factor, 0));
                 if ( shouldAddEndpoint(hasLastAddedEndpoint ? &lastAddedEndpoint : 0,
                          pointParameters.get(0)) ) {
                     curve->addPoint(pointParameters, ParametricCurve::CORNER);
@@ -281,7 +320,7 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
                 }
                 break;
               case 1:
-                pointParameters.add(Vector3Dd(coords[0]/factor, -coords[1]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[0]/factor, -coordsRef[1]/factor, 0));
                 if ( shouldAddEndpoint(hasLastAddedEndpoint ? &lastAddedEndpoint : 0,
                          pointParameters.get(0)) ) {
                     curve->addPoint(pointParameters, ParametricCurve::CORNER);
@@ -291,8 +330,8 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
                 break;
               case 2:
                 // Note the inverse order of awt with respect to VSDK!
-                pointParameters.add(Vector3Dd(coords[2]/factor, -coords[3]/factor, 0));
-                pointParameters.add(Vector3Dd(coords[0]/factor, -coords[1]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[2]/factor, -coordsRef[3]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[0]/factor, -coordsRef[1]/factor, 0));
                 if ( shouldAddEndpoint(hasLastAddedEndpoint ? &lastAddedEndpoint : 0,
                          pointParameters.get(0)) ) {
                     curve->addPoint(pointParameters, ParametricCurve::QUAD);
@@ -304,12 +343,12 @@ ParametricCurve* Freetype2FontReader::extractGlyph(const java::String& fontFile,
                 //endIt = true;
                 break;
               case 4:
-                pointParameters.add(Vector3Dd(coords[4]/factor, -coords[5]/factor, 0));
-                pointParameters.add(Vector3Dd(coords[2]/factor, -coords[3]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[4]/factor, -coordsRef[5]/factor, 0));
+                pointParameters.add(Vector3Dd(coordsRef[2]/factor, -coordsRef[3]/factor, 0));
                 if ( shouldAddEndpoint(hasLastAddedEndpoint ? &lastAddedEndpoint : 0,
                          pointParameters.get(0)) ) {
                     attachBezierControlToPreviousPoint(curve,
-                        Vector3Dd(coords[0]/factor, -coords[1]/factor, 0));
+                        Vector3Dd(coordsRef[0]/factor, -coordsRef[1]/factor, 0));
                     curve->addPoint(pointParameters, ParametricCurve::BEZIER);
                     lastAddedEndpoint = pointParameters.get(0);
                     hasLastAddedEndpoint = true;

@@ -4,11 +4,7 @@
 
 static RGBAPixelHDR pixel(int r, int g, int b, int a)
 {
-    RGBAPixelHDR pixel;
-    pixel.r = (unsigned short)r;
-    pixel.g = (unsigned short)g;
-    pixel.b = (unsigned short)b;
-    pixel.a = (unsigned short)a;
+    RGBAPixelHDR pixel((unsigned short)r, (unsigned short)g, (unsigned short)b, (unsigned short)a);
     return pixel;
 }
 
@@ -20,7 +16,7 @@ TEST(RGBAImageHDRUncompressedTest, given_16BitPixels_when_stored_then_theirFullR
 
     // Action
     image.setPixel(2, 1, written);
-    written.r = 0;
+    written.setR(0);
 
     // Assert
     EXPECT_EQ(image.getXSize(), 3);
@@ -30,10 +26,10 @@ TEST(RGBAImageHDRUncompressedTest, given_16BitPixels_when_stored_then_theirFullR
             RGBAPixelHDR read = pixel(7, 7, 7, 7);
             image.getPixel(x, y, &read);
             const RGBAPixelHDR expected = x == 2 && y == 1 ? pixel(65535, 32768, 256, 1) : pixel(0, 0, 0, 0);
-            EXPECT_EQ(read.r, expected.r);
-            EXPECT_EQ(read.g, expected.g);
-            EXPECT_EQ(read.b, expected.b);
-            EXPECT_EQ(read.a, expected.a);
+            EXPECT_EQ(read.getR(), expected.getR());
+            EXPECT_EQ(read.getG(), expected.getG());
+            EXPECT_EQ(read.getB(), expected.getB());
+            EXPECT_EQ(read.getA(), expected.getA());
         }
     }
 }

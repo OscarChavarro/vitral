@@ -9,70 +9,52 @@
 
 namespace {
 
+/// BORROW: `elementRef`: valid during the call; never deleted here.
 bool containsElement(const java::ArrayList<WidgetElement*>& list,
-                     const WidgetElement* element)
+                     const WidgetElement* elementRef)
 {
     long i;
     for ( i = 0; i < list.size(); i++ ) {
-        if ( list.get(i) == element ) {
+        if ( list.get(i) == elementRef ) {
             return true;
         }
     }
     return false;
 }
 
-void collect(java::ArrayList<WidgetElement*>& owned, WidgetElement* element)
+}
+
+void Widget::ownElement(WidgetElement* element)
 {
-    if ( element == nullptr || containsElement(owned, element) ) {
+    if ( element == nullptr || containsElement(ownedElements, element) ) {
         return;
     }
-    owned.add(element);
+    ownedElements.add(element);
 
-    WidgetMenu* menu = dynamic_cast<WidgetMenu*>(element);
-    if ( menu != nullptr ) {
-        long i;
-        for ( i = 0; i < menu->getChildren().size(); i++ ) {
-            collect(owned, menu->getChildren().get(i));
+    /// BORROW: parameter `element`; valid in this function; never deleted here.
+    WidgetMenu* menuRef = dynamic_cast<WidgetMenu*>(element);
+    if ( menuRef != nullptr ) {
+        for ( long i = 0; i < menuRef->getChildren().size(); i++ ) {
+            ownElement(menuRef->getChildren().get(i));
         }
     }
-    WidgetDialog* dialog = dynamic_cast<WidgetDialog*>(element);
-    if ( dialog != nullptr ) {
-        long i;
-        for ( i = 0; i < dialog->getChildren().size(); i++ ) {
-            collect(owned, dialog->getChildren().get(i));
+    /// BORROW: parameter `element`; valid in this function; never deleted here.
+    WidgetDialog* dialogRef = dynamic_cast<WidgetDialog*>(element);
+    if ( dialogRef != nullptr ) {
+        for ( long i = 0; i < dialogRef->getChildren().size(); i++ ) {
+            ownElement(dialogRef->getChildren().get(i));
         }
     }
 }
 
-}
-
-Widget::Widget() : menubar(nullptr)
+Widget::Widget() : menubarRef(nullptr)
 {
 }
 
 Widget::~Widget()
 {
-    java::ArrayList<WidgetElement*> owned;
-    long i;
-
-    for ( i = 0; i < commandList.size(); i++ ) {
-        collect(owned, commandList.get(i));
-    }
-    for ( i = 0; i < variableList.size(); i++ ) {
-        collect(owned, variableList.get(i));
-    }
-    collect(owned, menubar);
-    for ( i = 0; i < popupMenuList.size(); i++ ) {
-        collect(owned, popupMenuList.get(i));
-    }
-    for ( i = 0; i < buttonGroupList.size(); i++ ) {
-        collect(owned, buttonGroupList.get(i));
-    }
-    for ( i = 0; i < dialogList.size(); i++ ) {
-        collect(owned, dialogList.get(i));
-    }
-    for ( i = 0; i < owned.size(); i++ ) {
-        delete owned.get(i);
+    for ( long i = 0; i < ownedElements.size(); i++ ) {
+        delete ownedElements.get(i);
     }
 }
 
@@ -83,6 +65,9 @@ java::ArrayList<WidgetDialog*>& Widget::getDialogList()
 
 void Widget::setDialogList(const java::ArrayList<WidgetDialog*>& dialogList)
 {
+    for ( long i = 0; i < dialogList.size(); i++ ) {
+        ownElement(dialogList.get(i));
+    }
     this->dialogList = dialogList;
 }
 
@@ -93,100 +78,113 @@ void Widget::addMessage(const java::String& id, const java::String& message)
 
 java::String Widget::getMessage(const java::String& id) const
 {
-    const java::String* msg;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const java::String* msgRef;
 
-    msg = messagesTable.get(id);
+    msgRef = messagesTable.get(id);
 
-    if ( msg == nullptr ) {
+    if ( msgRef == nullptr ) {
         return id;
     }
-    return *msg;
+    return *msgRef;
 }
 
 void Widget::setMenubar(WidgetMenu* m)
 {
-    menubar = m;
+    ownElement(m);
+    menubarRef = m;
 }
 
 WidgetMenu* Widget::getMenubar() const
 {
-    return menubar;
+    return menubarRef;
 }
 
 WidgetCommand* Widget::getCommandByName(const java::String& name) const
 {
-    WidgetCommand* command = nullptr;
-    WidgetCommand* candidate;
+    /// BORROW: `candidateRef`; valid in this function; never deleted here.
+    WidgetCommand* commandRef = nullptr;
+    /// BORROW: element of `commandList`; valid in this function; never deleted here.
+    WidgetCommand* candidateRef;
     int i;
 
     for ( i = 0; i < commandList.size(); i++ ) {
-        candidate = commandList.get(i);
-        if ( candidate->getId().equals(name) ) {
-            command = candidate;
+        candidateRef = commandList.get(i);
+        if ( candidateRef->getId().equals(name) ) {
+            commandRef = candidateRef;
             break;
         }
     }
-    return command;
+    return commandRef;
 }
 
 WidgetButtonGroup* Widget::getButtonGroup(const java::String& name) const
 {
-    WidgetButtonGroup* group = nullptr;
-    WidgetButtonGroup* candidate;
+    /// BORROW: `candidateRef`; valid in this function; never deleted here.
+    WidgetButtonGroup* groupRef = nullptr;
+    /// BORROW: element of `buttonGroupList`; valid in this function; never deleted here.
+    WidgetButtonGroup* candidateRef;
     int i;
 
     for ( i = 0; i < buttonGroupList.size(); i++ ) {
-        candidate = buttonGroupList.get(i);
-        if ( candidate->getName().equals(name) ) {
-            group = candidate;
+        candidateRef = buttonGroupList.get(i);
+        if ( candidateRef->getName().equals(name) ) {
+            groupRef = candidateRef;
             break;
         }
     }
-    return group;
+    return groupRef;
 }
 
 WidgetMenu* Widget::getPopup(const java::String& name) const
 {
-    WidgetMenu* menu = nullptr;
-    WidgetMenu* candidate;
+    /// BORROW: `candidateRef`; valid in this function; never deleted here.
+    WidgetMenu* menuRef = nullptr;
+    /// BORROW: element of `popupMenuList`; valid in this function; never deleted here.
+    WidgetMenu* candidateRef;
 
     int i;
     for ( i = 0; i < popupMenuList.size(); i++ ) {
-        candidate = popupMenuList.get(i);
-        if ( candidate->getName().equals(name) ) {
-            menu = candidate;
+        candidateRef = popupMenuList.get(i);
+        if ( candidateRef->getName().equals(name) ) {
+            menuRef = candidateRef;
             break;
         }
     }
-    return menu;
+    return menuRef;
 }
 
 void Widget::addPopupMenu(WidgetMenu* p)
 {
+    ownElement(p);
     popupMenuList.add(p);
 }
 
 void Widget::addCommand(WidgetCommand* c)
 {
+    ownElement(c);
     commandList.add(c);
 }
 
 void Widget::addButtonGroup(WidgetButtonGroup* b)
 {
+    ownElement(b);
     buttonGroupList.add(b);
 }
 
 void Widget::addDialog(WidgetDialog* dialog)
 {
+    ownElement(dialog);
     dialogList.add(dialog);
 }
 
 WidgetDialog* Widget::getDialogById(const java::String& id) const
 {
     for ( long i = 0; i < dialogList.size(); i++ ) {
-        WidgetDialog* dialog = dialogList.get(i);
-        if ( dialog != nullptr && id.equals(dialog->getId()) ) {
-            return dialog;
+        /// BORROW: element of `dialogList`; valid in this function; never deleted here.
+        WidgetDialog* dialogRef = dialogList.get(i);
+        if ( dialogRef != nullptr && id.equals(dialogRef->getId()) ) {
+            return dialogRef;
         }
     }
     return nullptr;
@@ -194,6 +192,7 @@ WidgetDialog* Widget::getDialogById(const java::String& id) const
 
 void Widget::addVariable(WidgetVariable* variable)
 {
+    ownElement(variable);
     variableList.add(variable);
 }
 
@@ -223,14 +222,14 @@ java::String Widget::toString() const
         msg = msg + commandList.get(i)->toString();
     }
 
-    if ( menubar == nullptr ) {
+    if ( menubarRef == nullptr ) {
         msg = msg + "There is NO menubar!";
     }
     else {
         msg = msg + "There is a menubar active, called \"" +
-            menubar->getName() + "\"\n";
+            menubarRef->getName() + "\"\n";
         msg = msg + "Dumping menubar tree structure...\n";
-        msg = msg + menubar->toString();
+        msg = msg + menubarRef->toString();
     }
 
     //-----------------------------------------------------------------------

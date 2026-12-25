@@ -47,17 +47,17 @@ bool CsgDyadic::fromDouble(double value, CsgDyadic& result)
     }
     result=candidate; return true;
 }
-bool CsgDyadic::shifted(const CsgDyadic& value, int targetExponent, unsigned int* result)
+bool CsgDyadic::shifted(const CsgDyadic& value, int targetExponent, unsigned int* resultRef)
 {
     const long long difference=static_cast<long long>(value.exponent)-targetExponent;
     if (difference<0) return false;
     const long long words=difference/32; const int bits=static_cast<int>(difference%32);
     if (value.length && (words>=CAPACITY || words+value.length+(bits?1:0)>CAPACITY)) return false;
-    for (int i=0;i<CAPACITY;++i) result[i]=0;
+    for (int i=0;i<CAPACITY;++i) resultRef[i]=0;
     for (int i=0;i<value.length;++i) {
         const unsigned long long part=static_cast<unsigned long long>(value.limbs[i])<<bits;
-        result[words+i] |= static_cast<unsigned int>(part&0xffffffffULL);
-        if (bits) result[words+i+1] |= static_cast<unsigned int>(part>>32);
+        resultRef[words+i] |= static_cast<unsigned int>(part&0xffffffffULL);
+        if (bits) resultRef[words+i+1] |= static_cast<unsigned int>(part>>32);
     }
     return true;
 }
@@ -81,10 +81,12 @@ bool CsgDyadic::add(const CsgDyadic& a, const CsgDyadic& b, CsgDyadic& result)
         int comparison=0;
         for (int i=CAPACITY-1;i>=0;--i) if (x[i]!=y[i]) { comparison=x[i]>y[i] ? 1 : -1; break; }
         if (!comparison) { result=candidate; return true; }
-        const unsigned int* large=comparison>0?x:y; const unsigned int* small=comparison>0?y:x;
+        /// BORROW: `largeRef`, `smallRef`: array `x`, array `y`; valid in this function; never
+        /// deleted here.
+        const unsigned int* largeRef=comparison>0?x:y; const unsigned int* smallRef=comparison>0?y:x;
         unsigned long long borrow=0;
         for (int i=0;i<CAPACITY;++i) {
-            const unsigned long long lhs=large[i], rhs=static_cast<unsigned long long>(small[i])+borrow;
+            const unsigned long long lhs=largeRef[i], rhs=static_cast<unsigned long long>(smallRef[i])+borrow;
             candidate.limbs[i]=static_cast<unsigned int>((lhs-rhs)&0xffffffffULL); borrow=lhs<rhs ? 1 : 0;
         }
         candidate.sign=comparison>0 ? a.sign : b.sign;

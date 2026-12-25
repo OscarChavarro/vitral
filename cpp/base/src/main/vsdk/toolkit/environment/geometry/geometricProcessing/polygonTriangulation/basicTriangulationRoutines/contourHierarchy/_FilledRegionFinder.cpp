@@ -78,9 +78,10 @@ double _FilledRegionFinder::computeScale(const Polygon2D &input)
     double minimumY = java::Double::POSITIVE_INFINITY;
     double maximumY = -java::Double::POSITIVE_INFINITY;
     for (long i = 0; i < mutableInput.getLoops().size(); i++) {
-        _Polygon2DContour *contour = mutableInput.getLoops().get(i);
-        for (long j = 0; j < contour->getVertices().size(); j++) {
-            const Vertex2D &vertex = contour->getVertices().get(j);
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour *contourRef = mutableInput.getLoops().get(i);
+        for (long j = 0; j < contourRef->getVertices().size(); j++) {
+            const Vertex2D &vertex = contourRef->getVertices().get(j);
             minimumX = minValue(minimumX, vertex.getX());
             maximumX = maxValue(maximumX, vertex.getX());
             minimumY = minValue(minimumY, vertex.getY());
@@ -114,15 +115,16 @@ void _FilledRegionFinder::flattenContours(const Polygon2D &input,
 
     for (long contourIndex = 0; contourIndex < mutableInput.getLoops().size();
          contourIndex++) {
-        _Polygon2DContour *loop = mutableInput.getLoops().get(contourIndex);
-        if (loop->getVertices().size() <= 0) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour *loopRef = mutableInput.getLoops().get(contourIndex);
+        if (loopRef->getVertices().size() <= 0) {
             continue;
         }
 
         _ContourData contour;
-        for (long vertexIndex = 0; vertexIndex < loop->getVertices().size();
+        for (long vertexIndex = 0; vertexIndex < loopRef->getVertices().size();
              vertexIndex++) {
-            const Vertex2D &vertex = loop->getVertices().get(vertexIndex);
+            const Vertex2D &vertex = loopRef->getVertices().get(vertexIndex);
             contour.getVertices().add(_IndexedVertex(
                 scale * vertex.getX(), scale * vertex.getY(), flattenedIndex++));
         }

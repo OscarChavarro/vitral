@@ -14,19 +14,26 @@ public:
     using Kind = RayCrossingKind;
 private:
     Kind kind;
-    const SceneSolid* body;
-    Material* material;
+    /// BORROW: body of the scene that was hit; valid while the scene lives; never deleted here.
+    const SceneSolid* bodyRef;
+    /// BORROW: material of the body that was hit; valid while the scene lives; never deleted here.
+    Material* materialRef;
 
 public:
 
-    RayCrossing(double t, const Geometry* geometry, Kind kind);
+    /// BORROW: `geometryRef`: kept in attribute `geometryRef` (see its owner); never deleted here.
+    RayCrossing(double t, const Geometry* geometryRef, Kind kind);
 
     Kind getKind() const { return kind; }
     void setKind(Kind value) { kind = value; }
-    const SceneSolid *getBody() const { return body; }
-    void setBody(const SceneSolid *value) { body = value; }
-    Material *getMaterial() const { return material; }
-    void setMaterial(Material *value) { material = value; }
+    /// BORROW (return): attribute `bodyRef`; never deleted by the caller.
+    const SceneSolid *getBody() const { return bodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    void setBody(const SceneSolid *valueRef) { bodyRef = valueRef; }
+    /// BORROW (return): attribute `materialRef`; never deleted by the caller.
+    Material *getMaterial() const { return materialRef; }
+    /// BORROW: `valueRef`: kept in attribute `materialRef` (see its owner); never deleted here.
+    void setMaterial(Material *valueRef) { materialRef = valueRef; }
 };
 
 #endif

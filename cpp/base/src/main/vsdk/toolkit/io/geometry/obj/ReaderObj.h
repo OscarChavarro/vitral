@@ -24,7 +24,8 @@ public:
     @throws java::IOException when the file cannot be read, or a line has
     fewer numbers than its keyword needs or a malformed number
     */
-    static void importEnvironment(const java::File& sceneFile, SimpleScene* scene);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef);
 };
 
 #endif

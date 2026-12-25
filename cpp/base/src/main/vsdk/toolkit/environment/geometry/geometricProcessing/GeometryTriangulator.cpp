@@ -6,33 +6,40 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.h"
-bool GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometry, TriangleMeshGroup& outGroup)
+bool GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometryRef, TriangleMeshGroup& outGroup)
 {
-    if ( geometry == 0 ) {
+    if ( geometryRef == 0 ) {
         return false;
     }
 
-    if ( TriangleMeshGroup* group = dynamic_cast<TriangleMeshGroup*>(geometry) ) {
-        outGroup = *group;
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( TriangleMeshGroup* groupRef = dynamic_cast<TriangleMeshGroup*>(geometryRef) ) {
+        // Its materials and textures stay owned by `groupRef`
+        outGroup.setMeshes(groupRef->getMeshes());
         return true;
     }
 
-    if ( TriangleMesh* mesh = dynamic_cast<TriangleMesh*>(geometry) ) {
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( TriangleMesh* meshRef = dynamic_cast<TriangleMesh*>(geometryRef) ) {
         outGroup.getMeshes().clear();
-        outGroup.addMesh(*mesh);
+        outGroup.addMesh(*meshRef);
         return true;
     }
 
-    if ( QuadMesh* quadMesh = dynamic_cast<QuadMesh*>(geometry) ) {
-        TriangleMeshGroup* tmp = quadMesh->exportToTriangleMeshGroup();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( QuadMesh* quadMeshRef = dynamic_cast<QuadMesh*>(geometryRef) ) {
+        /// OWN: deleted in this function.
+        TriangleMeshGroup* tmp = quadMeshRef->exportToTriangleMeshGroup();
         if ( tmp == 0 ) return false;
-        outGroup = *tmp;
+        outGroup.setMeshes(tmp->getMeshes());
         delete tmp;
         return true;
     }
 
-    if ( TriangleStripMesh* strips = dynamic_cast<TriangleStripMesh*>(geometry) ) {
-        TriangleMesh* mesh = strips->exportToTriangleMesh();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( TriangleStripMesh* stripsRef = dynamic_cast<TriangleStripMesh*>(geometryRef) ) {
+        /// OWN: deleted in this function.
+        TriangleMesh* mesh = stripsRef->exportToTriangleMesh();
         if ( mesh == 0 ) {
             return false;
         }
@@ -42,11 +49,14 @@ bool GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometry, Triangl
         return true;
     }
 
-    if ( FunctionalExplicitSurface* surface = dynamic_cast<FunctionalExplicitSurface*>(geometry) ) {
-        TriangleMesh* mesh = surface->getInternalTriangleMesh();
-        if ( mesh == 0 ) return false;
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( FunctionalExplicitSurface* surfaceRef = dynamic_cast<FunctionalExplicitSurface*>(geometryRef) ) {
+        /// BORROW: result of `FunctionalExplicitSurface::getInternalTriangleMesh`; valid in this
+        /// function; never deleted here.
+        TriangleMesh* meshRef = surfaceRef->getInternalTriangleMesh();
+        if ( meshRef == 0 ) return false;
         outGroup.getMeshes().clear();
-        outGroup.addMesh(*mesh);
+        outGroup.addMesh(*meshRef);
         return true;
     }
 

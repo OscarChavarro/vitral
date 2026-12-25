@@ -35,13 +35,13 @@ _WrlToken::getLine() const
 }
 
 bool
-_WrlToken::is(const char *wordOrSymbol) const
+_WrlToken::is(const char *wordOrSymbolRef) const
 {
-    return (kind == WRL_TOKEN_WORD || kind == WRL_TOKEN_SYMBOL) && text.equals(wordOrSymbol);
+    return (kind == WRL_TOKEN_WORD || kind == WRL_TOKEN_SYMBOL) && text.equals(wordOrSymbolRef);
 }
 
-_WrlTokenizer::_WrlTokenizer(PersistenceElement *inSource):
-    source(inSource),
+_WrlTokenizer::_WrlTokenizer(PersistenceElement *inSourceRef):
+    sourceRef(inSourceRef),
     bufferLength(0),
     bufferPosition(0),
     remaining(0),
@@ -54,13 +54,13 @@ _WrlTokenizer::_WrlTokenizer(PersistenceElement *inSource):
 {
     long size = -1;
     long offset = 0;
-    if ( source != nullptr && source->isSeekable() &&
-         source->length(&size) == PERSISTENCE_OK && size >= 0 &&
-         source->position(&offset) == PERSISTENCE_OK ) {
+    if ( sourceRef != nullptr && sourceRef->isSeekable() &&
+         sourceRef->length(&size) == PERSISTENCE_OK && size >= 0 &&
+         sourceRef->position(&offset) == PERSISTENCE_OK ) {
         lengthKnown = true;
         remaining = size - offset;
     }
-    if ( source == nullptr ) {
+    if ( sourceRef == nullptr ) {
         exhausted = true;
     }
 }
@@ -84,7 +84,7 @@ _WrlTokenizer::fill()
             exhausted = true;
             return;
         }
-        if ( source->readBytes(buffer, 0, count) != PERSISTENCE_OK ) {
+        if ( sourceRef->readBytes(buffer, 0, count) != PERSISTENCE_OK ) {
             readFailed = true;
             exhausted = true;
             return;
@@ -95,7 +95,7 @@ _WrlTokenizer::fill()
     }
     while ( bufferLength < BUFFER_SIZE ) {
         int value = 0;
-        int status = source->readUInt8(&value);
+        int status = sourceRef->readUInt8(&value);
         if ( status != PERSISTENCE_OK ) {
             if ( status != PERSISTENCE_END_OF_STREAM ) {
                 readFailed = true;

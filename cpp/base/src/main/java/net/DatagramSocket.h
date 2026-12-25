@@ -21,6 +21,7 @@ class DatagramSocket : public java::Closeable {
     // Written by close, to end the receptions in progress
     int wakeUpPipe[2];
     java::ReentrantLock lock;
+    /// OWN: deleted in `DatagramSocket::~DatagramSocket`.
     java::Condition *unused;
     // Threads that are inside of send or receive
     int users;

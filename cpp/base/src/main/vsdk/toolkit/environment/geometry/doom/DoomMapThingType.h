@@ -190,12 +190,14 @@ public:
     /**
     @return the COUNT constants, in the order of Java's `values()`
     */
+    /// BORROW (return): array `VALUES`; never deleted by the caller.
     static const DoomMapThingType* values();
 
     /**
     @return the name of the Java enum constant (i.e. "IMP"), as Java's
     `DoomMapThingType.name()`
     */
+    /// BORROW (return): attribute `nameRef`; never deleted by the caller.
     static const char* name(DoomMapThingType type);
 
 private:

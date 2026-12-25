@@ -8,10 +8,12 @@ class Widget;
 
 class WidgetElement : public PresentationElement {
 protected:
-    Widget* context;
+    /// BORROW: widget that holds this element, may be null; it outlives the element; never deleted
+    /// here.
+    Widget* contextRef;
 
 public:
-    WidgetElement() : context(nullptr) {}
+    WidgetElement() : contextRef(nullptr) {}
     virtual ~WidgetElement() {}
 
     virtual java::String toString() const = 0;

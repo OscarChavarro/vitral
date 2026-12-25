@@ -44,32 +44,42 @@ that many units when the points are all at one place).
 class _WrlGeometryNodeImporter {
 public:
     /**
-    @param losses where to add what the conversion leaves out
+    @param lossesRef where to add what the conversion leaves out
     @return the mesh, owned by the caller, or nullptr when the node has no
     valid face
     */
-    static Geometry *importFaceSet(const WrlNode *node, java::ArrayList<java::String> *losses);
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Geometry *importFaceSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef);
 
     /**
     @return the surface, owned by the caller, or nullptr when the sizes of
     its fields do not match the grid
     */
-    static Geometry *importElevationGrid(const WrlNode *node, java::ArrayList<java::String> *losses);
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Geometry *importElevationGrid(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef);
 
     /** @return the surface, owned by the caller */
-    static Geometry *importExtrusion(const WrlNode *node, java::ArrayList<java::String> *losses);
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Geometry *importExtrusion(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef);
 
     /**
     @return the polylines, owned by the caller, or nullptr when the node
     has no valid polyline
     */
-    static Geometry *importLineSet(const WrlNode *node, java::ArrayList<java::String> *losses);
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Geometry *importLineSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef);
 
     /**
     @return the points, owned by the caller, or nullptr when the node has
     no points
     */
-    static Geometry *importPointSet(const WrlNode *node, java::ArrayList<java::String> *losses);
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Geometry *importPointSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef);
 
 private:
     static const double PICK_RADIUS_FRACTION;
@@ -79,15 +89,18 @@ private:
 
     _WrlGeometryNodeImporter() = delete;
 
-    static const WrlNode *nodeOf(const WrlNode *node, const char *field);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`; may be null.
+    static const WrlNode *nodeOf(const WrlNode *nodeRef, const char *fieldRef);
 
     /**
     Index of the attribute of a corner: from `indexes` when it is not empty,
     else the point (per vertex) or the face (per face) of the corner.
     @return -1 when it is out of [0, `count`)
     */
+    /// BORROW: `outOfRangeRef`: valid during the call; never deleted here.
     static int attributeIndex(bool perVertex, const java::ArrayList<int> &indexes, int corner, int point,
-        int face, int count, bool *outOfRange);
+        int face, int count, bool *outOfRangeRef);
 };
 
 #endif

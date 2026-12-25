@@ -38,15 +38,16 @@ public:
 
     /**
     Builds the segments of the mark with the default proportions.
-    @param minmax bounding box as given by `Geometry::getMinMax()`: minimum
+    @param minmaxRef bounding box as given by `Geometry::getMinMax()`: minimum
     x, y, z followed by maximum x, y, z (may be null)
     @return see `buildSegments(const double*, double, double)`
     */
-    static java::ArrayList<Vector3Dd> buildSegments(const double* minmax);
+    /// BORROW: `minmaxRef`: valid during the call; never deleted here.
+    static java::ArrayList<Vector3Dd> buildSegments(const double* minmaxRef);
 
     /**
     Builds the segments of the mark.
-    @param minmax bounding box as given by `Geometry::getMinMax()`: minimum
+    @param minmaxRef bounding box as given by `Geometry::getMinMax()`: minimum
     x, y, z followed by maximum x, y, z (may be null)
     @param borderFraction fraction of the size of the box the mark is
     enlarged on each side
@@ -56,7 +57,8 @@ public:
     lines of a corner start at the corner and go inside the box, along the
     X, Y and Z axes. It is empty if the bounding box is missing.
     */
-    static java::ArrayList<Vector3Dd> buildSegments(const double* minmax,
+    /// BORROW: `minmaxRef`: valid during the call; never deleted here.
+    static java::ArrayList<Vector3Dd> buildSegments(const double* minmaxRef,
         double borderFraction, double lineFraction);
 
 private:

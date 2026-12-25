@@ -85,7 +85,8 @@ class _ReaderPlyHeader {
     end of the stream. The bytes are read one by one, since binary data may
     follow.
     */
-    static bool readLine(java::InputStream& input, java::String* line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static bool readLine(java::InputStream& input, java::String* lineRef);
 
     static java::ArrayList<java::String> splitWhitespace(const java::String& line);
 

@@ -10,29 +10,29 @@ constexpr int SoundMixer::STEREO;
 constexpr int SoundMixer::FULL_PANNING;
 constexpr int SoundMixer::MAX_VOLUME;
 
-SoundMixer::Channel::Channel() : sound(nullptr), nextFrame(0), left(FULL_PANNING), right(FULL_PANNING)
+SoundMixer::Channel::Channel() : soundRef(nullptr), nextFrame(0), left(FULL_PANNING), right(FULL_PANNING)
 {
 }
 
-void SoundMixer::Channel::play(const PcmSound *inSound)
+void SoundMixer::Channel::play(const PcmSound *inSoundRef)
 {
     if (isPlaying())
     {
         halt();
     }
-    sound = inSound->getFrameCount() > 0 ? inSound : nullptr;
+    soundRef = inSoundRef->getFrameCount() > 0 ? inSoundRef : nullptr;
     nextFrame = 0;
 }
 
 void SoundMixer::Channel::halt()
 {
-    sound = nullptr;
+    soundRef = nullptr;
     setPanning(FULL_PANNING, FULL_PANNING);
 }
 
 bool SoundMixer::Channel::isPlaying() const
 {
-    return sound != nullptr;
+    return soundRef != nullptr;
 }
 
 void SoundMixer::Channel::setPanning(int inLeft, int inRight)
@@ -41,11 +41,12 @@ void SoundMixer::Channel::setPanning(int inLeft, int inRight)
     right = inRight;
 }
 
-void SoundMixer::Channel::addTo(short *samples, int frames)
+void SoundMixer::Channel::addTo(short *samplesRef, int frames)
 {
-    const int frameSize = sound->getFrameSize();
-    const int count = java::Math::min(sound->getFrameCount() - nextFrame, frames);
-    const unsigned char *data = &sound->getData().get(static_cast<long int>(nextFrame) * frameSize);
+    const int frameSize = soundRef->getFrameSize();
+    const int count = java::Math::min(soundRef->getFrameCount() - nextFrame, frames);
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const unsigned char *dataRef = &soundRef->getData().get(static_cast<long int>(nextFrame) * frameSize);
     // The bytes from a side to the other one: 0 for a mono sound
     const int otherSide = frameSize - 2;
     const bool panned = left != FULL_PANNING || right != FULL_PANNING;
@@ -53,27 +54,28 @@ void SoundMixer::Channel::addTo(short *samples, int frames)
     const float rightFactor = static_cast<float>(right) / 255.0F;
     for (int i = 0; i < count; i++)
     {
-        const unsigned char *other = data + otherSide;
-        short atLeft = static_cast<short>(data[0] | (data[1] << 8));
-        short atRight = static_cast<short>(other[0] | (other[1] << 8));
+        /// BORROW: `dataRef`; valid in this function; never deleted here.
+        const unsigned char *otherRef = dataRef + otherSide;
+        short atLeft = static_cast<short>(dataRef[0] | (dataRef[1] << 8));
+        short atRight = static_cast<short>(otherRef[0] | (otherRef[1] << 8));
         if (panned)
         {
             atLeft = static_cast<short>(static_cast<float>(atLeft) * leftFactor);
             atRight = static_cast<short>(static_cast<float>(atRight) * rightFactor);
         }
-        samples[2 * i] = saturate(samples[2 * i] + atLeft);
-        samples[2 * i + 1] = saturate(samples[2 * i + 1] + atRight);
-        data += frameSize;
+        samplesRef[2 * i] = saturate(samplesRef[2 * i] + atLeft);
+        samplesRef[2 * i + 1] = saturate(samplesRef[2 * i + 1] + atRight);
+        dataRef += frameSize;
     }
     nextFrame += count;
-    if (nextFrame >= sound->getFrameCount())
+    if (nextFrame >= soundRef->getFrameCount())
     {
         halt();
     }
 }
 
 SoundMixer::SoundMixer(SoundDevice *inDevice)
-    : device(inDevice), mutex(), openCount(0), channels(), music(nullptr), effects(), effectSamples(), mixedSamples()
+    : device(inDevice), mutex(), openCount(0), channels(), musicRef(nullptr), effects(), effectSamples(), mixedSamples()
 {
 }
 
@@ -116,7 +118,7 @@ void SoundMixer::close()
     {
         channel.halt();
     }
-    music = nullptr;
+    musicRef = nullptr;
     effects.clear();
 }
 
@@ -167,22 +169,22 @@ void SoundMixer::setPanning(int channel, int left, int right)
     channels[channel].setPanning(left, right);
 }
 
-void SoundMixer::setMusic(SoundSource *inMusic)
+void SoundMixer::setMusic(SoundSource *inMusicRef)
 {
     ReentrantLockGuard guard(mutex);
-    music = inMusic;
+    musicRef = inMusicRef;
 }
 
-void SoundMixer::addEffect(SoundSource *effect)
+void SoundMixer::addEffect(SoundSource *effectRef)
 {
     ReentrantLockGuard guard(mutex);
-    effects.add(effect);
+    effects.add(effectRef);
 }
 
-void SoundMixer::removeEffect(SoundSource *effect)
+void SoundMixer::removeEffect(SoundSource *effectRef)
 {
     ReentrantLockGuard guard(mutex);
-    const long int index = effects.indexOf(effect);
+    const long int index = effects.indexOf(effectRef);
     if (index >= 0)
     {
         effects.remove(index);
@@ -199,18 +201,19 @@ void SoundMixer::unlock()
     mutex.unlock();
 }
 
-void SoundMixer::fill(short *samples, int frames)
+void SoundMixer::fill(short *samplesRef, int frames)
 {
     ReentrantLockGuard guard(mutex);
     const int deviceChannels = device->getChannels();
     if (deviceChannels == STEREO)
     {
-        mixStereo(samples, frames);
+        mixStereo(samplesRef, frames);
         return;
     }
-    short *stereo = roomFor(mixedSamples, frames);
-    mixStereo(stereo, frames);
-    spread(stereo, samples, frames, deviceChannels);
+    /// BORROW: result of `SoundMixer::roomFor`; valid in this function; never deleted here.
+    short *stereoRef = roomFor(mixedSamples, frames);
+    mixStereo(stereoRef, frames);
+    spread(stereoRef, samplesRef, frames, deviceChannels);
 }
 
 bool SoundMixer::isLive() const
@@ -218,40 +221,41 @@ bool SoundMixer::isLive() const
     return true;
 }
 
-void SoundMixer::mixStereo(short *samples, int frames)
+void SoundMixer::mixStereo(short *samplesRef, int frames)
 {
-    if (music != nullptr)
+    if (musicRef != nullptr)
     {
-        music->fill(samples, frames);
+        musicRef->fill(samplesRef, frames);
     }
     else
     {
-        silence(samples, frames * STEREO);
+        silence(samplesRef, frames * STEREO);
     }
     for (Channel &channel : channels)
     {
         if (channel.isPlaying())
         {
-            channel.addTo(samples, frames);
+            channel.addTo(samplesRef, frames);
         }
     }
     for (long int i = 0; i < effects.size(); i++)
     {
-        short *effect = roomFor(effectSamples, frames);
-        effects.get(i)->fill(effect, frames);
+        /// BORROW: result of `SoundMixer::roomFor`; valid in this function; never deleted here.
+        short *effectRef = roomFor(effectSamples, frames);
+        effects.get(i)->fill(effectRef, frames);
         for (int j = 0; j < frames * STEREO; j++)
         {
-            samples[j] = saturate(samples[j] + effect[j]);
+            samplesRef[j] = saturate(samplesRef[j] + effectRef[j]);
         }
     }
 }
 
-void SoundMixer::spread(const short *stereo, short *samples, int frames, int deviceChannels)
+void SoundMixer::spread(const short *stereoRef, short *samplesRef, int frames, int deviceChannels)
 {
     for (int i = 0; i < frames; i++)
     {
-        const short left = stereo[2 * i];
-        const short right = stereo[2 * i + 1];
+        const short left = stereoRef[2 * i];
+        const short right = stereoRef[2 * i + 1];
         for (int channel = 0; channel < deviceChannels; channel++)
         {
             short value = 0;
@@ -263,7 +267,7 @@ void SoundMixer::spread(const short *stereo, short *samples, int frames, int dev
             {
                 value = channel == 0 ? left : right;
             }
-            samples[i * deviceChannels + channel] = value;
+            samplesRef[i * deviceChannels + channel] = value;
         }
     }
 }
@@ -293,7 +297,7 @@ int SoundMixer::framesOfPeriod(int sampleRate, int milliseconds)
     return frames;
 }
 
-void SoundMixer::scale(short *samples, int count, int volume)
+void SoundMixer::scale(short *samplesRef, int count, int volume)
 {
     if (volume == MAX_VOLUME)
     {
@@ -301,14 +305,14 @@ void SoundMixer::scale(short *samples, int count, int volume)
     }
     for (int i = 0; i < count; i++)
     {
-        samples[i] = static_cast<short>(samples[i] * volume / MAX_VOLUME);
+        samplesRef[i] = static_cast<short>(samplesRef[i] * volume / MAX_VOLUME);
     }
 }
 
-void SoundMixer::silence(short *samples, int count)
+void SoundMixer::silence(short *samplesRef, int count)
 {
     for (int i = 0; i < count; i++)
     {
-        samples[i] = 0;
+        samplesRef[i] = 0;
     }
 }

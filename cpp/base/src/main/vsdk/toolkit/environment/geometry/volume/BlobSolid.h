@@ -54,6 +54,7 @@ public:
     void intersect(const Vector3Dd& origin, const Vector3Dd& unitDirection,
         double minimumDistance, double influenceStart, java::ArrayList<double>& distances) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     double evaluateField(const Vector3Dd& point) const override { return threshold - evaluateDensity(point); }
     Vector3Dd evaluateFieldGradient(const Vector3Dd& point) const override { return gradient(point); }

@@ -41,22 +41,28 @@ private:
     java::ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> sonvb;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand A; deleted with that solid.
     java::ArrayList<_PolyhedralBoundedSolidEdge*> sonea;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand B; deleted with that solid.
     java::ArrayList<_PolyhedralBoundedSolidEdge*> soneb;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand A; deleted with that solid.
     java::ArrayList<_PolyhedralBoundedSolidFace*> sonfa;
 
     /** Following variable `sonfb` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand B; deleted with that solid.
     java::ArrayList<_PolyhedralBoundedSolidFace*> sonfb;
 
     /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
     edges `sonea[i]` and `soneb[i]`. */
+    /// ARENA: ray of `ownedRays`; deleted with this context.
     java::ArrayList<_SetOperationCurveRay*> rays;
 
     /** Side of the other solid for every vertex at the ends of a null edge. */
+    /// ARENA: vertices of the `verticesList` of the solids of the operation; deleted with them.
     java::HashMap<_PolyhedralBoundedSolidVertex*, bool> insideByVertex;
 
 public:
@@ -68,10 +74,12 @@ public:
     C++ port note: creates a ray that lives as long as this context (Java
     leaves the rays to the garbage collector).
     */
+    /// ARENA (return): ray of `ownedRays`; deleted with this context.
     _SetOperationCurveRay* newRay(const Vector3Dd& position,
         const Vector3Dd& direction);
 
 private:
+    /// OWN: elements deleted in `_SetOperationContext::~_SetOperationContext`.
     java::ArrayList<_SetOperationCurveRay*> ownedRays;
 
     _SetOperationContext(const _SetOperationContext& other);

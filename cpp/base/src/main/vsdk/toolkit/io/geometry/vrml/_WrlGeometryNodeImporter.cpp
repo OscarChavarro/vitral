@@ -16,64 +16,69 @@
 
 namespace {
 
+/// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
 java::ArrayList<int>
-integersOf(const WrlNode *node, const char *field)
+integersOf(const WrlNode *nodeRef, const char *fieldRef)
 {
     java::ArrayList<int> result;
-    if ( node == nullptr ) {
+    if ( nodeRef == nullptr ) {
         return result;
     }
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     for ( int i = 0; i < value.getNumberCount(); i++ ) {
         result.add((int)value.getNumber(i));
     }
     return result;
 }
 
+/// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
 java::ArrayList<Vector2Dd>
-vectors2Of(const WrlNode *node, const char *field)
+vectors2Of(const WrlNode *nodeRef, const char *fieldRef)
 {
     java::ArrayList<Vector2Dd> result;
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     for ( int i = 0; i + 1 < value.getNumberCount(); i += 2 ) {
         result.add(Vector2Dd(value.getNumber(i), value.getNumber(i + 1)));
     }
     return result;
 }
 
+/// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
 java::ArrayList<Vector3Dd>
-vectors3Of(const WrlNode *node, const char *field)
+vectors3Of(const WrlNode *nodeRef, const char *fieldRef)
 {
     java::ArrayList<Vector3Dd> result;
-    if ( node == nullptr ) {
+    if ( nodeRef == nullptr ) {
         return result;
     }
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     for ( int i = 0; i + 2 < value.getNumberCount(); i += 3 ) {
         result.add(Vector3Dd(value.getNumber(i), value.getNumber(i + 1), value.getNumber(i + 2)));
     }
     return result;
 }
 
+/// BORROW: `nodeRef`: valid during the call; never deleted here.
 java::ArrayList<ColorRgb>
-colorsOf(const WrlNode *node)
+colorsOf(const WrlNode *nodeRef)
 {
     java::ArrayList<ColorRgb> result;
-    java::ArrayList<Vector3Dd> values = vectors3Of(node, "color");
+    java::ArrayList<Vector3Dd> values = vectors3Of(nodeRef, "color");
     for ( long i = 0; i < values.size(); i++ ) {
         result.add(ColorRgb(values.get(i).x(), values.get(i).y(), values.get(i).z()));
     }
     return result;
 }
 
+/// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
 java::ArrayList<double>
-numbersOf(const WrlNode *node, const char *field)
+numbersOf(const WrlNode *nodeRef, const char *fieldRef)
 {
     java::ArrayList<double> result;
-    if ( node == nullptr ) {
+    if ( nodeRef == nullptr ) {
         return result;
     }
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     for ( int i = 0; i < value.getNumberCount(); i++ ) {
         result.add(value.getNumber(i));
     }
@@ -105,15 +110,15 @@ _WrlGeometryNodeImporter::pickRadius(const java::ArrayList<Vector3Dd> &points)
 }
 
 const WrlNode *
-_WrlGeometryNodeImporter::nodeOf(const WrlNode *node, const char *field)
+_WrlGeometryNodeImporter::nodeOf(const WrlNode *nodeRef, const char *fieldRef)
 {
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     return value.getNodeCount() > 0 ? value.getNode(0) : nullptr;
 }
 
 int
 _WrlGeometryNodeImporter::attributeIndex(bool perVertex, const java::ArrayList<int> &indexes, int corner,
-    int point, int face, int count, bool *outOfRange)
+    int point, int face, int count, bool *outOfRangeRef)
 {
     int index;
     if ( perVertex ) {
@@ -122,34 +127,42 @@ _WrlGeometryNodeImporter::attributeIndex(bool perVertex, const java::ArrayList<i
         index = indexes.size() > 0 ? (face < indexes.size() ? indexes.get(face) : -1) : face;
     }
     if ( index < 0 || index >= count ) {
-        *outOfRange = true;
+        *outOfRangeRef = true;
         return -1;
     }
     return index;
 }
 
 Geometry *
-_WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, java::ArrayList<java::String> *losses)
+_WrlGeometryNodeImporter::importFaceSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef)
 {
-    const WrlNode *coordinate = nodeOf(node, "coord");
-    const WrlNode *normal = nodeOf(node, "normal");
-    const WrlNode *color = nodeOf(node, "color");
-    const WrlNode *texCoord = nodeOf(node, "texCoord");
-    java::ArrayList<double> points = numbersOf(coordinate, "point");
-    java::ArrayList<double> normalValues = numbersOf(normal, "vector");
-    java::ArrayList<double> colorValues = numbersOf(color, "color");
-    java::ArrayList<double> uvValues = numbersOf(texCoord, "point");
-    java::ArrayList<int> coordIndex = integersOf(node, "coordIndex");
-    java::ArrayList<int> normalIndex = integersOf(node, "normalIndex");
-    java::ArrayList<int> colorIndex = integersOf(node, "colorIndex");
-    java::ArrayList<int> texCoordIndex = integersOf(node, "texCoordIndex");
-    bool normalPerVertex = node->getValue("normalPerVertex").getBoolean();
-    bool colorPerVertex = node->getValue("colorPerVertex").getBoolean();
-    bool ccw = node->getValue("ccw").getBoolean();
+    /// BORROW: result of `_WrlGeometryNodeImporter::nodeOf`; valid in this function; never deleted
+    /// here.
+    const WrlNode *coordinateRef = nodeOf(nodeRef, "coord");
+    /// BORROW: result of `_WrlGeometryNodeImporter::nodeOf`; valid in this function; never deleted
+    /// here.
+    const WrlNode *normalRef = nodeOf(nodeRef, "normal");
+    /// BORROW: result of `_WrlGeometryNodeImporter::nodeOf`; valid in this function; never deleted
+    /// here.
+    const WrlNode *colorRef = nodeOf(nodeRef, "color");
+    /// BORROW: result of `_WrlGeometryNodeImporter::nodeOf`; valid in this function; never deleted
+    /// here.
+    const WrlNode *texCoordRef = nodeOf(nodeRef, "texCoord");
+    java::ArrayList<double> points = numbersOf(coordinateRef, "point");
+    java::ArrayList<double> normalValues = numbersOf(normalRef, "vector");
+    java::ArrayList<double> colorValues = numbersOf(colorRef, "color");
+    java::ArrayList<double> uvValues = numbersOf(texCoordRef, "point");
+    java::ArrayList<int> coordIndex = integersOf(nodeRef, "coordIndex");
+    java::ArrayList<int> normalIndex = integersOf(nodeRef, "normalIndex");
+    java::ArrayList<int> colorIndex = integersOf(nodeRef, "colorIndex");
+    java::ArrayList<int> texCoordIndex = integersOf(nodeRef, "texCoordIndex");
+    bool normalPerVertex = nodeRef->getValue("normalPerVertex").getBoolean();
+    bool colorPerVertex = nodeRef->getValue("colorPerVertex").getBoolean();
+    bool ccw = nodeRef->getValue("ccw").getBoolean();
     int pointCount = (int)(points.size() / 3);
-    bool hasNormals = normal != nullptr && normalValues.size() >= 3;
-    bool hasColors = color != nullptr && colorValues.size() >= 3;
-    bool hasUvs = texCoord != nullptr && uvValues.size() >= 2;
+    bool hasNormals = normalRef != nullptr && normalValues.size() >= 3;
+    bool hasColors = colorRef != nullptr && colorValues.size() >= 3;
+    bool hasUvs = texCoordRef != nullptr && uvValues.size() >= 2;
 
     //- Vertices: the points first, then the splits. Each one has its point and the indexes of its normal,
     //- color and texture coordinates (-1: none)
@@ -236,17 +249,17 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, java::ArrayList<jav
         start = i + 1;
     }
     if ( dropped > 0 ) {
-        losses->add(java::String::valueOf((long)dropped) +
+        lossesRef->add(java::String::valueOf((long)dropped) +
             " faces with fewer than 3 vertices or indexes out of range are dropped");
     }
     if ( attributeOutOfRange ) {
-        losses->add(java::String("normal, color or texture coordinate indexes out of range are ignored"));
+        lossesRef->add(java::String("normal, color or texture coordinate indexes out of range are ignored"));
     }
-    if ( node->getValue("creaseAngle").getNumber(0) > 0 && !hasNormals ) {
-        losses->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
+    if ( nodeRef->getValue("creaseAngle").getNumber(0) > 0 && !hasNormals ) {
+        lossesRef->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
     }
     if ( faces.size() == 0 ) {
-        losses->add(java::String("IndexedFaceSet without valid faces is not imported"));
+        lossesRef->add(java::String("IndexedFaceSet without valid faces is not imported"));
         return nullptr;
     }
 
@@ -284,6 +297,7 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, java::ArrayList<jav
     int faceCount = (int)faces.size();
 
     if ( triangles ) {
+        /// OWN: returned to the caller.
         TriangleMesh *mesh = new TriangleMesh();
         mesh->initVertexPositionsArray(vertexCount);
         for ( int v = 0; v < vertexCount; v++ ) {
@@ -326,6 +340,7 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, java::ArrayList<jav
     }
 
     if ( quads ) {
+        /// OWN: returned to the caller.
         QuadMesh *mesh = new QuadMesh();
         mesh->initVertexPositionsArray(vertexCount);
         for ( int v = 0; v < vertexCount; v++ ) {
@@ -364,63 +379,66 @@ _WrlGeometryNodeImporter::importFaceSet(const WrlNode *node, java::ArrayList<jav
         return mesh;
     }
 
-    return new PolygonMesh(positions, faces, normals, colors, uvs, node->getValue("convex").getBoolean(),
-        node->getValue("solid").getBoolean(), node->getValue("creaseAngle").getNumber(0));
+    return new PolygonMesh(positions, faces, normals, colors, uvs, nodeRef->getValue("convex").getBoolean(),
+        nodeRef->getValue("solid").getBoolean(), nodeRef->getValue("creaseAngle").getNumber(0));
 }
 
 Geometry *
-_WrlGeometryNodeImporter::importElevationGrid(const WrlNode *node, java::ArrayList<java::String> *losses)
+_WrlGeometryNodeImporter::importElevationGrid(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef)
 {
-    const WrlNode *texCoord = nodeOf(node, "texCoord");
-    java::ArrayList<Vector3Dd> normals = vectors3Of(nodeOf(node, "normal"), "vector");
+    /// BORROW: result of `_WrlGeometryNodeImporter::nodeOf`; valid in this function; never deleted
+    /// here.
+    const WrlNode *texCoordRef = nodeOf(nodeRef, "texCoord");
+    java::ArrayList<Vector3Dd> normals = vectors3Of(nodeOf(nodeRef, "normal"), "vector");
+    /// OWN: deleted in this function, returned to the caller.
     ElevationGridSurface *surface = new ElevationGridSurface(
-        (int)node->getValue("xDimension").getNumber(0), (int)node->getValue("zDimension").getNumber(0),
-        node->getValue("xSpacing").getNumber(0), node->getValue("zSpacing").getNumber(0),
-        numbersOf(node, "height"), normals, node->getValue("normalPerVertex").getBoolean(),
-        colorsOf(nodeOf(node, "color")), node->getValue("colorPerVertex").getBoolean(),
-        texCoord == nullptr ? java::ArrayList<Vector2Dd>() : vectors2Of(texCoord, "point"),
-        node->getValue("ccw").getBoolean(), node->getValue("solid").getBoolean(),
-        node->getValue("creaseAngle").getNumber(0));
+        (int)nodeRef->getValue("xDimension").getNumber(0), (int)nodeRef->getValue("zDimension").getNumber(0),
+        nodeRef->getValue("xSpacing").getNumber(0), nodeRef->getValue("zSpacing").getNumber(0),
+        numbersOf(nodeRef, "height"), normals, nodeRef->getValue("normalPerVertex").getBoolean(),
+        colorsOf(nodeOf(nodeRef, "color")), nodeRef->getValue("colorPerVertex").getBoolean(),
+        texCoordRef == nullptr ? java::ArrayList<Vector2Dd>() : vectors2Of(texCoordRef, "point"),
+        nodeRef->getValue("ccw").getBoolean(), nodeRef->getValue("solid").getBoolean(),
+        nodeRef->getValue("creaseAngle").getNumber(0));
     if ( !surface->isValid() ) {
-        losses->add(java::String("ElevationGrid whose height, color, normal or texCoord sizes do not match "
+        lossesRef->add(java::String("ElevationGrid whose height, color, normal or texCoord sizes do not match "
             "the grid is not imported"));
         delete surface;
         return nullptr;
     }
     if ( surface->getCreaseAngle() > 0 && normals.size() == 0 ) {
-        losses->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
+        lossesRef->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
     }
     return surface;
 }
 
 Geometry *
-_WrlGeometryNodeImporter::importExtrusion(const WrlNode *node, java::ArrayList<java::String> *losses)
+_WrlGeometryNodeImporter::importExtrusion(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef)
 {
     java::ArrayList<Vector3Dd> axes;
     java::ArrayList<double> angles;
-    WrlFieldValue orientation = node->getValue("orientation");
+    WrlFieldValue orientation = nodeRef->getValue("orientation");
     for ( int i = 0; i + 3 < orientation.getNumberCount(); i += 4 ) {
         axes.add(Vector3Dd(orientation.getNumber(i), orientation.getNumber(i + 1), orientation.getNumber(i + 2)));
         angles.add(orientation.getNumber(i + 3));
     }
-    double creaseAngle = node->getValue("creaseAngle").getNumber(0);
+    double creaseAngle = nodeRef->getValue("creaseAngle").getNumber(0);
     if ( creaseAngle > 0 ) {
-        losses->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
+        lossesRef->add(java::String("creaseAngle is not applied: the faces are shaded flat"));
     }
-    return new ExtrusionSurface(vectors2Of(node, "crossSection"), vectors3Of(node, "spine"),
-        vectors2Of(node, "scale"), axes, angles, node->getValue("beginCap").getBoolean(),
-        node->getValue("endCap").getBoolean(), node->getValue("ccw").getBoolean(),
-        node->getValue("convex").getBoolean(), node->getValue("solid").getBoolean(), creaseAngle);
+    return new ExtrusionSurface(vectors2Of(nodeRef, "crossSection"), vectors3Of(nodeRef, "spine"),
+        vectors2Of(nodeRef, "scale"), axes, angles, nodeRef->getValue("beginCap").getBoolean(),
+        nodeRef->getValue("endCap").getBoolean(), nodeRef->getValue("ccw").getBoolean(),
+        nodeRef->getValue("convex").getBoolean(), nodeRef->getValue("solid").getBoolean(), creaseAngle);
 }
 
 Geometry *
-_WrlGeometryNodeImporter::importLineSet(const WrlNode *node, java::ArrayList<java::String> *losses)
+_WrlGeometryNodeImporter::importLineSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef)
 {
-    java::ArrayList<Vector3Dd> points = vectors3Of(nodeOf(node, "coord"), "point");
-    java::ArrayList<ColorRgb> palette = colorsOf(nodeOf(node, "color"));
-    java::ArrayList<int> coordIndex = integersOf(node, "coordIndex");
-    java::ArrayList<int> colorIndex = integersOf(node, "colorIndex");
-    bool perVertex = node->getValue("colorPerVertex").getBoolean();
+    java::ArrayList<Vector3Dd> points = vectors3Of(nodeOf(nodeRef, "coord"), "point");
+    java::ArrayList<ColorRgb> palette = colorsOf(nodeOf(nodeRef, "color"));
+    java::ArrayList<int> coordIndex = integersOf(nodeRef, "coordIndex");
+    java::ArrayList<int> colorIndex = integersOf(nodeRef, "colorIndex");
+    bool perVertex = nodeRef->getValue("colorPerVertex").getBoolean();
     bool hasColors = palette.size() > 0;
     bool outOfRange = false;
     int dropped = 0;
@@ -496,14 +514,14 @@ _WrlGeometryNodeImporter::importLineSet(const WrlNode *node, java::ArrayList<jav
     }
 
     if ( dropped > 0 ) {
-        losses->add(java::String("IndexedLineSet polylines with fewer than 2 points or indexes out of range "
+        lossesRef->add(java::String("IndexedLineSet polylines with fewer than 2 points or indexes out of range "
             "are dropped: ") + java::String::valueOf((long)dropped));
     }
     if ( outOfRange ) {
-        losses->add(java::String("IndexedLineSet colorIndex out of range: those points are white"));
+        lossesRef->add(java::String("IndexedLineSet colorIndex out of range: those points are white"));
     }
     if ( polylines.size() == 0 ) {
-        losses->add(java::String("IndexedLineSet without valid polylines is not imported"));
+        lossesRef->add(java::String("IndexedLineSet without valid polylines is not imported"));
         return nullptr;
     }
     return new PolylineSet(points, polylines,
@@ -512,16 +530,16 @@ _WrlGeometryNodeImporter::importLineSet(const WrlNode *node, java::ArrayList<jav
 }
 
 Geometry *
-_WrlGeometryNodeImporter::importPointSet(const WrlNode *node, java::ArrayList<java::String> *losses)
+_WrlGeometryNodeImporter::importPointSet(const WrlNode *nodeRef, java::ArrayList<java::String> *lossesRef)
 {
-    java::ArrayList<Vector3Dd> points = vectors3Of(nodeOf(node, "coord"), "point");
-    java::ArrayList<ColorRgb> colors = colorsOf(nodeOf(node, "color"));
+    java::ArrayList<Vector3Dd> points = vectors3Of(nodeOf(nodeRef, "coord"), "point");
+    java::ArrayList<ColorRgb> colors = colorsOf(nodeOf(nodeRef, "color"));
     if ( points.size() == 0 ) {
-        losses->add(java::String("PointSet without points is not imported"));
+        lossesRef->add(java::String("PointSet without points is not imported"));
         return nullptr;
     }
     if ( colors.size() > 0 && colors.size() < points.size() ) {
-        losses->add(java::String("PointSet with fewer colors than points: its colors are left out"));
+        lossesRef->add(java::String("PointSet with fewer colors than points: its colors are left out"));
         colors.clear();
     }
     while ( colors.size() > points.size() ) {

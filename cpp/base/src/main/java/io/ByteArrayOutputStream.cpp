@@ -35,6 +35,7 @@ ByteArrayOutputStream::ensureCapacity(int minimumCapacity) {
         }
         newCapacity *= 2;
     }
+    /// OWN: handed to `buf`.
     unsigned char *grown = static_cast<unsigned char *>(std::realloc(buf, static_cast<size_t>(newCapacity)));
     if ( grown == nullptr ) {
         throw RuntimeException("ByteArrayOutputStream: out of memory");
@@ -53,14 +54,14 @@ ByteArrayOutputStream::write(int value) {
 }
 
 void
-ByteArrayOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    if ( buffer == nullptr || offset < 0 || length <= 0 ) {
+ByteArrayOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
+    if ( bufferRef == nullptr || offset < 0 || length <= 0 ) {
         return;
     }
     if ( !ensureCapacity(count + length) ) {
         return;
     }
-    std::memcpy(buf + count, buffer + offset, static_cast<size_t>(length));
+    std::memcpy(buf + count, bufferRef + offset, static_cast<size_t>(length));
     count += length;
 }
 

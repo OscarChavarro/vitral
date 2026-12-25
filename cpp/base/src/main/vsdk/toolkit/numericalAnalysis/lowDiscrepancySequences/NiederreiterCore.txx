@@ -42,7 +42,9 @@ class NiederreiterCore {
     };
 
     // Rows of the constant table of direction numbers given to the constructor
-    const IndexType (*directionNumbers)[NumberOfBits];
+    /// BORROW: rows of the constant table of the caller; must outlive this object; never deleted
+    /// here.
+    const IndexType (*directionNumbersRef)[NumberOfBits];
     IndexType skip;
     IndexType nBitsPow;
     IndexType nBitsPow1;
@@ -60,19 +62,22 @@ class NiederreiterCore {
         IndexType nBitsPow,
         IndexType nBitsPow1);
 
-    void sample(IndexType n, IndexType point[Dimension]) const;
+    /// BORROW: `pointRef`: valid during the call; never deleted here.
+    void sample(IndexType n, IndexType pointRef[Dimension]) const;
 
+    /// BORROW: `indexRef`, `pointRef`: valid during the call; never deleted here.
     bool nextInRange(
-        IndexType *index,
+        IndexType *indexRef,
         int direction,
         int nmsb,
         IndexType msb1,
         IndexType rmsb2,
-        IndexType point[Dimension]) const;
+        IndexType pointRef[Dimension]) const;
 
     IndexType radicalInverse(IndexType n) const;
 
-    void foldSample(IndexType *xi1, IndexType *xi2) const;
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call; never deleted here.
+    void foldSample(IndexType *xi1Ref, IndexType *xi2Ref) const;
 };
 
 template <typename IndexType, unsigned Dimension, unsigned NumberOfBits>
@@ -81,7 +86,7 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::NiederreiterCore(
     const IndexType (&directionNumbers)[Dimension][NumberOfBits],
     IndexType skip,
     IndexType nBitsPow,
-    IndexType nBitsPow1): directionNumbers(directionNumbers), skip(skip), nBitsPow(nBitsPow), nBitsPow1(nBitsPow1) {
+    IndexType nBitsPow1): directionNumbersRef(directionNumbers), skip(skip), nBitsPow(nBitsPow), nBitsPow1(nBitsPow1) {
     static_assert(Dimension == 4, "NiederreiterCore generates 4D points");
     static_assert(NumberOfBits > 0, "NiederreiterCore expects a positive bit width");
 }
@@ -101,7 +106,7 @@ inline IndexType
 NiederreiterCore<IndexType, Dimension, NumberOfBits>::component(unsigned c, IndexType i) const {
     IndexType value = 0;
     while ( i ) {
-        value ^= directionNumbers[c][lowestSetBitIndex(static_cast<unsigned long long>(i))];
+        value ^= directionNumbersRef[c][lowestSetBitIndex(static_cast<unsigned long long>(i))];
         i &= i - 1;
     }
     return value;
@@ -109,7 +114,7 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::component(unsigned c, Inde
 
 template <typename IndexType, unsigned Dimension, unsigned NumberOfBits>
 inline void
-NiederreiterCore<IndexType, Dimension, NumberOfBits>::sample(IndexType n, IndexType point[Dimension]) const {
+NiederreiterCore<IndexType, Dimension, NumberOfBits>::sample(IndexType n, IndexType pointRef[Dimension]) const {
     IndexType i = n + skip;
     IndexType p0 = 0;
     IndexType p1 = 0;
@@ -118,16 +123,16 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::sample(IndexType n, IndexT
     // Visit only the 1 bits of i: lowest set bit, then clear it
     while ( i ) {
         const unsigned bitIndex = lowestSetBitIndex(static_cast<unsigned long long>(i));
-        p0 ^= directionNumbers[0][bitIndex];
-        p1 ^= directionNumbers[1][bitIndex];
-        p2 ^= directionNumbers[2][bitIndex];
-        p3 ^= directionNumbers[3][bitIndex];
+        p0 ^= directionNumbersRef[0][bitIndex];
+        p1 ^= directionNumbersRef[1][bitIndex];
+        p2 ^= directionNumbersRef[2][bitIndex];
+        p3 ^= directionNumbersRef[3][bitIndex];
         i &= i - 1;
     }
-    point[0] = p0;
-    point[1] = p1;
-    point[2] = p2;
-    point[3] = p3;
+    pointRef[0] = p0;
+    pointRef[1] = p1;
+    pointRef[2] = p2;
+    pointRef[3] = p3;
 }
 
 /**
@@ -147,12 +152,12 @@ and point are left unchanged
 template <typename IndexType, unsigned Dimension, unsigned NumberOfBits>
 inline bool
 NiederreiterCore<IndexType, Dimension, NumberOfBits>::nextInRange(
-    IndexType *index,
+    IndexType *indexRef,
     int direction,
     int nmsb,
     IndexType msb1,
     IndexType rmsb2,
-    IndexType point[Dimension]) const
+    IndexType pointRef[Dimension]) const
 {
     IndexType step = static_cast<IndexType>(1) << nmsb;
     const IndexType mask = step - 1;
@@ -160,7 +165,7 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::nextInRange(
     msb1 &= mask;
     rmsb2 &= rmask;
 
-    IndexType i = *index + skip;
+    IndexType i = *indexRef + skip;
     if ( direction >= 0 ) {
         i = (((i & mask) <= msb1 ? i : i + mask) & ~mask) | msb1;
     } else {
@@ -178,7 +183,7 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::nextInRange(
         unsigned bitIndex = static_cast<unsigned>(nmsb);
         while ( diff ) {
             if ( diff & 1 ) {
-                component1 ^= directionNumbers[1][bitIndex];
+                component1 ^= directionNumbersRef[1][bitIndex];
             }
             diff >>= 1;
             bitIndex++;
@@ -191,8 +196,8 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::nextInRange(
         inRange = (component1 & rmask) == rmsb2;
     }
 
-    sample(c - skip, point);
-    *index = c - skip;
+    sample(c - skip, pointRef);
+    *indexRef = c - skip;
     return true;
 }
 
@@ -222,9 +227,9 @@ significant bits are set to 01 first, so the point is not on a cell boundary
 */
 template <typename IndexType, unsigned Dimension, unsigned NumberOfBits>
 inline void
-NiederreiterCore<IndexType, Dimension, NumberOfBits>::foldSample(IndexType *xi1, IndexType *xi2) const {
-    IndexType u = *xi1;
-    IndexType v = *xi2;
+NiederreiterCore<IndexType, Dimension, NumberOfBits>::foldSample(IndexType *xi1Ref, IndexType *xi2Ref) const {
+    IndexType u = *xi1Ref;
+    IndexType v = *xi2Ref;
     IndexType d;
     IndexType m;
 
@@ -242,8 +247,8 @@ NiederreiterCore<IndexType, Dimension, NumberOfBits>::foldSample(IndexType *xi1,
         d <<= 1;
     }
 
-    *xi1 = u;
-    *xi2 = v;
+    *xi1Ref = u;
+    *xi2Ref = v;
 }
 
 #endif

@@ -6,9 +6,11 @@ void FunctionalExplicitSurfaceVoxelization::doVoxelization(
     FunctionalExplicitSurface& surface,
     VoxelVolume& vv,
     const Matrix4x4d& M,
-    ProgressMonitor* reporter)
+    ProgressMonitor* reporterRef)
 {
-    TriangleMesh* mesh = surface.getInternalTriangleMesh();
-    if ( mesh == 0 ) return;
-    TriangleMeshVoxelization::doVoxelization(*mesh, vv, M, reporter);
+    /// BORROW: result of `FunctionalExplicitSurface::getInternalTriangleMesh`; valid in this
+    /// function; never deleted here.
+    TriangleMesh* meshRef = surface.getInternalTriangleMesh();
+    if ( meshRef == 0 ) return;
+    TriangleMeshVoxelization::doVoxelization(*meshRef, vv, M, reporterRef);
 }

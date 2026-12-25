@@ -21,10 +21,12 @@ double parseAsDouble(const java::String& text, double defaultValue)
     if ( trimmed.isEmpty() ) {
         return defaultValue;
     }
-    const char* start = trimmed.c_str();
-    char* end = nullptr;
-    double value = std::strtod(start, &end);
-    if ( end != start + trimmed.length() ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = trimmed.c_str();
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char* endRef = nullptr;
+    double value = std::strtod(startRef, &endRef);
+    if ( endRef != startRef + trimmed.length() ) {
         return defaultValue;
     }
     return value;
@@ -220,13 +222,15 @@ const JsonNode* JsonNode::get(const java::String& fieldName) const {
 }
 
 const JsonNode& JsonNode::path(long index) const {
-    const JsonNode* node = get(index);
-    return node != nullptr ? *node : missingNode();
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* nodeRef = get(index);
+    return nodeRef != nullptr ? *nodeRef : missingNode();
 }
 
 const JsonNode& JsonNode::path(const java::String& fieldName) const {
-    const JsonNode* node = get(fieldName);
-    return node != nullptr ? *node : missingNode();
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* nodeRef = get(fieldName);
+    return nodeRef != nullptr ? *nodeRef : missingNode();
 }
 
 java::Iterator<java::String> JsonNode::fieldNames() const {

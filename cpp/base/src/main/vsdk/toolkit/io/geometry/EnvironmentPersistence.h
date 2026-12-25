@@ -12,24 +12,33 @@ class SimpleScene;
 class EnvironmentPersistence : public FilePersistenceElement {
 public:
     /// As the overload with messages, with the warnings sent to the log
-    static void importEnvironment(const java::File& sceneFile, SimpleScene* scene);
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    static void importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef);
     /**
-    Adds the contents of a scene file to `scene`, by its extension: obj,
+    Adds the contents of a scene file to `sceneRef`, by its extension: obj,
     ply, 3ds, and VRML 97 (`.wrl`, and `.wrl.gz` or `.wrz` compressed with
     gzip, read when VITRAL is built with zlib; a `.wrl` compressed with gzip
     is read too).
-    @param messages when not null, receives the warnings of the reading,
+    @param messagesRef when not null, receives the warnings of the reading,
     one per text (VRML: each with its line); when null, they go to the log
     @throws java::IOException when the file can not be read or has an
     error; for VRML, the scene is then left as it was
     */
-    static void importEnvironment(const java::File& sceneFile, SimpleScene* scene,
-                                  java::ArrayList<java::String>* messages);
-    static void exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* scene);
-    static void exportEnvironmentGts(java::OutputStream& outputStream, SimpleScene* scene);
-    static void exportEnvironmentVtk(java::OutputStream& outputStream, SimpleScene* scene);
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    /// BORROW: `messagesRef`: valid during the call; never deleted here.
+    static void importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef,
+                                  java::ArrayList<java::String>* messagesRef);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* sceneRef);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void exportEnvironmentGts(java::OutputStream& outputStream, SimpleScene* sceneRef);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void exportEnvironmentVtk(java::OutputStream& outputStream, SimpleScene* sceneRef);
     /// The scene as VRML 97, with the default `WrlExportConfiguration`; losses go to the log
-    static void exportEnvironmentWrl(java::OutputStream& outputStream, SimpleScene* scene);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void exportEnvironmentWrl(java::OutputStream& outputStream, SimpleScene* sceneRef);
 };
 
 #endif

@@ -7,14 +7,14 @@
 
 TriangleElement::TriangleElement(
     int inId,
-    PatchMesh *inMesh,
-    TriangleElement *inParent,
+    PatchMesh *inMeshRef,
+    TriangleElement *inParentRef,
     const Vector2Dd &a,
     const Vector2Dd &b,
     const Vector2Dd &c):
     id(inId),
-    mesh(inMesh),
-    parent(inParent),
+    meshRef(inMeshRef),
+    parentRef(inParentRef),
     children(),
     numberOfChildren(0),
     planeVertex(),
@@ -31,7 +31,7 @@ TriangleElement::TriangleElement(
     planeVertex[1] = b;
     planeVertex[2] = c;
     for ( int i = 0; i < 3; i++ ) {
-        spaceVertex[i] = mesh->getFrame().toSpace(planeVertex[i]);
+        spaceVertex[i] = meshRef->getFrame().toSpace(planeVertex[i]);
     }
     const Vector2Dd ab = b.subtract(a);
     const Vector2Dd ac = c.subtract(a);
@@ -57,12 +57,12 @@ TriangleElement::getId() const {
 
 PatchMesh *
 TriangleElement::getMesh() const {
-    return mesh;
+    return meshRef;
 }
 
 TriangleElement *
 TriangleElement::getParent() const {
-    return parent;
+    return parentRef;
 }
 
 bool
@@ -81,9 +81,9 @@ TriangleElement::getChild(int index) const {
 }
 
 void
-TriangleElement::setChildren(TriangleElement *const newChildren[], int count) {
+TriangleElement::setChildren(TriangleElement *const newChildrenRef[], int count) {
     for ( int i = 0; i < count && i < MAXIMUM_CHILDREN; i++ ) {
-        children[i] = newChildren[i];
+        children[i] = newChildrenRef[i];
     }
     numberOfChildren = count < MAXIMUM_CHILDREN ? count : MAXIMUM_CHILDREN;
 }
@@ -131,21 +131,23 @@ TriangleElement::leafAt(const Vector2Dd &point, double tolerance) const {
     if ( !contains(point, tolerance) ) {
         return nullptr;
     }
-    const TriangleElement *element = this;
-    while ( !element->isLeaf() ) {
-        const TriangleElement *next = nullptr;
-        for ( int i = 0; i < element->numberOfChildren && next == nullptr; i++ ) {
-            if ( element->children[i]->contains(point, tolerance) ) {
-                next = element->children[i];
+    /// BORROW: `nextRef`, this object; valid in this function; never deleted here.
+    const TriangleElement *elementRef = this;
+    while ( !elementRef->isLeaf() ) {
+        /// BORROW: element of `children`; valid in this function; never deleted here.
+        const TriangleElement *nextRef = nullptr;
+        for ( int i = 0; i < elementRef->numberOfChildren && nextRef == nullptr; i++ ) {
+            if ( elementRef->children[i]->contains(point, tolerance) ) {
+                nextRef = elementRef->children[i];
             }
         }
-        if ( next == nullptr ) {
+        if ( nextRef == nullptr ) {
             // On a shared edge, out by rounding: the first child is as good as any
-            next = element->children[0];
+            nextRef = elementRef->children[0];
         }
-        element = next;
+        elementRef = nextRef;
     }
-    return element;
+    return elementRef;
 }
 
 const ColorRgb &
@@ -254,9 +256,9 @@ TriangleElement::addLink(TriangleLink *link) {
 }
 
 void
-TriangleElement::releaseLinks(java::ArrayList<TriangleLink *> *taken) {
+TriangleElement::releaseLinks(java::ArrayList<TriangleLink *> *takenRef) {
     for ( int i = 0; i < links.size(); i++ ) {
-        taken->add(links.get(i));
+        takenRef->add(links.get(i));
     }
     links.clear();
 }

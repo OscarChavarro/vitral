@@ -52,11 +52,13 @@ class MidiLiveSynthesizer : public MidiLiveEngine, public SoundSource
 
     void stop() override;
 
-    void fill(short *samples, int frames) override;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void fill(short *samplesRef, int frames) override;
 
     bool isLive() const override;
 
-    void readWave(double *samples, int count) override;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void readWave(double *samplesRef, int count) override;
 
     int getSampleRate() const override;
 };

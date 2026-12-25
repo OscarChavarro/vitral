@@ -124,15 +124,11 @@ TEST(RGBAImageUncompressedTest, given_pixelObject_when_putPixel_then_itsValuesAr
     // 1. Arrange
     RGBAImageUncompressed image;
     image.init(WIDTH, HEIGHT);
-    RGBAPixel pixel;
-    pixel.r = 1;
-    pixel.g = 2;
-    pixel.b = 3;
-    pixel.a = 4;
+    RGBAPixel pixel(1, 2, 3, 4);
 
     // Action
     image.putPixel(1, 1, &pixel);
-    pixel.r = 99;
+    pixel.setR(99);
 
     // Assert
     EXPECT_EQ(text(image.getPixel(1, 1)), "<1, 2, 3 / (4)>");
@@ -156,10 +152,7 @@ TEST(RGBAImageUncompressedTest, given_rgbPixel_when_putPixelRgb_then_itsColorIsS
     // 1. Arrange
     RGBAImageUncompressed image;
     image.init(WIDTH, HEIGHT);
-    RGBPixel pixel;
-    pixel.r = 5;
-    pixel.g = 6;
-    pixel.b = 7;
+    RGBPixel pixel(5, 6, 7);
 
     // Action
     image.putPixelRgb(0, 1, &pixel);

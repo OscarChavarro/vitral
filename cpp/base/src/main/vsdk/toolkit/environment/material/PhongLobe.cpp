@@ -114,10 +114,10 @@ PhongLobe::reflectionSample(
     const int components,
     double x1,
     const double x2,
-    double *density) const
+    double *densityRef) const
 {
     const Vector3Dd inReversed = scale(-1.0, in);
-    *density = 0;
+    *densityRef = 0;
 
     const double localDiffuse = sampledDiffuse(components);
     const double localNonDiffuse = sampledNonDiffuse(components);
@@ -161,9 +161,9 @@ PhongLobe::reflectionSample(
         diffuseDensity = cosTheta / M_PI;
     }
 
-    *density = localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity;
+    *densityRef = localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity;
     if ( !russianRoulette ) {
-        *density /= scatteredPower;
+        *densityRef /= scatteredPower;
     }
     return newDirection;
 }
@@ -174,12 +174,12 @@ PhongLobe::reflectionDensity(
     const Vector3Dd &out,
     const Vector3Dd &normal,
     const int components,
-    double *density,
-    double *survival) const
+    double *densityRef,
+    double *survivalRef) const
 {
     const Vector3Dd inReversed = scale(-1.0, in);
-    *density = 0;
-    *survival = 0;
+    *densityRef = 0;
+    *survivalRef = 0;
 
     // The normal on the side of 'in'
     const double cosIn = dot(in, normal);
@@ -211,8 +211,8 @@ PhongLobe::reflectionDensity(
     }
 
     // RenderPark weighs both parts by their averages here, requested or not
-    *density = (averageDiffuse * diffuseDensity + averageNonDiffuse * nonDiffuseDensity) / scatteredPower;
-    *survival = scatteredPower;
+    *densityRef = (averageDiffuse * diffuseDensity + averageNonDiffuse * nonDiffuseDensity) / scatteredPower;
+    *survivalRef = scatteredPower;
 }
 
 ColorRgb
@@ -266,10 +266,10 @@ PhongLobe::transmissionSample(
     const int components,
     double x1,
     const double x2,
-    double *density) const
+    double *densityRef) const
 {
     const Vector3Dd inReversed = scale(-1.0, in);
-    *density = 0;
+    *densityRef = 0;
 
     const double localDiffuse = sampledDiffuse(components);
     const double localNonDiffuse = sampledNonDiffuse(components);
@@ -316,9 +316,9 @@ PhongLobe::transmissionSample(
         }
     }
 
-    *density = localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity;
+    *densityRef = localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity;
     if ( !russianRoulette ) {
-        *density /= scatteredPower;
+        *densityRef /= scatteredPower;
     }
     return newDirection;
 }
@@ -331,12 +331,12 @@ PhongLobe::transmissionDensity(
     const Vector3Dd &out,
     const Vector3Dd &normal,
     const int components,
-    double *density,
-    double *survival) const
+    double *densityRef,
+    double *survivalRef) const
 {
     const Vector3Dd inReversed = scale(-1.0, in);
-    *density = 0;
-    *survival = 0;
+    *densityRef = 0;
+    *survivalRef = 0;
 
     // The normal on the side of 'in'
     const double cosIn = dot(in, normal);
@@ -371,6 +371,6 @@ PhongLobe::transmissionDensity(
         }
     }
 
-    *density = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
-    *survival = scatteredPower;
+    *densityRef = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
+    *survivalRef = scatteredPower;
 }

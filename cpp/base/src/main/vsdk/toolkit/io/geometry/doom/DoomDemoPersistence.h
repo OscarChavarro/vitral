@@ -39,9 +39,13 @@ class DoomDemoPersistence
     static constexpr int OLD_HEADER_SIZE = 3;
 
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PLAYERS_TYPE = "boolean[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *COMMANDS_TYPE = "vsdk.toolkit.physics.doom.DoomTicCommand[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *COMMAND_TYPE = "vsdk.toolkit.physics.doom.DoomTicCommand";
 
     DoomDemoPersistence();
@@ -54,12 +58,16 @@ class DoomDemoPersistence
     java::IOException when the lump can not be read, nobody plays or it does
     not end with the END_MARKER.
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomDemo *importDemo(PersistenceElement &in, int length);
 
   private:
+    /// OWN (return): new object; the caller deletes it.
     static DoomDemo *importFields(PersistenceElement &in, int length);
-    static void importPlayers(PersistenceElement &in, bool playing[DoomDemo::MAXIMUM_PLAYERS]);
-    static int countOf(const bool playing[DoomDemo::MAXIMUM_PLAYERS]);
+    /// BORROW: `playingRef`: valid during the call; never deleted here.
+    static void importPlayers(PersistenceElement &in, bool playingRef[DoomDemo::MAXIMUM_PLAYERS]);
+    /// BORROW: `playingRef`: valid during the call; never deleted here.
+    static int countOf(const bool playingRef[DoomDemo::MAXIMUM_PLAYERS]);
     static int commandSize(bool longTics);
     static int ticsOf(int remaining, int players, bool longTics);
     static bool endedAtTheMarker(int remaining, int commandCount, int players, bool longTics);

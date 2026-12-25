@@ -37,7 +37,8 @@ public:
     @return how many commands were pushed
     @throws java::IOException when the file exists but cannot be read
     */
-    int poll(GuiViewerCommandQueue* queue);
+    /// BORROW: `queueRef`: valid during the call; never deleted here.
+    int poll(GuiViewerCommandQueue* queueRef);
 };
 
 #endif

@@ -17,7 +17,8 @@ lengths and offsets are rejected, and the methods are not synchronized.
 */
 class DatagramPacket final {
   private:
-    unsigned char *buffer;
+    /// BORROW: bytes of the caller; must outlive the use of this packet; never deleted here.
+    unsigned char *bufferRef;
     int offset;
     // Length of the data, and the most that a reception may store
     int length;
@@ -32,31 +33,43 @@ class DatagramPacket final {
     A packet to receive datagrams of up to `length` bytes.
     @throws IllegalArgumentException if a length or offset is negative
     */
-    DatagramPacket(unsigned char *buffer, int length);
-    DatagramPacket(unsigned char *buffer, int offset, int length);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet; never deleted
+    /// here.
+    DatagramPacket(unsigned char *bufferRef, int length);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet; never deleted
+    /// here.
+    DatagramPacket(unsigned char *bufferRef, int offset, int length);
 
     /**
     A packet to send `length` bytes to a port of a host.
     @throws IllegalArgumentException if a length or offset is negative, or the
     port is not in 0..65535
     */
-    DatagramPacket(unsigned char *buffer, int length, const InetAddress &address, int port);
-    DatagramPacket(unsigned char *buffer, int offset, int length, const InetAddress &address, int port);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet; never deleted
+    /// here.
+    DatagramPacket(unsigned char *bufferRef, int length, const InetAddress &address, int port);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet; never deleted
+    /// here.
+    DatagramPacket(unsigned char *bufferRef, int offset, int length, const InetAddress &address, int port);
 
     /**
     @return the host that sent the received datagram, or the destination;
     nullptr if there is none.  It belongs to the packet
     */
+    /// BORROW (return): address of `address`; never deleted by the caller.
     const InetAddress *getAddress() const { return hasAddress ? &address : nullptr; }
     int getPort() const { return port; }
-    unsigned char *getData() const { return buffer; }
+    /// BORROW (return): bytes of the caller that made the packet; never deleted here.
+    unsigned char *getData() const { return bufferRef; }
     int getOffset() const { return offset; }
     /// @return the length of the received data, or of the data to send
     int getLength() const { return length; }
 
     void setAddress(const InetAddress &address);
     void setPort(int port);
-    void setData(unsigned char *buffer, int offset, int length);
+    /// BORROW: `bufferRef`: bytes of the caller; must outlive the use of this packet; never deleted
+    /// here.
+    void setData(unsigned char *bufferRef, int offset, int length);
     void setLength(int length);
 
     /**

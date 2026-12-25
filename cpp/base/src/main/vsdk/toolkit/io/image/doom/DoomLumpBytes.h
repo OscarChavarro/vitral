@@ -13,14 +13,17 @@ java::IOException, with the name of the reader.
 class DoomLumpBytes
 {
   private:
-    const char *reader;
+    /// BORROW: string constant; never deleted.
+    const char *readerRef;
     java::ArrayList<unsigned char> bytes;
 
   public:
     /**
     Reads length bytes of the element, inside a label of the type
     */
-    DoomLumpBytes(PersistenceElement &in, int length, const char *inReader, const char *type, const char *name);
+    /// BORROW: `inReaderRef`: string constant with the name of the reader; never deleted here.
+    /// BORROW: `typeRef`, `nameRef`: valid during the call; never deleted here.
+    DoomLumpBytes(PersistenceElement &in, int length, const char *inReaderRef, const char *typeRef, const char *nameRef);
 
     int size() const;
     int readUnsignedByte(int position) const;
@@ -37,7 +40,8 @@ class DoomLumpBytes
     /**
     Throws java::IOException with the message
     */
-    void fail(const char *message) const;
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    void fail(const char *messageRef) const;
 };
 
 inline int DoomLumpBytes::size() const

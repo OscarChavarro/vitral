@@ -33,7 +33,8 @@ class _WrlToken {
     const java::String &getText() const;
     int getLine() const;
     /// A word or a symbol with exactly that text (never a string)
-    bool is(const char *wordOrSymbol) const;
+    /// BORROW: `wordOrSymbolRef`: valid during the call; never deleted here.
+    bool is(const char *wordOrSymbolRef) const;
 };
 
 /**
@@ -46,7 +47,8 @@ class _WrlTokenizer {
   private:
     static const int BUFFER_SIZE = 8192;
 
-    PersistenceElement *source;
+    /// BORROW: data of the caller of the parser; must outlive this tokenizer; never deleted here.
+    PersistenceElement *sourceRef;
     unsigned char buffer[BUFFER_SIZE];
     int bufferLength;
     int bufferPosition;
@@ -69,7 +71,9 @@ class _WrlTokenizer {
     static bool isDigit(int c);
 
   public:
-    explicit _WrlTokenizer(PersistenceElement *inSource);
+    /// BORROW: `inSourceRef`: data of the caller of the parser; must outlive this tokenizer; never
+    /// deleted here.
+    explicit _WrlTokenizer(PersistenceElement *inSourceRef);
     _WrlTokenizer(const _WrlTokenizer &) = delete;
     _WrlTokenizer &operator=(const _WrlTokenizer &) = delete;
 

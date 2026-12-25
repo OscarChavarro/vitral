@@ -40,7 +40,7 @@ RGBImageUncompressed* mask(int xSize, int ySize)
 int alpha(const RGBAImageUncompressed* image, int x, int y)
 {
     RGBAPixel* pixel = image->getPixel(x, y);
-    int value = pixel->a & 0xFF;
+    int value = pixel->getA() & 0xFF;
     delete pixel;
     return value;
 }
@@ -48,7 +48,7 @@ int alpha(const RGBAImageUncompressed* image, int x, int y)
 int red(const RGBAImageUncompressed* image, int x, int y)
 {
     RGBAPixel* pixel = image->getPixel(x, y);
-    int value = pixel->r & 0xFF;
+    int value = pixel->getR() & 0xFF;
     delete pixel;
     return value;
 }

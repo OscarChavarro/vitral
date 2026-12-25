@@ -56,6 +56,7 @@ public:
     @throws IllegalArgumentException if the mesh is not a closed oriented
     2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromPolygonMesh(
         const java::ArrayList<Vector3Dd>& positions,
         const java::ArrayList<java::ArrayList<int> >& faces);

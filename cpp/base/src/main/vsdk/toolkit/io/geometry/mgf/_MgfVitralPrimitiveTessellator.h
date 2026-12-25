@@ -35,21 +35,33 @@ LIGHT_MATERIAL_SUFFIX. With equal divisions nothing changes.
 */
 class _MgfVitralPrimitiveTessellator final {
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LIGHT_MATERIAL_SUFFIX = " (tessellated light)";
 
-    static bool currentMaterialEmits(const _MgfReaderState *state);
-    static int circleDivisions(const _MgfReaderState *state);
-    static int referenceDivisions(const _MgfReaderState *state);
-    static int emitPrimitive(const _MgfBoundaryFaceEmitter &emitter, PolyhedralBoundedSolid *solid, PolyhedralBoundedSolid *reference, const _MgfSurfaceNormalModel &model, _MgfReaderState *state, double epsilon);
-    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, _MgfReaderState *state, double epsilon);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static bool currentMaterialEmits(const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int circleDivisions(const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int referenceDivisions(const _MgfReaderState *stateRef);
+    /// BORROW: `solidRef`, `referenceRef`, `stateRef`: valid during the call; never deleted here.
+    static int emitPrimitive(const _MgfBoundaryFaceEmitter &emitter, PolyhedralBoundedSolid *solidRef, PolyhedralBoundedSolid *referenceRef, const _MgfSurfaceNormalModel &model, _MgfReaderState *stateRef, double epsilon);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int emitCone(const Vector3Dd &bottomCenter, double bottomRadius, const Vector3Dd &topCenter, double topRadius, _MgfReaderState *stateRef, double epsilon);
 
   public:
-    static int handleSphere(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
-    static int handleCylinder(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
-    static int handleCone(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
-    static int handleTorus(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
-    static int handleRing(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
-    static int handlePrism(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleSphere(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleCylinder(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleCone(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleTorus(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleRing(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handlePrism(const java::ArrayList<java::String> &argumentValues, _MgfReaderState *stateRef);
 };
 
 #endif

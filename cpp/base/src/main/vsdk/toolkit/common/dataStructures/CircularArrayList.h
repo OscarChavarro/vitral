@@ -25,6 +25,7 @@ template <class E, bool LINKABLE =
 class _CircularArrayListHandle
 {
 public:
+    /// BORROW (return): always null.
     static ArrayLinkable* of(const E& e)
     {
         (void)e;
@@ -36,6 +37,8 @@ template <class E>
 class _CircularArrayListHandle<E, true>
 {
 public:
+    /// BORROW (return): the element itself, seen as its handle; owned by whoever owns the element;
+    /// never deleted by the caller.
     static ArrayLinkable* of(const E& e)
     {
         return e;
@@ -72,6 +75,7 @@ class CircularArrayList : public java::Object
 private:
     static const int NO_WINDOW = -1;
 
+    /// OWN: deleted in `CircularArrayList::insertAt`, `CircularArrayList::~CircularArrayList<E>`.
     E* elements;
     int capacity;
     int currentSize;
@@ -89,10 +93,12 @@ private:
     /** Records in `elements[index]`, when it keeps a handle, where it is. */
     void attach(int index)
     {
-        ArrayLinkable* handle =
+        /// BORROW: element of `elements` seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef =
             _CircularArrayListHandle<E>::of(elements[index]);
-        if ( handle != nullptr ) {
-            handle->setListSlot(this, index);
+        if ( handleRef != nullptr ) {
+            handleRef->setListSlot(this, index);
         }
     }
 
@@ -108,9 +114,11 @@ private:
     /** Clears the handle of `e` when it still points to this list. */
     void detach(const E& e)
     {
-        ArrayLinkable* handle = _CircularArrayListHandle<E>::of(e);
-        if ( handle != nullptr && handle->getListOwner() == this ) {
-            handle->setListSlot(nullptr, NO_WINDOW);
+        /// BORROW: the given element seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef = _CircularArrayListHandle<E>::of(e);
+        if ( handleRef != nullptr && handleRef->getListOwner() == this ) {
+            handleRef->setListSlot(nullptr, NO_WINDOW);
         }
     }
 
@@ -125,6 +133,7 @@ private:
             // no shift is done on the new array (that shift made GCC report
             // a false -Wstringop-overflow on `new E[2 * capacity]`).
             int newCapacity = (capacity > 0) ? 2 * capacity : 8;
+            /// OWN: handed to `elements`.
             E* grown = new E[newCapacity];
             for ( i = 0; i < index; i++ ) {
                 grown[i] = elements[i];
@@ -182,11 +191,13 @@ public:
     int indexOf(const E& e) const
     {
         int i;
-        ArrayLinkable* handle = _CircularArrayListHandle<E>::of(e);
+        /// BORROW: the given element seen as its handle, or null; valid in this function; never
+        /// deleted here.
+        ArrayLinkable* handleRef = _CircularArrayListHandle<E>::of(e);
 
-        if ( handle != nullptr ) {
-            int index = handle->getListIndex();
-            if ( handle->getListOwner() == this && index >= 0 &&
+        if ( handleRef != nullptr ) {
+            int index = handleRef->getListIndex();
+            if ( handleRef->getListOwner() == this && index >= 0 &&
                  index < currentSize && java::Objects::equals(elements[index], e) ) {
                 return index;
             }

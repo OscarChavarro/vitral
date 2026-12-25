@@ -27,14 +27,17 @@ private:
     int globalViewportYSize;
     int viewOrderStyle;
     bool fullViewport;
+    /// OWN: elements deleted in `ViewportWindowSetManager::~ViewportWindowSetManager`.
     java::ArrayList<ViewportWindow*> views;
 
     ViewportWindowSetManager(const ViewportWindowSetManager& other);
     ViewportWindowSetManager& operator=(const ViewportWindowSetManager& other);
 
-    static void place(ViewportWindow* view, const double rectangle[4]);
+    /// BORROW: `viewRef`, `rectangleRef`: valid during the call; never deleted here.
+    static void place(ViewportWindow* viewRef, const double rectangleRef[4]);
+    /// BORROW: `layoutsRef`: valid during the call; never deleted here.
     static void placeAll(java::ArrayList<ViewportWindow*>& views,
-        const double (*layouts)[4], int count, int styles, int style);
+        const double (*layoutsRef)[4], int count, int styles, int style);
     static int keepOneSelected(java::ArrayList<ViewportWindow*>& views);
     static int doLayout(java::ArrayList<ViewportWindow*>& views,
         int selectedForFullScreen, int style);
@@ -64,6 +67,8 @@ public:
     several overlap) becomes the selected one and the others are deselected
     @return the view under the position, or null if no active view is there
     */
+    /// BORROW (return): view of `views` under the pointer, or null; owned by this manager; never
+    /// deleted by the caller.
     ViewportWindow* getSelectedViewFromPointerPosition(int x, int y,
         bool changeSelection);
 

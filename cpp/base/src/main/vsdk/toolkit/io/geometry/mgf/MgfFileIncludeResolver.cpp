@@ -5,6 +5,7 @@
 
 PersistenceElement *
 MgfFileIncludeResolver::open(const java::String &name) {
+    /// OWN: handed to `compressed`, returned to the caller.
     FilePersistenceElement *file = FilePersistenceElement::open(name.c_str(), FilePersistenceElement::OPEN_READ);
     if ( file == nullptr ) {
         Logger::reportMessage("MgfFileIncludeResolver", Logger::ERROR, "open",

@@ -6,16 +6,18 @@ Ray* Curve::doIntersectionFirstHit(const Ray&) const
     return nullptr;
 }
 
-bool Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+bool Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
-    Ray* hit = doIntersectionFirstHit(inRay);
-    if ( hit == nullptr ) {
+    /// BORROW: result of `Curve::doIntersectionFirstHit`; valid in this function; never deleted
+    /// here.
+    Ray* hitRef = doIntersectionFirstHit(inRay);
+    if ( hitRef == nullptr ) {
         return false;
     }
 
-    if ( outHit != nullptr ) {
-        outHit->setRay(*hit);
-        doExtraInformation(*hit, hit->getT(), outHit);
+    if ( outHitRef != nullptr ) {
+        outHitRef->setRay(*hitRef);
+        doExtraInformation(*hitRef, hitRef->getT(), outHitRef);
     }
     return true;
 }

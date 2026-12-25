@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 
 FramebufferToolBar::FramebufferToolBar()
-    : surface(nullptr), theme(FramebufferTheme::monochrome()), barX(0), barY(0), barWidth(0), barHeight(0),
+    : surfaceRef(nullptr), theme(FramebufferTheme::monochrome()), barX(0), barY(0), barWidth(0), barHeight(0),
       armed(-1), pressed(-1), hovered(-1), chosen(-1) {}
 
 void
@@ -16,16 +16,16 @@ FramebufferToolBar::clear() {
 }
 
 void
-FramebufferToolBar::add(const java::String &label, int width, int height, const uint32_t *argb) {
+FramebufferToolBar::add(const java::String &label, int width, int height, const uint32_t *argbRef) {
     Button button;
     button.label = label;
-    button.iconWidth = argb && width > 0 && height > 0 ? width : 0;
-    button.iconHeight = argb && width > 0 && height > 0 ? height : 0;
+    button.iconWidth = argbRef && width > 0 && height > 0 ? width : 0;
+    button.iconHeight = argbRef && width > 0 && height > 0 ? height : 0;
     if (button.iconWidth > 0) {
         long count = (long)width * height;
         button.icon.ensureCapacity(count);
         for (long i = 0; i < count; i++) {
-            button.icon.add(argb[i]);
+            button.icon.add(argbRef[i]);
         }
     }
     button.shownWidth = 0;
@@ -84,14 +84,14 @@ FramebufferToolBar::prepareIcon(Button &button, int size) {
 
 int
 FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, int x, int y, int width) {
-    surface = &target;
+    surfaceRef = &target;
     theme = style;
     barX = x;
     barY = y;
     barWidth = width;
     armed = pressed = hovered = -1;
     int t = theme.getShadowThickness();
-    int iconSize = 2 * surface->fontHeight();
+    int iconSize = 2 * surfaceRef->fontHeight();
     int height = iconSize + 2 * t + 6;
     int m = t + 2;
     int column = x + m;
@@ -99,7 +99,7 @@ FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, i
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
         Button &button = buttons.get(buttonIndex);
         prepareIcon(button, iconSize);
-        int w = button.iconWidth > 0 ? height : surface->textWidth(button.label.c_str(), -1) + 2 * surface->fontWidth();
+        int w = button.iconWidth > 0 ? height : surfaceRef->textWidth(button.label.c_str(), -1) + 2 * surfaceRef->fontWidth();
         if (column + w > x + width - m && column > x + m) {
             column = x + m;
             row += height;
@@ -117,35 +117,35 @@ FramebufferToolBar::layout(Framebuffer &target, const FramebufferTheme &style, i
 void
 FramebufferToolBar::drawButton(int index) {
     const Button &button = buttons.get(index);
-    FramebufferPainter painter(*surface, theme);
-    surface->beginDrawing();
+    FramebufferPainter painter(*surfaceRef, theme);
+    surfaceRef->beginDrawing();
     bool down = index == armed;
     painter.panel(button.x, button.y, button.width, button.height, !down, false);
     int shift = down ? 1 : 0;
     if (button.shown.size() > 0) {
-        surface->putImage(button.x + (button.width - button.shownWidth) / 2 + shift,
+        surfaceRef->putImage(button.x + (button.width - button.shownWidth) / 2 + shift,
                           button.y + (button.height - button.shownHeight) / 2 + shift, button.shownWidth,
                           button.shownHeight, ArrayListStorage::data(button.shown));
     } else {
-        surface->text(button.x + surface->fontWidth() + shift,
-                      button.y + (button.height - surface->fontHeight()) / 2 + shift, button.label.c_str(),
+        surfaceRef->text(button.x + surfaceRef->fontWidth() + shift,
+                      button.y + (button.height - surfaceRef->fontHeight()) / 2 + shift, button.label.c_str(),
                       theme.getText());
     }
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferToolBar::draw() {
-    if (!surface || barHeight <= 0) {
+    if (!surfaceRef || barHeight <= 0) {
         return;
     }
-    FramebufferPainter painter(*surface, theme);
-    surface->beginDrawing();
+    FramebufferPainter painter(*surfaceRef, theme);
+    surfaceRef->beginDrawing();
     painter.panel(barX, barY, barWidth, barHeight, true, false);
     for (int i = 0; i < (int)buttons.size(); i++) {
         drawButton(i);
     }
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 int
@@ -161,7 +161,7 @@ FramebufferToolBar::buttonAt(int x, int y) const {
 
 bool
 FramebufferToolBar::mouseEvent(const FramebufferEvent &event) {
-    if (!surface) {
+    if (!surfaceRef) {
         return false;
     }
     int px = event.getMouse().getX();

@@ -89,6 +89,7 @@ public:
     bool needsTangent() const;
     bool needsAnySurfaceData() const;
 
+    /// BORROW (return): address of `ray`; never deleted by the caller.
     const Ray* getRay() const;
     void setRay(const Ray& value);
 

@@ -25,7 +25,8 @@ private:
     DoomSectorReachPairPainter();
 
 public:
-    static void paintHud(Gizmo2DDrawList* out, const DoomSectorReachPair& pair);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintHud(Gizmo2DDrawList* outRef, const DoomSectorReachPair& pair);
 
     /**
     The rows of the HUD: the two sectors and what the bit of the pair says

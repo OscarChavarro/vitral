@@ -4,8 +4,8 @@
 
 const double CameraControllerBlender::STEP = 100.0;
 
-CameraControllerBlender::CameraControllerBlender(Camera* camera)
-    : camera(camera)
+CameraControllerBlender::CameraControllerBlender(Camera* cameraRef)
+    : cameraRef(cameraRef)
 {
 }
 
@@ -16,8 +16,8 @@ Turns the camera, and its position around the origin, by the angle
 void CameraControllerBlender::turnAroundOrigin(double angle, const Vector3Dd& rotationAxis)
 {
     Matrix4x4d turn = Matrix4x4d().axisRotation(angle, rotationAxis);
-    setPose(camera, turn.multiply(camera->getPosition()),
-        camera->getFocusedPosition(), turn.multiply(camera->getRotation()));
+    setPose(cameraRef, turn.multiply(cameraRef->getPosition()),
+        cameraRef->getFocusedPosition(), turn.multiply(cameraRef->getRotation()));
 }
 
 /**
@@ -25,8 +25,8 @@ Moves the camera, and its focused position, by the given vector.
 */
 void CameraControllerBlender::move(const Vector3Dd& translation)
 {
-    setPose(camera, camera->getPosition().add(translation),
-        camera->getFocusedPosition().add(translation), camera->getRotation());
+    setPose(cameraRef, cameraRef->getPosition().add(translation),
+        cameraRef->getFocusedPosition().add(translation), cameraRef->getRotation());
 }
 
 /**
@@ -46,7 +46,7 @@ void CameraControllerBlender::turnOrMove(bool control, double angle,
 
 bool CameraControllerBlender::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    Matrix4x4d R = camera->getRotation();
+    Matrix4x4d R = cameraRef->getRotation();
     Vector3Dd front = axis(R, 0);
     Vector3Dd left = axis(R, 1);
     Vector3Dd up = axis(R, 2);
@@ -56,7 +56,7 @@ bool CameraControllerBlender::processKeyPressedEvent(const KeyEvent& keyEvent)
 
     switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_NUM5:
-        camera->setProjectionMode(otherProjectionMode(camera->getProjectionMode()));
+        cameraRef->setProjectionMode(otherProjectionMode(cameraRef->getProjectionMode()));
         break;
       case KeyEvent::KEY_NUM4:
         turnOrMove(control, -angle, zAxis, left);
@@ -71,7 +71,7 @@ bool CameraControllerBlender::processKeyPressedEvent(const KeyEvent& keyEvent)
         turnOrMove(control, angle, left, up);
         break;
       case KeyEvent::KEY_NUM1:
-        setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
+        setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(),
             Matrix4x4d());
         break;
       case KeyEvent::KEY_NUMPLUS:
@@ -85,12 +85,12 @@ bool CameraControllerBlender::processKeyPressedEvent(const KeyEvent& keyEvent)
     }
 
     // Heuristic to simulate Blender's orthogonal behavior
-    double distance = camera->getPosition().length();
+    double distance = cameraRef->getPosition().length();
     if ( distance < 0.1 ) {
-        camera->setOrthogonalZoom(10);
+        cameraRef->setOrthogonalZoom(10);
     }
     else {
-        camera->setOrthogonalZoom(1 / distance);
+        cameraRef->setOrthogonalZoom(1 / distance);
     }
     return true;
 }
@@ -132,12 +132,12 @@ bool CameraControllerBlender::processMouseWheelEvent(const MouseEvent&)
 
 Camera* CameraControllerBlender::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
-void CameraControllerBlender::setCamera(Camera* camera)
+void CameraControllerBlender::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
 }
 
 void CameraControllerBlender::setDeltaMovement(double)

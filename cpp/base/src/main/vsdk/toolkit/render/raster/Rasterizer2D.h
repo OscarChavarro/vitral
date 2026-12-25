@@ -12,18 +12,23 @@ class Vertex2D;
 
 class Rasterizer2D : public RenderingElement {
 public:
-    static void drawLine(Image* img, int x0, int y0, int x1, int y1, const RGBPixel& p);
-    static void drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color);
-    static void fillPolygon(Image* img, Polygon2D& p, const RGBPixel& color);
-    static void fillSmoothPolygon(Image* img, Polygon2D& p);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void drawLine(Image* imgRef, int x0, int y0, int x1, int y1, const RGBPixel& p);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void drawPolygon(Image* imgRef, Polygon2D& p, const RGBPixel& color);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void fillPolygon(Image* imgRef, Polygon2D& p, const RGBPixel& color);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void fillSmoothPolygon(Image* imgRef, Polygon2D& p);
 
     /**
     Rasterizes all the lines of a calligraphic buffer into a raster image,
     using white color. Line coordinates are expected in the range
     <-1, -1> to <1, 1>, and are mapped to the full image viewport.
     */
-    static void exportRgbImage(const Calligraphic2DBuffer* lineSet,
-        RGBImageUncompressed* inOutRasterViewport);
+    /// BORROW: `lineSetRef`, `inOutRasterViewportRef`: valid during the call; never deleted here.
+    static void exportRgbImage(const Calligraphic2DBuffer* lineSetRef,
+        RGBImageUncompressed* inOutRasterViewportRef);
 
 private:
     struct FillEdge {
@@ -37,16 +42,19 @@ private:
     class SpanShader {
     public:
         virtual ~SpanShader() {}
-        virtual void shade(Image* img, Polygon2D& polygon, int y, int xStart,
+        /// BORROW: `imgRef`: valid during the call; never deleted here.
+        virtual void shade(Image* imgRef, Polygon2D& polygon, int y, int xStart,
             int xEndExclusive) = 0;
     };
 
     static int clamp(int value, int minValue, int maxValue);
     static void sortFillEdges(java::ArrayList<FillEdge>& edges);
+    /// BORROW: `yRangeRef`: valid during the call; never deleted here.
     static void addFillEdge(java::ArrayList< java::ArrayList<FillEdge> >& buckets,
-        const Vertex2D& a, const Vertex2D& b, int imageHeight, int yRange[2],
+        const Vertex2D& a, const Vertex2D& b, int imageHeight, int yRangeRef[2],
         int sortOrder);
-    static void rasterizePolygonSpans(Image* img, Polygon2D& polygon,
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void rasterizePolygonSpans(Image* imgRef, Polygon2D& polygon,
         SpanShader& shader);
     static void fillSmoothPolygonCalculateColor(
         Polygon2D& p,

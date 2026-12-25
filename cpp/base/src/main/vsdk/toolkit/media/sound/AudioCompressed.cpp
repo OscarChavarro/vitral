@@ -31,11 +31,11 @@ int AudioCompressed::formatOf(const java::ArrayList<unsigned char> &bytes)
     return COMPRESSION_UNKNOWN;
 }
 
-bool AudioCompressed::startsWith(const java::ArrayList<unsigned char> &bytes, const char *text)
+bool AudioCompressed::startsWith(const java::ArrayList<unsigned char> &bytes, const char *textRef)
 {
-    for (int i = 0; text[i] != '\0'; i++)
+    for (int i = 0; textRef[i] != '\0'; i++)
     {
-        if (i >= bytes.size() || bytes.get(i) != static_cast<unsigned char>(text[i]))
+        if (i >= bytes.size() || bytes.get(i) != static_cast<unsigned char>(textRef[i]))
         {
             return false;
         }

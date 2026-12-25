@@ -9,7 +9,7 @@ constexpr long long BlockingSoundDevice::NANOSECONDS_OF_MILLISECOND;
 constexpr long long BlockingSoundDevice::MOST_NANOSECONDS_AHEAD;
 
 BlockingSoundDevice::BlockingSoundDevice()
-    : sampleRate(0), channels(0), framesPerPeriod(0), period(), source(nullptr), running(0), thread(nullptr)
+    : sampleRate(0), channels(0), framesPerPeriod(0), period(), sourceRef(nullptr), running(0), thread(nullptr)
 {
 }
 
@@ -29,7 +29,7 @@ bool BlockingSoundDevice::waitsWhenFull() const
     return true;
 }
 
-bool BlockingSoundDevice::open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource *inSource)
+bool BlockingSoundDevice::open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource *inSourceRef)
 {
     close();
     if (!openLine(inSampleRate, inChannels, inFramesPerPeriod))
@@ -41,7 +41,7 @@ bool BlockingSoundDevice::open(int inSampleRate, int inChannels, int inFramesPer
     {
         period.add(0);
     }
-    source = inSource;
+    sourceRef = inSourceRef;
     running.set(1);
     thread = new java::Thread(this);
     thread->setName("SoundDevice");
@@ -60,7 +60,7 @@ void BlockingSoundDevice::close()
     delete thread;
     thread = nullptr;
     closeLine();
-    source = nullptr;
+    sourceRef = nullptr;
 }
 
 bool BlockingSoundDevice::isOpen() const
@@ -87,7 +87,7 @@ void BlockingSoundDevice::run()
 {
     const long long start = java::System::nanoTime();
     const long long buffered = static_cast<long long>(BUFFERED_PERIODS) * framesPerPeriod;
-    const long long allowed = waitsWhenFull() && !source->isLive() ? MOST_NANOSECONDS_AHEAD : 0;
+    const long long allowed = waitsWhenFull() && !sourceRef->isLive() ? MOST_NANOSECONDS_AHEAD : 0;
     long long framesWritten = 0;
     while (isOpen())
     {
@@ -97,7 +97,7 @@ void BlockingSoundDevice::run()
         {
             java::Thread::sleep(ahead / NANOSECONDS_OF_MILLISECOND + 1);
         }
-        source->fill(&period.get(0), framesPerPeriod);
+        sourceRef->fill(&period.get(0), framesPerPeriod);
         framesWritten += framesPerPeriod;
         if (!writeToLine(&period.get(0), framesPerPeriod))
         {

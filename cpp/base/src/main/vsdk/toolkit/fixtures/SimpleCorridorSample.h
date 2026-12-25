@@ -58,9 +58,10 @@ public:
 
     /**
     Adds the tiles, as triangles, in the order of the class description.
-    @param out sink receiving the triangles
+    @param outRef sink receiving the triangles
     */
-    void paint(GizmoPrimitiveSink* out) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void paint(GizmoPrimitiveSink* outRef) const;
 
 private:
     double width;
@@ -71,7 +72,8 @@ private:
     int heightTiles;
     double interSpace;
 
-    static void flush(GizmoPrimitiveSink* out, java::ArrayList<Vector3Dd>& t,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void flush(GizmoPrimitiveSink* outRef, java::ArrayList<Vector3Dd>& t,
                       const ColorRgb& color);
     void addTilesCenter(java::ArrayList<Vector3Dd>& t, double rotZDeg,
                         bool flipYZ, double translateZ) const;

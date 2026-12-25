@@ -16,12 +16,12 @@ constexpr double RELEASE_SPEED = 1000.0;
 
 } // namespace
 
-SampledEnvelope::SampledEnvelope(const double *inLevels, const double *inSpeeds, bool inHeld) : held(inHeld)
+SampledEnvelope::SampledEnvelope(const double *inLevelsRef, const double *inSpeedsRef, bool inHeld) : held(inHeld)
 {
     for (int i = 0; i < LEVELS; i++)
     {
-        levels[i] = inLevels[i];
-        speeds[i] = inSpeeds[i];
+        levels[i] = inLevelsRef[i];
+        speeds[i] = inSpeedsRef[i];
     }
 }
 

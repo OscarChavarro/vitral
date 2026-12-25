@@ -49,24 +49,35 @@ class DmxInstrumentBankPersistence
     static constexpr int SCALING_BITS = 0xC0;
     static constexpr int INSTRUMENTS = GeneralMidi::PROGRAMS + PERCUSSIONS;
     static constexpr int NAMES_POSITION = HEADER_SIZE + INSTRUMENTS * INSTRUMENT_SIZE;
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BANK_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *INSTRUMENTS_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrument[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *INSTRUMENT_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrument";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *VOICES_TYPE = "vsdk.toolkit.media.music.synthesis.FmVoice[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *VOICE_TYPE = "vsdk.toolkit.media.music.synthesis.FmVoice";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *OPERATOR_TYPE = "vsdk.toolkit.media.music.synthesis.FmOperator";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *NAMES_TYPE = "java.lang.String[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *REGISTER_TYPE = "oplRegister";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FIELD_TYPE = "instrumentField";
 
     DmxInstrumentBankPersistence();
 
     static void check(int status);
 
+    /// OWN (return): new object; the caller deletes it.
     static FmInstrumentBank *importInstrumentBankFields(PersistenceElement &in, int length, long start);
 
     static java::ArrayList<java::String> importNames(PersistenceElement &in);
 
+    /// OWN (return): new object; the caller deletes it.
     static FmInstrumentBank *importInstruments(PersistenceElement &in, const java::ArrayList<java::String> &names);
 
     static FmInstrument importInstrument(PersistenceElement &in, const java::String &name, int percussionKey);
@@ -75,7 +86,8 @@ class DmxInstrumentBankPersistence
     The flags, the fine tuning, the fixed note and the two voices
     @param percussionKey the key that plays it in the channel of the percussion, or -1 for a program
     */
-    static FmInstrument importInstrumentFields(PersistenceElement &in, PersistenceLabel *instrumentLabel,
+    /// BORROW: `instrumentLabelRef`: valid during the call; never deleted here.
+    static FmInstrument importInstrumentFields(PersistenceElement &in, PersistenceLabel *instrumentLabelRef,
                                                const java::String &name, int percussionKey);
 
     static java::String describeFlags(int flags);
@@ -87,7 +99,8 @@ class DmxInstrumentBankPersistence
     */
     static FmVoice importVoiceFields(PersistenceElement &in, bool fixedNote);
 
-    static FmOperator importOperator(PersistenceElement &in, const char *name, bool hasLevel);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static FmOperator importOperator(PersistenceElement &in, const char *nameRef, bool hasLevel);
 
     /**
     An operator from its bytes: the register 0x20, the 0x60, the 0x80, the 0xE0, and the two parts of the 0x40, the
@@ -101,6 +114,7 @@ class DmxInstrumentBankPersistence
     The instruments of a lump, owned by the caller, or null when the lump does not start with the header. Throws
     java::IOException when the lump can not be read or is shorter than the instruments and their names.
     */
+    /// OWN (return): new object; the caller deletes it.
     static FmInstrumentBank *importInstrumentBank(PersistenceElement &in, int length);
 };
 

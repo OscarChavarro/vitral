@@ -2,20 +2,21 @@
 #include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
 
 SolidTextureStatistics::SolidTextureStatistics(
-    java::ArrayList<SolidTextureStatistics *> *partsPerThread)
+    java::ArrayList<SolidTextureStatistics *> *partsPerThreadRef)
 {
     reset();
 
-    if (partsPerThread == nullptr) {
+    if (partsPerThreadRef == nullptr) {
         return;
     }
 
-    for (long i = 0; i < partsPerThread->size(); ++i) {
-        const SolidTextureStatistics *part = partsPerThread->get(i);
-        if (part == nullptr) {
+    for (long i = 0; i < partsPerThreadRef->size(); ++i) {
+        /// BORROW: element of `partsPerThreadRef`; valid in this function; never deleted here.
+        const SolidTextureStatistics *partRef = partsPerThreadRef->get(i);
+        if (partRef == nullptr) {
             continue;
         }
-        callsToNoise += part->callsToNoise;
-        callsToDNoise += part->callsToDNoise;
+        callsToNoise += partRef->callsToNoise;
+        callsToDNoise += partRef->callsToDNoise;
     }
 }

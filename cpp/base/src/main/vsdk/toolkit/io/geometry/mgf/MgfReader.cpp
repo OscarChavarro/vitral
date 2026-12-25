@@ -14,14 +14,14 @@
 Parse current input line
 */
 int
-MgfReader::parseCurrentLine(_MgfReaderState *state) {
+MgfReader::parseCurrentLine(_MgfReaderState *stateRef) {
     // The words of the line are local to each call: the lines of an included
     // file are parsed while the words of its "i" entity are still in use
     java::ArrayList<java::String> words;
 
     // Copy line, removing the continuations
     java::StringBuilder buffer;
-    const java::String &inputLine = state->getInputs().getCurrent()->getInputLine();
+    const java::String &inputLine = stateRef->getInputs().getCurrent()->getInputLine();
     for ( int i = 0; i < inputLine.length(); i++ ) {
         const char current = inputLine.charAt(i);
         if ( current == '\\' && i + 1 < inputLine.length() && inputLine.charAt(i + 1) == '\n' ) {
@@ -39,68 +39,71 @@ MgfReader::parseCurrentLine(_MgfReaderState *state) {
         // No words in line
         return MgfError::MGF_OK;
     }
-    return _MgfEntityControl::mgfHandle(words, state);
+    return _MgfEntityControl::mgfHandle(words, stateRef);
 }
 
 int
-MgfReader::handleIncludedFile(const java::ArrayList<java::String> &av, _MgfReaderState *state) {
+MgfReader::handleIncludedFile(const java::ArrayList<java::String> &av, _MgfReaderState *stateRef) {
     const int ac = static_cast<int>(av.size());
     // Entity "xf arguments...", the transform arguments of the include
     java::ArrayList<java::String> transformArgument;
     java::ArrayList<java::String> transformClose;
-    const _MgfTransformContext *originTransform = state->getTransforms().getCurrent();
+    /// BORROW: result of `_MgfTransformStack::getCurrent`; valid in this function; never deleted
+    /// here.
+    const _MgfTransformContext *originTransformRef = stateRef->getTransforms().getCurrent();
 
     if ( ac < 2 ) {
         return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
     }
 
-    int rv = _MgfEntityControl::mgfOpen(av.get(1), state);
+    int rv = _MgfEntityControl::mgfOpen(av.get(1), stateRef);
     if ( rv != MgfError::MGF_OK ) {
         return rv;
     }
-    const _MgfInput *included = state->getInputs().getCurrent();
+    /// BORROW: result of `_MgfInputStack::getCurrent`; valid in this function; never deleted here.
+    const _MgfInput *includedRef = stateRef->getInputs().getCurrent();
     if ( ac > 2 ) {
         transformArgument.add(_MgfEntity::name(_MgfEntity::TRANSFORM));
         transformClose.add(_MgfEntity::name(_MgfEntity::TRANSFORM));
         for ( int i = 1; i < ac - 1; i++ ) {
             transformArgument.add(av.get(i + 1));
         }
-        rv = _MgfEntityControl::mgfHandle(transformArgument, state);
+        rv = _MgfEntityControl::mgfHandle(transformArgument, stateRef);
         if ( rv != MgfError::MGF_OK ) {
-            state->getInputs().pop();
+            stateRef->getInputs().pop();
             return rv;
         }
     }
     do {
-        while ( state->getInputs().getCurrent()->readNextLine() ) {
-            rv = parseCurrentLine(state);
+        while ( stateRef->getInputs().getCurrent()->readNextLine() ) {
+            rv = parseCurrentLine(stateRef);
             if ( rv != MgfError::MGF_OK ) {
                 Logger::reportMessage("MgfReader", Logger::ERROR, "handleIncludedFile", java::String::format("%s: %d: %s:\n%s",
-                    included->getFileName().c_str(), included->getLineNumber(),
-                    MgfError::message(rv), included->getInputLine().c_str()));
-                state->getInputs().pop();
+                    includedRef->getFileName().c_str(), includedRef->getLineNumber(),
+                    MgfError::message(rv), includedRef->getInputLine().c_str()));
+                stateRef->getInputs().pop();
                 return MgfError::MGF_ERROR_IN_INCLUDED_FILE;
             }
         }
         if ( ac > 2 ) {
-            rv = _MgfEntityControl::mgfHandle(transformClose, state);
+            rv = _MgfEntityControl::mgfHandle(transformClose, stateRef);
             if ( rv != MgfError::MGF_OK ) {
-                state->getInputs().pop();
+                stateRef->getInputs().pop();
                 return rv;
             }
         }
-    } while ( state->getTransforms().getCurrent() != originTransform );
-    state->getInputs().pop();
+    } while ( stateRef->getTransforms().getCurrent() != originTransformRef );
+    stateRef->getInputs().pop();
     return MgfError::MGF_OK;
 }
 
 int
 MgfReader::read(
-    PersistenceElement *source,
+    PersistenceElement *sourceRef,
     const java::String &sourceName,
-    MgfIncludeResolver *includes,
+    MgfIncludeResolver *includesRef,
     const MgfReaderConfiguration &configuration,
-    MgfSceneBuilder *builder)
+    MgfSceneBuilder *builderRef)
 {
     if ( configuration.getLightQuarterCircleDivs() <= 0 ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("Number of quarter circle divisions of the lights (%d) should be positive", configuration.getLightQuarterCircleDivs()));
@@ -108,18 +111,18 @@ MgfReader::read(
     if ( configuration.getReflectorQuarterCircleDivs() <= 0 ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("Number of quarter circle divisions of the reflectors (%d) should be positive", configuration.getReflectorQuarterCircleDivs()));
     }
-    if ( source == nullptr ) {
+    if ( sourceRef == nullptr ) {
         Logger::reportMessage("MgfReader", Logger::ERROR, "", java::String::format("%s: %s", sourceName.c_str(),
             MgfError::message(MgfError::MGF_ERROR_CAN_NOT_OPEN_INPUT_FILE)));
         return MgfError::MGF_ERROR_CAN_NOT_OPEN_INPUT_FILE;
     }
 
-    _MgfReaderState state(configuration, includes, builder);
-    builder->beginScene();
+    _MgfReaderState state(configuration, includesRef, builderRef);
+    builderRef->beginScene();
 
     _MgfObjectNameSupport::mgfObjectNewSurface(&state);
 
-    state.getInputs().push(sourceName, source, false);
+    state.getInputs().pushReference(sourceName, sourceRef);
     int status = MgfError::MGF_OK;
     while ( status == MgfError::MGF_OK ) {
         if ( !state.getInputs().getCurrent()->readNextLine() ) {
@@ -143,6 +146,6 @@ MgfReader::read(
     if ( state.getGeometry().isInSurface() ) {
         _MgfObjectNameSupport::mgfObjectSurfaceDone(&state);
     }
-    builder->endScene();
+    builderRef->endScene();
     return status;
 }

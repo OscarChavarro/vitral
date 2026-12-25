@@ -16,7 +16,7 @@ class FramebufferEvent {
 public:
     enum class Type { NoEvent, KeyPressed, KeyReleased, MouseMoved, MousePressed, MouseReleased, MouseWheel, Resized };
 
-    FramebufferEvent() : type(Type::NoEvent), message(nullptr) {}
+    FramebufferEvent() : type(Type::NoEvent), messageRef(nullptr) {}
 
     bool isKey() const { return type == Type::KeyPressed || type == Type::KeyReleased; }
     bool isMouse() const {
@@ -28,7 +28,9 @@ private:
     Type type;
     KeyEvent key;
     MouseEvent mouse;
-    const char *message;
+    /// BORROW: text of the backend that made the event, or null; valid until its next event; never
+    /// deleted here.
+    const char *messageRef;
 
 public:
     Type getType() const { return type; }
@@ -38,8 +40,10 @@ public:
     const MouseEvent &getMouse() const { return mouse; }
     MouseEvent &getMouse() { return mouse; }
     void setMouse(const MouseEvent &value) { mouse = value; }
-    const char *getMessage() const { return message; }
-    void setMessage(const char *value) { message = value; }
+    /// BORROW (return): attribute `messageRef`; never deleted by the caller.
+    const char *getMessage() const { return messageRef; }
+    /// BORROW: `valueRef`: kept in attribute `messageRef` (see its owner); never deleted here.
+    void setMessage(const char *valueRef) { messageRef = valueRef; }
 };
 
 #endif

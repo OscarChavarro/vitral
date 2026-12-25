@@ -51,7 +51,8 @@ class StreamedPcmSoundOutput : public PcmSoundOutput, public SoundSource
     bool isPlaying() const override;
     double getPosition() const override;
     void dispose() override;
-    void fill(short *samples, int frames) override;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void fill(short *samplesRef, int frames) override;
 };
 
 #endif

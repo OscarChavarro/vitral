@@ -3,8 +3,9 @@
 
 class _SegmentTableBuilder {
   public:
-    static int prepareSegments(double *vertices, int numberOfVertices,
-                               int *contourSizes, int numberOfContours);
+    /// BORROW: `verticesRef`, `contourSizesRef`: valid during the call; never deleted here.
+    static int prepareSegments(double *verticesRef, int numberOfVertices,
+                               int *contourSizesRef, int numberOfContours);
 };
 
 #endif

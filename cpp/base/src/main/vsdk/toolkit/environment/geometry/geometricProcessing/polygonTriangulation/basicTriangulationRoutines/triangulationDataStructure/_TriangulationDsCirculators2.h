@@ -45,6 +45,8 @@ public:
   bool isEmpty() const;
   bool operator==(decltype(nullptr)) const;
 
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   Face*
   operator->() const
   {
@@ -86,6 +88,7 @@ public:
   bool operator==(decltype(nullptr)) const;
   bool operator!=(decltype(nullptr)) const;
 
+  /// BORROW (return): address of the attribute `edge`; valid until the circulator moves or dies.
   Edge*  operator->() const {
     edge.setFirst(pos);
     edge.setSecond(edgeIndex);

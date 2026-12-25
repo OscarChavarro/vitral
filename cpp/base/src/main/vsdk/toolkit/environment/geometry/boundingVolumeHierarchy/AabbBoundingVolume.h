@@ -21,6 +21,7 @@ class AabbBoundingVolume final : public BoundingVolumeHierarchy {
     bool containsPoint(const Vector3Dd &point, double tolerance) const override;
     bool isUnbounded() const override;
     AxisAlignedBoundingBox axisAlignedExtent() const override;
+    /// OWN (return): new object; the caller deletes it.
     BoundingVolumeHierarchy *copy() const override;
 };
 

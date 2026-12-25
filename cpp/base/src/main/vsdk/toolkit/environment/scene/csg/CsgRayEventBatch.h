@@ -13,6 +13,7 @@ public:
     void clear();
     bool add(const CsgRayEventGroup& group);
     long int size() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayEventGroup* get(long int index) const;
 };
 #endif

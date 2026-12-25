@@ -2,9 +2,9 @@
 #include "java/lang/Thread.h"
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.h"
 ParallelProgressMonitorConsumer::ParallelProgressMonitorConsumer(
-    java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* queue)
+    java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* queueRef)
     : concreteProgressMonitor(),
-      sharedEventQueue(queue),
+      sharedEventQueueRef(queueRef),
       stillProcessingEvents(true),
       totalElementsToProcess(0),
       currentProcessedElements(0)
@@ -14,9 +14,9 @@ ParallelProgressMonitorConsumer::ParallelProgressMonitorConsumer(
 void ParallelProgressMonitorConsumer::run()
 {
     concreteProgressMonitor.begin();
-    while ( stillProcessingEvents || !sharedEventQueue->isEmpty() ) {
+    while ( stillProcessingEvents || !sharedEventQueueRef->isEmpty() ) {
         ParallelProgressMonitorEvent nextEvent(FINISH, 0);
-        bool hasEvent = sharedEventQueue->poll(&nextEvent);
+        bool hasEvent = sharedEventQueueRef->poll(&nextEvent);
 
         if ( !hasEvent ) {
             java::Thread::sleep(50);

@@ -16,13 +16,13 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidIdNamespace.h"
 
 class PolyhedralBoundedSolid;
 class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidFace;
 class _PolyhedralBoundedSolidLoop;
 class _SetOperationContext;
-class _PolyhedralBoundedSolidIdNamespace;
 
 /**
 This class encapsulates the set operations algorithms for boundary
@@ -54,16 +54,18 @@ public:
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. This method increments the face and vertex
-    identifiers of `solidToUpdate` so that they do not overlap with
-    `referenceSolid` identifiers.
+    identifiers of `solidToUpdateRef` so that they do not overlap with
+    `referenceSolidRef` identifiers.
     */
-    static void updmaxnames(PolyhedralBoundedSolid* solidToUpdate,
-        PolyhedralBoundedSolid* referenceSolid);
+    /// BORROW: `solidToUpdateRef`, `referenceSolidRef`: valid during the call; never deleted here.
+    static void updmaxnames(PolyhedralBoundedSolid* solidToUpdateRef,
+        PolyhedralBoundedSolid* referenceSolidRef);
 
     /**
     Result path recorded when the operation is rejected with
     NonManifoldBooleanResultException.
     */
+    /// BORROW: string constant; never deleted.
     static const char* const REJECTED_NON_MANIFOLD_PATH;
 
     /**
@@ -71,6 +73,7 @@ public:
     thread ("normal-pipeline" or the case that answered instead).
     @return null when none was recorded
     */
+    /// BORROW (return): address of `lastResultPath`; never deleted by the caller.
     static const java::String* getLastResultPath();
 
     /**
@@ -78,20 +81,22 @@ public:
     calling thread that reached connect.
     @return null when connect was not reached
     */
+    /// BORROW (return): address of `lastConnectInvariantViolations`; never deleted by the caller.
     static const java::ArrayList<java::String>* getLastConnectInvariantViolations();
 
     /**
     Detects result pieces that touch only along an edge or at a vertex.
     @return false (Java null) when there is none; otherwise true and the
-    description of the first contact in `description`
+    description of the first contact in `descriptionRef`
     */
-    static bool findNonManifoldContact(PolyhedralBoundedSolid* result,
-        java::String* description);
+    /// BORROW: `resultRef`, `descriptionRef`: valid during the call; never deleted here.
+    static bool findNonManifoldContact(PolyhedralBoundedSolid* resultRef,
+        java::String* descriptionRef);
 
     /**
     Following program [MANT1988].15.1.
-    @param inSolidA first operand (consumed)
-    @param inSolidB second operand (consumed)
+    @param inSolidARef first operand (consumed)
+    @param inSolidBRef second operand (consumed)
     @param op UNION, INTERSECTION or SUBTRACT
     @param withDebug true to dump the pipeline state to files and stdout
     @param maximizeResultFaces true to maximize the faces of the result
@@ -104,17 +109,24 @@ public:
     @throws InvalidSolidResultException when `doStrictValidation` is true
     and the result fails strict validation
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* setOp(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
         int op,
         bool withDebug = false,
         bool maximizeResultFaces = true,
         bool doStrictValidation = true);
 
 private:
-    /** Namespace installed by the most recent setOp (owned here). */
-    static _PolyhedralBoundedSolidIdNamespace* ownedNamespace;
+    /**
+    Identifiers of the most recent operation; `idNamespaceRef` points to it
+    since the first one. Thread safety: guarded by
+    `PolyhedralBoundedSolidModeler::kernelLock`, which every operation takes.
+    */
+    static _PolyhedralBoundedSolidIdNamespace currentNamespace;
 
     /** Java ThreadLocal<String>: the value and whether it is set. */
     static thread_local java::String lastResultPath;
@@ -122,45 +134,67 @@ private:
     static thread_local java::ArrayList<java::String> lastConnectInvariantViolations;
     static thread_local bool hasLastConnectInvariantViolations;
 
-    static void setLastResultPath(const char* path);
-    static void weldCoincidentVerticesOfOperand(PolyhedralBoundedSolid* solid,
-        const char* name);
+    /// BORROW: `pathRef`: valid during the call; never deleted here.
+    static void setLastResultPath(const char* pathRef);
+    /// BORROW: `solidRef`, `nameRef`: valid during the call; never deleted here.
+    static void weldCoincidentVerticesOfOperand(PolyhedralBoundedSolid* solidRef,
+        const char* nameRef);
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call; never deleted here.
     static java::ArrayList<java::String> checkConnectInvariant(
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* inSolidARef, PolyhedralBoundedSolid* inSolidBRef,
         _SetOperationContext& ctx);
-    static void collectNullFaceViolations(const char* label,
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    static void collectNullFaceViolations(const char* labelRef,
         const java::ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces,
         java::ArrayList<java::String>& violations);
-    static bool isPointLikeFace(_PolyhedralBoundedSolidFace* f);
-    static void collectCoincidentLoopViolations(const char* label,
-        PolyhedralBoundedSolid* solid,
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    static bool isPointLikeFace(_PolyhedralBoundedSolidFace* fRef);
+    /// BORROW: `labelRef`, `solidRef`: valid during the call; never deleted here.
+    static void collectCoincidentLoopViolations(const char* labelRef,
+        PolyhedralBoundedSolid* solidRef,
         const java::ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces,
         java::ArrayList<java::String>& violations);
-    static bool loopsCoincide(_PolyhedralBoundedSolidLoop* a,
-        _PolyhedralBoundedSolidLoop* b);
-    static bool sameEndpoints(_PolyhedralBoundedSolidEdge* e,
-        _PolyhedralBoundedSolidEdge* f);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool loopsCoincide(_PolyhedralBoundedSolidLoop* aRef,
+        _PolyhedralBoundedSolidLoop* bRef);
+    /// BORROW: `eRef`, `fRef`: valid during the call; never deleted here.
+    static bool sameEndpoints(_PolyhedralBoundedSolidEdge* eRef,
+        _PolyhedralBoundedSolidEdge* fRef);
 
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
     static void setOpGenerate(_SetOperationContext& ctx,
-        PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB);
-    static void debugSolid(PolyhedralBoundedSolid* solid, const char* pattern);
-    static void postProcessResult(PolyhedralBoundedSolid* res,
+        PolyhedralBoundedSolid* inSolidARef, PolyhedralBoundedSolid* inSolidBRef);
+    /// BORROW: `solidRef`, `patternRef`: valid during the call; never deleted here.
+    static void debugSolid(PolyhedralBoundedSolid* solidRef, const char* patternRef);
+    /// BORROW: `resRef`: solid of the caller, read or edited in place; never deleted here.
+    static void postProcessResult(PolyhedralBoundedSolid* resRef,
         bool maximizeResultFaces);
+    /// OWN: `result`: result of the operation; returned, or deleted here when it is rejected with
+    /// an exception.
+    /// BORROW: `resultPathRef`: valid during the call; never deleted here.
+    /// OWN (return): the solid of `result`; the caller deletes it.
     static PolyhedralBoundedSolid* completeSetOpResult(
         PolyhedralBoundedSolid* result,
         const java::String& operandADiagnostics,
         const java::String& operandBDiagnostics,
         int op,
-        const char* resultPath,
+        const char* resultPathRef,
         bool maximizeResultFaces,
         bool doStrictValidation);
     static java::String operationName(int op);
-    static java::String cardinalitiesAndBounds(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static java::String cardinalitiesAndBounds(PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
+    /// BORROW: `untouchedARef`, `untouchedBRef`: untouched copy owned by `setOp`; valid during the
+    /// call; never deleted here.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* runPipeline(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* untouchedA,
-        PolyhedralBoundedSolid* untouchedB,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
+        PolyhedralBoundedSolid* untouchedARef,
+        PolyhedralBoundedSolid* untouchedBRef,
         int op,
         double reachFactor,
         const java::String& operandADiagnostics,
@@ -168,29 +202,38 @@ private:
         bool withDebug,
         bool maximizeResultFaces,
         bool doStrictValidation);
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
+    /// BORROW: `untouchedARef`, `untouchedBRef`: untouched copy owned by `setOp`; valid during the
+    /// call; never deleted here.
+    /// BORROW: `resRef`: solid of the caller, read or edited in place; never deleted here.
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* buildResult(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
-        PolyhedralBoundedSolid* untouchedA,
-        PolyhedralBoundedSolid* untouchedB,
-        PolyhedralBoundedSolid* res,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
+        PolyhedralBoundedSolid* untouchedARef,
+        PolyhedralBoundedSolid* untouchedBRef,
+        PolyhedralBoundedSolid* resRef,
         int op,
         double reachFactor,
         bool withDebug);
 
     /**
-    C++ ownership helper: removes from the lists of `from` every face, edge
-    and vertex that is also listed by `reference`.
+    C++ ownership helper: removes from the lists of `fromRef` every face, edge
+    and vertex that is also listed by `referenceRef`.
     */
-    static void unlistSharedNodes(PolyhedralBoundedSolid* from,
-        PolyhedralBoundedSolid* reference);
+    /// BORROW: `fromRef`, `referenceRef`: valid during the call; never deleted here.
+    static void unlistSharedNodes(PolyhedralBoundedSolid* fromRef,
+        PolyhedralBoundedSolid* referenceRef);
 
     /**
     C++ ownership helper: deletes a structural copy of an operand, after
     unlisting the nodes the result took from it.
     */
+    /// OWN: `copy`: deleted by the callee.
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
     static void releaseCopy(PolyhedralBoundedSolid* copy,
-        PolyhedralBoundedSolid* result);
+        PolyhedralBoundedSolid* resultRef);
 };
 
 #endif

@@ -47,16 +47,16 @@ constexpr int MediaPlayerBar::KNOB_SIDES;
 constexpr double MediaPlayerBar::CAMERA_DISTANCE;
 
 MediaPlayerBar::MediaPlayerBar()
-    : scene(new SimpleScene()), camera(new Camera()),
-      light(new PointLight(Vector3Dd(), ColorRgb(1.0, 1.0, 1.0))), quality(), bodies(), parts(), playBody(nullptr),
-      pauseBodies(), playedBody(nullptr), knobBody(nullptr), title(), duration(0.0), position(0.0), state(STOPPED),
+    : scene(new SimpleScene()), cameraRef(new Camera()),
+      lightRef(new PointLight(Vector3Dd(), ColorRgb(1.0, 1.0, 1.0))), quality(), bodies(), parts(), playBodyRef(nullptr),
+      pauseBodies(), playedBodyRef(nullptr), knobBodyRef(nullptr), title(), duration(0.0), position(0.0), state(STOPPED),
       hoveredPart(NONE), pressedPart(NONE), scrubbing(false), surfaceWidth(1), surfaceHeight(1), panelX(0),
       panelY(0), panelWidth(1), panelHeight(1)
 {
-    camera->setProjectionMode(Camera::PROJECTION_MODE_ORTHOGONAL);
-    scene->addCamera(camera);
+    cameraRef->setProjectionMode(Camera::PROJECTION_MODE_ORTHOGONAL);
+    scene->addCamera(cameraRef);
     scene->setActiveCameraIndex(0);
-    scene->addLight(light);
+    scene->addLight(lightRef);
     quality.setShadingType(RendererConfiguration::SHADING_TYPE_FLAT);
     quality.setSurfaces(true);
     quality.setWires(false);
@@ -67,13 +67,13 @@ MediaPlayerBar::MediaPlayerBar()
     triangle.add(Vector3Dd(PLAY_PAUSE_CENTER - 0.7, -0.8, 0.0));
     triangle.add(Vector3Dd(PLAY_PAUSE_CENTER + 0.7, 0.0, 0.0));
     triangle.add(Vector3Dd(PLAY_PAUSE_CENTER - 0.7, 0.8, 0.0));
-    playBody = addBody(PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(triangle, BUTTON_HEIGHT),
+    playBodyRef = addBody(PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(triangle, BUTTON_HEIGHT),
         PLAY_PAUSE);
     pauseBodies.add(addBody(box(PLAY_PAUSE_CENTER - 0.65, -0.8, 0.0, 0.45, 1.6, BUTTON_HEIGHT), PLAY_PAUSE));
     pauseBodies.add(addBody(box(PLAY_PAUSE_CENTER + 0.2, -0.8, 0.0, 0.45, 1.6, BUTTON_HEIGHT), PLAY_PAUSE));
     addBody(box(TRACK_START, -TRACK_WIDTH / 2.0, 0.0, TRACK_END - TRACK_START, TRACK_WIDTH, TRACK_HEIGHT), TRACK);
-    playedBody = addBody(box(0.0, -TRACK_WIDTH / 2.0, 0.0, 1.0, TRACK_WIDTH, PLAYED_HEIGHT), TRACK);
-    knobBody = addBody(PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(
+    playedBodyRef = addBody(box(0.0, -TRACK_WIDTH / 2.0, 0.0, 1.0, TRACK_WIDTH, PLAYED_HEIGHT), TRACK);
+    knobBodyRef = addBody(PolyhedralBoundedSolidEulerConstructions::createExtrudedLamina(
         circle(KNOB_RADIUS, KNOB_SIDES), KNOB_HEIGHT), KNOB);
     addBody(box(STOP_CENTER - 0.7, -0.7, 0.0, 1.4, 1.4, BUTTON_HEIGHT), STOP);
 
@@ -88,6 +88,7 @@ MediaPlayerBar::~MediaPlayerBar()
 
 SimpleBody* MediaPlayerBar::addBody(PolyhedralBoundedSolid* solid, int part)
 {
+    /// OWN: handed to list `bodies`, handed to list `simpleBodies`, returned to the caller.
     SimpleBody* body = new SimpleBody();
     body->setGeometry(solid);
     bodies.add(body);
@@ -144,12 +145,13 @@ int MediaPlayerBar::getPartOf(int index) const
 
 bool MediaPlayerBar::isBodyVisible(int index) const
 {
-    const SimpleBody* body = bodies.get(index);
-    if ( body == playBody ) {
+    /// BORROW: element of `bodies`; valid in this function; never deleted here.
+    const SimpleBody* bodyRef = bodies.get(index);
+    if ( bodyRef == playBodyRef ) {
         return state != PLAYING;
     }
     for ( int i = 0; i < pauseBodies.size(); i++ ) {
-        if ( pauseBodies.get(i) == body ) {
+        if ( pauseBodies.get(i) == bodyRef ) {
             return state == PLAYING;
         }
     }
@@ -194,9 +196,9 @@ void MediaPlayerBar::reshape(int inSurfaceWidth, int inSurfaceHeight)
                         java::Math::floor(panelHeight * halfWidth / halfHeight + 0.5))));
     panelX = java::Math::max(0, (surfaceWidth - panelWidth - TEXT_SPACE) / 2);
     panelY = surfaceHeight - MARGIN - panelHeight;
-    camera->updateViewportResize(panelWidth, panelHeight);
+    cameraRef->updateViewportResize(panelWidth, panelHeight);
     const double aspect = static_cast<double>(panelWidth) / static_cast<double>(panelHeight);
-    camera->setOrthogonalZoom(FILL / java::Math::max(halfHeight, halfWidth / aspect));
+    cameraRef->setOrthogonalZoom(FILL / java::Math::max(halfHeight, halfWidth / aspect));
 }
 
 bool MediaPlayerBar::contains(double x, double y) const
@@ -209,27 +211,27 @@ void MediaPlayerBar::placeCamera()
     const double elevation = java::Math::toRadians(VIEW_ELEVATION);
     const Vector3Dd center(PLATE_LENGTH / 2.0, 0.0, 0.0);
     const Vector3Dd towardsCamera(0.0, -java::Math::cos(elevation), java::Math::sin(elevation));
-    camera->setPosition(center.add(towardsCamera.multiply(CAMERA_DISTANCE)));
-    camera->setUpDirect(Vector3Dd(0.0, 0.0, 1.0));
-    camera->setFocusedPositionMaintainingOrthogonality(center);
-    camera->setNearPlaneDistance(1.0);
-    camera->setFarPlaneDistance(2.0 * CAMERA_DISTANCE);
-    light->setPosition(center.add(Vector3Dd(-CAMERA_DISTANCE / 2.0, -CAMERA_DISTANCE, CAMERA_DISTANCE * 2.0)));
+    cameraRef->setPosition(center.add(towardsCamera.multiply(CAMERA_DISTANCE)));
+    cameraRef->setUpDirect(Vector3Dd(0.0, 0.0, 1.0));
+    cameraRef->setFocusedPositionMaintainingOrthogonality(center);
+    cameraRef->setNearPlaneDistance(1.0);
+    cameraRef->setFarPlaneDistance(2.0 * CAMERA_DISTANCE);
+    lightRef->setPosition(center.add(Vector3Dd(-CAMERA_DISTANCE / 2.0, -CAMERA_DISTANCE, CAMERA_DISTANCE * 2.0)));
 }
 
-void MediaPlayerBar::sceneExtent(double* halfWidth, double* halfHeight) const
+void MediaPlayerBar::sceneExtent(double* halfWidthRef, double* halfHeightRef) const
 {
     const Vector3Dd center(PLATE_LENGTH / 2.0, 0.0, 0.0);
-    const Vector3Dd left = camera->getLeft();
-    const Vector3Dd up = camera->getUp();
-    *halfWidth = 0.0;
-    *halfHeight = 0.0;
+    const Vector3Dd left = cameraRef->getLeft();
+    const Vector3Dd up = cameraRef->getUp();
+    *halfWidthRef = 0.0;
+    *halfHeightRef = 0.0;
     for ( int i = 0; i < 8; i++ ) {
         const Vector3Dd corner = Vector3Dd((i & 1) == 0 ? 0.0 : PLATE_LENGTH,
             (i & 2) == 0 ? -PLATE_DEPTH / 2.0 : PLATE_DEPTH / 2.0,
             (i & 4) == 0 ? -PLATE_THICKNESS : KNOB_HEIGHT).subtract(center);
-        *halfWidth = java::Math::max(*halfWidth, java::Math::abs(corner.dotProduct(left)));
-        *halfHeight = java::Math::max(*halfHeight, java::Math::abs(corner.dotProduct(up)));
+        *halfWidthRef = java::Math::max(*halfWidthRef, java::Math::abs(corner.dotProduct(left)));
+        *halfHeightRef = java::Math::max(*halfHeightRef, java::Math::abs(corner.dotProduct(up)));
     }
 }
 
@@ -237,7 +239,7 @@ Ray MediaPlayerBar::rayAt(double x, double y) const
 {
     const double viewX = x - panelX;
     const double viewY = y - panelY;
-    return CameraRaySampler(*camera).generateRay(viewX, viewY);
+    return CameraRaySampler(*cameraRef).generateRay(viewX, viewY);
 }
 
 int MediaPlayerBar::pickPart(double x, double y) const
@@ -383,21 +385,22 @@ SimpleMaterial* MediaPlayerBar::materialOf(const ColorRgb& color)
 
 void MediaPlayerBar::updateScene()
 {
-    if ( knobBody == nullptr ) {
+    if ( knobBodyRef == nullptr ) {
         return;
     }
     const double fraction = duration > 0.0 ? position / duration : 0.0;
     const double knobX = TRACK_START + fraction * (TRACK_END - TRACK_START);
-    knobBody->setPosition(Vector3Dd(knobX, 0.0, 0.0));
-    playedBody->setPosition(Vector3Dd(TRACK_START, 0.0, 0.0));
-    playedBody->setScale(Vector3Dd(java::Math::max(1.0e-3, knobX - TRACK_START), 1.0, 1.0));
+    knobBodyRef->setPosition(Vector3Dd(knobX, 0.0, 0.0));
+    playedBodyRef->setPosition(Vector3Dd(TRACK_START, 0.0, 0.0));
+    playedBodyRef->setScale(Vector3Dd(java::Math::max(1.0e-3, knobX - TRACK_START), 1.0, 1.0));
     for ( int i = 0; i < bodies.size(); i++ ) {
         const int part = parts.get(i);
-        SimpleBody* body = bodies.get(i);
+        /// BORROW: element of `bodies`; valid in this function; never deleted here.
+        SimpleBody* bodyRef = bodies.get(i);
         if ( part == PLAY_PAUSE || part == STOP ) {
-            body->setPosition(Vector3Dd(0.0, 0.0, part == pressedPart ? -PRESSED_DEPTH : 0.0));
+            bodyRef->setPosition(Vector3Dd(0.0, 0.0, part == pressedPart ? -PRESSED_DEPTH : 0.0));
         }
-        body->setMaterial(materialOf(body == playedBody ? ColorRgb(0.0, 0.8, 1.0) : getColor(part)));
+        bodyRef->setMaterial(materialOf(bodyRef == playedBodyRef ? ColorRgb(0.0, 0.8, 1.0) : getColor(part)));
     }
 }
 

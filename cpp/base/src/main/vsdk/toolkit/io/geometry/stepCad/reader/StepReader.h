@@ -59,23 +59,27 @@ public:
     Reads a STEP file from the file system and returns a reconstructed
     `PolyhedralBoundedSolid`.
 
-    @param stepFile the `.step` file to read.
+    @param stepFileRef the `.step` file to read.
     @return the reconstructed solid, owned by the caller.
     @throws java::Exception on I/O errors or malformed STEP content (C++
     port: a file that cannot be opened raises a `java::Exception` with the
     message of Java's `FileNotFoundException`).
     */
-    static PolyhedralBoundedSolid* readSolid(const java::File* stepFile);
+    /// BORROW: `stepFileRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static PolyhedralBoundedSolid* readSolid(const java::File* stepFileRef);
 
     /**
     Reads a STEP file from an input stream and returns a reconstructed
     `PolyhedralBoundedSolid`. The stream is not closed by this method.
 
-    @param in input stream for the STEP file.
+    @param inRef input stream for the STEP file.
     @return the reconstructed solid, owned by the caller.
     @throws java::Exception on I/O errors or malformed STEP content.
     */
-    static PolyhedralBoundedSolid* readSolid(java::InputStream* in);
+    /// BORROW: `inRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static PolyhedralBoundedSolid* readSolid(java::InputStream* inRef);
 
 private:
     StepReader() {}

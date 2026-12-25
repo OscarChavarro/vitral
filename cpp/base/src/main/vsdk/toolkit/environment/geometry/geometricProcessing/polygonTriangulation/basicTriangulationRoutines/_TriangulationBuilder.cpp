@@ -21,7 +21,9 @@ class TriangulationPieceIndex {
         int left, right;
     };
     const java::ArrayList<_ConstraintPiece>& pieces;
+    /// OWN: deleted in `TriangulationPieceIndex::~TriangulationPieceIndex`.
     long* order;
+    /// OWN: deleted in `TriangulationPieceIndex::~TriangulationPieceIndex`.
     Node* nodes;
     int count;
 
@@ -88,6 +90,8 @@ class TriangulationPieceIndex {
         for (long i = 0; i < values.size(); ++i) order[i] = i;
         if (values.size()) build(0, values.size());
     }
+    TriangulationPieceIndex(const TriangulationPieceIndex&) = delete;
+    TriangulationPieceIndex& operator=(const TriangulationPieceIndex&) = delete;
     ~TriangulationPieceIndex() { delete[] order; delete[] nodes; }
     bool empty() const { return count == 0; }
     bool contains(int index, const Vector2Dd& p) const {

@@ -20,12 +20,19 @@ only closes a stream that it is given, which stays owned by the caller.
 */
 class LogFile {
   private:
-    java::OutputStream *stream;
-    /// True when the log made the stream (open with a file name) and deletes it
-    bool ownsStream;
+    /// OWN: stream made by `open` with a file name, null when the stream is of the caller; deleted
+    /// in `close`.
+    java::OutputStream *ownedStream;
+    /// BORROW: stream in use: `ownedStream` or the one of the caller, null when the log is not
+    /// open; closed in `close`, never deleted through this pointer.
+    java::OutputStream *streamRef;
 
   public:
     LogFile();
+    /**
+    Closes the log. If it is the output of Logger, the reports go to the
+    standard error again.
+    */
     ~LogFile();
     LogFile(const LogFile &) = delete;
     LogFile &operator=(const LogFile &) = delete;
@@ -41,7 +48,9 @@ class LogFile {
     the log closes the stream when it is closed.
     @return false for a null stream
     */
-    bool open(java::OutputStream *outputStream);
+    /// BORROW: `outputStreamRef`: stream of the caller; must outlive its use by this log, which
+    /// closes it but never deletes it.
+    bool open(java::OutputStream *outputStreamRef);
 
     bool isOpen() const;
 

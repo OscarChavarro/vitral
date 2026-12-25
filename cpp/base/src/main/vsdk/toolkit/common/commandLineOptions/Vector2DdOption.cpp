@@ -2,8 +2,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/Vector2DdOption.h"
 
-Vector2DdOption::Vector2DdOption(const char *name, const char *valueNames, const char *description, const Vector2Dd &defaultValue):
-    CommandLineOption(name, 2, valueNames, description),
+Vector2DdOption::Vector2DdOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const Vector2Dd &defaultValue):
+    CommandLineOption(nameRef, 2, valueNamesRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     ranged(false),
@@ -20,16 +20,16 @@ Vector2DdOption::setRange(double minimumValue, double maximumValue) {
 }
 
 bool
-Vector2DdOption::parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) {
+Vector2DdOption::parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) {
     double components[2];
-    const int wrong = CommandLineValueParser::parseDoubles(values, 2, components);
+    const int wrong = CommandLineValueParser::parseDoubles(valuesRef, 2, components);
     if ( wrong >= 0 ) {
-        reportValueError(diagnostics, java::String("'") + values[wrong] + "' is not a number");
+        reportValueError(diagnostics, java::String("'") + valuesRef[wrong] + "' is not a number");
         return false;
     }
     for ( int i = 0; ranged && i < 2; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
-            reportValueError(diagnostics, values[i] + " is outside [" + java::Double::toString(minimum) + ", "
+            reportValueError(diagnostics, valuesRef[i] + " is outside [" + java::Double::toString(minimum) + ", "
                 + java::Double::toString(maximum) + "]");
             return false;
         }

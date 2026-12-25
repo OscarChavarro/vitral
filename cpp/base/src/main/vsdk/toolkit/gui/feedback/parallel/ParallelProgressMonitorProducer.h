@@ -7,13 +7,17 @@
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorEvent.h"
 class ParallelProgressMonitorProducer : public ProgressMonitor {
 private:
-    java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueue;
+    /// BORROW: event queue of the caller, shared with the consumer; must outlive this producer;
+    /// never deleted here.
+    java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueueRef;
     java::AtomicLong processedElements;
     volatile long long totalElements;
 
 public:
+    /// BORROW: `sharedEventQueueRef`: kept in attribute `sharedEventQueueRef` (see its owner);
+    /// never deleted here.
     explicit ParallelProgressMonitorProducer(
-        java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueue);
+        java::ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueueRef);
     virtual ~ParallelProgressMonitorProducer() override {}
 
     void init(long long totalElementsToProcess);

@@ -59,8 +59,9 @@ java::String
 System::getProperty(const java::String& key, const java::String& defaultValue) {
     propertiesLock().lock();
     try {
-        const java::String *found = properties().get(key);
-        java::String value = found == nullptr ? defaultValue : *found;
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const java::String *foundRef = properties().get(key);
+        java::String value = foundRef == nullptr ? defaultValue : *foundRef;
         propertiesLock().unlock();
         return value;
     }
@@ -75,9 +76,10 @@ System::setProperty(const java::String& key, const java::String& value) {
     java::String previous;
     propertiesLock().lock();
     try {
-        const java::String *found = properties().get(key);
-        if ( found != nullptr ) {
-            previous = *found;
+        /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+        const java::String *foundRef = properties().get(key);
+        if ( foundRef != nullptr ) {
+            previous = *foundRef;
         }
         properties().put(key, value);
     }

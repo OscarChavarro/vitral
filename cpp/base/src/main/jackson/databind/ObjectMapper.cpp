@@ -17,8 +17,9 @@ skipped, so that every loop ends and the value read is discarded.
 */
 class JsonParser {
 public:
-    JsonParser(const char* text, long length) :
-        text_(text), length_(length), position_(0) {}
+    /// BORROW: `textRef`: text of the caller; must outlive this parser; never deleted here.
+    JsonParser(const char* textRef, long length) :
+        textRef(textRef), length_(length), position_(0) {}
 
     /**
     @return the first value of the text, or the missing node if it is blank
@@ -45,7 +46,8 @@ public:
     }
 
 private:
-    const char* text_;
+    /// BORROW: text of the caller; must outlive this parser; never deleted here.
+    const char* textRef;
     long length_;
     long position_;
     java::String problem_;
@@ -54,27 +56,28 @@ private:
         return !problem_.isEmpty();
     }
 
-    void fail(const char* problem) {
+    /// BORROW: `problemRef`: valid during the call; never deleted here.
+    void fail(const char* problemRef) {
         if ( failed() ) {
             return;
         }
         java::StringBuilder message;
-        message.append(problem).append(" at offset ").append(position_);
+        message.append(problemRef).append(" at offset ").append(position_);
         problem_ = message.toString();
         position_ = length_;
     }
 
     void skipBlanks() {
         while ( position_ < length_ &&
-                (text_[position_] == ' ' || text_[position_] == '\t' ||
-                 text_[position_] == '\n' || text_[position_] == '\r') ) {
+                (textRef[position_] == ' ' || textRef[position_] == '\t' ||
+                 textRef[position_] == '\n' || textRef[position_] == '\r') ) {
             position_++;
         }
     }
 
     bool consume(char expected) {
         skipBlanks();
-        if ( position_ < length_ && text_[position_] == expected ) {
+        if ( position_ < length_ && textRef[position_] == expected ) {
             position_++;
             return true;
         }
@@ -91,10 +94,11 @@ private:
         return true;
     }
 
-    bool consumeWord(const char* word) {
-        long length = static_cast<long>(std::strlen(word));
+    /// BORROW: `wordRef`: valid during the call; never deleted here.
+    bool consumeWord(const char* wordRef) {
+        long length = static_cast<long>(std::strlen(wordRef));
         if ( position_ + length <= length_ &&
-             std::strncmp(text_ + position_, word, length) == 0 ) {
+             std::strncmp(textRef + position_, wordRef, length) == 0 ) {
             position_ += length;
             return true;
         }
@@ -103,7 +107,7 @@ private:
 
     bool isDigit(long position) const {
         return position < length_ &&
-            text_[position] >= '0' && text_[position] <= '9';
+            textRef[position] >= '0' && textRef[position] <= '9';
     }
 
     static void appendUtf8(java::StringBuilder& out, unsigned long code) {
@@ -134,7 +138,7 @@ private:
                 fail("truncated unicode escape");
                 return 0;
             }
-            char c = text_[position_++];
+            char c = textRef[position_++];
             int digit;
             if ( c >= '0' && c <= '9' ) {
                 digit = c - '0';
@@ -164,7 +168,7 @@ private:
                 fail("unterminated string");
                 return out.toString();
             }
-            char c = text_[position_++];
+            char c = textRef[position_++];
             if ( c == '"' ) {
                 return out.toString();
             }
@@ -180,7 +184,7 @@ private:
                 fail("unterminated string");
                 return out.toString();
             }
-            char escape = text_[position_++];
+            char escape = textRef[position_++];
             switch ( escape ) {
               case '"': out.append('"'); break;
               case '\\': out.append('\\'); break;
@@ -213,14 +217,14 @@ private:
     */
     JsonNode parseNumber() {
         long start = position_;
-        if ( position_ < length_ && text_[position_] == '-' ) {
+        if ( position_ < length_ && textRef[position_] == '-' ) {
             position_++;
         }
         if ( !isDigit(position_) ) {
             fail("unexpected character");
             return JsonNode::missingNode();
         }
-        if ( text_[position_] == '0' && isDigit(position_ + 1) ) {
+        if ( textRef[position_] == '0' && isDigit(position_ + 1) ) {
             fail("leading zero in a number");
             return JsonNode::missingNode();
         }
@@ -228,7 +232,7 @@ private:
             position_++;
         }
         bool integral = true;
-        if ( position_ < length_ && text_[position_] == '.' ) {
+        if ( position_ < length_ && textRef[position_] == '.' ) {
             integral = false;
             position_++;
             if ( !isDigit(position_) ) {
@@ -240,11 +244,11 @@ private:
             }
         }
         if ( position_ < length_ &&
-             (text_[position_] == 'e' || text_[position_] == 'E') ) {
+             (textRef[position_] == 'e' || textRef[position_] == 'E') ) {
             integral = false;
             position_++;
             if ( position_ < length_ &&
-                 (text_[position_] == '+' || text_[position_] == '-') ) {
+                 (textRef[position_] == '+' || textRef[position_] == '-') ) {
                 position_++;
             }
             if ( !isDigit(position_) ) {
@@ -257,9 +261,9 @@ private:
         }
         if ( integral ) {
             return JsonNode::newIntegralNumber(
-                std::strtol(text_ + start, nullptr, 10));
+                std::strtol(textRef + start, nullptr, 10));
         }
-        return JsonNode::newNumber(std::strtod(text_ + start, nullptr));
+        return JsonNode::newNumber(std::strtod(textRef + start, nullptr));
     }
 
     JsonNode parseValue() {
@@ -268,7 +272,7 @@ private:
             fail("unexpected end");
             return JsonNode::missingNode();
         }
-        char c = text_[position_];
+        char c = textRef[position_];
         if ( c == '{' ) {
             position_++;
             JsonNode object = JsonNode::newObject();
@@ -323,11 +327,11 @@ JsonNode ObjectMapper::readTree(const java::String& content) {
     return root;
 }
 
-JsonNode ObjectMapper::readTree(java::InputStream* source) {
+JsonNode ObjectMapper::readTree(java::InputStream* sourceRef) {
     java::StringBuilder content;
     unsigned char buffer[4096];
     int count;
-    while ( (count = source->read(buffer, 0, sizeof(buffer))) > 0 ) {
+    while ( (count = sourceRef->read(buffer, 0, sizeof(buffer))) > 0 ) {
         content.append(reinterpret_cast<const char*>(buffer), 0, count);
     }
     return readTree(content.toString());

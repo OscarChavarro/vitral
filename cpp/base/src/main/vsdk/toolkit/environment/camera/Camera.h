@@ -91,20 +91,25 @@ public:
     PRE: updateVectors() must be called before this method if camera model
     is new or recently changed.
     @param worldPosition point to project, in world coordinates
-    @param outPixel the projected point in viewport pixel coordinates (z is
+    @param outPixelRef the projected point in viewport pixel coordinates (z is
     0), when it is projected
     @return false if it lies outside the viewport or behind the camera (the
     Java version returns null)
     */
-    bool projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel);
+    /// BORROW: `outPixelRef`: valid during the call; never deleted here.
+    bool projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixelRef);
 
+    /// BORROW: `outProjectedRef`: valid during the call; never deleted here.
     bool projectPointUsingRayMethod(const Vector3Dd& inPoint,
-                                    Vector3Dd* outProjected);
+                                    Vector3Dd* outProjectedRef);
 
+    /// OWN (return): new array; the caller deletes it with `delete[]`.
     float* toColumnMajorFloatArray() const;
 
     java::String toString() const;
+    /// OWN (return): new object; the caller deletes it.
     CameraSnapshot* exportToCameraSnapshot() const;
+    /// OWN (return): new object; the caller deletes it.
     CameraSnapshot* exportToCameraSnapshot(int viewportXSize, int viewportYSize) const;
 
 private:

@@ -25,19 +25,19 @@ RendererConfiguration CameraControlGizmo3DPainter::createPartsQuality()
     return quality;
 }
 
-void CameraControlGizmo3DPainter::paintEdges(GizmoPrimitiveSink* out,
-    CameraControlGizmo* gizmo, double lineWidth)
+void CameraControlGizmo3DPainter::paintEdges(GizmoPrimitiveSink* outRef,
+    CameraControlGizmo* gizmoRef, double lineWidth)
 {
-    if ( out == nullptr || gizmo == nullptr || !gizmo->isVisible() ) {
+    if ( outRef == nullptr || gizmoRef == nullptr || !gizmoRef->isVisible() ) {
         return;
     }
-    ColorRgb lineColor = gizmo->getLineColor();
+    ColorRgb lineColor = gizmoRef->getLineColor();
 
     for ( int p = 0; p < CameraControlGizmo::NUMBER_OF_PARTS; p++ ) {
-        java::ArrayList<float> positions = gizmo->getEdgeSegments(p);
+        java::ArrayList<float> positions = gizmoRef->getEdgeSegments(p);
 
         for ( long i = 0; i + 5 < positions.size(); i += 6 ) {
-            out->addSegment(
+            outRef->addSegment(
                 Vector3Dd(positions.get(i), positions.get(i + 1),
                           positions.get(i + 2)),
                 Vector3Dd(positions.get(i + 3), positions.get(i + 4),

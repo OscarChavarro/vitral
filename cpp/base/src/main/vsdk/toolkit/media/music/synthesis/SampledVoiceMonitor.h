@@ -15,7 +15,9 @@ C++ port note: the region is not owned, and must live while the note is followed
 class SampledVoiceMonitor
 {
   private:
-    const SampledRegion *region;
+    /// BORROW: region of an instrument of the caller, or null; must live while the note is
+    /// followed; never deleted here.
+    const SampledRegion *regionRef;
     SampledEnvelopeState state;
     /// Whether the release of the key is heard in the note
     bool endingWithKey;

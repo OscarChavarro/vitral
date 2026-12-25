@@ -17,24 +17,37 @@ static const int MD2_VERSION = 8;
 static const int SKIN_NAME_SIZE = 64;
 static const int FRAME_NAME_SIZE = 16;
 /// The label types of the frames and commands, which have no class
+/// BORROW: string constant; never deleted.
 static const char* const FRAME_TYPE = "Md2Frame";
+/// BORROW: string constant; never deleted.
 static const char* const FRAMES_TYPE = "Md2Frame[]";
+/// BORROW: string constant; never deleted.
 static const char* const GL_COMMAND_TYPE = "Md2GlCommand";
+/// BORROW: string constant; never deleted.
 static const char* const GL_COMMANDS_TYPE = "Md2GlCommand[]";
 /// The label types of the Java classes of the entities
+/// BORROW: string constant; never deleted.
 static const char* const MD2_MESH_TYPE =
     "vsdk.toolkit.environment.geometry.surface.Md2Mesh";
+/// BORROW: string constant; never deleted.
 static const char* const STRING_TYPE = "java.lang.String";
+/// BORROW: string constant; never deleted.
 static const char* const STRINGS_TYPE = "java.lang.String[]";
+/// BORROW: string constant; never deleted.
 static const char* const VECTOR2D_TYPE =
     "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+/// BORROW: string constant; never deleted.
 static const char* const VECTORS2D_TYPE =
     "vsdk.toolkit.common.linealAlgebra.Vector2Dd[]";
+/// BORROW: string constant; never deleted.
 static const char* const VECTOR3D_TYPE =
     "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+/// BORROW: string constant; never deleted.
 static const char* const VECTORS3D_TYPE =
     "vsdk.toolkit.common.linealAlgebra.Vector3Dd[]";
+/// BORROW: string constant; never deleted.
 static const char* const INT_ARRAY_TYPE = "int[]";
+/// BORROW: string constant; never deleted.
 static const char* const INT_MATRIX_TYPE = "int[][]";
 
 Md2Persistence::Md2Persistence() : readStatus(PERSISTENCE_OK), readProblem()
@@ -59,8 +72,9 @@ void Md2Persistence::fail(int status, const java::String& problem)
 
 bool Md2Persistence::read(const java::String& inFileName,
                           const java::String& inTexture,
-                          Md2Mesh* outMd2Mesh)
+                          Md2Mesh* outMd2MeshRef)
 {
+    /// OWN: deleted in this function.
     PersistenceElement* source = FilePersistenceElement::open(
         inFileName.c_str(), FilePersistenceElement::OPEN_READ);
     if ( source == nullptr ) {
@@ -68,8 +82,9 @@ bool Md2Persistence::read(const java::String& inFileName,
             " (No such file or directory)");
         return false;
     }
+    /// OWN: handed to the mesh when it is read, or else deleted in this function; may be null.
     Image* skin = loadImagefile(inTexture);
-    bool read = this->read(source, skin, outMd2Mesh);
+    bool read = this->read(source, skin, outMd2MeshRef);
     source->close();
     delete source;
     if ( !read ) {
@@ -86,34 +101,34 @@ bool Md2Persistence::read(const java::String& inFileName,
     return read;
 }
 
-bool Md2Persistence::read(PersistenceElement* source, Image* skin,
-                          Md2Mesh* outMd2Mesh)
+bool Md2Persistence::read(PersistenceElement* sourceRef, Image* skin,
+                          Md2Mesh* outMd2MeshRef)
 {
     bool isMd2 = false;
     int status;
 
     fail(PERSISTENCE_OK, java::String());
-    status = source->seek(0);
+    status = sourceRef->seek(0);
     if ( status == PERSISTENCE_OK ) {
-        status = readHeader(source, outMd2Mesh, &isMd2);
+        status = readHeader(sourceRef, outMd2MeshRef, &isMd2);
     }
     if ( status == PERSISTENCE_OK && !isMd2 ) {
         return false;
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readSkinNames(source, outMd2Mesh);
+        status = readSkinNames(sourceRef, outMd2MeshRef);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readTexCoords(source, outMd2Mesh);
+        status = readTexCoords(sourceRef, outMd2MeshRef);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readTriangles(source, outMd2Mesh);
+        status = readTriangles(sourceRef, outMd2MeshRef);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readFrames(source, outMd2Mesh);
+        status = readFrames(sourceRef, outMd2MeshRef);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readGlCommands(source, outMd2Mesh);
+        status = readGlCommands(sourceRef, outMd2MeshRef);
     }
     if ( status != PERSISTENCE_OK ) {
         fail(status, status == PERSISTENCE_END_OF_STREAM ?
@@ -121,56 +136,64 @@ bool Md2Persistence::read(PersistenceElement* source, Image* skin,
             java::String("The MD2 data cannot be read"));
         return false;
     }
-    outMd2Mesh->getSkins().clear();
-    for ( int i = 0; i < java::Math::max(outMd2Mesh->getNumSkins(), 1); i++ ) {
-        outMd2Mesh->getSkins().add(nullptr);
+    // The image can be already a skin of the mesh
+    for ( int i = 0; i < outMd2MeshRef->getSkins().size(); i++ ) {
+        if ( outMd2MeshRef->getSkins().get(i) == skin ) {
+            outMd2MeshRef->getSkins().set(i, nullptr);
+        }
     }
-    outMd2Mesh->getSkins().set(0, skin);
+    outMd2MeshRef->deleteSkins();
+    for ( int i = 0; i < java::Math::max(outMd2MeshRef->getNumSkins(), 1); i++ ) {
+        outMd2MeshRef->getSkins().add(nullptr);
+    }
+    outMd2MeshRef->getSkins().set(0, skin);
     return true;
 }
 
 bool Md2Persistence::read(const java::String& inFileName,
                           const java::String& inTexture,
-                          Md2Mesh* outMd2Mesh, double gammaCorrection)
+                          Md2Mesh* outMd2MeshRef, double gammaCorrection)
 {
-    if ( !read(inFileName, inTexture, outMd2Mesh) ) {
+    if ( !read(inFileName, inTexture, outMd2MeshRef) ) {
         return false;
     }
-    RGBImageUncompressed* rgb =
-        dynamic_cast<RGBImageUncompressed*>(outMd2Mesh->getSkins().get(0));
-    if ( rgb != nullptr ) {
-        ImageProcessing::gammaCorrection(rgb, gammaCorrection);
+    /// BORROW: element of a list; valid in this function; never deleted here.
+    RGBImageUncompressed* rgbRef =
+        dynamic_cast<RGBImageUncompressed*>(outMd2MeshRef->getSkins().get(0));
+    if ( rgbRef != nullptr ) {
+        ImageProcessing::gammaCorrection(rgbRef, gammaCorrection);
     }
     return true;
 }
 
-/// Answers in `outIsMd2` false when the data are not an MD2 file of version 8
-int Md2Persistence::readHeader(PersistenceElement* data, Md2Mesh* mesh,
-                               bool* outIsMd2)
+/// Answers in `outIsMd2Ref` false when the data are not an MD2 file of version 8
+int Md2Persistence::readHeader(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                               bool* outIsMd2Ref)
 {
-    PersistenceLabel* label = data->startLabel(MD2_MESH_TYPE, "header");
-    int status = readHeaderFields(data, mesh, outIsMd2);
-    data->endLabel(label);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(MD2_MESH_TYPE, "header");
+    int status = readHeaderFields(dataRef, meshRef, outIsMd2Ref);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
-int Md2Persistence::readHeaderFields(PersistenceElement* data, Md2Mesh* mesh,
-                                     bool* outIsMd2)
+int Md2Persistence::readHeaderFields(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                                     bool* outIsMd2Ref)
 {
-    int ident = mesh->getIdent();
-    int status = data->readInt32LE(&ident);
+    int ident = meshRef->getIdent();
+    int status = dataRef->readInt32LE(&ident);
 
-    mesh->setIdent(ident);
-    *outIsMd2 = false;
+    meshRef->setIdent(ident);
+    *outIsMd2Ref = false;
     if ( status == PERSISTENCE_OK ) {
-        int version = mesh->getVersion();
-        status = data->readInt32LE(&version);
-        mesh->setVersion(version);
+        int version = meshRef->getVersion();
+        status = dataRef->readInt32LE(&version);
+        meshRef->setVersion(version);
     }
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    if ( mesh->getIdent() != MD2_IDENT || mesh->getVersion() != MD2_VERSION ) {
+    if ( meshRef->getIdent() != MD2_IDENT || meshRef->getVersion() != MD2_VERSION ) {
         return PERSISTENCE_OK;
     }
 
@@ -183,74 +206,78 @@ int Md2Persistence::readHeaderFields(PersistenceElement* data, Md2Mesh* mesh,
     };
     for ( int i = 0; i < 15 && status == PERSISTENCE_OK; i++ ) {
         int value = 0;
-        status = data->readInt32LE(&value);
+        status = dataRef->readInt32LE(&value);
         if ( status == PERSISTENCE_OK ) {
-            (mesh->*setters[i])(value);
+            (meshRef->*setters[i])(value);
         }
     }
-    *outIsMd2 = status == PERSISTENCE_OK;
+    *outIsMd2Ref = status == PERSISTENCE_OK;
     return status;
 }
 
 /// A name padded with zeros, without the padding
-int Md2Persistence::readName(PersistenceElement* data, int size,
-                             const char* label, java::String* outName)
+int Md2Persistence::readName(PersistenceElement* dataRef, int size,
+                             const char* labelRef, java::String* outNameRef)
 {
-    PersistenceLabel* l = data->startLabel(STRING_TYPE, label);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* lRef = dataRef->startLabel(STRING_TYPE, labelRef);
     java::String text;
-    int status = data->readFixedSizeAsciiString(size, &text);
-    data->endLabel(l);
-    *outName = text.trim();
+    int status = dataRef->readFixedSizeAsciiString(size, &text);
+    dataRef->endLabel(lRef);
+    *outNameRef = text.trim();
     return status;
 }
 
-int Md2Persistence::readSkinNames(PersistenceElement* data, Md2Mesh* mesh)
+int Md2Persistence::readSkinNames(PersistenceElement* dataRef, Md2Mesh* meshRef)
 {
-    int status = data->seek(mesh->getOffsetSkins());
+    int status = dataRef->seek(meshRef->getOffsetSkins());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    PersistenceLabel* label = data->startLabel(STRINGS_TYPE, "skinNames");
-    for ( int i = 0; i < mesh->getNumSkins() && status == PERSISTENCE_OK; i++ ) {
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(STRINGS_TYPE, "skinNames");
+    for ( int i = 0; i < meshRef->getNumSkins() && status == PERSISTENCE_OK; i++ ) {
         java::String name;
-        status = readName(data, SKIN_NAME_SIZE, "skinName", &name);
+        status = readName(dataRef, SKIN_NAME_SIZE, "skinName", &name);
         if ( status == PERSISTENCE_OK ) {
-            mesh->getSkinNames().add(name);
+            meshRef->getSkinNames().add(name);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
 /// Pixel positions in the skin, as fractions of its size
-int Md2Persistence::readTexCoords(PersistenceElement* data, Md2Mesh* mesh)
+int Md2Persistence::readTexCoords(PersistenceElement* dataRef, Md2Mesh* meshRef)
 {
-    mesh->getTexCoords().clear();
-    mesh->getTexCoords().ensureCapacity(2L * java::Math::max(mesh->getNumTexCoords(), 0));
-    for ( int i = 0; i < 2 * mesh->getNumTexCoords(); i++ ) {
-        mesh->getTexCoords().add(0.0f);
+    meshRef->getTexCoords().clear();
+    meshRef->getTexCoords().ensureCapacity(2L * java::Math::max(meshRef->getNumTexCoords(), 0));
+    for ( int i = 0; i < 2 * meshRef->getNumTexCoords(); i++ ) {
+        meshRef->getTexCoords().add(0.0f);
     }
-    int status = data->seek(mesh->getOffsetTexCoords());
+    int status = dataRef->seek(meshRef->getOffsetTexCoords());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    PersistenceLabel* label = data->startLabel(VECTORS2D_TYPE, "texCoords");
-    for ( int i = 0; i < mesh->getNumTexCoords() && status == PERSISTENCE_OK;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(VECTORS2D_TYPE, "texCoords");
+    for ( int i = 0; i < meshRef->getNumTexCoords() && status == PERSISTENCE_OK;
           i++ ) {
-        PersistenceLabel* l = data->startLabel(VECTOR2D_TYPE, "texCoord");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(VECTOR2D_TYPE, "texCoord");
         int s = 0;
         int t = 0;
-        status = data->readInt16LE(&s);
+        status = dataRef->readInt16LE(&s);
         if ( status == PERSISTENCE_OK ) {
-            status = data->readInt16LE(&t);
+            status = dataRef->readInt16LE(&t);
         }
         if ( status == PERSISTENCE_OK ) {
-            mesh->getTexCoords().set(2 * i, s / (float)mesh->getSkinWidth());
-            mesh->getTexCoords().set(2 * i + 1, t / (float)mesh->getSkinHeight());
+            meshRef->getTexCoords().set(2 * i, s / (float)meshRef->getSkinWidth());
+            meshRef->getTexCoords().set(2 * i + 1, t / (float)meshRef->getSkinHeight());
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
@@ -258,128 +285,136 @@ int Md2Persistence::readTexCoords(PersistenceElement* data, Md2Mesh* mesh)
 Triangle i has its vertex indices in `triangles[2 * i]` and its texture
 coordinate indices in `triangles[2 * i + 1]`.
 */
-int Md2Persistence::readTriangles(PersistenceElement* data, Md2Mesh* mesh)
+int Md2Persistence::readTriangles(PersistenceElement* dataRef, Md2Mesh* meshRef)
 {
-    mesh->getTriangles().clear();
-    for ( int i = 0; i < 2 * mesh->getNumTriangles(); i++ ) {
+    meshRef->getTriangles().clear();
+    for ( int i = 0; i < 2 * meshRef->getNumTriangles(); i++ ) {
         java::ArrayList<int> row;
         row.add(0);
         row.add(0);
         row.add(0);
-        mesh->getTriangles().add(row);
+        meshRef->getTriangles().add(row);
     }
-    int status = data->seek(mesh->getOffsetTriangles());
+    int status = dataRef->seek(meshRef->getOffsetTriangles());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    PersistenceLabel* label = data->startLabel(INT_MATRIX_TYPE, "triangles");
-    for ( int i = 0; i < mesh->getNumTriangles() && status == PERSISTENCE_OK;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(INT_MATRIX_TYPE, "triangles");
+    for ( int i = 0; i < meshRef->getNumTriangles() && status == PERSISTENCE_OK;
           i++ ) {
-        PersistenceLabel* l = data->startLabel(INT_MATRIX_TYPE, "triangle");
-        status = readIndices(data, mesh->getTriangles().get(2 * i),
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(INT_MATRIX_TYPE, "triangle");
+        status = readIndices(dataRef, meshRef->getTriangles().get(2 * i),
             "vertexIndices");
         if ( status == PERSISTENCE_OK ) {
-            status = readIndices(data, mesh->getTriangles().get(2 * i + 1),
+            status = readIndices(dataRef, meshRef->getTriangles().get(2 * i + 1),
                 "texCoordIndices");
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
-int Md2Persistence::readIndices(PersistenceElement* data,
+int Md2Persistence::readIndices(PersistenceElement* dataRef,
                                 java::ArrayList<int>& indices,
-                                const char* label)
+                                const char* labelRef)
 {
-    PersistenceLabel* l = data->startLabel(INT_ARRAY_TYPE, label);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* lRef = dataRef->startLabel(INT_ARRAY_TYPE, labelRef);
     int status = PERSISTENCE_OK;
     for ( int j = 0; j < 3 && status == PERSISTENCE_OK; j++ ) {
         int index = 0;
-        status = data->readUInt16LE(&index);
+        status = dataRef->readUInt16LE(&index);
         if ( status == PERSISTENCE_OK ) {
             indices.set(j, index);
         }
     }
-    data->endLabel(l);
+    dataRef->endLabel(lRef);
     return status;
 }
 
-int Md2Persistence::readFrames(PersistenceElement* data, Md2Mesh* mesh)
+int Md2Persistence::readFrames(PersistenceElement* dataRef, Md2Mesh* meshRef)
 {
     float scale[3];
     float translate[3];
 
-    int status = data->seek(mesh->getOffsetFrames());
+    int status = dataRef->seek(meshRef->getOffsetFrames());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    PersistenceLabel* label = data->startLabel(FRAMES_TYPE, "frames");
-    for ( int i = 0; i < mesh->getNumFrames() && status == PERSISTENCE_OK; i++ ) {
-        PersistenceLabel* l = data->startLabel(FRAME_TYPE, "frame");
-        status = readFrame(data, mesh, scale, translate);
-        data->endLabel(l);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(FRAMES_TYPE, "frames");
+    for ( int i = 0; i < meshRef->getNumFrames() && status == PERSISTENCE_OK; i++ ) {
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(FRAME_TYPE, "frame");
+        status = readFrame(dataRef, meshRef, scale, translate);
+        dataRef->endLabel(lRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
-int Md2Persistence::readVector(PersistenceElement* data, float vector[3],
-                               const char* label)
+int Md2Persistence::readVector(PersistenceElement* dataRef, float vectorRef[3],
+                               const char* labelRef)
 {
-    PersistenceLabel* l = data->startLabel(VECTOR3D_TYPE, label);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* lRef = dataRef->startLabel(VECTOR3D_TYPE, labelRef);
     int status = PERSISTENCE_OK;
     for ( int k = 0; k < 3 && status == PERSISTENCE_OK; k++ ) {
-        status = data->readFloat32LE(&vector[k]);
+        status = dataRef->readFloat32LE(&vectorRef[k]);
     }
-    data->endLabel(l);
+    dataRef->endLabel(lRef);
     return status;
 }
 
-int Md2Persistence::readFrame(PersistenceElement* data, Md2Mesh* mesh,
-                              float scale[3], float translate[3])
+int Md2Persistence::readFrame(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                              float scaleRef[3], float translateRef[3])
 {
     java::ArrayList<float> vertices;
     java::ArrayList<short> normalIndices;
     java::String name;
 
-    vertices.ensureCapacity(3L * java::Math::max(mesh->getNumVertices(), 0));
-    normalIndices.ensureCapacity(java::Math::max(mesh->getNumVertices(), 0));
-    int status = readVector(data, scale, "scale");
+    vertices.ensureCapacity(3L * java::Math::max(meshRef->getNumVertices(), 0));
+    normalIndices.ensureCapacity(java::Math::max(meshRef->getNumVertices(), 0));
+    int status = readVector(dataRef, scaleRef, "scale");
     if ( status == PERSISTENCE_OK ) {
-        status = readVector(data, translate, "translate");
+        status = readVector(dataRef, translateRef, "translate");
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readName(data, FRAME_NAME_SIZE, "name", &name);
+        status = readName(dataRef, FRAME_NAME_SIZE, "name", &name);
     }
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    mesh->getFrameNames().add(name);
-    PersistenceLabel* label = data->startLabel(VECTORS3D_TYPE, "vertices");
-    for ( int j = 0; j < mesh->getNumVertices() && status == PERSISTENCE_OK;
+    meshRef->getFrameNames().add(name);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(VECTORS3D_TYPE, "vertices");
+    for ( int j = 0; j < meshRef->getNumVertices() && status == PERSISTENCE_OK;
           j++ ) {
-        PersistenceLabel* l = data->startLabel(VECTOR3D_TYPE, "vertex");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(VECTOR3D_TYPE, "vertex");
         for ( int k = 0; k < 3 && status == PERSISTENCE_OK; k++ ) {
             int coordinate = 0;
-            status = data->readUInt8(&coordinate);
+            status = dataRef->readUInt8(&coordinate);
             if ( status == PERSISTENCE_OK ) {
-                vertices.add(coordinate * scale[k] + translate[k]);
+                vertices.add(coordinate * scaleRef[k] + translateRef[k]);
             }
         }
         if ( status == PERSISTENCE_OK ) {
             int normalIndex = 0;
-            status = data->readUInt8(&normalIndex);
+            status = dataRef->readUInt8(&normalIndex);
             if ( status == PERSISTENCE_OK ) {
                 normalIndices.add((short)normalIndex);
             }
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     if ( status == PERSISTENCE_OK ) {
-        mesh->getFrameVertices().add(vertices);
-        mesh->getFrameNormalIndices().add(normalIndices);
+        meshRef->getFrameVertices().add(vertices);
+        meshRef->getFrameNormalIndices().add(normalIndices);
     }
     return status;
 }
@@ -389,38 +424,40 @@ Each command is a count of vertices, positive for a triangle strip and
 negative for a fan, followed by the texture coordinates and the index of
 each vertex. A count of zero ends the list.
 */
-int Md2Persistence::readGlCommands(PersistenceElement* data, Md2Mesh* mesh)
+int Md2Persistence::readGlCommands(PersistenceElement* dataRef, Md2Mesh* meshRef)
 {
-    int status = data->seek(mesh->getOffsetGlCommands());
+    int status = dataRef->seek(meshRef->getOffsetGlCommands());
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    PersistenceLabel* label = data->startLabel(GL_COMMANDS_TYPE,
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(GL_COMMANDS_TYPE,
         "glCommands");
     bool more = true;
     while ( status == PERSISTENCE_OK && more ) {
         // Each call reads one command
-        status = readGlCommand(data, mesh, &more);
+        status = readGlCommand(dataRef, meshRef, &more);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
 /**
 The count of vertices is read inside the label of its command, so its
 sign tells whether the command is a strip or a fan.
-@param outMore receives false for the count of zero that ends the list
+@param outMoreRef receives false for the count of zero that ends the list
 */
-int Md2Persistence::readGlCommand(PersistenceElement* data, Md2Mesh* mesh,
-                                  bool* outMore)
+int Md2Persistence::readGlCommand(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                                  bool* outMoreRef)
 {
-    PersistenceLabel* label = data->startLabel(GL_COMMAND_TYPE, "glCommand");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(GL_COMMAND_TYPE, "glCommand");
     int count = 0;
-    int status = data->readInt32LE(&count);
+    int status = dataRef->readInt32LE(&count);
 
-    *outMore = false;
+    *outMoreRef = false;
     if ( status != PERSISTENCE_OK || count == 0 ) {
-        data->endLabel(label);
+        dataRef->endLabel(labelRef);
         return status;
     }
     bool strip = count > 0;
@@ -432,12 +469,12 @@ int Md2Persistence::readGlCommand(PersistenceElement* data, Md2Mesh* mesh,
         float s = 0.0f;
         float t = 0.0f;
         int vertIndex = 0;
-        status = data->readFloat32LE(&s);
+        status = dataRef->readFloat32LE(&s);
         if ( status == PERSISTENCE_OK ) {
-            status = data->readFloat32LE(&t);
+            status = dataRef->readFloat32LE(&t);
         }
         if ( status == PERSISTENCE_OK ) {
-            status = data->readInt32LE(&vertIndex);
+            status = dataRef->readInt32LE(&vertIndex);
         }
         if ( status == PERSISTENCE_OK ) {
             texCoords.add(s);
@@ -446,14 +483,14 @@ int Md2Persistence::readGlCommand(PersistenceElement* data, Md2Mesh* mesh,
         }
     }
     if ( status == PERSISTENCE_OK ) {
-        (strip ? mesh->getGlCmdTexCoordsStrip() : mesh->getGlCmdTexCoordsFan())
+        (strip ? meshRef->getGlCmdTexCoordsStrip() : meshRef->getGlCmdTexCoordsFan())
             .add(texCoords);
-        (strip ? mesh->getGlCmdVertIndexStrip() : mesh->getGlCmdVertIndexFan())
+        (strip ? meshRef->getGlCmdVertIndexStrip() : meshRef->getGlCmdVertIndexFan())
             .add(vertIndices);
-        mesh->getGlCmdIsStrip().add(strip);
-        *outMore = true;
+        meshRef->getGlCmdIsStrip().add(strip);
+        *outMoreRef = true;
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
@@ -463,6 +500,7 @@ Image* Md2Persistence::loadImagefile(const java::String& imageFilename)
     if ( imageFilename.isEmpty() ) {
         return nullptr;
     }
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed* image =
         ImagePersistence::importRGB(java::File(imageFilename));
     if ( image != nullptr && image->getXSize() > 0 &&
@@ -473,6 +511,7 @@ Image* Md2Persistence::loadImagefile(const java::String& imageFilename)
     Logger::reportMessage(java::String(), Logger::WARNING,
         "Md2Persistence.loadImagefile", java::String("Cannot read the image \"") +
         imageFilename + "\", using a test pattern");
+    /// OWN: returned to the caller.
     RGBImageUncompressed* pattern = new RGBImageUncompressed();
     pattern->init(64, 64);
     pattern->createTestPattern();

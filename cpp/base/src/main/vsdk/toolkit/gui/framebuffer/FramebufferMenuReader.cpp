@@ -5,23 +5,30 @@
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 
+/// OWN (return): new object; the caller deletes it.
 static WidgetMenuElement *
 readMenuElement(const jackson::databind::JsonNode &node, Widget &widget) {
-    const jackson::databind::JsonNode *type = node.get("type");
-    const jackson::databind::JsonNode *name = node.get("name");
-    if (!type || !type->isString()) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode *typeRef = node.get("type");
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode *nameRef = node.get("name");
+    if (!typeRef || !typeRef->isString()) {
         return nullptr;
     }
-    if (type->asText().equals("menu")) {
+    if (typeRef->asText().equals("menu")) {
+        /// OWN: returned to the caller.
         WidgetMenu *menu = new WidgetMenu(&widget);
-        if (name && name->isString()) {
-            menu->setName(name->asText());
+        if (nameRef && nameRef->isString()) {
+            menu->setName(nameRef->asText());
         }
-        const jackson::databind::JsonNode *children = node.get("children");
-        if (children && children->isArray()) {
-            for (long i = 0; i < children->size(); i++) {
-                const jackson::databind::JsonNode *child = children->get(i);
-                WidgetMenuElement *element = child ? readMenuElement(*child, widget) : nullptr;
+        /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+        const jackson::databind::JsonNode *childrenRef = node.get("children");
+        if (childrenRef && childrenRef->isArray()) {
+            for (long i = 0; i < childrenRef->size(); i++) {
+                /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+                const jackson::databind::JsonNode *childRef = childrenRef->get(i);
+                /// OWN: handed to list `children`.
+                WidgetMenuElement *element = childRef ? readMenuElement(*childRef, widget) : nullptr;
                 if (element) {
                     menu->addChild(element);
                 }
@@ -29,17 +36,20 @@ readMenuElement(const jackson::databind::JsonNode &node, Widget &widget) {
         }
         return menu;
     }
-    if (type->asText().equals("item")) {
+    if (typeRef->asText().equals("item")) {
+        /// OWN: returned to the caller.
         WidgetMenuItem *item = new WidgetMenuItem(&widget);
-        if (name && name->isString()) {
-            item->setName(name->asText());
+        if (nameRef && nameRef->isString()) {
+            item->setName(nameRef->asText());
         }
-        const jackson::databind::JsonNode *modifiers = node.get("modifiers");
-        if (modifiers && modifiers->isArray()) {
-            for (long i = 0; i < modifiers->size(); i++) {
-                const jackson::databind::JsonNode *modifier = modifiers->get(i);
-                if (modifier && modifier->isString()) {
-                    item->addModifier(modifier->asText());
+        /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+        const jackson::databind::JsonNode *modifiersRef = node.get("modifiers");
+        if (modifiersRef && modifiersRef->isArray()) {
+            for (long i = 0; i < modifiersRef->size(); i++) {
+                /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+                const jackson::databind::JsonNode *modifierRef = modifiersRef->get(i);
+                if (modifierRef && modifierRef->isString()) {
+                    item->addModifier(modifierRef->asText());
                 }
             }
         }
@@ -55,14 +65,16 @@ FramebufferMenuReader::read(const java::String &json, Widget &widget) {
     }
     jackson::databind::ObjectMapper mapper;
     jackson::databind::JsonNode root = mapper.readTree(json);
-    const jackson::databind::JsonNode *bar = root.get("menubar");
-    if (!bar || !bar->isObject()) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode *barRef = root.get("menubar");
+    if (!barRef || !barRef->isObject()) {
         return false;
     }
-    const jackson::databind::JsonNode *type = bar->get("type");
-    if (!type || !type->asText().equals("menu")) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const jackson::databind::JsonNode *typeRef = barRef->get("type");
+    if (!typeRef || !typeRef->asText().equals("menu")) {
         return false;
     }
-    widget.setMenubar(static_cast<WidgetMenu *>(readMenuElement(*bar, widget)));
+    widget.setMenubar(static_cast<WidgetMenu *>(readMenuElement(*barRef, widget)));
     return widget.getMenubar() != nullptr;
 }

@@ -51,12 +51,21 @@ double CsgKurlanderBowlFixture::scale(double value)
 }
 
 /**
-C++ ownership: the operands are released after the operation.
+C++ ownership: the operands are released after the operation, also when it throws.
 */
 PolyhedralBoundedSolid* CsgKurlanderBowlFixture::booleanOp(
     PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b, int op)
 {
-    PolyhedralBoundedSolid* result = Modeler::setOp(a, b, op, false);
+    /// OWN: new solid; returned to the caller.
+    PolyhedralBoundedSolid* result;
+    try {
+        result = Modeler::setOp(a, b, op, false);
+    }
+    catch ( ... ) {
+        delete a;
+        delete b;
+        throw;
+    }
     delete a;
     delete b;
     return result;
@@ -65,7 +74,16 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::booleanOp(
 PolyhedralBoundedSolid* CsgKurlanderBowlFixture::booleanOpWithoutFaceMaximization(
     PolyhedralBoundedSolid* a, PolyhedralBoundedSolid* b, int op)
 {
-    PolyhedralBoundedSolid* result = Modeler::setOp(a, b, op, false, false);
+    /// OWN: new solid; returned to the caller.
+    PolyhedralBoundedSolid* result;
+    try {
+        result = Modeler::setOp(a, b, op, false, false);
+    }
+    catch ( ... ) {
+        delete a;
+        delete b;
+        throw;
+    }
     delete a;
     delete b;
     return result;
@@ -75,6 +93,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createSphere(double radius,
     const Vector3Dd& center)
 {
     Sphere sphere(radius);
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid = sphere.exportToPolyhedralBoundedSolid();
     Matrix4x4d t;
     t = t.translation(center);
@@ -86,6 +105,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createCylinder(double radius,
     double height, const Vector3Dd& translation)
 {
     Cone cylinder(radius, radius, height);
+    /// OWN: returned to the caller.
     PolyhedralBoundedSolid* solid =
         cylinder.exportToPolyhedralBoundedSolid(CYLINDER_SIDES, 1);
 
@@ -101,6 +121,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createExtrudedPolygon(
 {
     int i;
     int n = (int)points.size();
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(solid, points.get(0), 1, 1);
 
@@ -135,8 +156,10 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createStar()
 
 PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createMoon()
 {
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid* a = createCylinder(
         scale(1.5), scale(MOON_CYLINDER_HEIGHT), Vector3Dd(0, 0, 0));
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid* b = createCylinder(
         scale(1.5), scale(MOON_CYLINDER_HEIGHT),
         Vector3Dd(scale(1.1), 0, scale(0.6)));
@@ -266,10 +289,13 @@ java::String CsgKurlanderBowlFixture::describeSingleMotif(int motifIndex)
 
 PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createBowl()
 {
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* outer = createSphere(
         scale(10.0), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* inner = createSphere(
         scale(9.5), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* shell = booleanOp(outer, inner, Modeler::SUBTRACT);
     return booleanOp(
         shell,
@@ -287,6 +313,7 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::createAllMotifsUnion()
     printProgressMessage(("createAllMotifsUnion: building " +
         java::String::valueOf(motifCount) + " motifs").c_str());
 
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* result =
         placeMoon(createMoon(), getMoonZ(0), getMoonAzimuthDeg(0));
     printMotifProgress("moon", 1, moonCount, 1, motifCount);
@@ -320,11 +347,15 @@ java::ArrayList<PolyhedralBoundedSolid*> CsgKurlanderBowlFixture::createBowlAndF
     int motifIndex)
 {
     java::ArrayList<PolyhedralBoundedSolid*> operands;
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* outer = createSphere(
         scale(10.0), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* inner = createSphere(
         scale(9.5), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* shell = booleanOp(outer, inner, Modeler::SUBTRACT);
+    /// OWN: new solid; passes to the list of operands, whose caller deletes it.
     PolyhedralBoundedSolid* bowl = booleanOp(
         shell,
         createCylinder(scale(10.5), scale(16.5), Vector3Dd(0, 0, 0)),
@@ -374,27 +405,29 @@ double CsgKurlanderBowlFixture::getMoonAzimuthDeg(int motifTypeIndex)
 }
 
 double CsgKurlanderBowlFixture::getMotifValue(int motifTypeIndex,
-    const double* values)
+    const double* valuesRef)
 {
     int positionIndex = motifTypeIndex % MOTIFS_PER_TYPE_RING;
-    return values[positionIndex];
+    return valuesRef[positionIndex];
 }
 
 double CsgKurlanderBowlFixture::getMotifAzimuthDeg(int motifTypeIndex,
-    const double* offsets)
+    const double* offsetsRef)
 {
     int positionIndex = motifTypeIndex % MOTIFS_PER_TYPE_RING;
     int ringIndex = motifTypeIndex / MOTIFS_PER_TYPE_RING + 1;
     double base = -90.0 * ringIndex;
 
-    return base + offsets[positionIndex];
+    return base + offsetsRef[positionIndex];
 }
 
 java::ArrayList<PolyhedralBoundedSolid*> CsgKurlanderBowlFixture::createShellAndFirstMoonOperands()
 {
     java::ArrayList<PolyhedralBoundedSolid*> operands;
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* outer = createSphere(
         scale(10.0), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* inner = createSphere(
         scale(9.5), Vector3Dd(0, 0, scale(10.0)));
 
@@ -414,10 +447,14 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::create()
     int motifCount = moonCount + starCount;
     printProgressMessage(
         "Processing Kurlander bowl all motifs: starting base shell");
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* outer = createSphere(
         scale(10.0), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOp`, which deletes it.
     PolyhedralBoundedSolid* inner = createSphere(
         scale(9.5), Vector3Dd(0, 0, scale(10.0)));
+    /// OWN: new solid; passes to `booleanOpWithoutFaceMaximization` or `booleanOp`, which deletes
+    /// it.
     PolyhedralBoundedSolid* shell = booleanOp(outer, inner, Modeler::SUBTRACT);
     printProgressMessage(
         "Processing Kurlander bowl all motifs: base shell ready");
@@ -440,10 +477,12 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::create()
             Modeler::SUBTRACT);
     }
 
+    /// OWN: deleted in this function.
     PolyhedralBoundedSolid* guide = createCylinder(
         scale(10.5), scale(16.5), Vector3Dd(0, 0, 0));
     printProgressMessage(
         "Processing Kurlander bowl all motifs: clipping final bowl");
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* result = booleanOpWithoutFaceMaximization(
         shell, guide, Modeler::INTERSECTION);
 
@@ -452,10 +491,10 @@ PolyhedralBoundedSolid* CsgKurlanderBowlFixture::create()
     return result;
 }
 
-void CsgKurlanderBowlFixture::printMotifProgress(const char* motifType,
+void CsgKurlanderBowlFixture::printMotifProgress(const char* motifTypeRef,
     int typeIndex, int typeCount, int motifIndex, int motifCount)
 {
-    printProgressMessage(("Processing " + java::String(motifType) + " " +
+    printProgressMessage(("Processing " + java::String(motifTypeRef) + " " +
         java::String::valueOf(typeIndex) + "/" + java::String::valueOf(typeCount) +
         ", motif " + java::String::valueOf(motifIndex) + "/" +
         java::String::valueOf(motifCount)).c_str());

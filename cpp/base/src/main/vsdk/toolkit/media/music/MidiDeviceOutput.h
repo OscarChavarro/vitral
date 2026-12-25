@@ -28,6 +28,7 @@ class MidiDeviceOutput : public MidiOutput
 
     java::String getName() const override;
 
+    /// OWN (return): new object; the caller deletes it.
     MidiEngine *createEngine(const MidiSequence &sequence) override;
 };
 

@@ -47,10 +47,10 @@ ColorRgb StereoAnaglyphModel::calculateBlendColor(bool leftEye) const
 }
 
 void StereoAnaglyphModel::calculateColorMask(bool leftEye,
-                                             bool outMask[3]) const
+                                             bool outMaskRef[3]) const
 {
     ColorRgb c = getEyeColor(leftEye);
-    outMask[0] = c.r() > COLOR_MASK_THRESHOLD;
-    outMask[1] = c.g() > COLOR_MASK_THRESHOLD;
-    outMask[2] = c.b() > COLOR_MASK_THRESHOLD;
+    outMaskRef[0] = c.r() > COLOR_MASK_THRESHOLD;
+    outMaskRef[1] = c.g() > COLOR_MASK_THRESHOLD;
+    outMaskRef[2] = c.b() > COLOR_MASK_THRESHOLD;
 }

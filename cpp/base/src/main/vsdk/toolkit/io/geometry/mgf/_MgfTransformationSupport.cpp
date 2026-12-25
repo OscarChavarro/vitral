@@ -18,7 +18,7 @@ Routines for 4x4 homogeneous, rigid-body transformations
 Compute unique ID from matrix
 */
 long
-_MgfTransformationSupport::computeUniqueId(const Matrix4x4d *xfm) {
+_MgfTransformationSupport::computeUniqueId(const Matrix4x4d *xfmRef) {
     static char shiftTab[64] = {
         15, 5, 11, 5, 6, 3, 9, 15,
         13, 2, 13, 5, 2, 12, 14, 11,
@@ -34,7 +34,7 @@ _MgfTransformationSupport::computeUniqueId(const Matrix4x4d *xfm) {
 
     for ( int row = 0; row < 4; row++ ) {
         for ( int col = 0; col < 4; col++ ) {
-            values[row][col] = xfm->get(row, col);
+            values[row][col] = xfmRef->get(row, col);
         }
     }
 
@@ -57,20 +57,20 @@ _MgfTransformationSupport::d2r(double a) {
 Check argument list against format string
 */
 int
-_MgfTransformationSupport::checkForBadArguments(const java::ArrayList<java::String> &av, int first, const char *fl) {
+_MgfTransformationSupport::checkForBadArguments(const java::ArrayList<java::String> &av, int first, const char *flRef) {
     // The arguments av[first], av[first + 1], ... against the format string
     const int ac = static_cast<int>(av.size()) - first;
-    if ( fl == nullptr ) {
+    if ( flRef == nullptr ) {
         // No arguments?
-        fl = "";
+        flRef = "";
     }
-    for ( int formatIndex = 0; fl[formatIndex] != '\0'; formatIndex++ ) {
+    for ( int formatIndex = 0; flRef[formatIndex] != '\0'; formatIndex++ ) {
         const int argumentIndex = formatIndex + 1;
         if ( argumentIndex > ac ) {
             return -1;
         }
         const java::String &argument = av.get(first + formatIndex);
-        switch ( fl[formatIndex] ) {
+        switch ( flRef[formatIndex] ) {
             case 'i': // Integer
                 if ( !_MgfTokenValidator::isIntDelimited(argument.c_str(), " \t\r\n") ) {
                     return argumentIndex;
@@ -89,8 +89,8 @@ _MgfTransformationSupport::checkForBadArguments(const java::ArrayList<java::Stri
 }
 
 bool
-_MgfTransformationSupport::checkArgument(int a, const char *l, const java::ArrayList<java::String> &av, int i) {
-    if ( av.get(i).charAt(a) || checkForBadArguments(av, i + 1, l) ) {
+_MgfTransformationSupport::checkArgument(int a, const char *lRef, const java::ArrayList<java::String> &av, int i) {
+    if ( av.get(i).charAt(a) || checkForBadArguments(av, i + 1, lRef) ) {
         return false;
     }
     return true;
@@ -100,20 +100,20 @@ _MgfTransformationSupport::checkArgument(int a, const char *l, const java::Array
 Put out name for this instance
 */
 int
-_MgfTransformationSupport::transformName(const _MgfTransformArray *ap, _MgfReaderState *state) {
+_MgfTransformationSupport::transformName(const _MgfTransformArray *apRef, _MgfReaderState *stateRef) {
     // Entity "o" (end of the instance) or "o aI.J." (start of instance I, J)
     java::ArrayList<java::String> objectEntity;
     objectEntity.add(_MgfEntity::name(_MgfEntity::OBJECT));
-    if ( ap != nullptr ) {
+    if ( apRef != nullptr ) {
         java::StringBuilder name;
         name.append('a');
-        for ( int i = 0; i < ap->getNumberOfDimensions(); i++ ) {
-            name.append(ap->getDimension(i).getCounterText());
+        for ( int i = 0; i < apRef->getNumberOfDimensions(); i++ ) {
+            name.append(apRef->getDimension(i).getCounterText());
             name.append('.');
         }
         objectEntity.add(name.toString());
     }
-    return _MgfEntityControl::mgfHandle(objectEntity, state);
+    return _MgfEntityControl::mgfHandle(objectEntity, stateRef);
 }
 
 /**
@@ -139,7 +139,7 @@ _MgfTransformationSupport::arrayDimensions(const java::ArrayList<java::String> &
 Allocate new transform structure for the "xf" entity av
 */
 _MgfTransformContext *
-_MgfTransformationSupport::newTransform(const java::ArrayList<java::String> &av, _MgfReaderState *state) {
+_MgfTransformationSupport::newTransform(const java::ArrayList<java::String> &av, _MgfReaderState *stateRef) {
     const int nDim = arrayDimensions(av);
     if ( nDim > _MgfTransformArray::TRANSFORM_MAXIMUM_DIMENSIONS ) {
         return nullptr;
@@ -151,11 +151,14 @@ _MgfTransformationSupport::newTransform(const java::ArrayList<java::String> &av,
         arguments.add(av.get(i));
     }
 
+    /// OWN: handed to `array`.
     _MgfTransformArray *array = nullptr;
     if ( nDim != 0 ) {
-        _MgfInput *input = state->getInputs().getCurrent();
-        array = new _MgfTransformArray(input->getId(), input->getLineNumber());
-        input->beginArray();
+        /// BORROW: result of `_MgfInputStack::getCurrent`; valid in this function; never deleted
+        /// here.
+        _MgfInput *inputRef = stateRef->getInputs().getCurrent();
+        array = new _MgfTransformArray(inputRef->getId(), inputRef->getLineNumber());
+        inputRef->beginArray();
         for ( long i = 0; i < arguments.size(); i++ ) {
             if ( arguments.get(i).equals("-a") ) {
                 i++;
@@ -163,7 +166,8 @@ _MgfTransformationSupport::newTransform(const java::ArrayList<java::String> &av,
             }
         }
     }
-    const short argumentCount = static_cast<short>(arguments.size() + _MgfTransformStack::argumentCountFor(state->getTransforms().getCurrent()));
+    const short argumentCount = static_cast<short>(arguments.size() + _MgfTransformStack::argumentCountFor(stateRef->getTransforms().getCurrent()));
+    /// OWN: returned to the caller.
     _MgfTransformContext *spec = new _MgfTransformContext(arguments, array, argumentCount);
     return spec;
 }
@@ -173,15 +177,15 @@ The arguments of an "xf" entity as they are applied: each array "-a n"
 becomes the iteration "-i counter", with the current counter of the array
 */
 java::ArrayList<java::String>
-_MgfTransformationSupport::appliedArguments(const _MgfTransformContext *spec) {
+_MgfTransformationSupport::appliedArguments(const _MgfTransformContext *specRef) {
     java::ArrayList<java::String> applied;
-    const java::ArrayList<java::String> &arguments = spec->getArguments();
+    const java::ArrayList<java::String> &arguments = specRef->getArguments();
     applied.ensureCapacity(arguments.size());
     int dimension = 0;
     for ( long i = 0; i < arguments.size(); i++ ) {
         if ( arguments.get(i).equals("-a") ) {
             applied.add("-i");
-            applied.add(spec->getArray()->getDimension(dimension++).getCounterText());
+            applied.add(specRef->getArray()->getDimension(dimension++).getCounterText());
             i++;
         } else {
             applied.add(arguments.get(i));
@@ -194,30 +198,30 @@ _MgfTransformationSupport::appliedArguments(const _MgfTransformContext *spec) {
 Transform a point by the current matrix
 */
 void
-_MgfTransformationSupport::mgfTransformPoint(Vector3Dd *v1, const Vector3Dd *v2, const _MgfReaderState *state) {
-    if ( state->getTransforms().getCurrent() == nullptr) {
-        *v1 = *v2;
+_MgfTransformationSupport::mgfTransformPoint(Vector3Dd *v1Ref, const Vector3Dd *v2Ref, const _MgfReaderState *stateRef) {
+    if ( stateRef->getTransforms().getCurrent() == nullptr) {
+        *v1Ref = *v2Ref;
         return;
     }
-    *v1 = state->getTransforms().getCurrent()->getTransform().getTransformMatrix().transformPoint(*v2);
+    *v1Ref = stateRef->getTransforms().getCurrent()->getTransform().getTransformMatrix().transformPoint(*v2Ref);
 }
 
 /**
 Transform a vector using current matrix
 */
 void
-_MgfTransformationSupport::mgfTransformVector(Vector3Dd *v1, const Vector3Dd *v2, const _MgfReaderState *state) {
-    if ( state->getTransforms().getCurrent() == nullptr) {
-        *v1 = *v2;
+_MgfTransformationSupport::mgfTransformVector(Vector3Dd *v1Ref, const Vector3Dd *v2Ref, const _MgfReaderState *stateRef) {
+    if ( stateRef->getTransforms().getCurrent() == nullptr) {
+        *v1Ref = *v2Ref;
         return;
     }
-    *v1 = state->getTransforms().getCurrent()->getTransform().getTransformMatrix().transformDirection(*v2);
+    *v1Ref = stateRef->getTransforms().getCurrent()->getTransform().getTransformMatrix().transformDirection(*v2Ref);
 }
 
 void
-_MgfTransformationSupport::finish(int count, _MgfTransform *ret, const Matrix4x4d *transformMatrix, double scaTransform) {
+_MgfTransformationSupport::finish(int count, _MgfTransform *retRef, const Matrix4x4d *transformMatrixRef, double scaTransform) {
     while ( count-- > 0 ) {
-        ret->append(*transformMatrix, scaTransform);
+        retRef->append(*transformMatrixRef, scaTransform);
     }
 }
 
@@ -225,9 +229,9 @@ _MgfTransformationSupport::finish(int count, _MgfTransform *ret, const Matrix4x4
 Get transform specification
 */
 int
-_MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::String> &av) {
+_MgfTransformationSupport::xf(_MgfTransform *retRef, const java::ArrayList<java::String> &av) {
     const int ac = static_cast<int>(av.size());
-    *ret = _MgfTransform();
+    *retRef = _MgfTransform();
 
     int counter = 1;
     Matrix4x4d transformMatrix;
@@ -249,7 +253,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
             case 't':
                 // Translate
                 if ( !checkArgument(2, "fff", av, i) ) {
-                    finish(counter, ret, &transformMatrix, scaTransform);
+                    finish(counter, retRef, &transformMatrix, scaTransform);
                     return i;
                 }
                 m4[3][0] = strtod(av.get(++i).c_str(), nullptr);
@@ -262,7 +266,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                 switch ( av.get(i).charAt(2) ) {
                     case 'x':
                         if ( !checkArgument(3, "f", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         tmp = d2r(strtod(av.get(++i).c_str(), nullptr));
@@ -271,7 +275,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                         break;
                     case 'y':
                         if ( !checkArgument(3, "f", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         tmp = d2r(strtod(av.get(++i).c_str(), nullptr));
@@ -280,7 +284,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                         break;
                     case 'z':
                         if ( !checkArgument(3, "f", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         tmp = d2r(strtod(av.get(++i).c_str(), nullptr));
@@ -288,7 +292,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                         m4[1][0] = -(m4[0][1] = java::Math::sin(tmp));
                         break;
                     default:
-                        finish(counter, ret, &transformMatrix, scaTransform);
+                        finish(counter, retRef, &transformMatrix, scaTransform);
                         return i;
                 }
                 break;
@@ -296,12 +300,12 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
             case 's':
                 // Scale
                 if ( !checkArgument(2, "f", av, i) ) {
-                    finish(counter, ret, &transformMatrix, scaTransform);
+                    finish(counter, retRef, &transformMatrix, scaTransform);
                     return i;
                 }
                 tmp = strtod(av.get(i + 1).c_str(), nullptr);
                 if ( tmp == 0.0 ) {
-                    finish(counter, ret, &transformMatrix, scaTransform);
+                    finish(counter, retRef, &transformMatrix, scaTransform);
                     return i;
                 }
                 scaTransform *=
@@ -316,7 +320,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                 switch ( av.get(i).charAt(2) ) {
                     case 'x':
                         if ( !checkArgument(3, "", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         scaTransform *=
@@ -324,7 +328,7 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                         break;
                     case 'y':
                         if ( !checkArgument(3, "", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         scaTransform *=
@@ -332,14 +336,14 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                         break;
                     case 'z':
                         if ( !checkArgument(3, "", av, i) ) {
-                            finish(counter, ret, &transformMatrix, scaTransform);
+                            finish(counter, retRef, &transformMatrix, scaTransform);
                             return i;
                         }
                         scaTransform *=
                         m4[2][2] = -1.0;
                         break;
                     default:
-                        finish(counter, ret, &transformMatrix, scaTransform);
+                        finish(counter, retRef, &transformMatrix, scaTransform);
                         return i;
                 }
                 break;
@@ -347,11 +351,11 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
             case 'i':
                 // Iterate
                 if ( !checkArgument(2, "i", av, i) ) {
-                    finish(counter, ret, &transformMatrix, scaTransform);
+                    finish(counter, retRef, &transformMatrix, scaTransform);
                     return i;
                 }
                 while ( counter-- > 0 ) {
-                    ret->append(transformMatrix, scaTransform);
+                    retRef->append(transformMatrix, scaTransform);
                 }
                 counter = static_cast<int>(strtol(av.get(++i).c_str(), nullptr, 10));
                 transformMatrix = Matrix4x4d::identityMatrix();
@@ -359,14 +363,14 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
                 continue;
 
             default:
-                finish(counter, ret, &transformMatrix, scaTransform);
+                finish(counter, retRef, &transformMatrix, scaTransform);
                 return i;
 
         }
         transformMatrix = transformMatrix.multiply(Matrix4x4d(m4));
     }
 
-    finish(counter, ret, &transformMatrix, scaTransform);
+    finish(counter, retRef, &transformMatrix, scaTransform);
     return i;
 }
 
@@ -375,46 +379,49 @@ _MgfTransformationSupport::xf(_MgfTransform *ret, const java::ArrayList<java::St
 Handle xf entity
 */
 int
-_MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java::String> &av, _MgfReaderState *state) {
+_MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java::String> &av, _MgfReaderState *stateRef) {
     const int ac = static_cast<int>(av.size());
-    _MgfTransformStack &stack = state->getTransforms();
-    _MgfTransformContext *spec;
+    _MgfTransformStack &stack = stateRef->getTransforms();
+    /// ARENA: context of the transform stack; deleted by the stack when popped.
+    _MgfTransformContext *specRef;
     int n;
 
     if ( ac == 1 ) {
         // Something with existing transform
-        spec = state->getTransforms().getCurrent();
-        if ( spec == nullptr ) {
+        specRef = stateRef->getTransforms().getCurrent();
+        if ( specRef == nullptr ) {
             return MgfError::MGF_ERROR_UNMATCHED_CONTEXT_CLOSE;
         }
         n = -1;
-        _MgfTransformArray *ap = spec->getArray();
-        if ( ap != nullptr) {
+        /// BORROW: result of `_MgfTransformContext::getArray`; valid in this function; never
+        /// deleted here.
+        _MgfTransformArray *apRef = specRef->getArray();
+        if ( apRef != nullptr) {
             // check for iteration
-            transformName(nullptr, state);
-            n = ap->getNumberOfDimensions();
+            transformName(nullptr, stateRef);
+            n = apRef->getNumberOfDimensions();
             while ( n-- ) {
-                if ( ap->getDimension(n).advance() ) {
+                if ( apRef->getDimension(n).advance() ) {
                     break;
                 }
-                ap->getDimension(n).restart();
+                apRef->getDimension(n).restart();
             }
             if ( n >= 0 ) {
-                if ( ap->getStartingInputId() != state->getInputs().getCurrent()->getId() ) {
+                if ( apRef->getStartingInputId() != stateRef->getInputs().getCurrent()->getId() ) {
                     return MgfError::MGF_ERROR_FILE_SEEK_ERROR;
                 }
-                int rv = state->getInputs().getCurrent()->rewindTo(ap->getStartingLineNumber());
+                int rv = stateRef->getInputs().getCurrent()->rewindTo(apRef->getStartingLineNumber());
                 if ( rv != MgfError::MGF_OK ) {
                     return rv;
                 }
-                ap->getDimension(n).updateCounterText();
-                transformName(ap, state);
+                apRef->getDimension(n).updateCounterText();
+                transformName(apRef, stateRef);
             }
         }
         if ( n < 0 ) {
             // Pop transform
-            if ( ap != nullptr && ap->getStartingInputId() == state->getInputs().getCurrent()->getId() ) {
-                state->getInputs().getCurrent()->endArray();
+            if ( apRef != nullptr && apRef->getStartingInputId() == stateRef->getInputs().getCurrent()->getId() ) {
+                stateRef->getInputs().getCurrent()->endArray();
             }
             stack.pop();
             return MgfError::MGF_OK;
@@ -424,22 +431,24 @@ _MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java
         if ( arrayDimensions(av) < 0 ) {
             return MgfError::MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
         }
-        spec = newTransform(av, state);
-        if ( spec == nullptr ) {
+        specRef = newTransform(av, stateRef);
+        if ( specRef == nullptr ) {
             return MgfError::MGF_ERROR_OUT_OF_MEMORY;
         }
-        if ( spec->getArray() != nullptr) {
-            transformName(spec->getArray(), state);
+        if ( specRef->getArray() != nullptr) {
+            transformName(specRef->getArray(), stateRef);
         }
-        stack.push(spec);
+        stack.push(specRef);
     }
 
     // Translate new specification
-    _MgfTransformContext *previous = spec->getPrevious();
-    n = _MgfTransformStack::argumentCountFor(spec);
-    n -= _MgfTransformStack::argumentCountFor(previous); // Incremental comp. is more eff.
+    /// BORROW: result of `_MgfTransformContext::getPrevious`; valid in this function; never deleted
+    /// here.
+    _MgfTransformContext *previousRef = specRef->getPrevious();
+    n = _MgfTransformStack::argumentCountFor(specRef);
+    n -= _MgfTransformStack::argumentCountFor(previousRef); // Incremental comp. is more eff.
     _MgfTransform transform;
-    if ( xf(&transform, appliedArguments(spec)) != n ) {
+    if ( xf(&transform, appliedArguments(specRef)) != n ) {
         return MgfError::MGF_ERROR_ARGUMENT_TYPE;
     }
 
@@ -447,10 +456,10 @@ _MgfTransformationSupport::handleTransformationEntity(const java::ArrayList<java
     bool reversed = transform.removeMirror();
 
     // Compute total transformation
-    if ( previous != nullptr) {
-        transform.append(previous->getTransform().getTransformMatrix(), previous->getTransform().getScaleFactor());
-        reversed = reversed != previous->isReversed();
+    if ( previousRef != nullptr) {
+        transform.append(previousRef->getTransform().getTransformMatrix(), previousRef->getTransform().getScaleFactor());
+        reversed = reversed != previousRef->isReversed();
     }
-    spec->setTransform(transform, reversed, computeUniqueId(&transform.getTransformMatrix())); // Compute unique ID
+    specRef->setTransform(transform, reversed, computeUniqueId(&transform.getTransformMatrix())); // Compute unique ID
     return MgfError::MGF_OK;
 }

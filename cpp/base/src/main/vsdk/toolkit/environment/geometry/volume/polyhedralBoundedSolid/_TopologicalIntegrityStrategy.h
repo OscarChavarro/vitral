@@ -9,9 +9,10 @@ Applies topological consistency checks for the half-edge data structure of
 */
 class _TopologicalIntegrityStrategy : public _PolyhedralBoundedSolidValidationStrategy {
 public:
-    virtual bool validate(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    virtual bool validate(PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-        java::String* msg) override;
+        java::String* msgRef) override;
 };
 
 #endif

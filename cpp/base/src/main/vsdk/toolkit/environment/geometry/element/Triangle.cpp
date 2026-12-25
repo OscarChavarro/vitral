@@ -71,14 +71,14 @@ int Triangle::containmentTest(const Vector3Dd& p0, const Vector3Dd& p1, const Ve
     return static_cast<int>(Containment::OUTSIDE);
 }
 
-void Triangle::minMax(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2, double mm[6])
+void Triangle::minMax(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2, double mmRef[6])
 {
-    mm[0] = java::Math::min(p0.x(), java::Math::min(p1.x(), p2.x()));
-    mm[1] = java::Math::min(p0.y(), java::Math::min(p1.y(), p2.y()));
-    mm[2] = java::Math::min(p0.z(), java::Math::min(p1.z(), p2.z()));
-    mm[3] = java::Math::max(p0.x(), java::Math::max(p1.x(), p2.x()));
-    mm[4] = java::Math::max(p0.y(), java::Math::max(p1.y(), p2.y()));
-    mm[5] = java::Math::max(p0.z(), java::Math::max(p1.z(), p2.z()));
+    mmRef[0] = java::Math::min(p0.x(), java::Math::min(p1.x(), p2.x()));
+    mmRef[1] = java::Math::min(p0.y(), java::Math::min(p1.y(), p2.y()));
+    mmRef[2] = java::Math::min(p0.z(), java::Math::min(p1.z(), p2.z()));
+    mmRef[3] = java::Math::max(p0.x(), java::Math::max(p1.x(), p2.x()));
+    mmRef[4] = java::Math::max(p0.y(), java::Math::max(p1.y(), p2.y()));
+    mmRef[5] = java::Math::max(p0.z(), java::Math::max(p1.z(), p2.z()));
 }
 
 java::String Triangle::intToStr(int val) {

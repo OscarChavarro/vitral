@@ -585,11 +585,11 @@ java::ArrayList<java::String> DoomViewerElementPath::mapSegmentsOf(
 }
 
 java::ArrayList<java::String> DoomViewerElementPath::folderSegmentsOf(
-    const java::String& elementName, const char* folder)
+    const java::String& elementName, const char* folderRef)
 {
     const java::ArrayList<java::String> segments = split(elementName);
     if ( segments.size() < 4 || !isInALump(segments) ||
-         !segments.get(2).equals(folder) ) {
+         !segments.get(2).equals(folderRef) ) {
         return java::ArrayList<java::String>();
     }
     return withoutSegment(segments, 2);
@@ -635,11 +635,11 @@ java::ArrayList<java::String> DoomViewerElementPath::split(
 }
 
 java::ArrayList<java::String> DoomViewerElementPath::segmentsOfGroupedArray(
-    const java::String& elementName, const char* group, const char* array)
+    const java::String& elementName, const char* groupRef, const char* arrayRef)
 {
     const java::ArrayList<java::String> segments = mapSegmentsOf(elementName);
-    if ( segments.size() < 5 || !segments.get(3).equals(group) ||
-         !segments.get(4).equals(array) ) {
+    if ( segments.size() < 5 || !segments.get(3).equals(groupRef) ||
+         !segments.get(4).equals(arrayRef) ) {
         return java::ArrayList<java::String>();
     }
     return withoutSegment(segments, 3);
@@ -653,9 +653,9 @@ bool DoomViewerElementPath::isInALump(
 }
 
 int DoomViewerElementPath::indexOf(const java::String& segment,
-                                   const char* name)
+                                   const char* nameRef)
 {
-    const java::String prefix = java::String(name) + "[";
+    const java::String prefix = java::String(nameRef) + "[";
     const int digits = segment.length() - prefix.length() - 1;
     if ( !segment.startsWith(prefix.c_str()) ||
          segment.charAt(segment.length() - 1) != ']' ||

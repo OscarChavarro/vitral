@@ -2,24 +2,24 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 
-ClusterEndpoint::ClusterEndpoint(): cluster(nullptr), triangle(nullptr) {}
-ClusterEndpoint::ClusterEndpoint(ClusterNode *value): cluster(value), triangle(nullptr) {}
-ClusterEndpoint::ClusterEndpoint(TriangleElement *value): cluster(nullptr), triangle(value) {}
-ClusterNode *ClusterEndpoint::getCluster() const { return cluster; }
-TriangleElement *ClusterEndpoint::getTriangle() const { return triangle; }
+ClusterEndpoint::ClusterEndpoint(): clusterRef(nullptr), triangleRef(nullptr) {}
+ClusterEndpoint::ClusterEndpoint(ClusterNode *valueRef): clusterRef(valueRef), triangleRef(nullptr) {}
+ClusterEndpoint::ClusterEndpoint(TriangleElement *valueRef): clusterRef(nullptr), triangleRef(valueRef) {}
+ClusterNode *ClusterEndpoint::getCluster() const { return clusterRef; }
+TriangleElement *ClusterEndpoint::getTriangle() const { return triangleRef; }
 int ClusterEndpoint::getFirstFace() const {
-    return cluster != nullptr ? cluster->getFirstFace() : triangle->getMesh()->getFaceIndex();
+    return clusterRef != nullptr ? clusterRef->getFirstFace() : triangleRef->getMesh()->getFaceIndex();
 }
 int ClusterEndpoint::getLastFace() const {
-    return cluster != nullptr ? cluster->getLastFace() : triangle->getMesh()->getFaceIndex();
+    return clusterRef != nullptr ? clusterRef->getLastFace() : triangleRef->getMesh()->getFaceIndex();
 }
 int ClusterEndpoint::getNumberOfChildren() const {
-    if ( triangle != nullptr ) return triangle->getNumberOfChildren();
-    if ( cluster->getMesh() != nullptr ) return cluster->getMesh()->getNumberOfRoots();
-    return cluster->getNumberOfChildren();
+    if ( triangleRef != nullptr ) return triangleRef->getNumberOfChildren();
+    if ( clusterRef->getMesh() != nullptr ) return clusterRef->getMesh()->getNumberOfRoots();
+    return clusterRef->getNumberOfChildren();
 }
 ClusterEndpoint ClusterEndpoint::getChild(int index) const {
-    if ( triangle != nullptr ) return ClusterEndpoint(triangle->getChild(index));
-    if ( cluster->getMesh() != nullptr ) return ClusterEndpoint(cluster->getMesh()->getRoot(index));
-    return ClusterEndpoint(cluster->getChild(index));
+    if ( triangleRef != nullptr ) return ClusterEndpoint(triangleRef->getChild(index));
+    if ( clusterRef->getMesh() != nullptr ) return ClusterEndpoint(clusterRef->getMesh()->getRoot(index));
+    return ClusterEndpoint(clusterRef->getChild(index));
 }

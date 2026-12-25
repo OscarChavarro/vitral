@@ -104,6 +104,7 @@ void ArrayDeque<E>::doubleCapacity() {
     long r = n - p;
     long newCapacity = n << 1;
 
+    /// OWN: handed to `elements`.
     E *a = new E[newCapacity];
 
     for (long i = 0; i < r; i++) {
@@ -201,24 +202,28 @@ template <class E>
 Iterator<E> ArrayDeque<E>::iterator() const {
     class ArrayDequeIterator : public Iterator<E> {
       public:
-        explicit ArrayDequeIterator(const ArrayDeque<E> *deque)
+        /// BORROW: `dequeRef`: deque traversed; must outlive the iterator; never deleted here.
+        explicit ArrayDequeIterator(const ArrayDeque<E> *dequeRef)
         {
-            this->source = deque;
+            this->sourceRef = dequeRef;
             this->sizeOf = &ArrayDequeIterator::count;
             this->elementAt = &ArrayDequeIterator::at;
         }
 
+        /// BORROW: `dequeRef`: valid during the call; never deleted here.
         static long
-        count(const void *deque)
+        count(const void *dequeRef)
         {
-            return static_cast<const ArrayDeque<E> *>(deque)->size();
+            return static_cast<const ArrayDeque<E> *>(dequeRef)->size();
         }
 
+        /// BORROW: `dequeRef`: valid during the call; never deleted here.
         static const E &
-        at(const void *deque, long index)
+        at(const void *dequeRef, long index)
         {
-            const ArrayDeque<E> *self = static_cast<const ArrayDeque<E> *>(deque);
-            return self->elements[(self->head + index) & self->mask()];
+            /// BORROW: parameter `dequeRef`; valid in this function; never deleted here.
+            const ArrayDeque<E> *selfRef = static_cast<const ArrayDeque<E> *>(dequeRef);
+            return selfRef->elements[(selfRef->head + index) & selfRef->mask()];
         }
     };
     return ArrayDequeIterator(this);

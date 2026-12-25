@@ -19,6 +19,7 @@ class DoomSpriteFramesPersistence
     /**
     The frames of the sprites of the names (4 letters each: PISG), owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomSpriteFrames *importSpriteFrames(PersistenceElement &wad, const WadDirectory &directory,
                                                 const java::ArrayList<java::String> &sprites);
 };

@@ -13,22 +13,22 @@ constexpr int DoomTextureCompositionLayout::TILE_GAP;
 
 DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComposition& inComposition,
                                                            int viewportWidth, int viewportHeight,
-                                                           const InputGizmo2DPainter::TextMeasurer* measurer)
-    : composition(&inComposition), columnWidth(0), lineWidths(), numberWidths(), roomWidth(1), roomHeight(1),
+                                                           const InputGizmo2DPainter::TextMeasurer* measurerRef)
+    : compositionRef(&inComposition), columnWidth(0), lineWidths(), numberWidths(), roomWidth(1), roomHeight(1),
       tiles(), textureScale(1), patchScale(1.0), detailed(false), beside(true), rowsWidth(0), rowsHeight(0)
 {
     const int margin = DoomTextureLumpPainter::MARGIN;
-    const int count = composition->getPatchCount();
-    double widest = widestOf(DoomTextureCompositionPainter::getLabels(*composition),
-        DoomTextureLumpPainter::FONT_SIZE, measurer);
+    const int count = compositionRef->getPatchCount();
+    double widest = widestOf(DoomTextureCompositionPainter::getLabels(*compositionRef),
+        DoomTextureLumpPainter::FONT_SIZE, measurerRef);
     for ( int p = 0; p < count; p++ ) {
         // The lines of the selected patch are in the column: it does not change of width with the selection
-        widest = java::Math::max(widest, widestOf(DoomTextureCompositionPainter::getPatchLabels(*composition, p),
-            DoomTextureLumpPainter::FONT_SIZE, measurer));
-        lineWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*composition, p, true),
-            TILE_FONT_SIZE, measurer));
-        numberWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*composition, p, false),
-            TILE_FONT_SIZE, measurer));
+        widest = java::Math::max(widest, widestOf(DoomTextureCompositionPainter::getPatchLabels(*compositionRef, p),
+            DoomTextureLumpPainter::FONT_SIZE, measurerRef));
+        lineWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*compositionRef, p, true),
+            TILE_FONT_SIZE, measurerRef));
+        numberWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*compositionRef, p, false),
+            TILE_FONT_SIZE, measurerRef));
     }
     columnWidth = static_cast<int>(java::Math::ceil(widest));
     roomWidth = java::Math::max(1, viewportWidth - 2 * margin - columnWidth - DoomTextureLumpPainter::GAP);
@@ -37,8 +37,8 @@ DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComp
 
     fits(textureScale, patchScale, detailed, beside);
     const int gap = DoomTextureLumpPainter::GAP;
-    const int textureWidth = textureScale * composition->getTexture().getWidth();
-    const int textureHeight = textureScale * composition->getTexture().getHeight();
+    const int textureWidth = textureScale * compositionRef->getTexture().getWidth();
+    const int textureHeight = textureScale * compositionRef->getTexture().getHeight();
     const int textureBlock = textureHeight + DoomTextureLumpPainter::LINE_HEIGHT;
     const int totalWidth = beside ? textureWidth + gap + rowsWidth : java::Math::max(textureWidth, rowsWidth);
     const int totalHeight =
@@ -59,18 +59,18 @@ DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComp
 }
 
 double DoomTextureCompositionLayout::widestOf(const java::ArrayList<java::String>& labels, int fontSize,
-                                              const InputGizmo2DPainter::TextMeasurer* measurer)
+                                              const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     double width = 0.0;
     for ( int i = 0; i < labels.size(); i++ ) {
-        width = java::Math::max(width, static_cast<double>(measurer->getTextWidth(labels.get(i), fontSize)));
+        width = java::Math::max(width, static_cast<double>(measurerRef->getTextWidth(labels.get(i), fontSize)));
     }
     return width;
 }
 
 void DoomTextureCompositionLayout::chooseScales()
 {
-    const DoomPicture& picture = composition->getTexture();
+    const DoomPicture& picture = compositionRef->getTexture();
     const int largest = picture.isEmpty() ? 1 :
         java::Math::max(1, java::Math::min(roomWidth / picture.getWidth(), roomHeight / picture.getHeight()));
     for ( int lines = 1; lines >= 0; lines-- ) {
@@ -115,8 +115,8 @@ bool DoomTextureCompositionLayout::choose(int scale, double ofPatches, bool with
 
 bool DoomTextureCompositionLayout::fits(int scale, double ofPatches, bool withLines, bool atTheSide)
 {
-    const int width = scale * composition->getTexture().getWidth();
-    const int height = scale * composition->getTexture().getHeight() + DoomTextureLumpPainter::LINE_HEIGHT;
+    const int width = scale * compositionRef->getTexture().getWidth();
+    const int height = scale * compositionRef->getTexture().getHeight() + DoomTextureLumpPainter::LINE_HEIGHT;
     const int gap = DoomTextureLumpPainter::GAP;
     const int freeWidth = atTheSide ? roomWidth - width - gap : roomWidth;
     const int freeHeight = atTheSide ? roomHeight : roomHeight - height - gap;
@@ -133,8 +133,8 @@ bool DoomTextureCompositionLayout::arrange(int width, double scale, bool withLin
     int rowHeight = 0;
     tiles.clear();
     rowsWidth = 0;
-    for ( int p = 0; p < composition->getPatchCount(); p++ ) {
-        const DoomPicture& picture = composition->getPatchPicture(p);
+    for ( int p = 0; p < compositionRef->getPatchCount(); p++ ) {
+        const DoomPicture& picture = compositionRef->getPatchPicture(p);
         const int pictureWidth = static_cast<int>(java::Math::ceil(scale * picture.getWidth()));
         const int pictureHeight = static_cast<int>(java::Math::ceil(scale * picture.getHeight()));
         const int tileWidth = java::Math::max(pictureWidth,
@@ -157,35 +157,35 @@ bool DoomTextureCompositionLayout::arrange(int width, double scale, bool withLin
     return narrow;
 }
 
-void DoomTextureCompositionLayout::getTextureRectangle(int outRectangle[4]) const
+void DoomTextureCompositionLayout::getTextureRectangle(int outRectangleRef[4]) const
 {
     for ( int i = 0; i < 4; i++ ) {
-        outRectangle[i] = texture[i];
+        outRectangleRef[i] = texture[i];
     }
 }
 
-void DoomTextureCompositionLayout::getPatchRectangle(int patch, int outRectangle[4]) const
+void DoomTextureCompositionLayout::getPatchRectangle(int patch, int outRectangleRef[4]) const
 {
     for ( int i = 0; i < 4; i++ ) {
-        outRectangle[i] = tiles.get(4 * patch + i);
+        outRectangleRef[i] = tiles.get(4 * patch + i);
     }
 }
 
-bool DoomTextureCompositionLayout::getPatchFrame(int patch, int outRectangle[4]) const
+bool DoomTextureCompositionLayout::getPatchFrame(int patch, int outRectangleRef[4]) const
 {
-    const DoomPicture& picture = composition->getPatchPicture(patch);
-    const int x = composition->getPlacement(patch).getOriginX();
-    const int y = composition->getPlacement(patch).getOriginY();
+    const DoomPicture& picture = compositionRef->getPatchPicture(patch);
+    const int x = compositionRef->getPlacement(patch).getOriginX();
+    const int y = compositionRef->getPlacement(patch).getOriginY();
     const int left = java::Math::max(0, x);
     const int top = java::Math::max(0, y);
-    const int right = java::Math::min(composition->getTexture().getWidth(), x + picture.getWidth());
-    const int bottom = java::Math::min(composition->getTexture().getHeight(), y + picture.getHeight());
+    const int right = java::Math::min(compositionRef->getTexture().getWidth(), x + picture.getWidth());
+    const int bottom = java::Math::min(compositionRef->getTexture().getHeight(), y + picture.getHeight());
     if ( right <= left || bottom <= top ) {
         return false;
     }
-    outRectangle[0] = texture[0] + textureScale * left;
-    outRectangle[1] = texture[1] + textureScale * top;
-    outRectangle[2] = texture[0] + textureScale * right;
-    outRectangle[3] = texture[1] + textureScale * bottom;
+    outRectangleRef[0] = texture[0] + textureScale * left;
+    outRectangleRef[1] = texture[1] + textureScale * top;
+    outRectangleRef[2] = texture[0] + textureScale * right;
+    outRectangleRef[3] = texture[1] + textureScale * bottom;
     return true;
 }

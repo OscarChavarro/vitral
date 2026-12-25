@@ -66,23 +66,23 @@ void MidiLiveSynthesizer::stop()
     }
 }
 
-void MidiLiveSynthesizer::fill(short *samples, int frames)
+void MidiLiveSynthesizer::fill(short *samplesRef, int frames)
 {
     const ReentrantLockGuard guard(mutex);
-    synthesizer.render(samples, 0, frames);
+    synthesizer.render(samplesRef, 0, frames);
     for (int i = 0; i < frames; i++)
     {
-        wave[nextFrame] = (samples[2 * i] + samples[2 * i + 1]) / 65536.0;
+        wave[nextFrame] = (samplesRef[2 * i] + samplesRef[2 * i + 1]) / 65536.0;
         nextFrame = (nextFrame + 1) % WAVE_FRAMES;
     }
 }
 
-void MidiLiveSynthesizer::readWave(double *samples, int count)
+void MidiLiveSynthesizer::readWave(double *samplesRef, int count)
 {
     const ReentrantLockGuard guard(mutex);
     for (int i = 0; i < count; i++)
     {
         const int age = count - i;
-        samples[i] = age > WAVE_FRAMES ? 0.0 : wave[(nextFrame + WAVE_FRAMES - age) % WAVE_FRAMES];
+        samplesRef[i] = age > WAVE_FRAMES ? 0.0 : wave[(nextFrame + WAVE_FRAMES - age) % WAVE_FRAMES];
     }
 }

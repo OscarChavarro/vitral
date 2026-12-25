@@ -58,6 +58,7 @@ public:
         result = 31u * result + hashDouble(y_);
         return (int)result;
     }
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 
     double x() const { return x_; }

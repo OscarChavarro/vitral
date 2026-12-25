@@ -9,42 +9,58 @@ class TextureUtils;
 
 class ColorTextureFixture {
   private:
-    const ProceduralNoise * const proceduralNoise;
-    const TextureUtils * const textureUtils;
+    /// BORROW: noise of the caller; must outlive this object; never deleted here.
+    const ProceduralNoise * const proceduralNoiseRef;
+    /// BORROW: object of the caller; must outlive this one; never deleted here.
+    const TextureUtils * const textureUtilsRef;
 
   public:
-    ColorTextureFixture(const ProceduralNoise *proceduralNoise, const TextureUtils *textureUtils);
+    /// BORROW: `inProceduralNoiseRef`: noise of the caller; must outlive this object; never
+    /// deleted here.
+    /// BORROW: `inTextureUtilsRef`: object of the caller; must outlive this one; never deleted here.
+    ColorTextureFixture(const ProceduralNoise *inProceduralNoiseRef, const TextureUtils *inTextureUtilsRef);
 
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void agate(
-        double x, double y, double z, int octaves, const RGBAColorPalette *colorMap,
-        ColorRgba *color) const;
+        double x, double y, double z, int octaves, const RGBAColorPalette *colorMapRef,
+        ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void bozo(
         double x, double y, double z, double turbulence, int octaves,
-        const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorRef`, `color1Ref`, `color2Ref`: valid during the call; never deleted here.
     void brick(
-        double x, double y, double z, ColorRgba *color, const ColorRgba *color1,
-        const ColorRgba *color2, double mortar) const;
+        double x, double y, double z, ColorRgba *colorRef, const ColorRgba *color1Ref,
+        const ColorRgba *color2Ref, double mortar) const;
+    /// BORROW: `colorRef`, `color1Ref`, `color2Ref`: valid during the call; never deleted here.
     void checker(
-        double x, double y, double z, ColorRgba *color, const ColorRgba *color1,
-        const ColorRgba *color2, double smallTolerance) const;
+        double x, double y, double z, ColorRgba *colorRef, const ColorRgba *color1Ref,
+        const ColorRgba *color2Ref, double smallTolerance) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void gradient(
         double x, double y, double z, double turbulence,
-        const RGBAColorPalette *colorMap, Vector3Dd textureGradient, int octaves,
-        ColorRgba *color) const;
-    void granite(double x, double y, double z, const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, Vector3Dd textureGradient, int octaves,
+        ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
+    void granite(double x, double y, double z, const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void marble(
         double x, double y, double z, double turbulence, int octaves,
-        const RGBAColorPalette *colorMap, ColorRgba *color) const;
-    void spotted(double x, double y, double z, const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
+    void spotted(double x, double y, double z, const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void wood(
         double x, double y, double z, double turbulence, int octaves,
-        const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void leopard(
         double x, double y, double z, double turbulence, int octaves,
-        const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
+    /// BORROW: `colorMapRef`, `colorRef`: valid during the call; never deleted here.
     void onion(
         double x, double y, double z, double turbulence, int octaves,
-        const RGBAColorPalette *colorMap, ColorRgba *color) const;
+        const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const;
 };
 
 #endif

@@ -64,7 +64,8 @@ private:
 
 protected:
     /** The normal of the cell, when the normals are given per cell. */
-    void refineDetail(int face, bool normalReversed, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void refineDetail(int face, bool normalReversed, RayHit* hitRef) const override;
 
 public:
     /**
@@ -98,6 +99,7 @@ public:
     double getCreaseAngle() const;
     bool isValid() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     void getBounds(GeometryBounds& result) const override;
 };

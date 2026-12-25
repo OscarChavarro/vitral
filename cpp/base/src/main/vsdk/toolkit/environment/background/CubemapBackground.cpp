@@ -6,21 +6,21 @@
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
-CubemapBackground::CubemapBackground(Camera* camera,
-                                     RGBAImageUncompressed* front,
-                                     RGBAImageUncompressed* right,
-                                     RGBAImageUncompressed* back,
-                                     RGBAImageUncompressed* left,
-                                     RGBAImageUncompressed* down,
-                                     RGBAImageUncompressed* up)
-    : camera(camera)
+CubemapBackground::CubemapBackground(Camera* cameraRef,
+                                     RGBAImageUncompressed* frontRef,
+                                     RGBAImageUncompressed* rightRef,
+                                     RGBAImageUncompressed* backRef,
+                                     RGBAImageUncompressed* leftRef,
+                                     RGBAImageUncompressed* downRef,
+                                     RGBAImageUncompressed* upRef)
+    : cameraRef(cameraRef)
 {
-    images[0] = front;
-    images[1] = right;
-    images[2] = back;
-    images[3] = left;
-    images[4] = down;
-    images[5] = up;
+    imagesRef[0] = frontRef;
+    imagesRef[1] = rightRef;
+    imagesRef[2] = backRef;
+    imagesRef[3] = leftRef;
+    imagesRef[4] = downRef;
+    imagesRef[5] = upRef;
     boundingCube = new Box(1, 1, 1);
 }
 
@@ -33,7 +33,8 @@ ColorRgb CubemapBackground::colorInDireccion(const Vector3Dd& direction)
 {
     double u;
     double v;
-    RGBAImageUncompressed* img;
+    /// BORROW: element of `imagesRef`; valid in this function; never deleted here.
+    RGBAImageUncompressed* imgRef;
 
     Vector3Dd d = direction.normalized();
     Ray r(Vector3Dd(0, 0, 0), d);
@@ -47,33 +48,34 @@ ColorRgb CubemapBackground::colorInDireccion(const Vector3Dd& direction)
     v = 1 - hit.getV();
     switch ( plane ) {
       case 1: // Top
-        img = images[5];
+        imgRef = imagesRef[5];
         u = 1 - hit.getV();
         v = hit.getU();
         break;
       case 2: // Down
-        img = images[4];
+        imgRef = imagesRef[4];
         u = hit.getV();
         v = 1 - hit.getU();
         break;
       case 3: // Front
-        img = images[0];
+        imgRef = imagesRef[0];
         break;
       case 4: // Back
-        img = images[2];
+        imgRef = imagesRef[2];
         break;
       case 5: // Right
-        img = images[1];
+        imgRef = imagesRef[1];
         break;
       default: // Left
-        img = images[3];
+        imgRef = imagesRef[3];
         break;
     }
 
-    if ( img == nullptr ) {
+    if ( imgRef == nullptr ) {
         return ColorRgb();
     }
-    ColorRgb* sample = img->getColorRgbBiLinear(u, v);
+    /// OWN: deleted in this function.
+    ColorRgb* sample = imgRef->getColorRgbBiLinear(u, v);
     ColorRgb color(*sample);
     delete sample;
     return color;
@@ -96,15 +98,15 @@ int CubemapBackground::classifyPlane(const Vector3Dd& normal) const
 
 RGBAImageUncompressed* const* CubemapBackground::getImages() const
 {
-    return images;
+    return imagesRef;
 }
 
 Camera* CubemapBackground::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
-void CubemapBackground::setCamera(Camera* camera)
+void CubemapBackground::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
 }

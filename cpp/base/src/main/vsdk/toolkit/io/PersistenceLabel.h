@@ -13,7 +13,8 @@ C++ port note: an empty text is no text, Java's null.
 */
 class PersistenceLabel {
   private:
-    PersistenceElement *owner;
+    /// BORROW: element that started the label and outlives it, or null; never deleted here.
+    PersistenceElement *ownerRef;
     int id;
     java::String typeName;
     java::String name;
@@ -24,16 +25,21 @@ class PersistenceLabel {
     static PersistenceLabel NONE;
 
     /**
-    @param owner the element that started the label, or nullptr for a label
+    @param ownerRef the element that started the label, or nullptr for a label
     whose end is not reported
     @param id the identifier of the label in its element
-    @param typeName the qualified name of the class of the labeled entity
-    @param name the role of the labeled data in that entity
+    @param typeNameRef the qualified name of the class of the labeled entity
+    @param nameRef the role of the labeled data in that entity
     */
-    PersistenceLabel(PersistenceElement *owner, int id, const char *typeName, const char *name);
+    /// BORROW: `ownerRef`: element that starts the label and outlives it, or null; never deleted
+    /// here.
+    /// BORROW: `typeNameRef`, `nameRef`: valid during the call; never deleted here.
+    PersistenceLabel(PersistenceElement *ownerRef, int id, const char *typeNameRef, const char *nameRef);
 
     int getId() const;
+    /// BORROW (return): text of this label; valid while it lives; never deleted by the caller.
     const char *getTypeName() const;
+    /// BORROW (return): text of this label; valid while it lives; never deleted by the caller.
     const char *getName() const;
     /// What the labeled data turned out to be, or an empty text
     const java::String &getText() const;

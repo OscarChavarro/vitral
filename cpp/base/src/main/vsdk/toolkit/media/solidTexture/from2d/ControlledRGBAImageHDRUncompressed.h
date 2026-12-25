@@ -13,9 +13,13 @@ class ControlledRGBAImageHDRUncompressed : public RGBAImageHDRUncompressed {
     bool onceFlag = false;
     bool useColorFlag = true;
     Vector3Dd imageGradient;
+    /// OWN: deleted in the destructor and when `setIndexedData` replaces it.
     IndexedColorImageHDRUncompressed *indexedData = nullptr;
 
   public:
+    ControlledRGBAImageHDRUncompressed() = default;
+    ControlledRGBAImageHDRUncompressed(const ControlledRGBAImageHDRUncompressed&) = delete;
+    ControlledRGBAImageHDRUncompressed& operator=(const ControlledRGBAImageHDRUncompressed&) = delete;
     ~ControlledRGBAImageHDRUncompressed() override;
     int getMapType() const;
     void setMapType(ImageToSolidTextureProjectionMethods v);
@@ -29,7 +33,11 @@ class ControlledRGBAImageHDRUncompressed : public RGBAImageHDRUncompressed {
     void setUseColorFlag(bool v);
     const Vector3Dd& getImageGradient() const;
     void setImageGradient(const Vector3Dd& v);
+    /// BORROW (return): image owned by this one, or null; valid until `setIndexedData` or its end;
+    /// never deleted by the caller.
     IndexedColorImageHDRUncompressed* getIndexedData() const;
+    /// OWN: `v`: ownership passes to this image; deleted in the destructor; the previous one is not
+    /// deleted.
     void setIndexedData(IndexedColorImageHDRUncompressed* v);
 };
 

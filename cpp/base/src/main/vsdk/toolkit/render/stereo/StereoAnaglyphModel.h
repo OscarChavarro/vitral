@@ -54,10 +54,11 @@ public:
 
     /**
     @param leftEye true for the left eye
-    @param outMask receives the red, green and blue write flags of the color
+    @param outMaskRef receives the red, green and blue write flags of the color
     mask for the eye
     */
-    void calculateColorMask(bool leftEye, bool outMask[3]) const;
+    /// BORROW: `outMaskRef`: valid during the call; never deleted here.
+    void calculateColorMask(bool leftEye, bool outMaskRef[3]) const;
 
 private:
     bool colorBlendMethod;

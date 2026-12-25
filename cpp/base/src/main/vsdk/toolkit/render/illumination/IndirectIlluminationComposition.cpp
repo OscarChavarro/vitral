@@ -13,18 +13,22 @@ namespace {
 */
 ColorRgb reflectanceOf(IndirectIlluminationReflectance reflectance, const IndirectIlluminationQuery& query)
 {
-    const SimpleMaterial* material = query.getMaterial();
-    if ( material == 0 ) {
+    /// BORROW: result of `IndirectIlluminationQuery::getMaterial`; valid in this function; never
+    /// deleted here.
+    const SimpleMaterial* materialRef = query.getMaterial();
+    if ( materialRef == 0 ) {
         return ColorRgb(0.0, 0.0, 0.0);
     }
     if ( reflectance == IndirectIlluminationReflectance::AMBIENT_COEFFICIENT ) {
-        return material->getAmbientReference();
+        return materialRef->getAmbientReference();
     }
-    ColorRgb diffuse = material->getDiffuseReference();
-    const RayHit* hit = query.getHit();
-    if ( hit != 0 && query.getTexture() != 0 ) {
+    ColorRgb diffuse = materialRef->getDiffuseReference();
+    /// BORROW: result of `IndirectIlluminationQuery::getHit`; valid in this function; never deleted
+    /// here.
+    const RayHit* hitRef = query.getHit();
+    if ( hitRef != 0 && query.getTexture() != 0 ) {
         // The same texel the direct diffuse term of the shaders reads
-        diffuse = diffuse.multiply(CpuTextureSamplingConfig::sample(query.getTexture(), hit->getU(), 1 - hit->getV()));
+        diffuse = diffuse.multiply(CpuTextureSamplingConfig::sample(query.getTexture(), hitRef->getU(), 1 - hitRef->getV()));
     }
     return diffuse;
 }
@@ -103,9 +107,10 @@ ColorRgb IndirectIlluminationComposition::evaluateContribution(const IndirectIll
     double g = 0.0;
     double b = 0.0;
     for ( long int i = 0; i < providers.size(); i++ ) {
-        const IndirectIlluminationProvider* provider = providers.get(i);
-        ColorRgb irradiance = provider->evaluateIrradiance(query);
-        ColorRgb reflectance = reflectanceOf(provider->getReflectance(), query);
+        /// BORROW: element of `providers`; valid in this function; never deleted here.
+        const IndirectIlluminationProvider* providerRef = providers.get(i);
+        ColorRgb irradiance = providerRef->evaluateIrradiance(query);
+        ColorRgb reflectance = reflectanceOf(providerRef->getReflectance(), query);
         r += reflectance.r() * irradiance.r();
         g += reflectance.g() * irradiance.g();
         b += reflectance.b() * irradiance.b();

@@ -21,9 +21,9 @@ static void expectPixel(const Image &image, int x, int y, int r, int g, int b) {
     RGBPixel pixel;
 
     image.getPixelRgb(x, y, &pixel);
-    EXPECT_EQ((int)(unsigned char)pixel.r, r);
-    EXPECT_EQ((int)(unsigned char)pixel.g, g);
-    EXPECT_EQ((int)(unsigned char)pixel.b, b);
+    EXPECT_EQ((int)(unsigned char)pixel.getR(), r);
+    EXPECT_EQ((int)(unsigned char)pixel.getG(), g);
+    EXPECT_EQ((int)(unsigned char)pixel.getB(), b);
 }
 
 class ZBufferTest : public ::testing::Test {
@@ -129,11 +129,11 @@ TEST_F(ZBufferTest, given_palette_when_exportedWithColors_then_depthIsItsParamet
     // Assert
     for ( int i = 0; i < 6; i++ ) {
         const RGBPixel pixel = take(opaque.getPixel(i % 3, i / 3));
-        EXPECT_NEAR((double)(pixel.r & 0xFF), 127.5 * (1 - exported(i)), 1.0);
-        EXPECT_EQ(pixel.g, 0);
-        EXPECT_NEAR((double)(pixel.b & 0xFF), 127.5 * exported(i), 1.0);
+        EXPECT_NEAR((double)(pixel.getR() & 0xFF), 127.5 * (1 - exported(i)), 1.0);
+        EXPECT_EQ(pixel.getG(), 0);
+        EXPECT_NEAR((double)(pixel.getB() & 0xFF), 127.5 * exported(i), 1.0);
         EXPECT_EQ(text(withAlpha.getPixelRgb(i % 3, i / 3)), text(pixel));
-        EXPECT_EQ(take(withAlpha.getPixel(i % 3, i / 3)).a & 0xFF, 255);
+        EXPECT_EQ(take(withAlpha.getPixel(i % 3, i / 3)).getA() & 0xFF, 255);
     }
 }
 

@@ -54,12 +54,12 @@ TEST_F(DoomPictureTest, ExportsTheColorsOfItsTexelsAndBlackForTheTransparentOnes
     // Assert
     RGBPixel texel;
     image->getPixelRgb(0, 0, &texel);
-    EXPECT_EQ(255, static_cast<unsigned char>(texel.r));
-    EXPECT_EQ(128, static_cast<unsigned char>(texel.g));
-    EXPECT_EQ(0, static_cast<unsigned char>(texel.b));
+    EXPECT_EQ(255, static_cast<unsigned char>(texel.getR()));
+    EXPECT_EQ(128, static_cast<unsigned char>(texel.getG()));
+    EXPECT_EQ(0, static_cast<unsigned char>(texel.getB()));
     image->getPixelRgb(1, 0, &texel);
-    EXPECT_EQ(0, static_cast<unsigned char>(texel.r));
-    EXPECT_EQ(0, static_cast<unsigned char>(texel.g));
+    EXPECT_EQ(0, static_cast<unsigned char>(texel.getR()));
+    EXPECT_EQ(0, static_cast<unsigned char>(texel.getG()));
     EXPECT_TRUE(picture.hasTransparency());
     delete image;
 }
@@ -80,10 +80,10 @@ TEST_F(DoomPictureTest, ExportsItsTransparentTexelsWithoutAlpha)
     // Assert
     RGBAPixel texel;
     image->getPixelRgba(0, 0, &texel);
-    EXPECT_EQ(255, static_cast<unsigned char>(texel.r));
-    EXPECT_EQ(128, static_cast<unsigned char>(texel.g));
-    EXPECT_EQ(255, static_cast<unsigned char>(texel.a));
+    EXPECT_EQ(255, static_cast<unsigned char>(texel.getR()));
+    EXPECT_EQ(128, static_cast<unsigned char>(texel.getG()));
+    EXPECT_EQ(255, static_cast<unsigned char>(texel.getA()));
     image->getPixelRgba(1, 0, &texel);
-    EXPECT_EQ(0, static_cast<unsigned char>(texel.a));
+    EXPECT_EQ(0, static_cast<unsigned char>(texel.getA()));
     delete image;
 }

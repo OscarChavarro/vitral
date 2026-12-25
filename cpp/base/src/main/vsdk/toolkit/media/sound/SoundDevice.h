@@ -23,7 +23,8 @@ class SoundDevice
     `getChannels` and `getFramesPerPeriod`, known before the source is asked
     the first time.
     */
-    virtual bool open(int sampleRate, int channels, int framesPerPeriod, SoundSource *source) = 0;
+    /// BORROW: `sourceRef`: source of the caller; must live until `close`; never deleted here.
+    virtual bool open(int sampleRate, int channels, int framesPerPeriod, SoundSource *sourceRef) = 0;
 
     /**
     Stops asking the source and closes the device. When it returns, the

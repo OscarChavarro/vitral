@@ -53,31 +53,35 @@ public:
     color of the border (highlighted if the viewport is the selected one),
     and a black rectangle inside it, two border widths away from its edges.
     Nothing is added for an inactive viewport, or one without border.
-    @param out sink receiving the polygons, in the normalized device
+    @param outRef sink receiving the polygons, in the normalized device
     coordinates of the whole surface of the set (z = 0)
-    @param viewportSet set the viewport belongs to
-    @param viewport the viewport
+    @param viewportSetRef set the viewport belongs to
+    @param viewportRef the viewport
     */
-    static void paintBorder(GizmoPrimitiveSink* out, ViewportSet* viewportSet,
-                            const Viewport* viewport);
+    /// BORROW: `outRef`, `viewportSetRef`, `viewportRef`: valid during the call; never deleted
+    /// here.
+    static void paintBorder(GizmoPrimitiveSink* outRef, ViewportSet* viewportSetRef,
+                            const Viewport* viewportRef);
 
     /**
-    @param camera camera that views the grid
+    @param cameraRef camera that views the grid
     @return the transformation of the grid: the identity (plane z = 0),
     except for an orthogonal camera that looks at it from a side, for which
     the grid is turned to face it
     */
-    static Matrix4x4d calculateGridTransform(const Camera* camera);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static Matrix4x4d calculateGridTransform(const Camera* cameraRef);
 
     /**
     Adds the reference grid: `GRID_CELLS` x `GRID_CELLS` cells of
     `GRID_CELL_SIZE` centered at the origin, in `GRID_COLOR`, with the two
     lines through the origin in `GRID_AXES_COLOR`, drawn last.
-    @param out sink receiving the segments, one pixel wide, in world
+    @param outRef sink receiving the segments, one pixel wide, in world
     coordinates
-    @param camera camera that views the grid (see `calculateGridTransform`)
+    @param cameraRef camera that views the grid (see `calculateGridTransform`)
     */
-    static void paintGrid(GizmoPrimitiveSink* out, const Camera* camera);
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintGrid(GizmoPrimitiveSink* outRef, const Camera* cameraRef);
 
     /**
     Adds the title of a viewport, as given by the viewport set (it follows
@@ -85,15 +89,17 @@ public:
     the set gives it (it depends on whether the viewport is selected) and in
     a size that follows the screen resolution (see `ViewportElementScaler`),
     and informs the viewport of the area of the title.
-    @param out list receiving the label, in pixels of the viewport from its
+    @param outRef list receiving the label, in pixels of the viewport from its
     upper left corner
-    @param viewportSet set the viewport belongs to
-    @param viewport the viewport
-    @param measurer measures the text as the backend draws it
+    @param viewportSetRef set the viewport belongs to
+    @param viewportRef the viewport
+    @param measurerRef measures the text as the backend draws it
     */
-    static void paintTitle(Gizmo2DDrawList* out, ViewportSet* viewportSet,
-                           Viewport* viewport,
-                           const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `outRef`, `viewportSetRef`, `viewportRef`, `measurerRef`: valid during the call;
+    /// never deleted here.
+    static void paintTitle(Gizmo2DDrawList* outRef, ViewportSet* viewportSetRef,
+                           Viewport* viewportRef,
+                           const InputGizmo2DPainter::TextMeasurer* measurerRef);
 };
 
 #endif

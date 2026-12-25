@@ -20,6 +20,8 @@ owned.
 class AnimationEventGenerator : public java::Runnable {
 private:
     int fps;
+    /// BORROW: elements owned by the caller of `addAnimationListener`; must outlive the run; never
+    /// deleted here.
     java::ArrayList<AnimationListener*> listeners;
     java::AtomicLong stopRequested;
 
@@ -30,7 +32,9 @@ public:
     AnimationEventGenerator();
     virtual ~AnimationEventGenerator() {}
 
-    void addAnimationListener(AnimationListener* l);
+    /// BORROW: `lRef`: listener of the caller; kept in the list; must outlive the run of this
+    /// generator; never deleted here.
+    void addAnimationListener(AnimationListener* lRef);
 
     virtual void run() override;
 

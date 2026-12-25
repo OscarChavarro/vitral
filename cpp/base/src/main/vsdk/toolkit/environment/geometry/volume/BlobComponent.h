@@ -22,6 +22,7 @@ public:
     double getStrength() const { return strength; }
     double getRadiusSquared() const { return radiusSquared; }
     // c0, c1 and c2 of the density polynomial in d^2.
+    /// BORROW (return): array `coefficients`; never deleted by the caller.
     const double* getCoefficients() const { return coefficients; }
     // PovRay rejects radii or strengths below 1e-5 in magnitude.
     bool isDegenerate() const;

@@ -8,21 +8,21 @@
 #include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 ZBuffer::ZBuffer(int width, int height) :
-    arrayAllocator(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
+    arrayAllocatorRef(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
     getArrayAllocator()->allocateFloat32(depth, xSize * ySize);
     for (int i = 0; i < xSize * ySize; i++) {
         depth.get(i) = 0.0f;
     }
 }
 
-ZBuffer::ZBuffer(float* dep, int width, int height) :
-    arrayAllocator(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
+ZBuffer::ZBuffer(float* depRef, int width, int height) :
+    arrayAllocatorRef(HeapArrayAllocator::getInstance()), xSize(width), ySize(height) {
     getArrayAllocator()->allocateFloat32(depth, xSize * ySize);
 
     int pos = 0;
     for (int y = ySize - 1; y >= 0; y--) {
         for (int x = 0; x < xSize; x++) {
-            depth.get(xSize * y + x) = dep[pos];
+            depth.get(xSize * y + x) = depRef[pos];
             pos++;
         }
     }
@@ -31,11 +31,11 @@ ZBuffer::ZBuffer(float* dep, int width, int height) :
 ZBuffer::~ZBuffer() {
 }
 
-void ZBuffer::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void ZBuffer::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
     java::ArrayList<float> moved;
-    arrayAllocator->allocateFloat32(moved, depth.size());
+    arrayAllocatorRef->allocateFloat32(moved, depth.size());
     for (long int i = 0; i < depth.size(); i++) {
         moved.get(i) = depth.get(i);
     }
@@ -44,7 +44,7 @@ void ZBuffer::setArrayAllocator(ArrayAllocator *inArrayAllocator)
 
 ArrayAllocator *ZBuffer::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int ZBuffer::getSizeInBytes() const
@@ -65,6 +65,7 @@ float* ZBuffer::getZBuffer() const {
     if (depth.size() == 0) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     float* copy = new float[xSize * ySize];
     for (int i = 0; i < xSize * ySize; i++) {
         copy[i] = depth.get(i);
@@ -90,6 +91,7 @@ void ZBuffer::setDepth(int x, int y, float value) {
 }
 
 ZBuffer* ZBuffer::clone() const {
+    /// OWN: returned to the caller.
     ZBuffer* copy = new ZBuffer(xSize, ySize);
     for (int i = 0; i < xSize * ySize; i++) {
         copy->depth.get(i) = depth.get(i);
@@ -99,6 +101,7 @@ ZBuffer* ZBuffer::clone() const {
 
 IndexedColorImageUncompressed* ZBuffer::exportIndexedColorImage() const
 {
+    /// OWN: returned to the caller.
     IndexedColorImageUncompressed* image = new IndexedColorImageUncompressed();
     image->init(xSize, ySize);
     int pos = 0;
@@ -125,8 +128,9 @@ static char colorByte(double component)
     return (char)value;
 }
 
-RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
+RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* pRef) const
 {
+    /// OWN: returned to the caller.
     RGBImageUncompressed* image = new RGBImageUncompressed();
     image->init(xSize, ySize);
     int pos = 0;
@@ -136,7 +140,8 @@ RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
             float f = depth.get(pos);
             if ( f < 0.0 ) f = 0.0f;
             if ( f > 1.0 ) f = 1.0f;
-            ColorRgb* c = p->evalLinear(f);
+            /// OWN: deleted in this function.
+            ColorRgb* c = pRef->evalLinear(f);
             image->putPixel(x, y,
                 colorByte(c->r()), colorByte(c->g()),
                 colorByte(c->b()));
@@ -147,8 +152,9 @@ RGBImageUncompressed* ZBuffer::exportRGBImage(const RGBColorPalette* p) const
     return image;
 }
 
-RGBAImageUncompressed* ZBuffer::exportRGBAImage(const RGBColorPalette* p) const
+RGBAImageUncompressed* ZBuffer::exportRGBAImage(const RGBColorPalette* pRef) const
 {
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* image = new RGBAImageUncompressed();
     image->init(xSize, ySize);
     int pos = 0;
@@ -158,7 +164,8 @@ RGBAImageUncompressed* ZBuffer::exportRGBAImage(const RGBColorPalette* p) const
             float f = depth.get(pos);
             if ( f < 0.0 ) f = 0.0f;
             if ( f > 1.0 ) f = 1.0f;
-            ColorRgb* c = p->evalLinear(f);
+            /// OWN: deleted in this function.
+            ColorRgb* c = pRef->evalLinear(f);
             // Opaque, as done by the Java version
             image->putPixelA(x, y,
                 colorByte(c->r()), colorByte(c->g()),

@@ -9,6 +9,7 @@ class PolygonVisibilityBuffer {
   private:
     PolygonRasterContext context;
     const Sample background;
+    /// OWN: deleted in `PolygonVisibilityBuffer::~PolygonVisibilityBuffer<Sample>`.
     Sample *const samples;
 
   public:
@@ -27,7 +28,8 @@ class PolygonVisibilityBuffer {
     void setViewport(int x, int y, int width, int height) { context.setViewport(x, y, width, height); }
     void setTransform(const Matrix4x4d &matrix) { context.setTransform(matrix); }
     void clear();
-    void drawPolygon(int numberOfVertices, const Vector3Dd *vertices, Sample value);
+    /// BORROW: `verticesRef`: valid during the call; never deleted here.
+    void drawPolygon(int numberOfVertices, const Vector3Dd *verticesRef, Sample value);
 };
 
 #endif

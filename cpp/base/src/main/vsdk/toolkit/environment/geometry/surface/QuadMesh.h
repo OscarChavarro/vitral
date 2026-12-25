@@ -23,6 +23,7 @@ private:
     java::ArrayList< java::ArrayList<int> > incidentQuadsPerVertexArray;
     java::ArrayList<int> quadIndices;
 
+    /// OWN (return): new object; the caller deletes it.
     double* calculateMinMaxPositions() const;
 
 public:
@@ -56,15 +57,20 @@ public:
 
     void calculateNormals();
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
+    /// OWN (return): new object; the caller deletes it.
     TriangleMeshGroup* exportToTriangleMeshGroup() const;
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Surface::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
 
     java::String toString() const;
 };

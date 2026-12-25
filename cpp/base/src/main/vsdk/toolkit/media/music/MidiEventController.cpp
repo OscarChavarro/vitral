@@ -3,11 +3,25 @@
 namespace
 {
 
-struct MidiEventControllerFields
+class MidiEventControllerFields
 {
+private:
     MidiEventController value;
     int number;
-    const char *label;
+    /// BORROW: string constant; never deleted.
+    const char *labelRef;
+
+public:
+    /// BORROW: `labelRef`: kept in attribute `labelRef`; string constant, never deleted.
+    constexpr MidiEventControllerFields(MidiEventController value, int number, const char * labelRef)
+        : value(value), number(number), labelRef(labelRef)
+    {
+    }
+
+    MidiEventController getValue() const { return value; }
+    int getNumber() const { return number; }
+    /// BORROW (return): the attribute `labelRef`; never deleted by the caller.
+    const char * getLabelRef() const { return labelRef; }
 };
 
 const MidiEventControllerFields FIELDS[MidiEventControllerUtil::COUNT] = {
@@ -36,21 +50,21 @@ constexpr int MidiEventControllerUtil::COUNT;
 
 int MidiEventControllerUtil::getNumber(MidiEventController controller)
 {
-    return FIELDS[static_cast<int>(controller)].number;
+    return FIELDS[static_cast<int>(controller)].getNumber();
 }
 
 java::String MidiEventControllerUtil::getLabel(MidiEventController controller)
 {
-    return FIELDS[static_cast<int>(controller)].label;
+    return FIELDS[static_cast<int>(controller)].getLabelRef();
 }
 
 MidiEventController MidiEventControllerUtil::ofNumber(int number)
 {
     for (int i = 0; i < COUNT; i++)
     {
-        if (FIELDS[i].number == number)
+        if (FIELDS[i].getNumber() == number)
         {
-            return FIELDS[i].value;
+            return FIELDS[i].getValue();
         }
     }
     return MidiEventController::OTHER;

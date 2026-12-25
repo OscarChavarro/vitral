@@ -62,9 +62,9 @@ ViewportSet::ViewportSet()
       fullViewport(false), sizeXInPixels(0), sizeYInPixels(0),
       titleColor(1, 1, 1), selectedTitleColor(1, 1, 0),
       ownedElementScaler(new ViewportElementScaler()),
-      elementScaler(nullptr), i18nContext(nullptr)
+      elementScalerRef(nullptr), i18nContextRef(nullptr)
 {
-    elementScaler = ownedElementScaler;
+    elementScalerRef = ownedElementScaler;
     availableRenderModes.add(Viewport::RENDER_MODE_Z_BUFFER);
     availableRenderModes.add(Viewport::RENDER_MODE_RAYTRACING);
 }
@@ -80,12 +80,14 @@ ViewportSet::~ViewportSet()
 
 ViewportSet* ViewportSet::createStandardSet(const java::String& name)
 {
+    /// OWN: returned to the caller.
     ViewportSet* set = new ViewportSet();
     int numViews = 4;
     int i;
 
     set->setName(name);
     for ( i = 0; i < numViews; i++ ) {
+        /// OWN: handed to list `viewports`.
         Viewport* viewport = new Viewport();
         viewport->applyDefaultConfiguration(numViews, i);
         set->addViewport(viewport);
@@ -135,22 +137,23 @@ void ViewportSet::setAvailableRenderModes(const java::ArrayList<int>& modes)
 { if (modes.size() > 0) { availableRenderModes = modes; enforceAvailableRenderModes(); } }
 bool ViewportSet::isRenderModeAvailable(int mode) const
 { for (long i=0;i<availableRenderModes.size();i++) if (availableRenderModes.get(i)==mode) return true; return false; }
-void ViewportSet::coerceRenderMode(Viewport* v)
-{ if (v != nullptr && availableRenderModes.size()>0 && !isRenderModeAvailable(v->getRenderMode())) v->setRenderMode(availableRenderModes.get(0)); }
+void ViewportSet::coerceRenderMode(Viewport* vRef)
+{ if (vRef != nullptr && availableRenderModes.size()>0 && !isRenderModeAvailable(vRef->getRenderMode())) vRef->setRenderMode(availableRenderModes.get(0)); }
 void ViewportSet::enforceAvailableRenderModes()
 { for (long i=0;i<viewports.size();i++) coerceRenderMode(viewports.get(i)); }
-void ViewportSet::cycleRenderMode(Viewport* v)
-{ if (v == nullptr || availableRenderModes.size()==0) return; int next=availableRenderModes.get(0); for(long i=0;i<availableRenderModes.size();i++) if(availableRenderModes.get(i)==v->getRenderMode()){next=availableRenderModes.get((i+1)%availableRenderModes.size());break;} v->setRenderMode(next); }
+void ViewportSet::cycleRenderMode(Viewport* vRef)
+{ if (vRef == nullptr || availableRenderModes.size()==0) return; int next=availableRenderModes.get(0); for(long i=0;i<availableRenderModes.size();i++) if(availableRenderModes.get(i)==vRef->getRenderMode()){next=availableRenderModes.get((i+1)%availableRenderModes.size());break;} vRef->setRenderMode(next); }
 
 Viewport* ViewportSet::removeViewport(int index)
 {
     if ( index < 0 || index >= viewports.size() ) {
         return nullptr;
     }
-    Viewport* removed = viewports.get(index);
+    /// BORROW: element of `viewports`; valid in this function; never deleted here.
+    Viewport* removedRef = viewports.get(index);
     viewports.remove((long)index);
     updateLayout();
-    return removed;
+    return removedRef;
 }
 
 int ViewportSet::getSelectedViewportIndex() const
@@ -172,16 +175,16 @@ Viewport* ViewportSet::getSelectedViewport()
     return viewports.get(selectedViewportIndex);
 }
 
-bool ViewportSet::isSelected(const Viewport* viewport)
+bool ViewportSet::isSelected(const Viewport* viewportRef)
 {
-    return viewport != nullptr && viewport == getSelectedViewport();
+    return viewportRef != nullptr && viewportRef == getSelectedViewport();
 }
 
-bool ViewportSet::selectViewport(const Viewport* viewport)
+bool ViewportSet::selectViewport(const Viewport* viewportRef)
 {
     int i;
     for ( i = 0; i < viewports.size(); i++ ) {
-        if ( viewports.get(i) == viewport ) {
+        if ( viewports.get(i) == viewportRef ) {
             selectedViewportIndex = i;
             return true;
         }
@@ -269,28 +272,30 @@ void ViewportSet::setSelectedTitleColor(const ColorRgb& selectedTitleColor)
 
 Widget* ViewportSet::getI18nContext() const
 {
-    return i18nContext;
+    return i18nContextRef;
 }
 
-void ViewportSet::setI18nContext(Widget* i18nContext)
+void ViewportSet::setI18nContext(Widget* i18nContextRef)
 {
-    this->i18nContext = i18nContext;
+    this->i18nContextRef = i18nContextRef;
 }
 
-java::String ViewportSet::getTitleFor(const Viewport* viewport) const
+java::String ViewportSet::getTitleFor(const Viewport* viewportRef) const
 {
-    java::String command = viewport->getProjectionLocationCommand();
+    java::String command = viewportRef->getProjectionLocationCommand();
     java::String name = findMenuItemName(
         ViewportSetCommands::POPUP_PROJECTION_LOCATION, command);
 
-    if ( name.isEmpty() && i18nContext != nullptr ) {
-        WidgetCommand* widgetCommand = i18nContext->getCommandByName(command);
-        if ( widgetCommand != nullptr ) {
-            name = widgetCommand->getName();
+    if ( name.isEmpty() && i18nContextRef != nullptr ) {
+        /// BORROW: result of `Widget::getCommandByName`; valid in this function; never deleted
+        /// here.
+        WidgetCommand* widgetCommandRef = i18nContextRef->getCommandByName(command);
+        if ( widgetCommandRef != nullptr ) {
+            name = widgetCommandRef->getName();
         }
     }
     if ( name.isEmpty() ) {
-        return viewport->getTitle();
+        return viewportRef->getTitle();
     }
     return name;
 }
@@ -298,22 +303,24 @@ java::String ViewportSet::getTitleFor(const Viewport* viewport) const
 java::String ViewportSet::findMenuItemName(const java::String& popupName,
                                            const java::String& command) const
 {
-    if ( i18nContext == nullptr ) {
+    if ( i18nContextRef == nullptr ) {
         return java::String("");
     }
 
-    WidgetMenu* popup = i18nContext->getPopup(popupName);
-    if ( popup == nullptr ) {
+    /// BORROW: result of `Widget::getPopup`; valid in this function; never deleted here.
+    WidgetMenu* popupRef = i18nContextRef->getPopup(popupName);
+    if ( popupRef == nullptr ) {
         return java::String("");
     }
 
     long i;
-    for ( i = 0; i < popup->getChildren().size(); i++ ) {
-        WidgetMenuItem* item =
-            dynamic_cast<WidgetMenuItem*>(popup->getChildren().get(i));
-        if ( item != nullptr && !item->isSeparator() &&
-             command.equals(item->getCommandName()) ) {
-            return item->getName();
+    for ( i = 0; i < popupRef->getChildren().size(); i++ ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        WidgetMenuItem* itemRef =
+            dynamic_cast<WidgetMenuItem*>(popupRef->getChildren().get(i));
+        if ( itemRef != nullptr && !itemRef->isSeparator() &&
+             command.equals(itemRef->getCommandName()) ) {
+            return itemRef->getName();
         }
     }
     return java::String("");
@@ -321,19 +328,19 @@ java::String ViewportSet::findMenuItemName(const java::String& popupName,
 
 ViewportElementScaler* ViewportSet::getElementScaler() const
 {
-    return elementScaler;
+    return elementScalerRef;
 }
 
-void ViewportSet::setElementScaler(ViewportElementScaler* elementScaler)
+void ViewportSet::setElementScaler(ViewportElementScaler* elementScalerRef)
 {
-    if ( elementScaler != nullptr ) {
-        this->elementScaler = elementScaler;
+    if ( elementScalerRef != nullptr ) {
+        this->elementScalerRef = elementScalerRef;
     }
 }
 
-const ColorRgb& ViewportSet::getTitleColorFor(const Viewport* viewport)
+const ColorRgb& ViewportSet::getTitleColorFor(const Viewport* viewportRef)
 {
-    if ( isSelected(viewport) ) {
+    if ( isSelected(viewportRef) ) {
         return selectedTitleColor;
     }
     return titleColor;
@@ -395,38 +402,40 @@ Viewport* ViewportSet::findViewportAt(int x, int y) const
 
     double xPercent = ((double)x) / ((double)sizeXInPixels);
     double yPercent = 1 - ((double)y) / ((double)sizeYInPixels);
-    Viewport* found = nullptr;
+    /// BORROW: `viewportRef`; valid in this function; never deleted here.
+    Viewport* foundRef = nullptr;
     long i;
 
     for ( i = 0; i < viewports.size(); i++ ) {
-        Viewport* viewport = viewports.get(i);
-        if ( viewport->isActive() && viewport->contains(xPercent, yPercent) ) {
-            found = viewport;
+        /// BORROW: element of `viewports`; valid in this function; never deleted here.
+        Viewport* viewportRef = viewports.get(i);
+        if ( viewportRef->isActive() && viewportRef->contains(xPercent, yPercent) ) {
+            foundRef = viewportRef;
         }
     }
-    return found;
+    return foundRef;
 }
 
-int ViewportSet::toViewportX(const Viewport* viewport, int x) const
+int ViewportSet::toViewportX(const Viewport* viewportRef, int x) const
 {
-    return x - viewport->getPixelStartX();
+    return x - viewportRef->getPixelStartX();
 }
 
-int ViewportSet::toViewportY(const Viewport* viewport, int y) const
+int ViewportSet::toViewportY(const Viewport* viewportRef, int y) const
 {
-    return y + viewport->getPixelSizeY() -
-        (sizeYInPixels - viewport->getPixelStartY());
+    return y + viewportRef->getPixelSizeY() -
+        (sizeYInPixels - viewportRef->getPixelStartY());
 }
 
-int ViewportSet::toSetX(const Viewport* viewport, int x) const
+int ViewportSet::toSetX(const Viewport* viewportRef, int x) const
 {
-    return x + viewport->getPixelStartX();
+    return x + viewportRef->getPixelStartX();
 }
 
-int ViewportSet::toSetY(const Viewport* viewport, int y) const
+int ViewportSet::toSetY(const Viewport* viewportRef, int y) const
 {
-    return y - viewport->getPixelSizeY() +
-        (sizeYInPixels - viewport->getPixelStartY());
+    return y - viewportRef->getPixelSizeY() +
+        (sizeYInPixels - viewportRef->getPixelStartY());
 }
 
 void ViewportSet::updateLayout()
@@ -469,7 +478,7 @@ void ViewportSet::updateLayout()
     }
 }
 
-void ViewportSet::applyLayout(const double layouts[][4][4], int layoutsCount)
+void ViewportSet::applyLayout(const double layoutsRef[][4][4], int layoutsCount)
 {
     // Applies the layout selected by `layoutStyle` among the given ones.
     // After the last defined layout there is one more style, where only the
@@ -480,7 +489,7 @@ void ViewportSet::applyLayout(const double layouts[][4][4], int layoutsCount)
         showOnlySelectedViewport();
     }
     else {
-        applyAreas(layouts[style], (int)viewports.size());
+        applyAreas(layoutsRef[style], (int)viewports.size());
     }
 }
 
@@ -489,23 +498,25 @@ void ViewportSet::showOnlySelectedViewport()
     int i;
 
     for ( i = 0; i < viewports.size(); i++ ) {
-        Viewport* viewport = viewports.get(i);
-        viewport->setActive(i == selectedViewportIndex);
+        /// BORROW: element of `viewports`; valid in this function; never deleted here.
+        Viewport* viewportRef = viewports.get(i);
+        viewportRef->setActive(i == selectedViewportIndex);
         if ( i == selectedViewportIndex ) {
-            viewport->setPercentArea(0, 0, 1, 1);
+            viewportRef->setPercentArea(0, 0, 1, 1);
         }
     }
 }
 
-void ViewportSet::applyAreas(const double areas[][4], int n)
+void ViewportSet::applyAreas(const double areasRef[][4], int n)
 {
     int i;
 
     for ( i = 0; i < n; i++ ) {
-        Viewport* viewport = viewports.get(i);
-        viewport->setActive(true);
-        viewport->setPercentArea(areas[i][0], areas[i][1], areas[i][2],
-                                 areas[i][3]);
+        /// BORROW: element of `viewports`; valid in this function; never deleted here.
+        Viewport* viewportRef = viewports.get(i);
+        viewportRef->setActive(true);
+        viewportRef->setPercentArea(areasRef[i][0], areasRef[i][1], areasRef[i][2],
+                                 areasRef[i][3]);
     }
 }
 

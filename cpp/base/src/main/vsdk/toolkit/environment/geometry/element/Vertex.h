@@ -28,11 +28,7 @@ class Vertex
 private:
     Vector3Dd position;
 
-public:
-    /// Public because `setNormal` normalizes, and the meshes store their normals as they are
     Vector3Dd normal;
-
-private:
     Vector3Dd binormal;
     Vector3Dd tangent;
 
@@ -40,7 +36,8 @@ private:
     double u;
     double v;
 
-    java::ArrayList<Triangle>* incidentTriangles;
+    /// BORROW: list of the caller, may be null; copies of the vertex share it; never deleted here.
+    java::ArrayList<Triangle>* incidentTrianglesRef;
 
 public:
 
@@ -58,15 +55,21 @@ public:
     Vector3Dd getTangent() const;
     double getU() const;
     double getV() const;
+    /// BORROW (return): attribute `incidentTrianglesRef`; never deleted by the caller.
     java::ArrayList<Triangle>* getIncidentTriangles() const;
 
     void setPosition(const Vector3Dd& position);
+    /// Normalizes its argument, unlike `setUnnormalizedNormal`
     void setNormal(const Vector3Dd& normal);
+    /// Keeps the normal as it is, as the meshes store theirs
+    void setUnnormalizedNormal(const Vector3Dd& value) { normal = value; }
     void setBinormal(const Vector3Dd& binormal);
     void setTangent(const Vector3Dd& tangent);
     void setU(double u);
     void setV(double v);
-    void setIncidentTriangles(java::ArrayList<Triangle>* incidentTriangles);
+    /// BORROW: `incidentTrianglesRef`: kept in attribute `incidentTrianglesRef` (see its owner);
+    /// never deleted here.
+    void setIncidentTriangles(java::ArrayList<Triangle>* incidentTrianglesRef);
 
     Triangle getIncidentTriangleAt(int index) const;
 

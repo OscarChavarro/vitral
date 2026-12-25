@@ -18,6 +18,7 @@ class WindowEventQueue
 
   private:
     // The events, in a ring that grows when it is full
+    /// OWN: deleted in `WindowEventQueue::add`, `WindowEventQueue::~WindowEventQueue`.
     WindowEvent *events;
     int capacity;
     int head;
@@ -35,7 +36,8 @@ class WindowEventQueue
 
     bool add(const WindowEvent &event);
 
-    int peep(WindowEvent *event, bool get, bool includeSentinel);
+    /// BORROW: `eventRef`: valid during the call; never deleted here.
+    int peep(WindowEvent *eventRef, bool get, bool includeSentinel);
 
     void flush(int type);
 

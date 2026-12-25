@@ -48,18 +48,22 @@ public:
     */
     static bool isFlat(DoomPictureAnimationRange range);
 
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* getFirstName(DoomPictureAnimationRange range);
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* getLastName(DoomPictureAnimationRange range);
 
     /**
     @return the COUNT constants, in the order of Java's `values()`
     */
+    /// BORROW (return): static table of all the values; never deleted by the caller.
     static const DoomPictureAnimationRange* values();
 
     /**
     @return the name of the Java enum constant (i.e. "NUKAGE"), as Java's
     `DoomPictureAnimationRange.name()`
     */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* name(DoomPictureAnimationRange range);
 
 private:

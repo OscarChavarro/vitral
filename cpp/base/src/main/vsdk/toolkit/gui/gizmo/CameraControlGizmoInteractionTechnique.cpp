@@ -14,9 +14,9 @@ const double CameraControlGizmoInteractionTechnique::MAX_ELEVATION =
     java::Math::toRadians(89.0);
 
 CameraControlGizmoInteractionTechnique::CameraControlGizmoInteractionTechnique(
-    CameraControlGizmo* gizmo)
+    CameraControlGizmo* gizmoRef)
 {
-    this->gizmo = gizmo;
+    this->gizmoRef = gizmoRef;
     animationDurationInSeconds =
         CameraControlGizmoAnimation::DEFAULT_DURATION_IN_SECONDS;
     animation = nullptr;
@@ -33,7 +33,7 @@ CameraControlGizmoInteractionTechnique::~CameraControlGizmoInteractionTechnique(
 CameraControlGizmo*
 CameraControlGizmoInteractionTechnique::getGizmo() const
 {
-    return gizmo;
+    return gizmoRef;
 }
 
 double
@@ -52,7 +52,7 @@ CameraControlGizmoInteractionTechnique::setAnimationDurationInSeconds(
 bool
 CameraControlGizmoInteractionTechnique::isActive() const
 {
-    return gizmo->isActive() || gestureInCourse;
+    return gizmoRef->isActive() || gestureInCourse;
 }
 
 bool
@@ -74,7 +74,7 @@ CameraControlGizmoInteractionTechnique::advanceAnimation(long long nanoTime)
         return false;
     }
     bool changed = animation->advance(nanoTime);
-    gizmo->updateHudCamera();
+    gizmoRef->updateHudCamera();
     return changed;
 }
 
@@ -91,19 +91,21 @@ CameraControlGizmoInteractionTechnique::cancelAnimation()
 bool
 CameraControlGizmoInteractionTechnique::animateToRegion(int region)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `CameraControlGizmo::getCamera`; valid in this function; never deleted
+    /// here.
+    Camera* cameraRef = gizmoRef->getCamera();
 
-    if ( camera == nullptr || region < 0 ||
+    if ( cameraRef == nullptr || region < 0 ||
          region >= CameraControlGizmo::NUMBER_OF_CUBE_REGIONS ) {
         return false;
     }
     cancelAnimation();
     Matrix4x4d target;
-    if ( !gizmo->calculateViewRotation(region, camera->getRotation(),
+    if ( !gizmoRef->calculateViewRotation(region, cameraRef->getRotation(),
              &target) ) {
         return false;
     }
-    animation = new CameraControlGizmoAnimation(camera, target,
+    animation = new CameraControlGizmoAnimation(cameraRef, target,
         animationDurationInSeconds);
     return true;
 }
@@ -126,10 +128,10 @@ CameraControlGizmoInteractionTechnique::processMouseExitedEvent()
     if ( gestureInCourse ) {
         return false;
     }
-    bool changed = gizmo->isActive() ||
-        gizmo->getVolatileSelection() != CameraControlGizmo::NO_REGION;
-    gizmo->setActive(false);
-    gizmo->setVolatileSelection(CameraControlGizmo::NO_REGION);
+    bool changed = gizmoRef->isActive() ||
+        gizmoRef->getVolatileSelection() != CameraControlGizmo::NO_REGION;
+    gizmoRef->setActive(false);
+    gizmoRef->setVolatileSelection(CameraControlGizmo::NO_REGION);
     return changed;
 }
 
@@ -138,24 +140,26 @@ CameraControlGizmoInteractionTechnique::processMousePressedEvent(
     const MouseEvent& e)
 {
     endGesture();
-    if ( !gizmo->containsPixel(e.getX(), e.getY()) ||
-         gizmo->getCamera() == nullptr ) {
+    if ( !gizmoRef->containsPixel(e.getX(), e.getY()) ||
+         gizmoRef->getCamera() == nullptr ) {
         return false;
     }
     updateHover(e.getX(), e.getY());
     cancelAnimation();
 
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `CameraControlGizmo::getCamera`; valid in this function; never deleted
+    /// here.
+    Camera* cameraRef = gizmoRef->getCamera();
     gestureInCourse = true;
-    pressRegion = gizmo->pickRegion(e.getX(), e.getY());
+    pressRegion = gizmoRef->pickRegion(e.getX(), e.getY());
     pressX = e.getX();
     pressY = e.getY();
-    pressHudCamera = new Camera(*gizmo->getHudCamera());
-    pressRotation = camera->getRotation().withoutTranslation();
-    pressPivot = camera->getFocusedPosition();
-    pressDistance = pressPivot.subtract(camera->getPosition()).length();
+    pressHudCamera = new Camera(*gizmoRef->getHudCamera());
+    pressRotation = cameraRef->getRotation().withoutTranslation();
+    pressPivot = cameraRef->getFocusedPosition();
+    pressDistance = pressPivot.subtract(cameraRef->getPosition()).length();
     pressCompassAngle = CameraControlGizmo::compassAngleAt(
-        e.getX() - gizmo->getHudX(), e.getY() - gizmo->getHudY(),
+        e.getX() - gizmoRef->getHudX(), e.getY() - gizmoRef->getHudY(),
         *pressHudCamera);
     return true;
 }
@@ -216,11 +220,11 @@ CameraControlGizmoInteractionTechnique::processMouseReleasedEvent(
 
 bool
 CameraControlGizmoInteractionTechnique::orbitRotation(int dx, int dy,
-    Matrix4x4d* result)
+    Matrix4x4d* resultRef)
 {
     double scale = ORBIT_RADIANS_PER_PIXEL *
-        ((double)gizmo->getBaseSizeInPixels() /
-         java::Math::max(1, gizmo->getSizeInPixels()));
+        ((double)gizmoRef->getBaseSizeInPixels() /
+         java::Math::max(1, gizmoRef->getSizeInPixels()));
     Vector3Dd front = Vector3Dd(pressRotation.get(0, 0),
         pressRotation.get(1, 0), pressRotation.get(2, 0)).normalized();
     double elevation = java::Math::asin(java::Math::max(-1.0,
@@ -239,25 +243,25 @@ CameraControlGizmoInteractionTechnique::orbitRotation(int dx, int dy,
         java::Math::cos(elevation) * java::Math::sin(azimuth),
         java::Math::sin(elevation));
     return CameraControlGizmo::createCameraRotation(newFront,
-        Vector3Dd(0, 0, 1), result);
+        Vector3Dd(0, 0, 1), resultRef);
 }
 
 bool
 CameraControlGizmoInteractionTechnique::compassRotation(int x, int y,
-    int dx, Matrix4x4d* result)
+    int dx, Matrix4x4d* resultRef)
 {
     (void)dx;
     if ( java::Double::isNaN(pressCompassAngle) ) {
         return false;
     }
-    double angle = CameraControlGizmo::compassAngleAt(x - gizmo->getHudX(),
-        y - gizmo->getHudY(), *pressHudCamera);
+    double angle = CameraControlGizmo::compassAngleAt(x - gizmoRef->getHudX(),
+        y - gizmoRef->getHudY(), *pressHudCamera);
     if ( java::Double::isNaN(angle) ) {
         return false;
     }
     double sweep = angle - pressCompassAngle;
     // The scene turns by the sweep, so the camera turns the other way
-    *result = Matrix4x4d().axisRotation(-sweep, Vector3Dd(0, 0, 1))
+    *resultRef = Matrix4x4d().axisRotation(-sweep, Vector3Dd(0, 0, 1))
         .multiply(pressRotation);
     return true;
 }
@@ -266,28 +270,30 @@ void
 CameraControlGizmoInteractionTechnique::applyRotation(
     const Matrix4x4d& rotation)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `CameraControlGizmo::getCamera`; valid in this function; never deleted
+    /// here.
+    Camera* cameraRef = gizmoRef->getCamera();
     Vector3Dd front = Vector3Dd(rotation.get(0, 0), rotation.get(1, 0),
         rotation.get(2, 0)).normalized();
 
-    camera->setRotation(rotation);
-    camera->setPosition(pressPivot.subtract(front.multiply(pressDistance)));
-    camera->updateVectors();
-    gizmo->updateHudCamera();
+    cameraRef->setRotation(rotation);
+    cameraRef->setPosition(pressPivot.subtract(front.multiply(pressDistance)));
+    cameraRef->updateVectors();
+    gizmoRef->updateHudCamera();
 }
 
 bool
 CameraControlGizmoInteractionTechnique::updateHover(int x, int y)
 {
-    bool wasActive = gizmo->isActive();
-    int previous = gizmo->getVolatileSelection();
-    bool inside = gizmo->containsPixel(x, y);
+    bool wasActive = gizmoRef->isActive();
+    int previous = gizmoRef->getVolatileSelection();
+    bool inside = gizmoRef->containsPixel(x, y);
 
-    gizmo->setActive(inside);
-    gizmo->setVolatileSelection(inside ? gizmo->pickRegion(x, y) :
+    gizmoRef->setActive(inside);
+    gizmoRef->setVolatileSelection(inside ? gizmoRef->pickRegion(x, y) :
         CameraControlGizmo::NO_REGION);
-    return wasActive != gizmo->isActive() ||
-        previous != gizmo->getVolatileSelection();
+    return wasActive != gizmoRef->isActive() ||
+        previous != gizmoRef->getVolatileSelection();
 }
 
 void

@@ -31,7 +31,8 @@ public:
     FramebufferMenuBar(const FramebufferMenuBar &) = delete;
     FramebufferMenuBar &operator=(const FramebufferMenuBar &) = delete;
 
-    void setMenu(WidgetMenu *menu);
+    /// BORROW: `menuRef`: kept in attribute `menubarRef` (see its owner); never deleted here.
+    void setMenu(WidgetMenu *menuRef);
     // Lays the bar out along the top of an area, wrapping to more rows when it is too narrow, and forgets any posted
     // menu (the surface is about to be redrawn). Returns the height of the bar.
     int layout(Framebuffer &surface, const FramebufferTheme &theme, int x, int y, int width);
@@ -43,17 +44,22 @@ public:
     // Posts a menu as a Motif popup menu with its top-left corner at (x, y), moved to fit on the surface. It is not
     // attached to the bar: keyPressed() and mouseEvent() drive it as the bar's menus (Left and Right do not move to
     // other menus) and takeChosen() returns its chosen item. The menu must live while it is posted.
-    void popup(WidgetMenu *menu, int x, int y);
+    /// BORROW: `menuRef`: kept in attribute `menuRef` (see its owner); never deleted here.
+    void popup(WidgetMenu *menuRef, int x, int y);
     // Return true when the event was for the menus.
     bool keyPressed(const KeyEvent &event);
     bool mouseEvent(const FramebufferEvent &event);
     // The item chosen since the last call, or null.
+    /// BORROW (return): item of the shown menus, or null; owned by the `Widget` of the application;
+    /// never deleted by the caller.
     WidgetMenuItem *takeChosen();
 
 private:
     class Entry {
     public:
-        WidgetMenuElement *element;
+        /// BORROW: menu element of the application, owned by its `Widget`; valid while the menu is
+        /// shown; never deleted here.
+        WidgetMenuElement *elementRef;
         java::String label;
         java::String accelerator;
         char mnemonic;
@@ -70,7 +76,9 @@ private:
 
     class Popup {
     public:
-        WidgetMenu *menu;
+        /// BORROW: menu of the application, owned by its `Widget`; must live while it is posted;
+        /// never deleted here.
+        WidgetMenu *menuRef;
         java::ArrayList<Entry> entries;
         int x;
         int y;
@@ -80,10 +88,16 @@ private:
         FramebufferSnapshot saved;
     };
 
-    Framebuffer *surface;
+    /// BORROW: surface given to `layout`, of the application; must outlive the use of this bar;
+    /// never deleted here.
+    Framebuffer *surfaceRef;
     FramebufferTheme theme;
-    WidgetMenu *menubar;
+    /// BORROW: menu given to `setMenu`, owned by its `Widget`; must outlive the use of this bar;
+    /// never deleted here.
+    WidgetMenu *menubarRef;
     java::ArrayList<Entry> bar;
+    /// OWN: elements deleted in `FramebufferMenuBar::closeFrom`, `FramebufferMenuBar::layout`,
+    /// `FramebufferMenuBar::~FramebufferMenuBar`.
     java::ArrayList<Popup *> popups;
     int barX;
     int barY;
@@ -93,9 +107,12 @@ private:
     bool active;
     bool popupMode;
     bool pressed;
-    WidgetMenuItem *chosen;
+    /// BORROW: item of the shown menus, or null; owned by the `Widget` of the application; never
+    /// deleted here.
+    WidgetMenuItem *chosenRef;
 
-    static Entry describe(WidgetMenuElement *element);
+    /// BORROW: `elementRef`: kept in attribute `elementRef` (see its owner); never deleted here.
+    static Entry describe(WidgetMenuElement *elementRef);
     static bool selectable(const Entry &entry);
     int margin() const;
     int padding() const;
@@ -109,7 +126,10 @@ private:
 
     void post(int barIndex, bool armFirst);
     void postSubmenu(int level, bool armFirst);
-    Popup *openPopup(WidgetMenu *menu, int anchorX, int anchorY, int anchorWidth, int anchorHeight, bool beside);
+    /// BORROW: `menuRef`: kept in attribute `menuRef` (see its owner); never deleted here.
+    /// BORROW (return): new popup owned by `popups`; deleted in `FramebufferMenuBar::closeFrom`;
+    /// never deleted by the caller.
+    Popup *openPopup(WidgetMenu *menuRef, int anchorX, int anchorY, int anchorWidth, int anchorHeight, bool beside);
     void closeFrom(int level);
     void armBar(int index);
     void arm(int level, int index);

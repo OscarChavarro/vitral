@@ -17,18 +17,20 @@ index over its elements), so that every collection returns the same type.
 template <class E>
 class Iterator {
   protected:
-    const void *source;
+    /// BORROW: collection that gave this iterator; must outlive it and not change meanwhile; never
+    /// deleted here.
+    const void *sourceRef;
     long cursor;
-    long (*sizeOf)(const void *source);
-    const E &(*elementAt)(const void *source, long index);
+    long (*sizeOf)(const void *sourceRef);
+    const E &(*elementAt)(const void *sourceRef, long index);
 
-    Iterator() : source(nullptr), cursor(0), sizeOf(nullptr), elementAt(nullptr) {}
+    Iterator() : sourceRef(nullptr), cursor(0), sizeOf(nullptr), elementAt(nullptr) {}
 
   public:
     bool
     hasNext() const
     {
-        return source != nullptr && cursor < sizeOf(source);
+        return sourceRef != nullptr && cursor < sizeOf(sourceRef);
     }
 
     /**
@@ -40,7 +42,7 @@ class Iterator {
         if ( !hasNext() ) {
             throw NoSuchElementException();
         }
-        return elementAt(source, cursor++);
+        return elementAt(sourceRef, cursor++);
     }
 
     /**

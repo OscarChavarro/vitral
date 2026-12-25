@@ -44,15 +44,15 @@ TriangleMeshAccelerationMethodUtil::name(TriangleMeshAccelerationMethod value)
 }
 
 bool
-TriangleMeshAccelerationMethodUtil::fromName(const char *text,
+TriangleMeshAccelerationMethodUtil::fromName(const char *textRef,
     TriangleMeshAccelerationMethod &outValue)
 {
-    if (text == 0) {
+    if (textRef == 0) {
         return false;
     }
     for (int code = 0; code < COUNT; code++) {
         const TriangleMeshAccelerationMethod candidate = fromCode(code);
-        if (std::strcmp(text, name(candidate)) == 0) {
+        if (std::strcmp(textRef, name(candidate)) == 0) {
             outValue = candidate;
             return true;
         }
@@ -61,15 +61,15 @@ TriangleMeshAccelerationMethodUtil::fromName(const char *text,
 }
 
 void
-TriangleAccelerationStructure::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+TriangleAccelerationStructure::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
 }
 
 ArrayAllocator *
 TriangleAccelerationStructure::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int
@@ -81,7 +81,7 @@ TriangleAccelerationStructure::getSizeInBytes() const
 
 TriangleAccelerationStructure::TriangleAccelerationStructure() :
     builtVertexCount(-1), builtTriangleCount(-1),
-    arrayAllocator(HeapArrayAllocator::getInstance())
+    arrayAllocatorRef(HeapArrayAllocator::getInstance())
 {
     for (int a = 0; a < 3; a++) {
         vertexBounds[a] = 1e308;
@@ -109,10 +109,10 @@ TriangleAccelerationStructure::recordBuiltMesh(const java::ArrayList<double> &po
 }
 
 void
-TriangleAccelerationStructure::getVertexBounds(double *outMinMax) const
+TriangleAccelerationStructure::getVertexBounds(double *outMinMaxRef) const
 {
     for (int i = 0; i < 6; i++) {
-        outMinMax[i] = vertexBounds[i];
+        outMinMaxRef[i] = vertexBounds[i];
     }
 }
 
@@ -143,32 +143,32 @@ absoluteValue(double x)
 
 void
 TriangleAccelerationStructure::triangleBox(const java::ArrayList<double> &positions,
-    const java::ArrayList<int> &indexes, int triangle, double *lo, double *hi)
+    const java::ArrayList<int> &indexes, int triangle, double *loRef, double *hiRef)
 {
     for (int a = 0; a < 3; a++) {
-        lo[a] = 1e30;
-        hi[a] = -1e30;
+        loRef[a] = 1e30;
+        hiRef[a] = -1e30;
     }
     for (int k = 0; k < 3; k++) {
         const int vertex = indexes.get(triangle * 3 + k);
         for (int a = 0; a < 3; a++) {
             const double c = positions.get(vertex * 3 + a);
-            lo[a] = c < lo[a] ? c : lo[a];
-            hi[a] = c > hi[a] ? c : hi[a];
+            loRef[a] = c < loRef[a] ? c : loRef[a];
+            hiRef[a] = c > hiRef[a] ? c : hiRef[a];
         }
     }
-    padBox(lo, hi);
+    padBox(loRef, hiRef);
 }
 
 void
-TriangleAccelerationStructure::padBox(double *lo, double *hi)
+TriangleAccelerationStructure::padBox(double *loRef, double *hiRef)
 {
     for (int a = 0; a < 3; a++) {
-        const double magnitude = absoluteValue(lo[a]) > absoluteValue(hi[a]) ?
-            absoluteValue(lo[a]) : absoluteValue(hi[a]);
+        const double magnitude = absoluteValue(loRef[a]) > absoluteValue(hiRef[a]) ?
+            absoluteValue(loRef[a]) : absoluteValue(hiRef[a]);
         const double pad = magnitude * RELATIVE_BOX_PADDING + ABSOLUTE_BOX_PADDING;
-        lo[a] -= pad;
-        hi[a] += pad;
+        loRef[a] -= pad;
+        hiRef[a] += pad;
     }
 }
 
@@ -199,12 +199,12 @@ bool
 TriangleAccelerationStructure::firstHitBruteForce(const Ray &ray,
     const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
     double &outT, double &outU, double &outV, int &outTriangle,
-    RayQueryWorkspace *workspace)
+    RayQueryWorkspace *workspaceRef)
 {
     const int triangleCount = (int)(indexes.size() / 3);
     // No nodes: every triangle is a primitive test.
     RaytraceStatistics::recordPrimitiveLevelTraversal(
-        workspace != nullptr ? &workspace->getStatistics() : nullptr, 0, triangleCount);
+        workspaceRef != nullptr ? &workspaceRef->getStatistics() : nullptr, 0, triangleCount);
     double bestT = 1e308;
     double bestU = 0;
     double bestV = 0;

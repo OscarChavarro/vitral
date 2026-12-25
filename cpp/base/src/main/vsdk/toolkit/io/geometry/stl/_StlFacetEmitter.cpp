@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 
 void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
-                                      const java::String* name,
+                                      const java::String* nameRef,
                                       const java::ArrayList<Facet>& facets,
                                       double scaleFactor)
 {
@@ -17,7 +17,7 @@ void _StlFacetEmitter::writeBinaryStl(java::OutputStream& outputStream,
     std::memset(header, 0, sizeof(header));
     // Java: `getBytes(StandardCharsets.US_ASCII)`, which turns each
     // non-ASCII character into '?'
-    java::String label = buildHeader(name);
+    java::String label = buildHeader(nameRef);
     int labelLength = label.length();
     int copyLength = labelLength < 80 ? labelLength : 80;
     int i;
@@ -65,10 +65,10 @@ void _StlFacetEmitter::writeFloat(java::OutputStream& outputStream,
     FilePersistenceElement::writeFloatLE(outputStream, (float)value);
 }
 
-java::String _StlFacetEmitter::buildHeader(const java::String* name)
+java::String _StlFacetEmitter::buildHeader(const java::String* nameRef)
 {
-    if ( name == nullptr || name->trim().isEmpty() ) {
+    if ( nameRef == nullptr || nameRef->trim().isEmpty() ) {
         return "Vitral STL binary";
     }
-    return java::String("Vitral STL binary: ") + name->trim();
+    return java::String("Vitral STL binary: ") + nameRef->trim();
 }

@@ -61,15 +61,17 @@ public:
     if(entries.get(face) != nullptr)
       return;
 
+    /// OWN: handed to `entries`; deleted in `_BadTriangleQueue::erase`.
     Entry* entry = new Entry{face, quality, nullptr, nullptr};
-    entry->positionNode = byPosition.add(entry, PositionLess());
-    Node* next = byPosition.next(entry->positionNode);
-    if(next == nullptr || quality < next->getValue()->quality)
-      entry->qualityNode = byQuality.add(entry, IsWorse());
-    else if(next->getValue()->quality < quality)
-      entry->qualityNode = byQuality.add(entry, IsNotBetter());
+    entry->positionNodeRef = byPosition.add(entry, PositionLess());
+    /// ARENA: node of the treap `byPosition`; deleted by the treap.
+    Node* nextRef = byPosition.next(entry->positionNodeRef);
+    if(nextRef == nullptr || quality < nextRef->getValue()->quality)
+      entry->qualityNodeRef = byQuality.add(entry, IsWorse());
+    else if(nextRef->getValue()->quality < quality)
+      entry->qualityNodeRef = byQuality.add(entry, IsNotBetter());
     else
-      entry->qualityNode = byQuality.addBefore(entry, next->getValue()->qualityNode);
+      entry->qualityNodeRef = byQuality.addBefore(entry, nextRef->getValue()->qualityNodeRef);
     entries.get(face) = entry;
   }
 
@@ -77,11 +79,12 @@ public:
   // be the ones that it had when it was inserted.
   void erase(const FaceHandle& face)
   {
+    /// OWN: entry of `entries` for this face; taken out and deleted here.
     Entry* entry = entries.get(face);
     if(entry == nullptr)
       return;
-    byPosition.remove(entry->positionNode);
-    byQuality.remove(entry->qualityNode);
+    byPosition.remove(entry->positionNodeRef);
+    byQuality.remove(entry->qualityNodeRef);
     entries.get(face) = nullptr;
     delete entry;
   }
@@ -102,17 +105,20 @@ private:
   struct Entry {
     FaceHandle face;
     Quality quality;
-    Node* positionNode;
-    Node* qualityNode;
+    /// ARENA: node of the treap `byPosition`; deleted by the treap.
+    Node* positionNodeRef;
+    /// ARENA: node of the treap `byQuality`; deleted by the treap.
+    Node* qualityNodeRef;
   };
 
   class PositionLess {
   public:
-    bool operator()(const Entry* a, const Entry* b) const
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    bool operator()(const Entry* aRef, const Entry* bRef) const
     {
       for(int i = 0; i < 3; ++i) {
-        const int order = _PlanarPredicates::compareXY(a->face->vertex(i)->point(),
-                                                      b->face->vertex(i)->point());
+        const int order = _PlanarPredicates::compareXY(aRef->face->vertex(i)->point(),
+                                                      bRef->face->vertex(i)->point());
         if(order != 0)
           return order < 0;
       }
@@ -122,17 +128,22 @@ private:
 
   class IsWorse {
   public:
-    bool operator()(const Entry* a, const Entry* b) const { return a->quality < b->quality; }
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    bool operator()(const Entry* aRef, const Entry* bRef) const { return aRef->quality < bRef->quality; }
   };
 
   class IsNotBetter {
   public:
-    bool operator()(const Entry* a, const Entry* b) const { return !(b->quality < a->quality); }
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    bool operator()(const Entry* aRef, const Entry* bRef) const { return !(bRef->quality < aRef->quality); }
   };
 
+  /// ARENA: the same entries of `entries`; taken out here before `erase` deletes them.
   _Treap<Entry*> byPosition;
+  /// ARENA: the same entries of `entries`; taken out here before `erase` deletes them.
   _Treap<Entry*> byQuality;
   // Null for the faces that are not in the queue.
+  /// OWN: elements deleted in `_BadTriangleQueue::erase`, also called by `clear`.
   _HandleMap<FaceHandle, Entry*> entries;
 };
 

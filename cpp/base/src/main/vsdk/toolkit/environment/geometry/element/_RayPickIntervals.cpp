@@ -13,7 +13,7 @@ _RayPickIntervals::_RayPickIntervals()
 
 bool
 _RayPickIntervals::sphere(const Ray& ray, const Vector3Dd& center, double radius,
-    double* start, double* end)
+    double* startRef, double* endRef)
 {
     Vector3Dd d = ray.getDirection();
     Vector3Dd w = ray.getOrigin().subtract(center);
@@ -29,14 +29,14 @@ _RayPickIntervals::sphere(const Ray& ray, const Vector3Dd& center, double radius
     double q = b > 0 ? -b - root : root - b;
     double t0 = q / a;
     double t1 = q != 0 ? c / q : t0;
-    *start = t0 < t1 ? t0 : t1;
-    *end = t0 < t1 ? t1 : t0;
+    *startRef = t0 < t1 ? t0 : t1;
+    *endRef = t0 < t1 ? t1 : t0;
     return true;
 }
 
 bool
 _RayPickIntervals::capsule(const Ray& ray, const Vector3Dd& a, const Vector3Dd& b,
-    double radius, double* start, double* end)
+    double radius, double* startRef, double* endRef)
 {
     const double infinity = java::Double::POSITIVE_INFINITY;
     bool found = false;
@@ -46,8 +46,8 @@ _RayPickIntervals::capsule(const Ray& ray, const Vector3Dd& a, const Vector3Dd& 
     // its two spheres and its cylinder, which overlap
     for ( int k = 0; k < 2; k++ ) {
         if ( sphere(ray, k == 0 ? a : b, radius, &s, &e) ) {
-            *start = found && *start < s ? *start : s;
-            *end = found && *end > e ? *end : e;
+            *startRef = found && *startRef < s ? *startRef : s;
+            *endRef = found && *endRef > e ? *endRef : e;
             found = true;
         }
     }
@@ -99,8 +99,8 @@ _RayPickIntervals::capsule(const Ray& ray, const Vector3Dd& a, const Vector3Dd& 
         high = java::Math::min(high, t0 < t1 ? t1 : t0);
     }
     if ( low <= high ) {
-        *start = found && *start < low ? *start : low;
-        *end = found && *end > high ? *end : high;
+        *startRef = found && *startRef < low ? *startRef : low;
+        *endRef = found && *endRef > high ? *endRef : high;
         found = true;
     }
     return found;

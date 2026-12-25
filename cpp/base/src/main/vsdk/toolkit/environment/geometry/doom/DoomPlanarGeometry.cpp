@@ -290,41 +290,41 @@ int DoomPlanarGeometry::boxOnLineSide(const Bounds2Di &box, fixed_t lineX, fixed
 
 int DoomPlanarGeometry::pointOnDivlineSide(fixed_t x,
                                            fixed_t y,
-                                           const DoomDirectedLine *line)
+                                           const DoomDirectedLine *lineRef)
 {
     fixed_t dx;
     fixed_t dy;
     fixed_t left;
     fixed_t right;
 
-    if (!line->getDirectionX())
+    if (!lineRef->getDirectionX())
     {
-        if (x <= line->getX())
-            return line->getDirectionY() > 0;
+        if (x <= lineRef->getX())
+            return lineRef->getDirectionY() > 0;
 
-        return line->getDirectionY() < 0;
+        return lineRef->getDirectionY() < 0;
     }
-    if (!line->getDirectionY())
+    if (!lineRef->getDirectionY())
     {
-        if (y <= line->getY())
-            return line->getDirectionX() < 0;
+        if (y <= lineRef->getY())
+            return lineRef->getDirectionX() < 0;
 
-        return line->getDirectionX() > 0;
+        return lineRef->getDirectionX() > 0;
     }
 
-    dx = (x - line->getX());
-    dy = (y - line->getY());
+    dx = (x - lineRef->getX());
+    dy = (y - lineRef->getY());
 
     // try to quickly decide by looking at sign bits
-    if ((line->getDirectionY() ^ line->getDirectionX() ^ dx ^ dy) & 0x80000000)
+    if ((lineRef->getDirectionY() ^ lineRef->getDirectionX() ^ dx ^ dy) & 0x80000000)
     {
-        if ((line->getDirectionY() ^ dx) & 0x80000000)
+        if ((lineRef->getDirectionY() ^ dx) & 0x80000000)
             return 1; // (left is negative)
         return 0;
     }
 
-    left = FixedPoint::fixedMul(line->getDirectionY() >> 8, dx >> 8);
-    right = FixedPoint::fixedMul(dy >> 8, line->getDirectionX() >> 8);
+    left = FixedPoint::fixedMul(lineRef->getDirectionY() >> 8, dx >> 8);
+    right = FixedPoint::fixedMul(dy >> 8, lineRef->getDirectionX() >> 8);
 
     if (right < left)
         return 0; // front side
@@ -332,22 +332,22 @@ int DoomPlanarGeometry::pointOnDivlineSide(fixed_t x,
 }
 
 fixed_t
-DoomPlanarGeometry::interceptVector(const DoomDirectedLine *v2,
-                                    const DoomDirectedLine *v1)
+DoomPlanarGeometry::interceptVector(const DoomDirectedLine *v2Ref,
+                                    const DoomDirectedLine *v1Ref)
 {
     fixed_t frac;
     fixed_t num;
     fixed_t den;
 
-    den = FixedPoint::fixedMul(v1->getDirectionY() >> 8, v2->getDirectionX()) -
-          FixedPoint::fixedMul(v1->getDirectionX() >> 8, v2->getDirectionY());
+    den = FixedPoint::fixedMul(v1Ref->getDirectionY() >> 8, v2Ref->getDirectionX()) -
+          FixedPoint::fixedMul(v1Ref->getDirectionX() >> 8, v2Ref->getDirectionY());
 
     if (den == 0)
         return 0;
     //  I_Error ("P_InterceptVector: parallel");
 
-    num = FixedPoint::fixedMul((v1->getX() - v2->getX()) >> 8, v1->getDirectionY()) +
-          FixedPoint::fixedMul((v2->getY() - v1->getY()) >> 8, v1->getDirectionX());
+    num = FixedPoint::fixedMul((v1Ref->getX() - v2Ref->getX()) >> 8, v1Ref->getDirectionY()) +
+          FixedPoint::fixedMul((v2Ref->getY() - v1Ref->getY()) >> 8, v1Ref->getDirectionX());
 
     frac = FixedPoint::fixedDiv(num, den);
 

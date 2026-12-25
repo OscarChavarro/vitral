@@ -14,10 +14,11 @@ class GlslSourceReader {
 
     /**
     @param name path of the file under the shader root
-    @param outSource receives the text of the file
+    @param outSourceRef receives the text of the file
     @return false when the file does not exist or cannot be read
     */
-    virtual bool read(const java::String& name, java::String* outSource) const = 0;
+    /// BORROW: `outSourceRef`: valid during the call; never deleted here.
+    virtual bool read(const java::String& name, java::String* outSourceRef) const = 0;
 };
 
 #endif

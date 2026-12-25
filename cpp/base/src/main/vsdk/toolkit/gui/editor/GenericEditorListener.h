@@ -13,9 +13,10 @@ public:
 
     /**
     Called after a new value has been validated and written to the entity.
-    @param entity the entity that changed
+    @param entityRef the entity that changed
     */
-    virtual void notifyEntityChanged(Entity *entity) = 0;
+    /// BORROW: `entityRef`: valid during the call; never deleted here.
+    virtual void notifyEntityChanged(Entity *entityRef) = 0;
 };
 
 #endif

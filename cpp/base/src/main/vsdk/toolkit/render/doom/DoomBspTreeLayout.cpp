@@ -79,35 +79,35 @@ void DoomBspTreeLayout::add(int index, bool leaf, int parent, int depth)
     depths.add(depth);
 }
 
-void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsets,
-                                  java::ArrayList<double>* outLefts,
-                                  java::ArrayList<double>* outRights) const
+void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsetsRef,
+                                  java::ArrayList<double>* outLeftsRef,
+                                  java::ArrayList<double>* outRightsRef) const
 {
     const double half = getWidth(box) / 2.0;
     const int left = leftBoxes.get(box);
     const int right = rightBoxes.get(box);
     if ( left == NO_BOX && right == NO_BOX ) {
-        outLefts->clear();
-        outRights->clear();
-        outLefts->add(-half);
-        outRights->add(half);
+        outLeftsRef->clear();
+        outRightsRef->clear();
+        outLeftsRef->add(-half);
+        outRightsRef->add(half);
         return;
     }
     if ( left == NO_BOX || right == NO_BOX ) {
         const int only = left == NO_BOX ? right : left;
-        offsets->set(only, 0.0);
+        offsetsRef->set(only, 0.0);
         java::ArrayList<double> lefts;
         java::ArrayList<double> rights;
-        contourOf(only, offsets, &lefts, &rights);
-        withTop(lefts, rights, half, outLefts, outRights);
+        contourOf(only, offsetsRef, &lefts, &rights);
+        withTop(lefts, rights, half, outLeftsRef, outRightsRef);
         return;
     }
     java::ArrayList<double> leftLefts;
     java::ArrayList<double> leftRights;
     java::ArrayList<double> rightLefts;
     java::ArrayList<double> rightRights;
-    contourOf(left, offsets, &leftLefts, &leftRights);
-    contourOf(right, offsets, &rightLefts, &rightRights);
+    contourOf(left, offsetsRef, &leftLefts, &leftRights);
+    contourOf(right, offsetsRef, &rightLefts, &rightRights);
     const int leftLevels = static_cast<int>(leftLefts.size());
     const int rightLevels = static_cast<int>(rightLefts.size());
     double distance = 0.0;
@@ -116,8 +116,8 @@ void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsets,
         distance = java::Math::max(distance,
             leftRights.get(level) - rightLefts.get(level) + GAP);
     }
-    offsets->set(left, -distance / 2.0);
-    offsets->set(right, distance / 2.0);
+    offsetsRef->set(left, -distance / 2.0);
+    offsetsRef->set(right, distance / 2.0);
 
     const int levels = java::Math::max(leftLevels, rightLevels);
     java::ArrayList<double> mergedLefts;
@@ -130,21 +130,21 @@ void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsets,
         mergedRights.add(hasRight ? rightRights.get(level) + distance / 2.0 :
             leftRights.get(level) - distance / 2.0);
     }
-    withTop(mergedLefts, mergedRights, half, outLefts, outRights);
+    withTop(mergedLefts, mergedRights, half, outLeftsRef, outRightsRef);
 }
 
 void DoomBspTreeLayout::withTop(const java::ArrayList<double>& lefts,
                                 const java::ArrayList<double>& rights,
-                                double half, java::ArrayList<double>* outLefts,
-                                java::ArrayList<double>* outRights)
+                                double half, java::ArrayList<double>* outLeftsRef,
+                                java::ArrayList<double>* outRightsRef)
 {
-    outLefts->clear();
-    outRights->clear();
-    outLefts->add(-half);
-    outRights->add(half);
+    outLeftsRef->clear();
+    outRightsRef->clear();
+    outLeftsRef->add(-half);
+    outRightsRef->add(half);
     for ( int level = 0; level < static_cast<int>(lefts.size()); level++ ) {
-        outLefts->add(lefts.get(level));
-        outRights->add(rights.get(level));
+        outLeftsRef->add(lefts.get(level));
+        outRightsRef->add(rights.get(level));
     }
 }
 
@@ -251,26 +251,26 @@ int DoomBspTreeLayout::pickBox(double x, double y) const
     return NO_BOX;
 }
 
-void DoomBspTreeLayout::calculateBounds(double outBounds[4]) const
+void DoomBspTreeLayout::calculateBounds(double outBoundsRef[4]) const
 {
     if ( elements.isEmpty() ) {
         for ( int i = 0; i < 4; i++ ) {
-            outBounds[i] = 0.0;
+            outBoundsRef[i] = 0.0;
         }
         return;
     }
-    outBounds[0] = java::Double::MAX_VALUE;
-    outBounds[1] = java::Double::MAX_VALUE;
-    outBounds[2] = -java::Double::MAX_VALUE;
-    outBounds[3] = -java::Double::MAX_VALUE;
+    outBoundsRef[0] = java::Double::MAX_VALUE;
+    outBoundsRef[1] = java::Double::MAX_VALUE;
+    outBoundsRef[2] = -java::Double::MAX_VALUE;
+    outBoundsRef[3] = -java::Double::MAX_VALUE;
     for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
-        outBounds[0] = java::Math::min(outBounds[0],
+        outBoundsRef[0] = java::Math::min(outBoundsRef[0],
             getX(box) - getWidth(box) / 2.0);
-        outBounds[1] = java::Math::min(outBounds[1],
+        outBoundsRef[1] = java::Math::min(outBoundsRef[1],
             getY(box) - getHeight(box) / 2.0);
-        outBounds[2] = java::Math::max(outBounds[2],
+        outBoundsRef[2] = java::Math::max(outBoundsRef[2],
             getX(box) + getWidth(box) / 2.0);
-        outBounds[3] = java::Math::max(outBounds[3],
+        outBoundsRef[3] = java::Math::max(outBoundsRef[3],
             getY(box) + getHeight(box) / 2.0);
     }
 }

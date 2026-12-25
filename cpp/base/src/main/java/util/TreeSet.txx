@@ -132,23 +132,26 @@ TreeSet<T>::iterator() const
     // The elements in order, through the index of the sorted list
     class TreeSetIterator : public Iterator<T> {
       public:
-        explicit TreeSetIterator(const TreeSet<T> *set)
+        /// BORROW: `setRef`: set traversed; must outlive the iterator; never deleted here.
+        explicit TreeSetIterator(const TreeSet<T> *setRef)
         {
-            this->source = set;
+            this->sourceRef = setRef;
             this->sizeOf = &TreeSetIterator::count;
             this->elementAt = &TreeSetIterator::at;
         }
 
+        /// BORROW: `setRef`: valid during the call; never deleted here.
         static long
-        count(const void *set)
+        count(const void *setRef)
         {
-            return static_cast<const TreeSet<T> *>(set)->elements.size();
+            return static_cast<const TreeSet<T> *>(setRef)->elements.size();
         }
 
+        /// BORROW: `setRef`: valid during the call; never deleted here.
         static const T &
-        at(const void *set, long index)
+        at(const void *setRef, long index)
         {
-            return static_cast<const TreeSet<T> *>(set)->elements.get(index);
+            return static_cast<const TreeSet<T> *>(setRef)->elements.get(index);
         }
     };
     return TreeSetIterator(this);

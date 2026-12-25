@@ -3,19 +3,22 @@
 #include "java/util/StringTokenizer.h"
 namespace java {
 
-StringTokenizer::StringTokenizer(const java::String &text, const char *delimiters):
+StringTokenizer::StringTokenizer(const java::String &text, const char *delimitersRef):
     text(nullptr),
     delimiters(nullptr),
     cursor(0)
 {
-    const char *sourceText = text.c_str();
-    const char *sourceDelimiters = delimiters == nullptr ? " \t\n\r\f" : delimiters;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceTextRef = text.c_str();
+    /// BORROW: parameter `delimitersRef`, string constant; valid in this function; never deleted
+    /// here.
+    const char *sourceDelimitersRef = delimitersRef == nullptr ? " \t\n\r\f" : delimitersRef;
 
-    this->text = new char[std::strlen(sourceText) + 1];
-    std::strcpy(this->text, sourceText);
+    this->text = new char[std::strlen(sourceTextRef) + 1];
+    std::strcpy(this->text, sourceTextRef);
 
-    this->delimiters = new char[std::strlen(sourceDelimiters) + 1];
-    std::strcpy(this->delimiters, sourceDelimiters);
+    this->delimiters = new char[std::strlen(sourceDelimitersRef) + 1];
+    std::strcpy(this->delimiters, sourceDelimitersRef);
 }
 
 StringTokenizer::~StringTokenizer() {
@@ -87,6 +90,7 @@ StringTokenizer::nextToken() {
     const int sourceLength = static_cast<int>(std::strlen(text));
     const int effectiveTokenEnd = (tokenEnd < 0) ? sourceLength : tokenEnd;
     const int tokenLength = effectiveTokenEnd - tokenStart;
+    /// OWN: deleted in this function.
     char *token = new char[static_cast<std::size_t>(tokenLength) + 1];
     for ( int i = 0; i < tokenLength; i++ ) {
         token[i] = text[tokenStart + i];

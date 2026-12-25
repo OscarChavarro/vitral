@@ -45,9 +45,12 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) const {
     Ray headRay(inOutRay.getOrigin().add(tr), inOutRay.getDirection());
     Ray baseRay(inOutRay);
 
+    /// OWN: deleted in this function.
     Ray* baseHit = baseCylinder->doIntersectionFirstHit(baseRay);
+    /// OWN: deleted in this function.
     Ray* headHit = headCone->doIntersectionFirstHit(headRay);
 
+    /// OWN: returned to the caller.
     Ray* result = nullptr;
     // On a tie the head wins, as in the other methods
     if (baseHit != nullptr && (headHit == nullptr || baseHit->getT() < headHit->getT())) {
@@ -62,44 +65,45 @@ Ray* Arrow::doIntersectionFirstHit(const Ray& inOutRay) const {
     return result;
 }
 
-bool Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const {
+bool Arrow::doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHitRef) const {
     Vector3Dd shiftedHeadOrigin(inRay.getOrigin().x(), inRay.getOrigin().y(), inRay.getOrigin().z() - baseLength);
     Ray shiftedHeadRay(shiftedHeadOrigin, inRay.getDirection(), inRay.getT());
 
     RayHit localHit(RayHit::DETAIL_NONE, false);
-    RayHit* candidateHit = (outHit != nullptr) ? outHit : &localHit;
-    bool shouldStoreRay = (outHit != nullptr) ? outHit->shouldStoreRay() : false;
-    candidateHit->setStoreRay(false);
+    /// BORROW: parameter `outHitRef`, `localHit`; valid in this function; never deleted here.
+    RayHit* candidateHitRef = (outHitRef != nullptr) ? outHitRef : &localHit;
+    bool shouldStoreRay = (outHitRef != nullptr) ? outHitRef->shouldStoreRay() : false;
+    candidateHitRef->setStoreRay(false);
 
     double baseT = NO_HIT;
-    candidateHit->resetForDistanceOnly();
-    if (baseCylinder->doIntersectionFirstHit(inRay, candidateHit)) baseT = candidateHit->getHitDistance();
+    candidateHitRef->resetForDistanceOnly();
+    if (baseCylinder->doIntersectionFirstHit(inRay, candidateHitRef)) baseT = candidateHitRef->getHitDistance();
 
     double headT = NO_HIT;
-    candidateHit->resetForDistanceOnly();
-    if (headCone->doIntersectionFirstHit(shiftedHeadRay, candidateHit)) headT = candidateHit->getHitDistance();
+    candidateHitRef->resetForDistanceOnly();
+    if (headCone->doIntersectionFirstHit(shiftedHeadRay, candidateHitRef)) headT = candidateHitRef->getHitDistance();
 
     double winnerT = (baseT < headT) ? baseT : headT;
     if (winnerT == NO_HIT) return false;
 
-    if (outHit != nullptr) {
-        if (shouldStoreRay) outHit->setRay(inRay.withT(winnerT));
-        else outHit->setHitDistance(winnerT);
-        outHit->setStoreRay(shouldStoreRay);
+    if (outHitRef != nullptr) {
+        if (shouldStoreRay) outHitRef->setRay(inRay.withT(winnerT));
+        else outHitRef->setHitDistance(winnerT);
+        outHitRef->setStoreRay(shouldStoreRay);
     }
     return true;
 }
 
-bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
-    if (outHit == nullptr || !outHit->needsAnySurfaceData()) {
-        return doIntersectionDistanceOnly(inRay, outHit);
+bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const {
+    if (outHitRef == nullptr || !outHitRef->needsAnySurfaceData()) {
+        return doIntersectionDistanceOnly(inRay, outHitRef);
     }
 
     Vector3Dd tr(0,0,-baseLength);
     Ray shiftedHeadRay(inRay.getOrigin().add(tr), inRay.getDirection(), inRay.getT());
 
-    RayHit baseHit(outHit->getRequiredDetailMask());
-    RayHit headHit(outHit->getRequiredDetailMask());
+    RayHit baseHit(outHitRef->getRequiredDetailMask());
+    RayHit headHit(outHitRef->getRequiredDetailMask());
     bool hasBase = baseCylinder->doIntersectionFirstHit(inRay, &baseHit);
     bool hasHead = headCone->doIntersectionFirstHit(shiftedHeadRay, &headHit);
     if (!hasBase && !hasHead) return false;
@@ -108,37 +112,38 @@ bool Arrow::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     double headT = hasHead ? (headHit.getRay()!=nullptr ? headHit.getRay()->getT() : headHit.getHitDistance()) : NO_HIT;
 
     if (hasBase && (!hasHead || baseT < headT)) {
-        outHit->clone(baseHit);
-        outHit->setRay(inRay.withT(baseT));
+        outHitRef->clone(baseHit);
+        outHitRef->setRay(inRay.withT(baseT));
     }
     else {
-        outHit->clone(headHit);
-        outHit->setRay(inRay.withT(headT));
-        if (outHit->needsPoint()) {
-            outHit->setPoint(Vector3Dd(outHit->getPoint().x(), outHit->getPoint().y(), outHit->getPoint().z() + baseLength));
+        outHitRef->clone(headHit);
+        outHitRef->setRay(inRay.withT(headT));
+        if (outHitRef->needsPoint()) {
+            outHitRef->setPoint(Vector3Dd(outHitRef->getPoint().x(), outHitRef->getPoint().y(), outHitRef->getPoint().z() + baseLength));
         }
     }
     return true;
 }
 
-void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
-    if (outData == nullptr) return;
+void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const {
+    if (outDataRef == nullptr) return;
     // The distance may be that of any surface that the ray crosses: the part
     // is the one that has the point. On a tie the head wins, as in the hits
     const Vector3Dd tr(0,0,-baseLength);
     const Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
     if (baseCylinder->distanceToSurface(p) < headCone->distanceToSurface(p.add(tr))) {
-        baseCylinder->doExtraInformation(inRay, inT, outData);
+        baseCylinder->doExtraInformation(inRay, inT, outDataRef);
         return;
     }
-    headCone->doExtraInformation(Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
-    outData->setRay(inRay.withT(inT));
-    if (outData->needsPoint()) {
-        outData->setPoint(Vector3Dd(outData->getPoint().x(), outData->getPoint().y(), outData->getPoint().z() + baseLength));
+    headCone->doExtraInformation(Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outDataRef);
+    outDataRef->setRay(inRay.withT(inT));
+    if (outDataRef->needsPoint()) {
+        outDataRef->setPoint(Vector3Dd(outDataRef->getPoint().x(), outDataRef->getPoint().y(), outDataRef->getPoint().z() + baseLength));
     }
 }
 
 double* Arrow::getMinMax() const {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     double r = baseRadius > headRadius ? baseRadius : headRadius;
     m[0]=-r; m[1]=-r; m[2]=0; m[3]=r; m[4]=r; m[5]=baseLength+headLength;
@@ -174,6 +179,7 @@ PolyhedralBoundedSolid* Arrow::exportToPolyhedralBoundedSolid(
 PolyhedralBoundedSolid* Arrow::buildPolyhedralBoundedSolid(
     int nsides, int heightDivisions)
 {
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid =
         PolyhedralBoundedSolidEulerConstructions::createCircularLamina(0.0, 0.0, baseRadius, 0.0, nsides);
 

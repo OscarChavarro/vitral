@@ -7,11 +7,11 @@
 
 GalerkinLinkTable::GalerkinLinkTable(
     int inCoefficientsPerLink,
-    const GalerkinElementTable *inElements,
-    ArrayAllocator *inAllocator):
+    const GalerkinElementTable *inElementsRef,
+    ArrayAllocator *inAllocatorRef):
     coefficientsPerLink(inCoefficientsPerLink),
-    elements(inElements),
-    allocator(inAllocator),
+    elementsRef(inElementsRef),
+    allocatorRef(inAllocatorRef),
     chunks(new Chunk *[MAXIMUM_CHUNKS]()),
     isolationBefore(),
     rowCount(0),
@@ -43,23 +43,25 @@ GalerkinLinkTable::allocate() {
             Logger::reportMessage("GalerkinLinkTable", Logger::FATAL_ERROR, "allocate", "Too many Galerkin links");
         }
         if ( chunks[chunkIndex] == nullptr ) {
+            /// OWN: new chunk; ownership passes to `chunks`; deleted in the destructor of the
+            /// table.
             Chunk *newChunk = new Chunk();
-            allocator->allocateInt32(newChunk->receiver, CHUNK_SIZE);
-            allocator->allocateInt32(newChunk->source, CHUNK_SIZE);
-            allocator->allocateFloat64(newChunk->coefficients, static_cast<long int>(CHUNK_SIZE) * coefficientsPerLink);
-            allocator->allocateFloat64(newChunk->deltaK, CHUNK_SIZE);
-            allocator->allocateUint8(newChunk->visibility, CHUNK_SIZE);
-            allocator->allocateUint8(newChunk->receiverBasisSize, CHUNK_SIZE);
-            allocator->allocateUint8(newChunk->sourceBasisSize, CHUNK_SIZE);
-            allocator->allocateUint8(newChunk->receiverCubatureSize, CHUNK_SIZE);
-            newChunk->receiverCells = ArrayListStorage::data(newChunk->receiver);
-            newChunk->sourceCells = ArrayListStorage::data(newChunk->source);
-            newChunk->coefficientCells = ArrayListStorage::data(newChunk->coefficients);
-            newChunk->deltaKCells = ArrayListStorage::data(newChunk->deltaK);
-            newChunk->visibilityCells = ArrayListStorage::data(newChunk->visibility);
-            newChunk->receiverBasisSizeCells = ArrayListStorage::data(newChunk->receiverBasisSize);
-            newChunk->sourceBasisSizeCells = ArrayListStorage::data(newChunk->sourceBasisSize);
-            newChunk->receiverCubatureSizeCells = ArrayListStorage::data(newChunk->receiverCubatureSize);
+            allocatorRef->allocateInt32(newChunk->receiver, CHUNK_SIZE);
+            allocatorRef->allocateInt32(newChunk->source, CHUNK_SIZE);
+            allocatorRef->allocateFloat64(newChunk->coefficients, static_cast<long int>(CHUNK_SIZE) * coefficientsPerLink);
+            allocatorRef->allocateFloat64(newChunk->deltaK, CHUNK_SIZE);
+            allocatorRef->allocateUint8(newChunk->visibility, CHUNK_SIZE);
+            allocatorRef->allocateUint8(newChunk->receiverBasisSize, CHUNK_SIZE);
+            allocatorRef->allocateUint8(newChunk->sourceBasisSize, CHUNK_SIZE);
+            allocatorRef->allocateUint8(newChunk->receiverCubatureSize, CHUNK_SIZE);
+            newChunk->receiverCellsRef = ArrayListStorage::data(newChunk->receiver);
+            newChunk->sourceCellsRef = ArrayListStorage::data(newChunk->source);
+            newChunk->coefficientCellsRef = ArrayListStorage::data(newChunk->coefficients);
+            newChunk->deltaKCellsRef = ArrayListStorage::data(newChunk->deltaK);
+            newChunk->visibilityCellsRef = ArrayListStorage::data(newChunk->visibility);
+            newChunk->receiverBasisSizeCellsRef = ArrayListStorage::data(newChunk->receiverBasisSize);
+            newChunk->sourceBasisSizeCellsRef = ArrayListStorage::data(newChunk->sourceBasisSize);
+            newChunk->receiverCubatureSizeCellsRef = ArrayListStorage::data(newChunk->receiverCubatureSize);
             newChunk->links = new Interaction[CHUNK_SIZE];
             const int firstRow = chunkIndex << CHUNK_BITS;
             for ( int i = 0; i < CHUNK_SIZE; i++ ) {
@@ -74,9 +76,9 @@ GalerkinLinkTable::allocate() {
 }
 
 void
-GalerkinLinkTable::release(Interaction *link) {
+GalerkinLinkTable::release(Interaction *linkRef) {
     ReentrantLockGuard guard(lock);
-    freeRows.add(link->getRow());
+    freeRows.add(linkRef->getRow());
 }
 
 Interaction *
@@ -86,17 +88,20 @@ GalerkinLinkTable::getLink(int row) const {
 
 void
 GalerkinLinkTable::clearRow(int row) {
-    Chunk *rowChunk = chunk(row);
+    /// BORROW: result of `GalerkinLinkTable::chunk`; valid in this function; never deleted here.
+    Chunk *rowChunkRef = chunk(row);
     const int index = row & CHUNK_MASK;
-    rowChunk->receiverCells[index] = -1;
-    rowChunk->sourceCells[index] = -1;
-    double *coefficients = getCoefficients(row);
+    rowChunkRef->receiverCellsRef[index] = -1;
+    rowChunkRef->sourceCellsRef[index] = -1;
+    /// BORROW: result of `GalerkinLinkTable::getCoefficients`; valid in this function; never
+    /// deleted here.
+    double *coefficientsRef = getCoefficients(row);
     for ( int i = 0; i < coefficientsPerLink; i++ ) {
-        coefficients[i] = 0.0;
+        coefficientsRef[i] = 0.0;
     }
-    rowChunk->deltaKCells[index] = 0.0;
-    rowChunk->visibilityCells[index] = 0;
-    rowChunk->receiverBasisSizeCells[index] = 0;
-    rowChunk->sourceBasisSizeCells[index] = 0;
-    rowChunk->receiverCubatureSizeCells[index] = 0;
+    rowChunkRef->deltaKCellsRef[index] = 0.0;
+    rowChunkRef->visibilityCellsRef[index] = 0;
+    rowChunkRef->receiverBasisSizeCellsRef[index] = 0;
+    rowChunkRef->sourceBasisSizeCellsRef[index] = 0;
+    rowChunkRef->receiverCubatureSizeCellsRef[index] = 0;
 }

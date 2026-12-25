@@ -73,6 +73,7 @@ void RGBAColorPalette::setColorAt(int i, double r, double g, double b, double a)
     if (colors.get(i) != nullptr) {
         delete colors.get(i);
     }
+    /// OWN: handed to list `colors`; deleted in the destructor, or when it is replaced.
     ColorRgba* nc = new ColorRgba(r, g, b, a);
     colors.get(i) = nc;
 }
@@ -82,6 +83,7 @@ void RGBAColorPalette::addColor(const ColorRgba& c) {
 }
 
 void RGBAColorPalette::addColor(double r, double g, double b, double a) {
+    /// OWN: handed to list `colors`.
     ColorRgba* nc = new ColorRgba(r, g, b, a);
     colors.add(nc);
 }
@@ -107,6 +109,7 @@ ColorRgba* RGBAColorPalette::evalNearest(double t) const {
     if (colors.get(i) != nullptr) {
         return new ColorRgba(*colors.get(i));
     }
+    /// OWN: returned to the caller.
     ColorRgba* zero = new ColorRgba(0.0, 0.0, 0.0, 0.0);
     return zero;
 }
@@ -133,16 +136,20 @@ ColorRgba* RGBAColorPalette::evalLinear(double t) const {
             if (a == b) continue;
             if (t >= a && t <= b) {
                 double frac = (t - a) / (b - a);
-                ColorRgba* ca = colors.get(i);
-                ColorRgba* cb = colors.get(i + 1);
+                /// BORROW: element of `colors`; valid in this function; never deleted here.
+                ColorRgba* caRef = colors.get(i);
+                /// BORROW: element of `colors`; valid in this function; never deleted here.
+                ColorRgba* cbRef = colors.get(i + 1);
+                /// OWN: returned to the caller.
                 ColorRgba* result = new ColorRgba(
-                    ca->getR() + frac * (cb->getR() - ca->getR()),
-                    ca->getG() + frac * (cb->getG() - ca->getG()),
-                    ca->getB() + frac * (cb->getB() - ca->getB()),
-                    ca->getA() + frac * (cb->getA() - ca->getA()));
+                    caRef->getR() + frac * (cbRef->getR() - caRef->getR()),
+                    caRef->getG() + frac * (cbRef->getG() - caRef->getG()),
+                    caRef->getB() + frac * (cbRef->getB() - caRef->getB()),
+                    caRef->getA() + frac * (cbRef->getA() - caRef->getA()));
                 return result;
             }
         }
+        /// OWN: returned to the caller.
         ColorRgba* zero = new ColorRgba(0.0, 0.0, 0.0, 0.0);
         return zero;
     }
@@ -161,13 +168,16 @@ ColorRgba* RGBAColorPalette::evalLinear(double t) const {
     if (sup < 0) sup = 0;
     if (sup > N) sup = N;
 
-    ColorRgba* a = colors.get(inf);
-    ColorRgba* b = colors.get(sup);
+    /// BORROW: element of `colors`; valid in this function; never deleted here.
+    ColorRgba* aRef = colors.get(inf);
+    /// BORROW: element of `colors`; valid in this function; never deleted here.
+    ColorRgba* bRef = colors.get(sup);
 
+    /// OWN: returned to the caller.
     ColorRgba* result = new ColorRgba(
-        a->getR() + (b->getR() - a->getR()) * p,
-        a->getG() + (b->getG() - a->getG()) * p,
-        a->getB() + (b->getB() - a->getB()) * p,
-        a->getA() + (b->getA() - a->getA()) * p);
+        aRef->getR() + (bRef->getR() - aRef->getR()) * p,
+        aRef->getG() + (bRef->getG() - aRef->getG()) * p,
+        aRef->getB() + (bRef->getB() - aRef->getB()) * p,
+        aRef->getA() + (bRef->getA() - aRef->getA()) * p);
     return result;
 }

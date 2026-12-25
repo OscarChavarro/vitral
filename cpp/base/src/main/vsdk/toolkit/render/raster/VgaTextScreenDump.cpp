@@ -94,6 +94,7 @@ characters that blink are not shown, only their background
 RGBImageUncompressed *VgaTextScreenDump::computeImage(const VgaFont &font, bool blinkingShown) const
 {
     const int glyphHeight = font.getGlyphHeight();
+    /// OWN: returned to the caller.
     RGBImageUncompressed *image = new RGBImageUncompressed();
     image->init(getImageWidth(font), getImageHeight(font));
     for (int row = 0; row < ROWS; row++)

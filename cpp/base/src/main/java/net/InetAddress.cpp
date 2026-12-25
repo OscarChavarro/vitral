@@ -17,12 +17,12 @@ InetAddress::InetAddress(int a, int b, int c, int d)
     address[3] = static_cast<unsigned char>(d);
 }
 
-InetAddress InetAddress::getByAddress(const unsigned char *address, int length)
+InetAddress InetAddress::getByAddress(const unsigned char *addressRef, int length)
 {
     if ( length != 4 ) {
         throw UnknownHostException("addr is of illegal length");
     }
-    return InetAddress(address[0], address[1], address[2], address[3]);
+    return InetAddress(addressRef[0], addressRef[1], addressRef[2], addressRef[3]);
 }
 
 InetAddress InetAddress::getByName(const java::String &host)
@@ -36,6 +36,7 @@ InetAddress InetAddress::getByName(const java::String &host)
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_DGRAM;
 
+    /// OWN: list made by `getaddrinfo`; released with `freeaddrinfo` in this function.
     addrinfo *result = nullptr;
     const int status = ::getaddrinfo(host.c_str(), nullptr, &hints, &result);
     if ( status != 0 ) {

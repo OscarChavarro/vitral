@@ -6,8 +6,11 @@
 
 namespace {
 
+/// BORROW: string constant; never deleted.
 const char* const INCLUDE_DIRECTIVE = "#include";
+/// BORROW: string constant; never deleted.
 const char* const SLOT_DIRECTIVE = "#slot";
+/// BORROW: string constant; never deleted.
 const char* const VERSION_DIRECTIVE = "#version";
 
 bool contains(const java::ArrayList<java::String>& list, const java::String& value)
@@ -29,9 +32,10 @@ bool isBlank(char character)
 @return the next word of `text` from `*position` on (empty at the end), and
 moves `*position` past it
 */
-java::String nextWord(const java::String& text, int* position)
+/// BORROW: `positionRef`: valid during the call; never deleted here.
+java::String nextWord(const java::String& text, int* positionRef)
 {
-    int start = *position;
+    int start = *positionRef;
     while ( start < text.length() && isBlank(text.charAt(start)) ) {
         start++;
     }
@@ -39,7 +43,7 @@ java::String nextWord(const java::String& text, int* position)
     while ( end < text.length() && !isBlank(text.charAt(end)) ) {
         end++;
     }
-    *position = end;
+    *positionRef = end;
     return text.substring(start, end);
 }
 
@@ -81,8 +85,12 @@ The state of the composition of one shader
 */
 class Expansion {
   private:
-    const GlslSourceReader* reader;
-    const GlslProgramComposition* composition;
+    /// BORROW: given by the caller of the preprocessor; valid during the expansion; never deleted
+    /// here.
+    const GlslSourceReader* readerRef;
+    /// BORROW: given by the caller of the preprocessor; valid during the expansion; never deleted
+    /// here.
+    const GlslProgramComposition* compositionRef;
     // Files already inserted (each one is inserted once)
     java::ArrayList<java::String> inserted;
     // Files being inserted, the outermost first
@@ -138,13 +146,13 @@ class Expansion {
             return fail(java::String("Slot ") + name + " declared twice, again in " +
                 location(fileName, lineNumber));
         }
-        if ( !composition->hasSlot(name) ) {
+        if ( !compositionRef->hasSlot(name) ) {
             return fail(java::String("Slot ") + name + " of " + location(fileName, lineNumber) +
                 " has no module bound");
         }
         declaredSlots.add(name);
 
-        java::ArrayList<java::String> modules = composition->getModules(name);
+        java::ArrayList<java::String> modules = compositionRef->getModules(name);
         for ( long int i = 0; i < modules.size(); i++ ) {
             if ( !expandFile(name + "/" + modules.get(i) + ".glsl", false, location(fileName, lineNumber)) ) {
                 return false;
@@ -161,8 +169,11 @@ class Expansion {
     }
 
   public:
-    Expansion(const GlslSourceReader* inReader, const GlslProgramComposition* inComposition) :
-        reader(inReader), composition(inComposition)
+    /// BORROW: `inReaderRef`: kept in attribute `readerRef` (see its owner); never deleted here.
+    /// BORROW: `inCompositionRef`: kept in attribute `compositionRef` (see its owner); never
+    /// deleted here.
+    Expansion(const GlslSourceReader* inReaderRef, const GlslProgramComposition* inCompositionRef) :
+        readerRef(inReaderRef), compositionRef(inCompositionRef)
     {
     }
 
@@ -179,7 +190,7 @@ class Expansion {
             return true;
         }
         java::String source;
-        if ( !reader->read(fileName, &source) ) {
+        if ( !readerRef->read(fileName, &source) ) {
             if ( root ) {
                 return fail(java::String("Shader not found: ") + fileName);
             }
@@ -239,31 +250,31 @@ class Expansion {
 
 }
 
-GlslSourcePreprocessor::GlslSourcePreprocessor(const GlslSourceReader& readerIn) : reader(&readerIn)
+GlslSourcePreprocessor::GlslSourcePreprocessor(const GlslSourceReader& readerIn) : readerRef(&readerIn)
 {
 }
 
 java::String GlslSourcePreprocessor::preprocess(const java::String& fileName,
-    const GlslProgramComposition& composition, java::String* outProblem,
-    java::ArrayList<java::String>* outSourceNames) const
+    const GlslProgramComposition& composition, java::String* outProblemRef,
+    java::ArrayList<java::String>* outSourceNamesRef) const
 {
-    Expansion expansion(reader, &composition);
+    Expansion expansion(readerRef, &composition);
     bool composed = expansion.expandFile(fileName, true, java::String());
-    if ( outSourceNames != 0 ) {
-        outSourceNames->clear();
+    if ( outSourceNamesRef != 0 ) {
+        outSourceNamesRef->clear();
         const java::ArrayList<java::String>& names = expansion.getSourceNames();
         for ( long int i = 0; i < names.size(); i++ ) {
-            outSourceNames->add(names.get(i));
+            outSourceNamesRef->add(names.get(i));
         }
     }
     if ( !composed ) {
-        if ( outProblem != 0 ) {
-            *outProblem = expansion.getProblem();
+        if ( outProblemRef != 0 ) {
+            *outProblemRef = expansion.getProblem();
         }
         return java::String();
     }
-    if ( outProblem != 0 ) {
-        *outProblem = java::String();
+    if ( outProblemRef != 0 ) {
+        *outProblemRef = java::String();
     }
     return expansion.getOutput();
 }

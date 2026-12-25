@@ -31,17 +31,20 @@ public:
 
     /**
     Adds the segments of the origin and then the ones of the volume.
-    @param out sink receiving the segments
-    @param cam the camera
+    @param outRef sink receiving the segments
+    @param camRef the camera
     */
-    static void paint(GizmoPrimitiveSink* out, const Camera* cam);
+    /// BORROW: `outRef`, `camRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, const Camera* camRef);
 
 private:
     CameraVolumePainter();
 
-    static void addPlane(GizmoPrimitiveSink* out, double x, double w,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addPlane(GizmoPrimitiveSink* outRef, double x, double w,
                          double h);
-    static void addLine(GizmoPrimitiveSink* out, double x1, double y1,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addLine(GizmoPrimitiveSink* outRef, double x1, double y1,
                         double z1, double x2, double y2, double z2,
                         const ColorRgb& color, double lineWidth);
 };

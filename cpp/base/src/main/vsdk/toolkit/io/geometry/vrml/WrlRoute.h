@@ -11,20 +11,26 @@ that documents can be written back; they are never executed.
 */
 class WrlRoute {
   private:
-    const WrlNode *fromNode;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
+    const WrlNode *fromNodeRef;
     java::String fromEvent;
-    const WrlNode *toNode;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
+    const WrlNode *toNodeRef;
     java::String toEvent;
     int line;
 
   public:
-    WrlRoute(const WrlNode *inFromNode, const java::String &inFromEvent, const WrlNode *inToNode,
+    /// ARENA: `inFromNodeRef`, `inToNodeRef`: node of the document tables; deleted with its
+    /// `WrlDocument`.
+    WrlRoute(const WrlNode *inFromNodeRef, const java::String &inFromEvent, const WrlNode *inToNodeRef,
         const java::String &inToEvent, int inLine);
     WrlRoute(const WrlRoute &) = delete;
     WrlRoute &operator=(const WrlRoute &) = delete;
 
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getFromNode() const;
     const java::String &getFromEvent() const;
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getToNode() const;
     const java::String &getToEvent() const;
     int getLine() const;

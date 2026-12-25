@@ -29,6 +29,7 @@ public:
     MicroFacetedMaterial(const MicroFacetedMaterial& other);
     MicroFacetedMaterial(const java::String& csvFileName, const java::String& materialName);
 
+    /// OWN (return): new object; the caller deletes it.
     Material *copy() const override;
 
     double getRoughness() const;

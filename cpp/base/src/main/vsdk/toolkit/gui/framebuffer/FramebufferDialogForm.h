@@ -34,29 +34,41 @@ public:
     // False when the definition has elements the form cannot show (file choosers): they are left out.
     bool isComplete() const { return complete; }
     // The control of a binding or of an action, or null.
+    /// BORROW (return): element of `i`; never deleted by the caller.
     FramebufferTextField *field(const java::String &binding) const;
+    /// BORROW (return): element of `i`; never deleted by the caller.
     FramebufferList *tree(const java::String &binding) const;
+    /// BORROW (return): element of `i`; never deleted by the caller.
     FramebufferButton *button(const java::String &action) const;
     // The action of a button of the form, or an empty text.
-    java::String actionOf(const FramebufferControl *control) const;
+    /// BORROW: `controlRef`: valid during the call; never deleted here.
+    java::String actionOf(const FramebufferControl *controlRef) const;
 
     // Shows a tree in the list of a binding, expanded, without its root. The root must live while it is shown.
     void setTree(const java::String &binding, const DialogTreeNode &root);
     // The node of a row of the tree of a binding, or null.
+    /// BORROW (return): element of a list; never deleted by the caller.
     const DialogTreeNode *node(const java::String &binding, int row) const;
     // The row of a node in the tree of a binding, or -1.
-    int rowOf(const java::String &binding, const DialogTreeNode *node) const;
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    int rowOf(const java::String &binding, const DialogTreeNode *nodeRef) const;
 
     // Runs the dialog. Returns the action of the button that closed it, or an empty text.
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
     java::String run(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                     FramebufferDialogListener *listener);
+                     FramebufferDialogListener *listenerRef);
 
 private:
     FramebufferDialog dialog;
     bool complete;
+    /// BORROW: text fields owned by `dialog`; deleted with it.
     java::TreeMap<java::String, FramebufferTextField *> fields;
+    /// BORROW: lists owned by `dialog`; deleted with it.
     java::TreeMap<java::String, FramebufferList *> trees;
+    /// BORROW: nodes of the tree given to `setTree`; valid while that tree lives; never deleted
+    /// here.
     java::TreeMap<java::String, java::ArrayList<const DialogTreeNode *> > rows;
+    /// BORROW: buttons owned by `dialog`; deleted with it.
     java::TreeMap<java::String, FramebufferButton *> buttons;
 
     void build(const Widget &context, const WidgetDialogElement &element);

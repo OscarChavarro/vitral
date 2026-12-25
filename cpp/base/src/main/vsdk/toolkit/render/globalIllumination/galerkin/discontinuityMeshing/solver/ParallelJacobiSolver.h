@@ -88,38 +88,54 @@ class ParallelJacobiSolver {
     */
     class PhaseTask final : public WorkerPool::Task {
       private:
-        ParallelJacobiSolver *solver;
+        /// BORROW: solver that runs the phase; outlives this task.
+        ParallelJacobiSolver *solverRef;
         Phase phase;
       public:
-        PhaseTask(ParallelJacobiSolver *inSolver, Phase inPhase);
+        /// BORROW: `inSolverRef`: kept in attribute `solverRef` (see its owner); never deleted
+        /// here.
+        PhaseTask(ParallelJacobiSolver *inSolverRef, Phase inPhase);
         void work(int worker) final;
     };
 
     const DiscontinuityMeshingConfiguration configuration;
-    const java::ArrayList<PatchMesh *> *meshes;
+    /// BORROW: list of the caller; it and its patch meshes must outlive this solver; never deleted
+    /// here.
+    const java::ArrayList<PatchMesh *> *meshesRef;
     ClusterHierarchy clusters;
     java::ArrayList<ClusterLink> clusterLinks;
+    /// OWN: deleted in `ParallelJacobiSolver::relinkClusterLinks`.
     ClusterRelinkResult *clusterRelinkResults;
+    /// OWN: deleted in `ParallelJacobiSolver::gatherClusterLinks`.
     int *clusterGatherHeads;
+    /// OWN: deleted in `ParallelJacobiSolver::gatherClusterLinks`.
     int *clusterGatherNext;
+    /// OWN: deleted in `ParallelJacobiSolver::gatherClusterLinks`.
     int *clusterGatherTasks;
     int clusterGatherTaskCount;
-    const GalerkinVisibilityQuery *visibilityQuery;
+    /// BORROW: visibility query of the caller; must outlive this solver; never deleted here.
+    const GalerkinVisibilityQuery *visibilityQueryRef;
     const TriangleCubatureRule receiverRule;
     const TriangleCubatureRule sourceRule;
     const int numberOfThreads;
     const double minimumArea;
     const double powerErrorThresholdNumerator;
     const VisibilityClassifier classifier;
+    /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     java::ArrayList<WorkerScratch *> scratch; // One per worker, owned
+    /// OWN: deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     WorkerPool *pool; // Owned
     MemoryGuard memoryGuard;
+    /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     java::ArrayList<SourcePolygon *> sources; // Owned
+    /// OWN: deleted in `ParallelJacobiSolver::prepareDiscontinuities`,
+    /// `ParallelJacobiSolver::~ParallelJacobiSolver`.
     OccluderIndex *occluderIndex; // Owned, during the location only
     int currentLevel; // Level whose sources the SOURCE_LEVELS phase looks for
     java::AtomicLong nextMesh;
     java::AtomicLong nextClusterLink;
     java::AtomicLong nextLocalNode;
+    /// OWN: deleted in `ParallelJacobiSolver::buildLocalPass`.
     long long *localNodeStart; // Of the LOCAL_SHADE phase: first global node index of each patch, and the total
     int numberOfElements;
     int iterationNumber;
@@ -138,42 +154,63 @@ class ParallelJacobiSolver {
     void runPhase(Phase phase);
     void stopIfOutOfMemory() const;
     void prepareDiscontinuities();
-    void findDirectLight(PatchMesh *mesh, WorkerScratch *workerScratch) const;
+    /// BORROW: `meshRef`, `workerScratchRef`: valid during the call; never deleted here.
+    void findDirectLight(PatchMesh *meshRef, WorkerScratch *workerScratchRef) const;
     void workOnPhase(Phase phase, int worker);
-    void processMesh(Phase phase, PatchMesh *mesh, WorkerScratch *workerScratch);
+    /// BORROW: `meshRef`: kept in attribute `meshRef` (see its owner); never deleted here.
+    /// BORROW: `workerScratchRef`: valid during the call; never deleted here.
+    void processMesh(Phase phase, PatchMesh *meshRef, WorkerScratch *workerScratchRef);
 
-    LinkDecision decide(const TriangleLink *link) const;
-    void evaluateTree(const TriangleElement *element, WorkerScratch *workerScratch) const;
-    void relinkTree(TriangleElement *element, WorkerScratch *workerScratch);
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    LinkDecision decide(const TriangleLink *linkRef) const;
+    /// BORROW: `elementRef`, `workerScratchRef`: valid during the call; never deleted here.
+    void evaluateTree(const TriangleElement *elementRef, WorkerScratch *workerScratchRef) const;
+    /// BORROW: `elementRef`, `workerScratchRef`: valid during the call; never deleted here.
+    void relinkTree(TriangleElement *elementRef, WorkerScratch *workerScratchRef);
     bool splitRequested();
-    void splitTree(TriangleElement *element);
-    void addPair(const ClusterPair &pair, java::ArrayList<ClusterLink> *output);
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; deleted with the patch mesh.
+    void splitTree(TriangleElement *elementRef);
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
+    void addPair(const ClusterPair &pair, java::ArrayList<ClusterLink> *outputRef);
     void initialClusterLinks();
-    void evaluateClusterLink(int index, WorkerScratch *work);
+    /// BORROW: `workRef`: valid during the call; never deleted here.
+    void evaluateClusterLink(int index, WorkerScratch *workRef);
     void relinkClusterLinks();
-    void relinkClusterLink(int index, WorkerScratch *work);
-    void addRelinkedPair(const ClusterPair &pair, ClusterRelinkResult *output, WorkerScratch *work);
+    /// BORROW: `workRef`: valid during the call; never deleted here.
+    void relinkClusterLink(int index, WorkerScratch *workRef);
+    /// BORROW: `outputRef`, `workRef`: valid during the call; never deleted here.
+    void addRelinkedPair(const ClusterPair &pair, ClusterRelinkResult *outputRef, WorkerScratch *workRef);
     void gatherClusterLinks();
     void gatherClusterReceiver(int index);
-    static void clearClusterReceived(ClusterNode *node);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    static void clearClusterReceived(ClusterNode *nodeRef);
 
-    void gatherTree(TriangleElement *element);
-    static ColorRgb pushPullTree(TriangleElement *element, const ColorRgb &receivedAbove, const PatchMesh *mesh);
-    static long long countLinks(const TriangleElement *element);
-    void buildLocalMesh(PatchMesh *mesh) const;
-    void shadeLocalNodes(long long first, long long last, WorkerScratch *workerScratch) const;
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    void gatherTree(TriangleElement *elementRef);
+    /// BORROW: `elementRef`, `meshRef`: valid during the call; never deleted here.
+    static ColorRgb pushPullTree(TriangleElement *elementRef, const ColorRgb &receivedAbove, const PatchMesh *meshRef);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static long long countLinks(const TriangleElement *elementRef);
+    /// BORROW: `meshRef`: kept in attribute `meshRef` (see its owner); never deleted here.
+    void buildLocalMesh(PatchMesh *meshRef) const;
+    /// BORROW: `workerScratchRef`: valid during the call; never deleted here.
+    void shadeLocalNodes(long long first, long long last, WorkerScratch *workerScratchRef) const;
 
   public:
     /**
     @param firstElementId id of the first element the solver creates
     */
+    /// BORROW: `inMeshesRef`: kept in attribute `meshesRef` (see its owner); never deleted here.
+    /// BORROW: `geometriesRef`: valid during the call; never deleted here.
+    /// BORROW: `inVisibilityQueryRef`: kept in attribute `visibilityQueryRef` (see its owner);
+    /// never deleted here.
     ParallelJacobiSolver(
         const DiscontinuityMeshingConfiguration &inConfiguration,
-        const java::ArrayList<PatchMesh *> *inMeshes,
-        const GalerkinGeometryTable *geometries,
+        const java::ArrayList<PatchMesh *> *inMeshesRef,
+        const GalerkinGeometryTable *geometriesRef,
         int clusterRoot,
         const java::ArrayList<PatchMesh *> &meshesByFace,
-        const GalerkinVisibilityQuery *inVisibilityQuery,
+        const GalerkinVisibilityQuery *inVisibilityQueryRef,
         const GalerkinRadiometry &radiometry,
         int firstElementId);
     ~ParallelJacobiSolver();

@@ -33,7 +33,9 @@ namespace {
 const double GLYPH_WELD_RELATIVE_FACTOR = 1.0e-2;
 
 class BoundaryRepresentationFromCurveBuildState {
-public:
+private:
+    /// OWN: deleted in the destructor when `createBrepFromParametricCurve` throws; null once it is
+    /// returned to the caller.
     PolyhedralBoundedSolid* solid;
     bool firstLoop;
     bool beginningOfLoop;
@@ -46,6 +48,7 @@ public:
     double weldEpsilon;
     int verticesInCurrentLoop;
 
+public:
     BoundaryRepresentationFromCurveBuildState()
         : solid(new PolyhedralBoundedSolid()), firstLoop(true),
           beginningOfLoop(true), nextVertexId(1), lastLoopStartVertexId(1),
@@ -54,6 +57,44 @@ public:
           verticesInCurrentLoop(0)
     {
     }
+    BoundaryRepresentationFromCurveBuildState(
+        const BoundaryRepresentationFromCurveBuildState&) = delete;
+    BoundaryRepresentationFromCurveBuildState& operator=(
+        const BoundaryRepresentationFromCurveBuildState&) = delete;
+    ~BoundaryRepresentationFromCurveBuildState()
+    {
+        delete solid;
+    }
+
+    /// BORROW (return): the attribute `solid`; deleted by this state.
+    PolyhedralBoundedSolid* getSolid() const { return solid; }
+    /// OWN (return): the solid passes to the caller, that deletes it; this state keeps none.
+    PolyhedralBoundedSolid* releaseSolid()
+    {
+        /// OWN: returned to the caller.
+        PolyhedralBoundedSolid* released = solid;
+        solid = nullptr;
+        return released;
+    }
+    bool isFirstLoop() const { return firstLoop; }
+    void setFirstLoop(bool value) { firstLoop = value; }
+    bool isBeginningOfLoop() const { return beginningOfLoop; }
+    void setBeginningOfLoop(bool value) { beginningOfLoop = value; }
+    int getNextVertexId() const { return nextVertexId; }
+    void setNextVertexId(int value) { nextVertexId = value; }
+    int getLastLoopStartVertexId() const { return lastLoopStartVertexId; }
+    void setLastLoopStartVertexId(int value) { lastLoopStartVertexId = value; }
+    int getNextFaceId() const { return nextFaceId; }
+    void setNextFaceId(int value) { nextFaceId = value; }
+    const Vector3Dd& getFirstPointInLoop() const { return firstPointInLoop; }
+    void setFirstPointInLoop(const Vector3Dd& value) { firstPointInLoop = value; }
+    const Vector3Dd& getLastAcceptedPoint() const { return lastAcceptedPoint; }
+    void setLastAcceptedPoint(const Vector3Dd& value) { lastAcceptedPoint = value; }
+    void setHasLastAcceptedPoint(bool value) { hasLastAcceptedPoint = value; }
+    double getWeldEpsilon() const { return weldEpsilon; }
+    void setWeldEpsilon(double value) { weldEpsilon = value; }
+    int getVerticesInCurrentLoop() const { return verticesInCurrentLoop; }
+    void setVerticesInCurrentLoop(int value) { verticesInCurrentLoop = value; }
 };
 
 double distance(const Vector3Dd& a, const Vector3Dd& b)
@@ -61,24 +102,30 @@ double distance(const Vector3Dd& a, const Vector3Dd& b)
     return a.subtract(b).length();
 }
 
-void findWireSweepEnds(PolyhedralBoundedSolid* solid,
-                       _PolyhedralBoundedSolidHalfEdge** outFirst,
-                       _PolyhedralBoundedSolidHalfEdge** outLast)
+/// BORROW: `solidRef`, `outFirstRef`, `outLastRef`: valid during the call; never deleted here.
+void findWireSweepEnds(PolyhedralBoundedSolid* solidRef,
+                       _PolyhedralBoundedSolidHalfEdge** outFirstRef,
+                       _PolyhedralBoundedSolidHalfEdge** outLastRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* first;
-    _PolyhedralBoundedSolidHalfEdge* last;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* lastRef;
 
-    first = solid->getPolygonsList().get(0)->getBoundariesList().get(0)
+    firstRef = solidRef->getPolygonsList().get(0)->getBoundariesList().get(0)
         ->getBoundaryStartHalfEdge();
-    while ( first->getParentEdge() != first->next()->getParentEdge() ) {
-        first = first->next();
+    while ( firstRef->getParentEdge() != firstRef->next()->getParentEdge() ) {
+        firstRef = firstRef->next();
     }
-    last = first->next();
-    while ( last->getParentEdge() != last->next()->getParentEdge() ) {
-        last = last->next();
+    lastRef = firstRef->next();
+    while ( lastRef->getParentEdge() != lastRef->next()->getParentEdge() ) {
+        lastRef = lastRef->next();
     }
-    *outFirst = first;
-    *outLast = last;
+    *outFirstRef = firstRef;
+    *outLastRef = lastRef;
 }
 
 bool isOnXAxis(const Vector3Dd& p, double tolerance)
@@ -86,84 +133,92 @@ bool isOnXAxis(const Vector3Dd& p, double tolerance)
     return std::fabs(p.y()) <= tolerance && std::fabs(p.z()) <= tolerance;
 }
 
-void collapseFaceToAxisVertex(_PolyhedralBoundedSolidFace* face, double x)
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+void collapseFaceToAxisVertex(_PolyhedralBoundedSolidFace* faceRef, double x)
 {
-    if ( face == nullptr ) {
+    if ( faceRef == nullptr ) {
         return;
     }
 
     int i;
-    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge* he = start;
-        if ( he == nullptr ) {
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = loopRef->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
+        if ( heRef == nullptr ) {
             continue;
         }
         do {
-            he->getStartingVertex()->setPosition(Vector3Dd(x, 0.0, 0.0));
-            he = he->next();
-        } while ( he != nullptr && he != start );
+            heRef->getStartingVertex()->setPosition(Vector3Dd(x, 0.0, 0.0));
+            heRef = heRef->next();
+        } while ( heRef != nullptr && heRef != startRef );
     }
 }
 
-bool isBreakMarker(ParametricCurve* curve, int segmentIndex)
+/// BORROW: `curveRef`: valid during the call; never deleted here.
+bool isBreakMarker(ParametricCurve* curveRef, int segmentIndex)
 {
-    return curve->getPointType(segmentIndex) == ParametricCurve::BREAK;
+    return curveRef->getPointType(segmentIndex) == ParametricCurve::BREAK;
 }
 
-java::ArrayList<Vector3Dd> sampleCurveSegment(ParametricCurve* curve,
+/// BORROW: `curveRef`: valid during the call; never deleted here.
+java::ArrayList<Vector3Dd> sampleCurveSegment(ParametricCurve* curveRef,
                                               int segmentIndex)
 {
     // Approximate one parametric segment as a polyLine.
-    return curve->calculatePoints(segmentIndex, false);
+    return curveRef->calculatePoints(segmentIndex, false);
 }
 
 void startLoopWithSeedPoint(BoundaryRepresentationFromCurveBuildState& state,
                             const Vector3Dd& point)
 {
-    state.beginningOfLoop = false;
-    if ( state.firstLoop ) {
+    state.setBeginningOfLoop(false);
+    if ( state.isFirstLoop() ) {
         // [MANT1988] 12.2: first contour starts with MVFS.
-        PolyhedralBoundedSolidEulerOperators::mvfs(state.solid, point,
-            state.nextVertexId, state.nextFaceId);
-        state.nextVertexId++;
-        state.nextFaceId++;
+        PolyhedralBoundedSolidEulerOperators::mvfs(state.getSolid(), point,
+            state.getNextVertexId(), state.getNextFaceId());
+        state.setNextVertexId(state.getNextVertexId() + 1);
+        state.setNextFaceId(state.getNextFaceId() + 1);
     }
     else {
         // Additional contours are connected and converted into rings.
-        PolyhedralBoundedSolidEulerOperators::smev(state.solid, 1,
-            state.nextVertexId-1, state.nextVertexId, point);
-        state.nextVertexId++;
-        PolyhedralBoundedSolidEulerOperators::kemr(state.solid, 1, 1,
-            state.nextVertexId-2, state.nextVertexId-1,
-            state.nextVertexId-1, state.nextVertexId-2);
-        state.lastLoopStartVertexId = state.nextVertexId-1;
+        PolyhedralBoundedSolidEulerOperators::smev(state.getSolid(), 1,
+            state.getNextVertexId()-1, state.getNextVertexId(), point);
+        state.setNextVertexId(state.getNextVertexId() + 1);
+        PolyhedralBoundedSolidEulerOperators::kemr(state.getSolid(), 1, 1,
+            state.getNextVertexId()-2, state.getNextVertexId()-1,
+            state.getNextVertexId()-1, state.getNextVertexId()-2);
+        state.setLastLoopStartVertexId(state.getNextVertexId()-1);
     }
 
-    state.firstPointInLoop = point;
-    state.lastAcceptedPoint = point;
-    state.hasLastAcceptedPoint = true;
-    state.verticesInCurrentLoop = 1;
+    state.setFirstPointInLoop(point);
+    state.setLastAcceptedPoint(point);
+    state.setHasLastAcceptedPoint(true);
+    state.setVerticesInCurrentLoop(1);
 }
 
 bool shouldAcceptPolyLinePoint(
     const BoundaryRepresentationFromCurveBuildState& state,
     const Vector3Dd& point)
 {
-    return distance(point, state.lastAcceptedPoint) > state.weldEpsilon &&
-        distance(point, state.firstPointInLoop) > state.weldEpsilon;
+    return distance(point, state.getLastAcceptedPoint()) > state.getWeldEpsilon() &&
+        distance(point, state.getFirstPointInLoop()) > state.getWeldEpsilon();
 }
 
 void appendPointToCurrentLoop(BoundaryRepresentationFromCurveBuildState& state,
                               const Vector3Dd& point)
 {
-    PolyhedralBoundedSolidEulerOperators::smev(state.solid, 1,
-        state.nextVertexId-1, state.nextVertexId, point);
-    state.nextVertexId++;
-    state.lastAcceptedPoint = point;
-    state.hasLastAcceptedPoint = true;
-    state.verticesInCurrentLoop++;
+    PolyhedralBoundedSolidEulerOperators::smev(state.getSolid(), 1,
+        state.getNextVertexId()-1, state.getNextVertexId(), point);
+    state.setNextVertexId(state.getNextVertexId() + 1);
+    state.setLastAcceptedPoint(point);
+    state.setHasLastAcceptedPoint(true);
+    state.setVerticesInCurrentLoop(state.getVerticesInCurrentLoop() + 1);
 }
 
 void processSampledSegment(BoundaryRepresentationFromCurveBuildState& state,
@@ -172,7 +227,7 @@ void processSampledSegment(BoundaryRepresentationFromCurveBuildState& state,
     int j;
     for ( j = 0; j < polyline.size(); j++ ) {
         Vector3Dd point = polyline.get(j);
-        if ( state.beginningOfLoop ) {
+        if ( state.isBeginningOfLoop() ) {
             startLoopWithSeedPoint(state, point);
         }
         else if ( shouldAcceptPolyLinePoint(state, point) ) {
@@ -183,107 +238,118 @@ void processSampledSegment(BoundaryRepresentationFromCurveBuildState& state,
 
 void closeLoopWithMef(BoundaryRepresentationFromCurveBuildState& state)
 {
-    if ( state.verticesInCurrentLoop < 3 ) {
+    if ( state.getVerticesInCurrentLoop() < 3 ) {
         Logger::reportMessage(java::String(), Logger::WARNING,
             "closeLoopWithMef",
             java::String("Degenerate glyph loop with ") +
-            java::String::valueOf(state.verticesInCurrentLoop) +
+            java::String::valueOf(state.getVerticesInCurrentLoop()) +
             " distinct vertices after welding; result may be invalid.");
     }
 
     // [MANT1988] 12.2: close current wire by creating the face boundary.
-    PolyhedralBoundedSolidEulerOperators::mef(state.solid, 1, 1,
-        state.lastLoopStartVertexId, state.lastLoopStartVertexId+1,
-        state.nextVertexId-1, state.nextVertexId-2, state.nextFaceId);
-    state.nextFaceId++;
+    PolyhedralBoundedSolidEulerOperators::mef(state.getSolid(), 1, 1,
+        state.getLastLoopStartVertexId(), state.getLastLoopStartVertexId()+1,
+        state.getNextVertexId()-1, state.getNextVertexId()-2, state.getNextFaceId());
+    state.setNextFaceId(state.getNextFaceId() + 1);
 
-    if ( !state.firstLoop ) {
+    if ( !state.isFirstLoop() ) {
         // For inner contours, merge ring into the first face.
-        PolyhedralBoundedSolidEulerOperators::kfmrh(state.solid, 2,
-            state.nextFaceId-1);
+        PolyhedralBoundedSolidEulerOperators::kfmrh(state.getSolid(), 2,
+            state.getNextFaceId()-1);
     }
-    state.firstLoop = false;
-    state.beginningOfLoop = true;
-    state.hasLastAcceptedPoint = false;
-    state.verticesInCurrentLoop = 0;
+    state.setFirstLoop(false);
+    state.setBeginningOfLoop(true);
+    state.setHasLastAcceptedPoint(false);
+    state.setVerticesInCurrentLoop(0);
 }
 
 }
 
 void PolyhedralBoundedSolidModeler::applyTransformation(
-    PolyhedralBoundedSolid* solid, const Matrix4x4d& transformation)
+    PolyhedralBoundedSolid* solidRef, const Matrix4x4d& transformation)
 {
-    if ( solid == nullptr ) {
+    if ( solidRef == nullptr ) {
         Logger::reportMessage("PolyhedralBoundedSolidModeler",
             Logger::WARNING, "applyTransformation",
             "Null solid given, transformation ignored.");
         return;
     }
     int i;
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* vertex =
-            solid->getVerticesList().get(i);
-        vertex->setPosition(transformation.multiply(vertex->getPosition()));
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vertexRef =
+            solidRef->getVerticesList().get(i);
+        vertexRef->setPosition(transformation.multiply(vertexRef->getPosition()));
     }
 }
 
 void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
-    PolyhedralBoundedSolid* solid, int numberOfFaces)
+    PolyhedralBoundedSolid* solidRef, int numberOfFaces)
 {
-    if ( solid == nullptr || solid->getPolygonsList().size() < 1 ||
+    if ( solidRef == nullptr || solidRef->getPolygonsList().size() < 1 ||
          numberOfFaces < 3 ) {
         return;
     }
 
-    _PolyhedralBoundedSolidHalfEdge* first;
-    _PolyhedralBoundedSolidHalfEdge* last;
-    findWireSweepEnds(solid, &first, &last);
-    _PolyhedralBoundedSolidFace* headf = solid->getPolygonsList().get(0);
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* firstRef;
+    /// BORROW: `scanRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* lastRef;
+    findWireSweepEnds(solidRef, &firstRef, &lastRef);
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* headfRef = solidRef->getPolygonsList().get(0);
 
     double axisTolerance = VSDK::EPSILON * 100.0;
-    Vector3Dd firstEndpointPosition(first->next()->getStartingVertex()->getPosition());
-    Vector3Dd lastEndpointPosition(last->next()->getStartingVertex()->getPosition());
+    Vector3Dd firstEndpointPosition(firstRef->next()->getStartingVertex()->getPosition());
+    Vector3Dd lastEndpointPosition(lastRef->next()->getStartingVertex()->getPosition());
     bool firstEndpointOnAxis = isOnXAxis(firstEndpointPosition,
         axisTolerance);
     bool lastEndpointOnAxis = isOnXAxis(lastEndpointPosition,
         axisTolerance);
 
-    _PolyhedralBoundedSolidHalfEdge* cfirst;
-    _PolyhedralBoundedSolidHalfEdge* scan = nullptr;
-    _PolyhedralBoundedSolidFace* tailf;
+    /// BORROW: `firstRef`, result of `_PolyhedralBoundedSolidHalfEdge::previous`, result of
+    /// `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* cfirstRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* scanRef = nullptr;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* tailfRef;
     Vector3Dd v;
     Matrix4x4d rotation;
 
-    cfirst = first;
+    cfirstRef = firstRef;
     rotation = rotation.axisRotation((2*M_PI) / numberOfFaces, 1, 0, 0);
 
     int i;
     for ( i = 0; i < numberOfFaces-1; i++ ) {
-        v = rotation.multiply(cfirst->next()->getStartingVertex()->getPosition());
-        PolyhedralBoundedSolidEulerOperators::lmev(solid, cfirst->next(),
-            cfirst->next(), solid->getMaxVertexId()+1, v);
-        scan = cfirst->next();
+        v = rotation.multiply(cfirstRef->next()->getStartingVertex()->getPosition());
+        PolyhedralBoundedSolidEulerOperators::lmev(solidRef, cfirstRef->next(),
+            cfirstRef->next(), solidRef->getMaxVertexId()+1, v);
+        scanRef = cfirstRef->next();
 
-        while ( scan != last->next() ) {
-            v = rotation.multiply(scan->previous()->getStartingVertex()->getPosition());
-            PolyhedralBoundedSolidEulerOperators::lmev(solid,
-                scan->previous(), scan->previous(),
-                solid->getMaxVertexId()+1, v);
-            PolyhedralBoundedSolidEulerOperators::lmef(solid,
-                scan->previous()->previous(), scan->next(),
-                solid->getMaxFaceId()+1);
-            scan = (scan->next()->next())->mirrorHalfEdge();
+        while ( scanRef != lastRef->next() ) {
+            v = rotation.multiply(scanRef->previous()->getStartingVertex()->getPosition());
+            PolyhedralBoundedSolidEulerOperators::lmev(solidRef,
+                scanRef->previous(), scanRef->previous(),
+                solidRef->getMaxVertexId()+1, v);
+            PolyhedralBoundedSolidEulerOperators::lmef(solidRef,
+                scanRef->previous()->previous(), scanRef->next(),
+                solidRef->getMaxFaceId()+1);
+            scanRef = (scanRef->next()->next())->mirrorHalfEdge();
         }
-        last = scan;
-        cfirst = (cfirst->next()->next())->mirrorHalfEdge();
+        lastRef = scanRef;
+        cfirstRef = (cfirstRef->next()->next())->mirrorHalfEdge();
     }
 
-    tailf = PolyhedralBoundedSolidEulerOperators::lmef(solid, cfirst->next(),
-        first->mirrorHalfEdge(), solid->getMaxFaceId()+1);
-    while ( cfirst != scan ) {
-        PolyhedralBoundedSolidEulerOperators::lmef(solid, cfirst,
-            cfirst->next()->next()->next(), solid->getMaxFaceId()+1);
-        cfirst = (cfirst->previous())->mirrorHalfEdge()->previous();
+    tailfRef = PolyhedralBoundedSolidEulerOperators::lmef(solidRef, cfirstRef->next(),
+        firstRef->mirrorHalfEdge(), solidRef->getMaxFaceId()+1);
+    while ( cfirstRef != scanRef ) {
+        PolyhedralBoundedSolidEulerOperators::lmef(solidRef, cfirstRef,
+            cfirstRef->next()->next()->next(), solidRef->getMaxFaceId()+1);
+        cfirstRef = (cfirstRef->previous())->mirrorHalfEdge()->previous();
     }
 
     // [MANT1988] 12.2: if a profile endpoint lies on the rotation axis,
@@ -292,25 +358,26 @@ void PolyhedralBoundedSolidModeler::rotationalSweepExtrudeWireAroundXAxis(
     // the cap of its last endpoint, and the face that closes the sweep
     // the one of the first.
     if ( firstEndpointOnAxis ) {
-        collapseFaceToAxisVertex(tailf, firstEndpointPosition.x());
+        collapseFaceToAxisVertex(tailfRef, firstEndpointPosition.x());
     }
     if ( lastEndpointOnAxis ) {
-        collapseFaceToAxisVertex(headf, lastEndpointPosition.x());
+        collapseFaceToAxisVertex(headfRef, lastEndpointPosition.x());
     }
     if ( firstEndpointOnAxis || lastEndpointOnAxis ) {
-        PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solid);
+        PolyhedralBoundedSolidTopologyEditing::maximizeFaces(solidRef);
     }
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(solidRef, false);
 }
 
 PolyhedralBoundedSolid*
 PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
-    ParametricCurve* curve)
+    ParametricCurve* curveRef)
 {
     int i;
     BoundaryRepresentationFromCurveBuildState state;
-    double* minMax = curve->getMinMax();
+    /// OWN: deleted in this function.
+    double* minMax = curveRef->getMinMax();
     double dx;
     double dy;
     double dz;
@@ -327,9 +394,9 @@ PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
         dz = minMax[5] - minMax[2];
         bboxDiagonal = std::sqrt(dx * dx + dy * dy + dz * dz);
         if ( std::isfinite(bboxDiagonal) && bboxDiagonal > 0.0 ) {
-            state.weldEpsilon = std::fmax(
+            state.setWeldEpsilon(std::fmax(
                 PolyhedralBoundedSolidNumericPolicy::BREP_BIG_EPSILON,
-                GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal);
+                GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal));
         }
         else {
             Logger::reportMessage(java::String(), Logger::WARNING,
@@ -339,37 +406,38 @@ PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
         delete[] minMax;
     }
 
-    for ( i = 1; i < curve->getPointSize(); i++ ) {
-        if ( isBreakMarker(curve, i) ) {
+    for ( i = 1; i < curveRef->getPointSize(); i++ ) {
+        if ( isBreakMarker(curveRef, i) ) {
             i++;
             closeLoopWithMef(state);
             continue;
         }
-        processSampledSegment(state, sampleCurveSegment(curve, i));
+        processSampledSegment(state, sampleCurveSegment(curveRef, i));
     }
 
     closeLoopWithMef(state);
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(
-        state.solid, false);
-    return state.solid;
+        state.getSolid(), false);
+    /// OWN: returned to the caller.
+    PolyhedralBoundedSolid* result = state.releaseSolid();
+    return result;
 }
 
 /**
 Serializes the public set operations and splits: the kernel keeps per-call
 state in static fields (Fable5.2Analysis.md Stage F step 3).
 */
-java::ReentrantLock* const PolyhedralBoundedSolidModeler::KERNEL_LOCK =
-    new java::ReentrantLock();
+java::ReentrantLock PolyhedralBoundedSolidModeler::kernelLock;
 
 void PolyhedralBoundedSolidModeler::split(
-    PolyhedralBoundedSolid* inSolid,
+    PolyhedralBoundedSolid* inSolidRef,
     const InfinitePlane& inSplittingPlane,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow)
 {
-    ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(kernelLock);
     try {
-        _PolyhedralBoundedSolidSplitter::split(inSolid,
+        _PolyhedralBoundedSolidSplitter::split(inSolidRef,
             inSplittingPlane, outSolidsAbove, outSolidsBelow);
     }
     catch ( const VSDKFatalException& e ) {
@@ -384,21 +452,24 @@ result validation. The operands are not modified: the operation runs on
 structural copies of them ([MANT1988] Sec. 15.8, `scopy`).
 */
 PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOp(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
     int op,
     bool withDebug,
     bool maximizeResultFaces,
     bool doStrictValidation)
 {
-    ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(kernelLock);
+    /// OWN: new solid; returned to the caller, or deleted here when it is empty and can not be.
     PolyhedralBoundedSolid* result;
 
     PolyhedralBoundedSolidStatistics::recordSetOpCall(op);
+    /// OWN: working copy of an operand; deleted here.
     PolyhedralBoundedSolid* copyA =
-        PolyhedralBoundedSolidStructuralCopy::copy(inSolidA);
+        PolyhedralBoundedSolidStructuralCopy::copy(inSolidARef);
+    /// OWN: working copy of an operand; deleted here.
     PolyhedralBoundedSolid* copyB =
-        PolyhedralBoundedSolidStructuralCopy::copy(inSolidB);
+        PolyhedralBoundedSolidStructuralCopy::copy(inSolidBRef);
     try {
         result = runSetOp(copyA, copyB, op, withDebug, maximizeResultFaces,
             doStrictValidation);
@@ -413,14 +484,16 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOp(
     delete copyA;
     delete copyB;
     if ( isEmptyResult(result) &&
-         resultCannotBeEmpty(inSolidA, inSolidB, op) ) {
+         resultCannotBeEmpty(inSolidARef, inSolidBRef, op) ) {
         delete result;
-        const java::String* path = getLastSetOpResultPath();
+        /// BORROW: result of `PolyhedralBoundedSolidModeler::getLastSetOpResultPath`; valid in this
+        /// function; never deleted here.
+        const java::String* pathRef = getLastSetOpResultPath();
         throw SolidOperationFailedException(
             java::String("Boolean operation lost the solid: op=") +
             operationName(op) + " returned an empty solid but " +
             "the operands prove the result is not empty (path=" +
-            (path != nullptr ? *path : java::String("null")) + ")");
+            (pathRef != nullptr ? *pathRef : java::String("null")) + ")");
     }
     return result;
 }
@@ -433,16 +506,16 @@ operands hold fragments and must not be used. The empty-result witness
 check is not done, since it needs intact operands.
 */
 PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOpDestructive(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
     int op,
     bool withDebug,
     bool maximizeResultFaces,
     bool doStrictValidation)
 {
-    ReentrantLockGuard guard(*KERNEL_LOCK);
+    ReentrantLockGuard guard(kernelLock);
     PolyhedralBoundedSolidStatistics::recordSetOpCall(op);
-    return runSetOp(inSolidA, inSolidB, op, withDebug,
+    return runSetOp(inSolidARef, inSolidBRef, op, withDebug,
         maximizeResultFaces, doStrictValidation);
 }
 
@@ -450,29 +523,31 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::setOpDestructive(
 True for the empty solid a set operation or a split returns when the
 regularized result is empty: no faces at all.
 */
-bool PolyhedralBoundedSolidModeler::isEmptyResult(PolyhedralBoundedSolid* result)
+bool PolyhedralBoundedSolidModeler::isEmptyResult(PolyhedralBoundedSolid* resultRef)
 {
-    return result != nullptr && result->getPolygonsList().size() == 0;
+    return resultRef != nullptr && resultRef->getPolygonsList().size() == 0;
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidModeler::runSetOp(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
     int op,
     bool withDebug,
     bool maximizeResultFaces,
     bool doStrictValidation)
 {
     try {
-        return _PolyhedralBoundedSolidSetOperator::setOp(inSolidA,
-            inSolidB, op, withDebug, maximizeResultFaces,
+        return _PolyhedralBoundedSolidSetOperator::setOp(inSolidARef,
+            inSolidBRef, op, withDebug, maximizeResultFaces,
             doStrictValidation);
     }
     catch ( const VSDKFatalException& e ) {
-        const java::String* path = getLastSetOpResultPath();
+        /// BORROW: result of `PolyhedralBoundedSolidModeler::getLastSetOpResultPath`; valid in this
+        /// function; never deleted here.
+        const java::String* pathRef = getLastSetOpResultPath();
         throw SolidOperationFailedException(
             java::String("Boolean operation failed: op=") + operationName(op) +
-            " (path=" + (path != nullptr ? *path : java::String("null")) +
+            " (path=" + (pathRef != nullptr ? *pathRef : java::String("null")) +
             "): " + e.getMessage(), e);
     }
 }
@@ -483,13 +558,15 @@ not empty. Only sufficient conditions are used, so false means "could be
 empty", never "is empty".
 */
 bool PolyhedralBoundedSolidModeler::resultCannotBeEmpty(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
     int op)
 {
-    bool emptyA = inSolidA == nullptr || isEmptyResult(inSolidA);
-    bool emptyB = inSolidB == nullptr || isEmptyResult(inSolidB);
+    bool emptyA = inSolidARef == nullptr || isEmptyResult(inSolidARef);
+    bool emptyB = inSolidBRef == nullptr || isEmptyResult(inSolidBRef);
+    /// OWN: working copy of an operand; deleted here.
     PolyhedralBoundedSolid* copyA = nullptr;
+    /// OWN: working copy of an operand; deleted here.
     PolyhedralBoundedSolid* copyB = nullptr;
     bool answer = false;
 
@@ -505,21 +582,21 @@ bool PolyhedralBoundedSolidModeler::resultCannotBeEmpty(
         // the same operands, on copies. Judged on the operands as
         // given, a solid that sticks out of the other by one tolerance
         // "proved" that an empty difference was wrong.
-        copyA = PolyhedralBoundedSolidStructuralCopy::copy(inSolidA);
-        copyB = PolyhedralBoundedSolidStructuralCopy::copy(inSolidB);
-        inSolidA = copyA;
-        inSolidB = copyB;
-        delete _PolyhedralBoundedSolidSetOperandAligner::align(inSolidA,
-            inSolidB);
+        copyA = PolyhedralBoundedSolidStructuralCopy::copy(inSolidARef);
+        copyB = PolyhedralBoundedSolidStructuralCopy::copy(inSolidBRef);
+        inSolidARef = copyA;
+        inSolidBRef = copyB;
+        delete _PolyhedralBoundedSolidSetOperandAligner::align(inSolidARef,
+            inSolidBRef);
     }
     if ( op == INTERSECTION ) {
         answer = _PolyhedralBoundedSolidSetNonIntersectingClassifier
-            ::interiorsOverlap(inSolidA, inSolidB);
+            ::interiorsOverlap(inSolidARef, inSolidBRef);
     }
     else if ( op == SUBTRACT ) {
         answer = emptyB ||
             _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                ::hasBoundaryPointOutside(inSolidA, inSolidB);
+                ::hasBoundaryPointOutside(inSolidARef, inSolidBRef);
     }
     // C++ ownership: the copies are released
     delete copyA;

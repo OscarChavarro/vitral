@@ -18,8 +18,7 @@
 /*
 C++ counterpart of Java's `Md2PersistenceTest`. C++ port notes: a read that
 fails answers false and gives its problem in `getReadProblem` (Java throws
-an `IOException`), and the test deletes the skins, which `Md2Mesh` does not
-own.
+an `IOException`).
 */
 namespace {
 
@@ -176,14 +175,6 @@ void writeFile(const std::string& path, const std::vector<unsigned char>& model)
     std::fclose(out);
 }
 
-void deleteSkins(Md2Mesh& mesh)
-{
-    for ( long i = 0; i < mesh.getSkins().size(); i++ ) {
-        delete mesh.getSkins().get(i);
-    }
-    mesh.getSkins().clear();
-}
-
 /// @return whether it was read, with the problem of the reader when it was not
 bool read(const std::vector<unsigned char>& model, const char* texture, Md2Mesh& mesh,
           std::string* problem = nullptr)
@@ -248,7 +239,6 @@ TEST(Md2PersistenceTest, given_sampleModel_when_reading_then_hasItsFramesAndComm
     EXPECT_EQ(208, mesh.getGlCmdTexCoordsFan().size());
     ASSERT_EQ(1, mesh.getSkins().size());
     EXPECT_NE(nullptr, mesh.getSkins().get(0));
-    deleteSkins(mesh);
 }
 
 TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce)
@@ -407,7 +397,6 @@ TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_the
     ASSERT_EQ(1, mesh.getSkins().size());
     ASSERT_NE(nullptr, mesh.getSkins().get(0));
     EXPECT_EQ(64, mesh.getSkins().get(0)->getXSize());
-    deleteSkins(mesh);
 }
 
 TEST(Md2PersistenceTest, given_otherFiles_when_reading_then_answersFalse)

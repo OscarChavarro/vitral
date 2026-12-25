@@ -33,9 +33,11 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     int channels;
     int framesPerPeriod;
     java::ArrayList<short> period;
-    SoundSource *source;
+    /// BORROW: source of the caller; must live until `close`; null when closed; never deleted here.
+    SoundSource *sourceRef;
     /// 1 while the thread must go on
     java::AtomicLong running;
+    /// OWN: joined and deleted in `close`, which each subclass calls in its destructor.
     java::Thread *thread;
 
     BlockingSoundDevice(const BlockingSoundDevice &other);
@@ -54,7 +56,8 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     Writes frames to the line, waiting while its buffer is full; it gives up
     when `isOpen` is false. False when the line failed and can not go on.
     */
-    virtual bool writeToLine(const short *samples, int frames) = 0;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual bool writeToLine(const short *samplesRef, int frames) = 0;
 
     virtual void closeLine() = 0;
 
@@ -69,7 +72,8 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
   public:
     ~BlockingSoundDevice() override;
 
-    bool open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource *inSource) override;
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`; never deleted here.
+    bool open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource *inSourceRef) override;
     void close() override;
     bool isOpen() const override;
     int getSampleRate() const override;

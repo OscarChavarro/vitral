@@ -45,9 +45,11 @@ Vector3Dd Md2ViewerSelectionGeometry::Pose::position(int vertex) const
 
 Vector3Dd Md2ViewerSelectionGeometry::Pose::normal(int vertex) const
 {
-    const float* a = Md2Mesh::anorms[fromNormals.get(vertex)];
-    const float* b = Md2Mesh::anorms[toNormals.get(vertex)];
-    return Vector3Dd(lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2]));
+    /// BORROW: element of `anorms`; valid in this function; never deleted here.
+    const float* aRef = Md2Mesh::anorms[fromNormals.get(vertex)];
+    /// BORROW: element of `anorms`; valid in this function; never deleted here.
+    const float* bRef = Md2Mesh::anorms[toNormals.get(vertex)];
+    return Vector3Dd(lerp(aRef[0], bRef[0]), lerp(aRef[1], bRef[1]), lerp(aRef[2], bRef[2]));
 }
 
 Md2ViewerSelectionGeometry::Md2ViewerSelectionGeometry(
@@ -55,11 +57,11 @@ Md2ViewerSelectionGeometry::Md2ViewerSelectionGeometry(
     const java::ArrayList<float>& edges,
     const java::ArrayList<Md2ViewerCornerLabel>& corners,
     const java::String& description, const Vector3Dd& center,
-    const Vector3Dd* normal)
+    const Vector3Dd* normalRef)
     : triangles(triangles), edges(edges), corners(corners),
       description(description), center(center),
-      normal(normal != nullptr ? *normal : Vector3Dd()),
-      hasNormal(normal != nullptr)
+      normal(normalRef != nullptr ? *normalRef : Vector3Dd()),
+      hasNormal(normalRef != nullptr)
 {
 }
 
@@ -94,29 +96,31 @@ const Vector3Dd* Md2ViewerSelectionGeometry::getNormal() const
     return hasNormal ? &normal : nullptr;
 }
 
-Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::build(Md2Mesh* mesh,
+Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::build(Md2Mesh* meshRef,
     const Md2ViewerSelection& selection)
 {
-    if ( mesh->getFrameVertices().isEmpty() ||
-         mesh->getFrameNormalIndices().isEmpty() ) {
+    if ( meshRef->getFrameVertices().isEmpty() ||
+         meshRef->getFrameNormalIndices().isEmpty() ) {
         return nullptr;
     }
-    Pose* current = pose(mesh);
+    /// OWN: deleted in this function.
+    Pose* current = pose(meshRef);
+    /// OWN: returned to the caller.
     Md2ViewerSelectionGeometry* geometry =
         selection.getKind() == Md2ViewerSelectionKind::TRIANGLE ?
-        triangle(mesh, selection, *current) :
-        command(mesh, selection, *current);
+        triangle(meshRef, selection, *current) :
+        command(meshRef, selection, *current);
     delete current;
     return geometry;
 }
 
 Md2ViewerSelectionGeometry::CommandList
-Md2ViewerSelectionGeometry::commandList(const Md2Mesh* mesh, int command)
+Md2ViewerSelectionGeometry::commandList(const Md2Mesh* meshRef, int command)
 {
-    bool strip = mesh->getGlCmdIsStrip().get(command);
+    bool strip = meshRef->getGlCmdIsStrip().get(command);
     int index = 0;
     for ( int i = 0; i < command; i++ ) {
-        if ( mesh->getGlCmdIsStrip().get(i) == strip ) {
+        if ( meshRef->getGlCmdIsStrip().get(i) == strip ) {
             index++;
         }
     }
@@ -124,26 +128,26 @@ Md2ViewerSelectionGeometry::commandList(const Md2Mesh* mesh, int command)
 }
 
 Md2ViewerSelectionGeometry::Pose* Md2ViewerSelectionGeometry::pose(
-    Md2Mesh* mesh)
+    Md2Mesh* meshRef)
 {
     float frames[3];
-    Md2FrameBuilder::selectFrames(mesh, frames);
+    Md2FrameBuilder::selectFrames(meshRef, frames);
     int frame = (int)frames[0];
     int nextFrame = (int)frames[1];
-    return new Pose(mesh->getFrameVertices().get(frame),
-        mesh->getFrameVertices().get(nextFrame),
-        mesh->getFrameNormalIndices().get(frame),
-        mesh->getFrameNormalIndices().get(nextFrame), frames[2]);
+    return new Pose(meshRef->getFrameVertices().get(frame),
+        meshRef->getFrameVertices().get(nextFrame),
+        meshRef->getFrameNormalIndices().get(frame),
+        meshRef->getFrameNormalIndices().get(nextFrame), frames[2]);
 }
 
 Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::triangle(
-    const Md2Mesh* mesh, const Md2ViewerSelection& selection,
+    const Md2Mesh* meshRef, const Md2ViewerSelection& selection,
     const Pose& pose)
 {
     const java::ArrayList<int>& vertices =
-        mesh->getTriangles().get(2 * selection.getIndex());
+        meshRef->getTriangles().get(2 * selection.getIndex());
     const java::ArrayList<int>& texCoords =
-        mesh->getTriangles().get(2 * selection.getIndex() + 1);
+        meshRef->getTriangles().get(2 * selection.getIndex() + 1);
     java::ArrayList<Md2ViewerCornerLabel> corners;
     for ( int j = 0; j < (int)vertices.size(); j++ ) {
         corners.add(Md2ViewerCornerLabel(pose.position(vertices.get(j)),
@@ -161,12 +165,12 @@ Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::triangle(
 }
 
 Md2ViewerSelectionGeometry* Md2ViewerSelectionGeometry::command(
-    const Md2Mesh* mesh, const Md2ViewerSelection& selection,
+    const Md2Mesh* meshRef, const Md2ViewerSelection& selection,
     const Pose& pose)
 {
-    CommandList list = commandList(mesh, selection.getIndex());
+    CommandList list = commandList(meshRef, selection.getIndex());
     const java::ArrayList<int>& indices = (list.isStrip() ?
-        mesh->getGlCmdVertIndexStrip() : mesh->getGlCmdVertIndexFan())
+        meshRef->getGlCmdVertIndexStrip() : meshRef->getGlCmdVertIndexFan())
         .get(list.getIndex());
     java::ArrayList< java::ArrayList<int> > triangles;
     for ( int j = 2; j < (int)indices.size(); j++ ) {
@@ -248,10 +252,10 @@ its vertex normals point to: the winding of the triangles of a model does
 not tell which of their sides is the outer one, its vertex normals do.
 */
 Vector3Dd Md2ViewerSelectionGeometry::outerNormal(const Pose& pose,
-    const java::ArrayList<int>& triangle, const Vector3Dd points[3])
+    const java::ArrayList<int>& triangle, const Vector3Dd pointsRef[3])
 {
-    Vector3Dd normal = points[1].subtract(points[0])
-        .crossProduct(points[2].subtract(points[0]));
+    Vector3Dd normal = pointsRef[1].subtract(pointsRef[0])
+        .crossProduct(pointsRef[2].subtract(pointsRef[0]));
     Vector3Dd outward;
     for ( long i = 0; i < triangle.size(); i++ ) {
         outward = outward.add(pose.normal(triangle.get(i)));

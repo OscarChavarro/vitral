@@ -18,8 +18,12 @@ public:
     ~ReaderMitTriangleGroup();
     void reset();
     bool addVertex(const Vector3Dd& vertex);
-    bool addFace(const char* coordinates);
+    /// BORROW: `coordinatesRef`: valid during the call; never deleted here.
+    bool addFace(const char* coordinatesRef);
     // Adds the pending faces as one body and returns it, or null when none are pending.
-    SimpleBody* flush(SimpleScene* scene, const SimpleMaterial* material);
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call; never deleted here.
+    /// BORROW (return): new body already owned by the scene, or null without triangles; never
+    /// deleted by the caller.
+    SimpleBody* flush(SimpleScene* sceneRef, const SimpleMaterial* materialRef);
 };
 #endif

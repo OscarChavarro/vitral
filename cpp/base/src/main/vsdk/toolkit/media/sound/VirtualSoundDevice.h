@@ -20,7 +20,8 @@ class VirtualSoundDevice : public SoundDevice, public SoundSource
   private:
     SoundMixer &mixer;
     /// The source, not owned, or null when the device is closed
-    SoundSource *source;
+    /// BORROW: source of the caller; must live until `close`; null when closed; never deleted here.
+    SoundSource *sourceRef;
     /**
     The format of the mixer when the device was opened: to ask for it again
     would take the lock of the mixer, which its thread has while it waits for
@@ -45,14 +46,16 @@ class VirtualSoundDevice : public SoundDevice, public SoundSource
     /**
     False when the mixer is closed or the source is not stereo
     */
-    bool open(int rate, int channels, int periodFrames, SoundSource *inSource) override;
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`; never deleted here.
+    bool open(int rate, int channels, int periodFrames, SoundSource *inSourceRef) override;
     void close() override;
     bool isOpen() const override;
     int getSampleRate() const override;
     int getChannels() const override;
     int getFramesPerPeriod() const override;
 
-    void fill(short *samples, int frames) override;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void fill(short *samplesRef, int frames) override;
 
     /**
     As the mixer: it is heard with sounds that start while they are heard

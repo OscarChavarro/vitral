@@ -2,8 +2,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/dialog/components/DialogTreeNode.h"
 
-DialogTreeNode::DialogTreeNode(const java::String& label, const void* identity)
-    : label(label), identity(identity)
+DialogTreeNode::DialogTreeNode(const java::String& label, const void* identityRef)
+    : label(label), identityRef(identityRef)
 {
 }
 
@@ -14,7 +14,7 @@ const java::String& DialogTreeNode::getLabel() const
 
 const void* DialogTreeNode::getIdentity() const
 {
-    return identity;
+    return identityRef;
 }
 
 const java::ArrayList<DialogTreeNode>& DialogTreeNode::getChildren() const

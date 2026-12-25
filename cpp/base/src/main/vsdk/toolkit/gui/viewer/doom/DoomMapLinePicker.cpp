@@ -67,24 +67,24 @@ bool DoomMapLinePicker::isOnLine(const DoomMapLineFrame& frame,
     return dx * dx + dy * dy < SAME_PLACE * SAME_PLACE;
 }
 
-bool DoomMapLinePicker::pick(Camera* camera, double x, double y,
-                             DoomMapLinePick* outPick) const
+bool DoomMapLinePicker::pick(Camera* cameraRef, double x, double y,
+                             DoomMapLinePick* outPickRef) const
 {
-    return pickWith(camera, x, y, PREFERENCE, outPick);
+    return pickWith(cameraRef, x, y, PREFERENCE, outPickRef);
 }
 
-bool DoomMapLinePicker::pickSide(Camera* camera, double x, double y,
-                                 DoomMapLinePick* outPick) const
+bool DoomMapLinePicker::pickSide(Camera* cameraRef, double x, double y,
+                                 DoomMapLinePick* outPickRef) const
 {
-    return pickWith(camera, x, y, GRAVITY, outPick);
+    return pickWith(cameraRef, x, y, GRAVITY, outPickRef);
 }
 
-bool DoomMapLinePicker::pickWith(Camera* camera, double x, double y,
+bool DoomMapLinePicker::pickWith(Camera* cameraRef, double x, double y,
                                  double preference,
-                                 DoomMapLinePick* outPick) const
+                                 DoomMapLinePick* outPickRef) const
 {
-    camera->updateVectors();
-    const CameraRaySampler sampler(*camera);
+    cameraRef->updateVectors();
+    const CameraRaySampler sampler(*cameraRef);
     const Ray ray = sampler.generateRay(x, y);
     bool picked = false;
     double nearest = GRAVITY;
@@ -97,7 +97,7 @@ bool DoomMapLinePicker::pickWith(Camera* camera, double x, double y,
             const double distance = distanceInPixels(sampler, ray, position);
             if ( distance < nearest ) {
                 nearest = distance;
-                *outPick = DoomMapLinePick(DoomMapLinePick::MAP_LINE,
+                *outPickRef = DoomMapLinePick(DoomMapLinePick::MAP_LINE,
                     frame.getIndex(), sideOf(frame, position, ray), position);
                 picked = true;
             }
@@ -112,7 +112,7 @@ bool DoomMapLinePicker::pickWith(Camera* camera, double x, double y,
         const double distance = distanceInPixels(sampler, ray, position);
         if ( distance < nearest ) {
             nearest = distance;
-            *outPick = DoomMapLinePick(edgeKinds.get(i), -1, -1, position);
+            *outPickRef = DoomMapLinePick(edgeKinds.get(i), -1, -1, position);
             picked = true;
         }
     }

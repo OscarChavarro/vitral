@@ -30,36 +30,39 @@ public:
     static constexpr double SELECTED_LINE_WIDTH = 4.0;
 
     /**
-    @param out sink receiving the segments
-    @param light the light
-    @param camera camera that views the light, or null
+    @param outRef sink receiving the segments
+    @param lightRef the light
+    @param cameraRef camera that views the light, or null
     @param style shape of the gizmo
     @param selected true if the light is selected
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param scale factor applied to the size of the gizmo
     */
-    static void paint(GizmoPrimitiveSink* out, const Light* light,
-                      const Camera* camera, LightGizmoStyle style,
+    /// BORROW: `outRef`, `lightRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, const Light* lightRef,
+                      const Camera* cameraRef, LightGizmoStyle style,
                       bool selected, int viewportWidth, int viewportHeight,
                       double scale);
 
     /**
     Adds three segments along the axes, centered at p.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param p center of the cross
     @param d half size of the cross
     @param c color of the segments
     @param w width of the segments, in pixels
     */
-    static void paintCross(GizmoPrimitiveSink* out, const Vector3Dd& p,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintCross(GizmoPrimitiveSink* outRef, const Vector3Dd& p,
                            double d, const ColorRgb& c, double w);
 
 private:
     LightGizmo3DPainter();
 
-    static void paintBillboard(GizmoPrimitiveSink* out,
-                               const Vector3Dd& center, const Camera* camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintBillboard(GizmoPrimitiveSink* outRef,
+                               const Vector3Dd& center, const Camera* cameraRef,
                                double worldSize, const ColorRgb& c, double w);
     static Vector3Dd mapPatternPointToWorld(const Vector3Dd& point,
                                             const Vector3Dd& center,

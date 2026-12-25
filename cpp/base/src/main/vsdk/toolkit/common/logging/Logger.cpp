@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 bool Logger::withSystemExit = true;
 bool Logger::withFatalExceptions = true;
-LogFile *Logger::output = nullptr;
+LogFile *Logger::outputRef = nullptr;
 bool Logger::staticInitialized = false;
 
 /**
@@ -39,19 +39,26 @@ bool Logger::isWithSystemExit()
 
 void Logger::setWithSystemExit(bool flag) { staticInitialize(); withSystemExit = flag; }
 void Logger::setWithFatalExceptions(bool flag) { staticInitialize(); withFatalExceptions = flag; }
-void Logger::setOutput(LogFile *log) { staticInitialize(); output = log; }
-LogFile *Logger::getOutput() { staticInitialize(); return output; }
+void Logger::setOutput(LogFile *logRef) { staticInitialize(); outputRef = logRef; }
+LogFile *Logger::getOutput() { staticInitialize(); return outputRef; }
+
+void Logger::forgetOutput(const LogFile *logRef)
+{
+    if ( outputRef == logRef ) {
+        outputRef = nullptr;
+    }
+}
 
 void Logger::println(const java::String& line)
 {
-    if ( output != nullptr && output->isOpen() ) {
-        output->write(line + "\n");
+    if ( outputRef != nullptr && outputRef->isOpen() ) {
+        outputRef->write(line + "\n");
     } else {
         fprintf(stderr, "%s\n", line.c_str());
     }
 }
 
-void Logger::processFatalError(const java::String& method, const java::String& message, const java::Exception* cause)
+void Logger::processFatalError(const java::String& method, const java::String& message, const java::Exception* causeRef)
 {
     staticInitialize();
     if ( withSystemExit ) {
@@ -64,9 +71,9 @@ void Logger::processFatalError(const java::String& method, const java::String& m
     if ( !message.isEmpty() ) {
         m += ": " + message;
     }
-    if ( cause != nullptr ) {
+    if ( causeRef != nullptr ) {
         m += " | cause: ";
-        m += cause->getMessage();
+        m += causeRef->getMessage();
     }
     throw VSDKFatalException(m);
 }
@@ -80,16 +87,16 @@ void Logger::reportMessage(const java::String& /*className*/, int level, const j
     }
 }
 
-void Logger::reportMessageWithException(const java::String& /*className*/, int level, const java::String& method, const java::String& message, const java::Exception* cause)
+void Logger::reportMessageWithException(const java::String& /*className*/, int level, const java::String& method, const java::String& message, const java::Exception* causeRef)
 {
     staticInitialize();
-    if ( cause != nullptr ) {
-        println(message + " | exception: " + cause->getMessage());
+    if ( causeRef != nullptr ) {
+        println(message + " | exception: " + causeRef->getMessage());
     } else {
         println(message);
     }
     if ( level == FATAL_ERROR ) {
-        processFatalError(method, message, cause);
+        processFatalError(method, message, causeRef);
     }
 }
 

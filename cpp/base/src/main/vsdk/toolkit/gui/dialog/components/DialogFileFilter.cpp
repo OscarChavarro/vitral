@@ -4,9 +4,10 @@
 #include "vsdk/toolkit/gui/dialog/components/DialogFileFilter.h"
 
 namespace {
-java::String lowerCase(const char* text)
+/// BORROW: `textRef`: valid during the call; never deleted here.
+java::String lowerCase(const char* textRef)
 {
-    return java::String(text != nullptr ? text : "").toLowerCase();
+    return java::String(textRef != nullptr ? textRef : "").toLowerCase();
 }
 }
 

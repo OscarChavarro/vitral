@@ -63,7 +63,9 @@ public:
     */
     void append(const Calligraphic2DBuffer& other);
 
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* get2DLinePoint0(int i) const;
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* get2DLinePoint1(int i) const;
 
     /**

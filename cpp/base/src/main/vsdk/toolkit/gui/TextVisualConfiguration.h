@@ -22,6 +22,7 @@ private:
     ColorRgb foregroundColor;
     ColorRgb backgroundColor;
     int borderSize;
+    /// BORROW: images of whoever puts them in the map, who deletes them; never deleted here.
     java::HashMap<java::String, RGBAImageUncompressed*> characterSprites;
 
 public:

@@ -76,6 +76,7 @@ void ImagePersistencePcx::exportIndexedImage(PersistenceElement &out, const java
     bytes.add(PALETTE_MARKER);
     for (int i = 0; i < COLORS; i++)
     {
+        /// OWN: deleted in this function.
         const ColorRgb *color = palette.getColorAt(i);
         bytes.add(static_cast<unsigned char>(color != nullptr ? toByte(color->r()) : 0));
         bytes.add(static_cast<unsigned char>(color != nullptr ? toByte(color->g()) : 0));

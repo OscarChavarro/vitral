@@ -8,15 +8,23 @@ class RayQueryWorkspace;
 
 class SurfaceRayIntersection {
 public:
-    static bool doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit);
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call; never deleted here.
+    static bool doIntersectionFirstHit(Geometry* geometryRef, const Ray& inRay, RayHit* outHitRef);
     /** The query with the scratch of the calling thread, or nullptr */
-    static bool doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace);
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    static bool doIntersectionFirstHit(Geometry* geometryRef, const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef);
     /** Whether the query of a geometry starts with a test of its box */
-    static bool testsBounds(const Geometry* geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static bool testsBounds(const Geometry* geometryRef);
     /** The query with the answer of `testsBounds`, that the caller keeps */
-    static bool doIntersectionFirstHit(Geometry* geometry, bool withBoundsTest, const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace);
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    static bool doIntersectionFirstHit(Geometry* geometryRef, bool withBoundsTest, const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef);
 };
 
 #endif

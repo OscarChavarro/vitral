@@ -89,7 +89,10 @@ void MidiPersistence::skip(PersistenceElement &in, long long count)
 
 MidiSequence *MidiPersistence::importMidi(PersistenceElement &in, int length)
 {
-    PersistenceLabel *label = in.startLabel(SEQUENCE_TYPE, "sequence");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(SEQUENCE_TYPE, "sequence");
+    /// OWN: returned to the caller.
     MidiSequence *sequence = nullptr;
     try
     {
@@ -97,10 +100,10 @@ MidiSequence *MidiPersistence::importMidi(PersistenceElement &in, int length)
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return sequence;
 }
 
@@ -158,7 +161,9 @@ MidiTrack MidiPersistence::importTrack(Chunk &chunk)
 {
     MidiTrack track;
     PersistenceElement &in = chunk.source;
-    PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *trackLabelRef = in.startLabel(TRACK_TYPE, "track");
     try
     {
         importEvents(chunk, track);
@@ -170,10 +175,10 @@ MidiTrack MidiPersistence::importTrack(Chunk &chunk)
     }
     catch (...)
     {
-        in.endLabel(trackLabel);
+        in.endLabel(trackLabelRef);
         throw;
     }
-    in.endLabel(trackLabel);
+    in.endLabel(trackLabelRef);
     return track;
 }
 
@@ -182,23 +187,25 @@ void MidiPersistence::importEvents(Chunk &chunk, MidiTrack &track)
     bool ended = false;
     while (chunk.hasMore() && !ended)
     {
-        PersistenceLabel *label = chunk.source.startLabel(EVENT_TYPE, "event");
+        /// BORROW: label owned by the persistence element `chunk.source`; valid until its
+        /// `endLabel`; never deleted here.
+        PersistenceLabel *labelRef = chunk.source.startLabel(EVENT_TYPE, "event");
         try
         {
             const MidiEvent event = importEvent(chunk);
             track.addEvent(event);
             ended = event.getMetaType() == MidiEventMetaType::END_OF_TRACK;
-            if (label != &PersistenceLabel::NONE)
+            if (labelRef != &PersistenceLabel::NONE)
             {
-                label->setText(event.describe());
+                labelRef->setText(event.describe());
             }
         }
         catch (...)
         {
-            chunk.source.endLabel(label);
+            chunk.source.endLabel(labelRef);
             throw;
         }
-        chunk.source.endLabel(label);
+        chunk.source.endLabel(labelRef);
     }
 }
 
@@ -269,6 +276,7 @@ java::ArrayList<int> MidiPersistence::importBytes(Chunk &chunk)
     {
         return values;
     }
+    /// OWN: deleted in this function.
     unsigned char *bytes = new unsigned char[size];
     const int status = chunk.source.readBytes(bytes, 0, size);
     for (int i = 0; i < size && status == PERSISTENCE_OK; i++)
@@ -283,7 +291,9 @@ java::ArrayList<int> MidiPersistence::importBytes(Chunk &chunk)
 
 void MidiPersistence::exportMidi(const MidiSequence &sequence, PersistenceElement &out)
 {
-    PersistenceLabel *label = out.startLabel(SEQUENCE_TYPE, "sequence");
+    /// BORROW: label owned by the persistence element `out`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = out.startLabel(SEQUENCE_TYPE, "sequence");
     try
     {
         writeChunk(out, "MThd", headerOf(sequence));
@@ -294,10 +304,10 @@ void MidiPersistence::exportMidi(const MidiSequence &sequence, PersistenceElemen
     }
     catch (const java::IOException &)
     {
-        out.endLabel(label);
+        out.endLabel(labelRef);
         throw java::IOException("MidiPersistence: can not write the MIDI file");
     }
-    out.endLabel(label);
+    out.endLabel(labelRef);
 }
 
 java::ArrayList<unsigned char> MidiPersistence::headerOf(const MidiSequence &sequence)
@@ -315,14 +325,15 @@ void MidiPersistence::putShort(java::ArrayList<unsigned char> &bytes, int value)
     bytes.add(static_cast<unsigned char>(value & 0xFF));
 }
 
-void MidiPersistence::writeChunk(PersistenceElement &out, const char *type,
+void MidiPersistence::writeChunk(PersistenceElement &out, const char *typeRef,
                                  const java::ArrayList<unsigned char> &bytes)
 {
     const int size = static_cast<int>(bytes.size());
+    /// OWN: deleted in this function.
     unsigned char *chunk = new unsigned char[CHUNK_TYPE_SIZE + size];
     for (int i = 0; i < CHUNK_TYPE_SIZE; i++)
     {
-        chunk[i] = static_cast<unsigned char>(type[i]);
+        chunk[i] = static_cast<unsigned char>(typeRef[i]);
     }
     for (int i = 0; i < size; i++)
     {

@@ -41,6 +41,7 @@ public:
 
 private:
     double size;
+    /// OWN: blocks made on demand by `getSolid`; deleted in the destructor.
     PolyhedralBoundedSolid* solids[DoomMapThingShapeUtil::COUNT];
     RendererConfiguration quality;
 
@@ -73,11 +74,13 @@ public:
     /**
     The block of a shape, made the first time it is asked for, owned by the painter
     */
+    /// BORROW (return): element of `solids`; never deleted by the caller.
     PolyhedralBoundedSolid* getSolid(DoomMapThingShape shape);
 
     /**
     The block of the things of a category, owned by the painter
     */
+    /// BORROW (return): result of `DoomMapThingPainter::getSolid`; never deleted by the caller.
     PolyhedralBoundedSolid* getSolid(DoomMapThingCategory category);
 
     /**
@@ -103,6 +106,7 @@ public:
     The block of an outline, counterclockwise seen from +Z, `thickness` units high
     @return a new block, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolid* createSolid(const java::ArrayList<Vector3Dd>& outline, double thickness);
 
     /**

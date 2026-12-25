@@ -5,6 +5,7 @@
 class DeterminantStrategy {
 public:
     virtual ~DeterminantStrategy() {}
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* id() const = 0;
     virtual double determinant(const MatrixNxM& matrix) const = 0;
 };
@@ -12,12 +13,14 @@ public:
 class InverseStrategy {
 public:
     virtual ~InverseStrategy() {}
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* id() const = 0;
     virtual MatrixNxM inverse(const MatrixNxM& matrix) const = 0;
 };
 
 class NaiveCofactorCpuStrategy : public DeterminantStrategy, public InverseStrategy {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* id() const;
     virtual double determinant(const MatrixNxM& matrix) const;
     virtual MatrixNxM inverse(const MatrixNxM& matrix) const;
@@ -25,6 +28,7 @@ public:
 
 class LuCpuStrategy : public DeterminantStrategy, public InverseStrategy {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* id() const;
     virtual double determinant(const MatrixNxM& matrix) const;
     virtual MatrixNxM inverse(const MatrixNxM& matrix) const;
@@ -32,6 +36,7 @@ public:
 
 class GaussCpuStrategy : public DeterminantStrategy, public InverseStrategy {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* id() const;
     virtual double determinant(const MatrixNxM& matrix) const;
     virtual MatrixNxM inverse(const MatrixNxM& matrix) const;

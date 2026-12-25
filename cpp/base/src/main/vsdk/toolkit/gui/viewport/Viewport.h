@@ -41,12 +41,20 @@ public:
 private:
     int requestedSizeXInPixels;
     int requestedSizeYInPixels;
-    Camera* activeCamera;
+    /// BORROW: one of the cameras of this viewport, or one of the caller of `setActiveCamera`;
+    /// never deleted through this pointer.
+    Camera* activeCameraRef;
+    /// OWN: deleted in `Viewport::~Viewport`.
     Camera* perspectiveCamera;
+    /// OWN: deleted in `Viewport::~Viewport`.
     Camera* topCamera;
+    /// OWN: deleted in `Viewport::~Viewport`.
     Camera* bottomCamera;
+    /// OWN: deleted in `Viewport::~Viewport`.
     Camera* leftCamera;
+    /// OWN: deleted in `Viewport::~Viewport`.
     Camera* frontCamera;
+    /// OWN: deleted in `Viewport::~Viewport`.
     RendererConfiguration* rendererConfiguration;
     java::String title;
     int renderMode;
@@ -80,17 +88,26 @@ public:
     void setRequestedSizeXInPixels(int requestedSizeXInPixels);
     int getRequestedSizeYInPixels() const;
     void setRequestedSizeYInPixels(int requestedSizeYInPixels);
+    /// BORROW (return): attribute `activeCameraRef`; never deleted by the caller.
     Camera* getActiveCamera() const;
 
     /**
-    @param activeCamera one of the cameras of this viewport
+    @param activeCameraRef one of the cameras of this viewport
     */
-    void setActiveCamera(Camera* activeCamera);
+    /// BORROW: `activeCameraRef`: kept in attribute `activeCameraRef` (see its owner); never
+    /// deleted here.
+    void setActiveCamera(Camera* activeCameraRef);
+    /// BORROW (return): attribute `perspectiveCamera`; never deleted by the caller.
     Camera* getPerspectiveCamera() const;
+    /// BORROW (return): attribute `topCamera`; never deleted by the caller.
     Camera* getTopCamera() const;
+    /// BORROW (return): attribute `bottomCamera`; never deleted by the caller.
     Camera* getBottomCamera() const;
+    /// BORROW (return): attribute `leftCamera`; never deleted by the caller.
     Camera* getLeftCamera() const;
+    /// BORROW (return): attribute `frontCamera`; never deleted by the caller.
     Camera* getFrontCamera() const;
+    /// BORROW (return): attribute `rendererConfiguration`; never deleted by the caller.
     RendererConfiguration* getRendererConfiguration() const;
     const java::String& getTitle() const;
     int getRenderMode() const;

@@ -4,53 +4,53 @@
 #include "vsdk/toolkit/media/sound/PcmSoundPlayer.h"
 
 MediaPlayerBarController::MediaPlayerBarController(MediaPlayerBar& inBar)
-    : bar(inBar), player(nullptr), pressed(false), resumeAfterScrub(false)
+    : bar(inBar), playerRef(nullptr), pressed(false), resumeAfterScrub(false)
 {
 }
 
-void MediaPlayerBarController::showPlayer(PcmSoundPlayer* inPlayer, const java::String& title)
+void MediaPlayerBarController::showPlayer(PcmSoundPlayer* inPlayerRef, const java::String& title)
 {
-    if ( player != nullptr && player != inPlayer ) {
-        player->dispose();
+    if ( playerRef != nullptr && playerRef != inPlayerRef ) {
+        playerRef->dispose();
     }
-    player = inPlayer;
+    playerRef = inPlayerRef;
     pressed = false;
     resumeAfterScrub = false;
     bar.setTitle(title);
-    bar.setDuration(player == nullptr ? 0.0 : player->getDuration());
+    bar.setDuration(playerRef == nullptr ? 0.0 : playerRef->getDuration());
     update();
 }
 
 void MediaPlayerBarController::update()
 {
-    if ( player == nullptr ) {
+    if ( playerRef == nullptr ) {
         bar.setPosition(0.0);
         bar.setState(PcmSoundPlayer::STOPPED);
         return;
     }
     if ( !bar.isScrubbing() ) {
-        bar.setPosition(player->getPosition());
+        bar.setPosition(playerRef->getPosition());
     }
-    bar.setState(player->getState());
+    bar.setState(playerRef->getState());
 }
 
 bool MediaPlayerBarController::isAnimated() const
 {
-    return player != nullptr &&
-        (player->getState() == PcmSoundPlayer::PLAYING || bar.getState() != player->getState());
+    return playerRef != nullptr &&
+        (playerRef->getState() == PcmSoundPlayer::PLAYING || bar.getState() != playerRef->getState());
 }
 
 bool MediaPlayerBarController::processMousePressedEvent(const MouseEvent& e)
 {
-    if ( player == nullptr || e.getButton() != MouseEvent::BUTTON1 ||
+    if ( playerRef == nullptr || e.getButton() != MouseEvent::BUTTON1 ||
          bar.press(e.getX(), e.getY()) == MediaPlayerBar::NONE ) {
         return false;
     }
     pressed = true;
     if ( bar.isScrubbing() ) {
-        resumeAfterScrub = player->getState() == PcmSoundPlayer::PLAYING;
-        player->pause();
-        player->seek(bar.getPosition());
+        resumeAfterScrub = playerRef->getState() == PcmSoundPlayer::PLAYING;
+        playerRef->pause();
+        playerRef->seek(bar.getPosition());
     }
     return true;
 }
@@ -61,7 +61,7 @@ bool MediaPlayerBarController::processMouseDraggedEvent(const MouseEvent& e)
         return false;
     }
     if ( bar.drag(e.getX(), e.getY()) ) {
-        player->seek(bar.getPosition());
+        playerRef->seek(bar.getPosition());
     }
     return true;
 }
@@ -74,21 +74,21 @@ bool MediaPlayerBarController::processMouseReleasedEvent(const MouseEvent& e)
     pressed = false;
     switch ( bar.release(e.getX(), e.getY()) ) {
         case MediaPlayerBar::PLAY_PAUSE:
-            if ( player->getState() == PcmSoundPlayer::PLAYING ) {
-                player->pause();
+            if ( playerRef->getState() == PcmSoundPlayer::PLAYING ) {
+                playerRef->pause();
             }
             else {
-                player->play();
+                playerRef->play();
             }
             break;
         case MediaPlayerBar::STOP:
-            player->stop();
+            playerRef->stop();
             break;
         case MediaPlayerBar::TRACK:
         case MediaPlayerBar::KNOB:
-            player->seek(bar.getPosition());
+            playerRef->seek(bar.getPosition());
             if ( resumeAfterScrub ) {
-                player->play();
+                playerRef->play();
             }
             break;
         default:
@@ -101,7 +101,7 @@ bool MediaPlayerBarController::processMouseReleasedEvent(const MouseEvent& e)
 
 bool MediaPlayerBarController::processMouseMovedEvent(const MouseEvent& e)
 {
-    if ( player == nullptr ) {
+    if ( playerRef == nullptr ) {
         return false;
     }
     bar.hover(e.getX(), e.getY());

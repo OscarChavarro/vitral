@@ -19,8 +19,12 @@ public:
     void reset();
     bool addVertex(const Vector3Dd& vertex);
     // Reads four vertex indices; false when malformed or out of range.
-    bool addQuad(const char* indices);
+    /// BORROW: `indicesRef`: valid during the call; never deleted here.
+    bool addQuad(const char* indicesRef);
     // Adds the pending faces as one body and returns it, or null when none are pending.
-    SimpleBody* flush(SimpleScene* scene, const SimpleMaterial* material);
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call; never deleted here.
+    /// BORROW (return): new body already owned by the scene, or null without quads; never deleted
+    /// by the caller.
+    SimpleBody* flush(SimpleScene* sceneRef, const SimpleMaterial* materialRef);
 };
 #endif

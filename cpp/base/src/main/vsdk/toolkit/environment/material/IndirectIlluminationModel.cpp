@@ -27,14 +27,14 @@ const char *IndirectIlluminationModelUtil::name(IndirectIlluminationModel value)
     }
 }
 
-bool IndirectIlluminationModelUtil::fromName(const char *name, IndirectIlluminationModel &outValue)
+bool IndirectIlluminationModelUtil::fromName(const char *nameRef, IndirectIlluminationModel &outValue)
 {
-    if ( name == 0 ) {
+    if ( nameRef == 0 ) {
         return false;
     }
     for ( int i = 0; i < COUNT; i++ ) {
         IndirectIlluminationModel candidate = fromCode(i);
-        if ( std::strcmp(name, IndirectIlluminationModelUtil::name(candidate)) == 0 ) {
+        if ( std::strcmp(nameRef, IndirectIlluminationModelUtil::name(candidate)) == 0 ) {
             outValue = candidate;
             return true;
         }

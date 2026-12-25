@@ -41,6 +41,7 @@ class DoomSkyFaces
     static constexpr int FOCAL_LENGTH = 160;
 
   private:
+    /// OWN: each face deleted in the destructor.
     RGBAImageUncompressed *faces[FACES];
 
   public:
@@ -50,6 +51,8 @@ class DoomSkyFaces
     DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palette, int size);
     ~DoomSkyFaces();
 
+    /// BORROW (return): face owned by this object; valid while it lives; never deleted by the
+    /// caller.
     RGBAImageUncompressed *getFace(int face) const;
 
   private:

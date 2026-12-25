@@ -17,12 +17,16 @@ exporter, and does not change afterwards.
 */
 class WrlDocument {
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const DEFAULT_HEADER;
 
     java::String header;
     java::ArrayList<WrlStatement> statements;
+    /// OWN: elements deleted in `WrlDocument::~WrlDocument`.
     java::ArrayList<WrlNode *> nodes;
+    /// OWN: elements deleted in `WrlDocument::~WrlDocument`.
     java::ArrayList<WrlPrototype *> prototypes;
+    /// OWN: elements deleted in `WrlDocument::~WrlDocument`.
     java::ArrayList<WrlRoute *> routes;
 
   public:
@@ -46,15 +50,22 @@ class WrlDocument {
 
     /// Every node of the document, in the order they were completed
     int getNodeCount() const;
+    /// ARENA (return): node of the `nodes` table; valid while this document lives; never deleted by
+    /// the caller.
     const WrlNode *getNode(int index) const;
     int getPrototypeCount() const;
+    /// ARENA (return): prototype of the `prototypes` table; valid while this document lives; never
+    /// deleted by the caller.
     const WrlPrototype *getPrototype(int index) const;
     int getRouteCount() const;
+    /// ARENA (return): route of the `routes` table; valid while this document lives; never deleted
+    /// by the caller.
     const WrlRoute *getRoute(int index) const;
 
     /// The root nodes: the node statements of the file, in order
     java::ArrayList<const WrlNode *> getRootNodes() const;
 
+    /// BORROW (return): string constant; never deleted.
     static const char *getDefaultHeader();
 };
 

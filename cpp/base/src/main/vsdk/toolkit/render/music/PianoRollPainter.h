@@ -141,8 +141,9 @@ class PianoRollPainter
     static void paintStrip(Gizmo2DDrawList &out, const PianoRoll &roll, int index, const PianoRollBox &strip,
                            const InputGizmo2DPainter::TextMeasurer &measurer);
 
+    /// BORROW: `activeRef`: valid during the call; never deleted here.
     static void paintSwitch(Gizmo2DDrawList &out, const PianoRoll &roll, PianoRollPartKind kind, int track,
-                            const java::String &text, const ColorRgb *active);
+                            const java::String &text, const ColorRgb *activeRef);
 
     /**
     A slider filled from its neutral value, and its value: in the color of the

@@ -6,7 +6,8 @@ namespace java {
 class InputStream {
   public:
     virtual int read() = 0;
-    virtual int read(unsigned char *buffer, int offset, int length) = 0;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual int read(unsigned char *bufferRef, int offset, int length) = 0;
     virtual void close() = 0;
     virtual void dispose();
     virtual ~InputStream();

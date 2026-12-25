@@ -24,11 +24,11 @@ constexpr int FmSynthesizer::VOICES;
 constexpr int FmSynthesizer::BLOCK;
 
 FmSynthesizer::FmSynthesizer(const FmInstrumentBank &inBank)
-    : notes(inBank, playedVoices, VOICES), sampleRate(44100.0), time(0.0)
+    : notes(inBank, playedVoicesRef, VOICES), sampleRate(44100.0), time(0.0)
 {
     for (int i = 0; i < VOICES; i++)
     {
-        playedVoices[i] = &voices[i];
+        playedVoicesRef[i] = &voices[i];
     }
     reset(44100);
 }
@@ -78,15 +78,15 @@ void FmSynthesizer::processEvent(const MidiEvent &event)
     notes.processEvent(event);
 }
 
-void FmSynthesizer::render(short *samples, int firstFrame, int frames)
+void FmSynthesizer::render(short *samplesRef, int firstFrame, int frames)
 {
     for (int done = 0; done < frames; done += BLOCK)
     {
-        renderBlock(samples, firstFrame + done, java::Math::min(BLOCK, frames - done));
+        renderBlock(samplesRef, firstFrame + done, java::Math::min(BLOCK, frames - done));
     }
 }
 
-void FmSynthesizer::renderBlock(short *samples, int firstFrame, int frames)
+void FmSynthesizer::renderBlock(short *samplesRef, int firstFrame, int frames)
 {
     for (int i = 0; i < frames; i++)
     {
@@ -109,8 +109,8 @@ void FmSynthesizer::renderBlock(short *samples, int firstFrame, int frames)
     }
     for (int i = 0; i < frames; i++)
     {
-        samples[2 * (firstFrame + i)] = toSample(leftSide[i]);
-        samples[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
+        samplesRef[2 * (firstFrame + i)] = toSample(leftSide[i]);
+        samplesRef[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
     }
     time += frames / sampleRate;
 }

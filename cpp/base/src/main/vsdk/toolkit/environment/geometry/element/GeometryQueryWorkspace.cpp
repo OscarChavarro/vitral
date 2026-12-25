@@ -11,6 +11,7 @@ RayHit& GeometryQueryWorkspace::hitResult() { return hit; }
 RaySolidClassification* GeometryQueryWorkspace::acquireSolidScratch()
 {
     if (scratchDepth == scratch.size()) {
+        /// OWN: handed to list `scratch`, deleted in this function.
         RaySolidClassification* value = new RaySolidClassification();
         try {
             if (!scratch.add(value)) { delete value; return nullptr; }
@@ -20,14 +21,15 @@ RaySolidClassification* GeometryQueryWorkspace::acquireSolidScratch()
             throw;
         }
     }
-    RaySolidClassification* result = scratch.get(scratchDepth++);
-    result->clear();
-    return result;
+    /// BORROW: element of `scratch`; valid in this function; never deleted here.
+    RaySolidClassification* resultRef = scratch.get(scratchDepth++);
+    resultRef->clear();
+    return resultRef;
 }
-bool GeometryQueryWorkspace::releaseSolidScratch(RaySolidClassification* value)
+bool GeometryQueryWorkspace::releaseSolidScratch(RaySolidClassification* valueRef)
 {
-    if (scratchDepth == 0 || value != scratch.get(scratchDepth - 1)) return false;
-    value->clear();
+    if (scratchDepth == 0 || valueRef != scratch.get(scratchDepth - 1)) return false;
+    valueRef->clear();
     scratchDepth--;
     return true;
 }

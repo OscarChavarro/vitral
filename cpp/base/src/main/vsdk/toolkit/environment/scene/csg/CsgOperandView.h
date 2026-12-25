@@ -17,10 +17,14 @@ class RaySolidClassification;
 class CsgOperandView {
 public:
     virtual ~CsgOperandView();
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives; never deleted by the caller.
     virtual const Geometry* getGeometry() const = 0;
     virtual Matrix4x4d getAffinePlacement() const = 0;
     // Output matrices are usable only when the returned status is Valid.
     virtual AffinePlacementStatus queryAffinePlacement(Matrix4x4d& forward, Matrix4x4d& inverse) const;
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives; never
+    /// deleted by the caller.
     virtual const CsgExpression* getChildExpression() const;
     // Opt in only when child and placement fully describe this view's solid.
     virtual bool isStructuralTraversalSafe() const;

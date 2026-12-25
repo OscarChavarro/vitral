@@ -52,11 +52,11 @@ constexpr int DoomMapPersistence::SECTORS_LUMP;
 constexpr int DoomMapPersistence::REJECT_LUMP;
 constexpr int DoomMapPersistence::BLOCK_MAP_LUMP;
 
-void DoomMapPersistence::check(int status, const char *what)
+void DoomMapPersistence::check(int status, const char *whatRef)
 {
     if (status != PERSISTENCE_OK)
     {
-        throw java::IOException(java::String("DoomMapPersistence: can not ") + what + " (status " +
+        throw java::IOException(java::String("DoomMapPersistence: can not ") + whatRef + " (status " +
                                 java::String::valueOf(static_cast<long>(status)) + ")");
     }
 }
@@ -95,23 +95,25 @@ void DoomMapPersistence::writeName(PersistenceElement &out, const java::String &
     check(out.writeBytes(bytes, 0, DoomMapPersistence::NAME_SIZE), "write a map lump");
 }
 
-Bounds2Di DoomMapPersistence::readBox(PersistenceElement &in, const char *name)
+Bounds2Di DoomMapPersistence::readBox(PersistenceElement &in, const char *nameRef)
 {
-    PersistenceLabel *label = in.startLabel(BOUNDS_TYPE, name);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(BOUNDS_TYPE, nameRef);
     const int top = readShort(in);
     const int bottom = readShort(in);
     const int left = readShort(in);
     const int right = readShort(in);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return Bounds2Di(Vector2Di(left, bottom), Vector2Di(right, top));
 }
 
-Vector2Di DoomMapPersistence::readPoint(PersistenceElement &in, const char *name)
+Vector2Di DoomMapPersistence::readPoint(PersistenceElement &in, const char *nameRef)
 {
-    PersistenceLabel *label = in.startLabel(POINT_TYPE, name);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(POINT_TYPE, nameRef);
     const int x = readShort(in);
     const int y = readShort(in);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return Vector2Di(x, y);
 }
 
@@ -130,11 +132,11 @@ T DoomMapPersistence::importLump(PersistenceElement &wad, const WadLump &lump, T
     return import(wad, lump.getSize());
 }
 
-void DoomMapPersistence::checkIndex(long index, long size, const char *what, long element)
+void DoomMapPersistence::checkIndex(long index, long size, const char *whatRef, long element)
 {
     if (index < 0 || index >= size)
     {
-        throw java::IOException(java::String("DoomMapPersistence: ") + what + " " + java::String::valueOf(element) +
+        throw java::IOException(java::String("DoomMapPersistence: ") + whatRef + " " + java::String::valueOf(element) +
                                 " refers to " + java::String::valueOf(index) + " of " + java::String::valueOf(size));
     }
 }
@@ -270,19 +272,21 @@ java::ArrayList<DoomMapThing> DoomMapPersistence::importThings(PersistenceElemen
 {
     const int count = length / THING_SIZE;
     java::ArrayList<DoomMapThing> things(count);
-    PersistenceLabel *lumpLabel = in.startLabel(THINGS_TYPE, "things");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(THINGS_TYPE, "things");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(THING_TYPE, "thing");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(THING_TYPE, "thing");
         const int x = readShort(in);
         const int y = readShort(in);
         const int angle = readShort(in);
         const int type = readShort(in);
         const int flags = readShort(in);
         things.add(DoomMapThing(Vector2Di(x, y), angle, type, flags));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return things;
 }
 
@@ -290,16 +294,18 @@ java::ArrayList<Vector2Di> DoomMapPersistence::importVertices(PersistenceElement
 {
     const int count = length / VERTEX_SIZE;
     java::ArrayList<Vector2Di> vertices(count);
-    PersistenceLabel *lumpLabel = in.startLabel(VERTICES_TYPE, "vertices");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(VERTICES_TYPE, "vertices");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(VERTEX_TYPE, "vertex");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(VERTEX_TYPE, "vertex");
         const int x = readShort(in);
         const int y = readShort(in);
         vertices.add(Vector2Di(x, y));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return vertices;
 }
 
@@ -307,10 +313,12 @@ java::ArrayList<DoomSector> DoomMapPersistence::importSectors(PersistenceElement
 {
     const int count = length / SECTOR_SIZE;
     java::ArrayList<DoomSector> sectors(count);
-    PersistenceLabel *lumpLabel = in.startLabel(SECTORS_TYPE, "sectors");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(SECTORS_TYPE, "sectors");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(SECTOR_TYPE, "sector");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(SECTOR_TYPE, "sector");
         const int floorHeight = readShort(in);
         const int ceilingHeight = readShort(in);
         const java::String floorFlat = readName(in);
@@ -319,9 +327,9 @@ java::ArrayList<DoomSector> DoomMapPersistence::importSectors(PersistenceElement
         const int special = readShort(in);
         const int tag = readShort(in);
         sectors.add(DoomSector(floorHeight, ceilingHeight, floorFlat, ceilingFlat, lightLevel, special, tag));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return sectors;
 }
 
@@ -329,10 +337,12 @@ java::ArrayList<DoomLineSide> DoomMapPersistence::importSideDefs(PersistenceElem
 {
     const int count = length / SIDE_DEF_SIZE;
     java::ArrayList<DoomLineSide> sides(count);
-    PersistenceLabel *lumpLabel = in.startLabel(SIDE_DEFS_TYPE, "sideDefs");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(SIDE_DEFS_TYPE, "sideDefs");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(SIDE_DEF_TYPE, "sideDef");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(SIDE_DEF_TYPE, "sideDef");
         const int x = readShort(in);
         const int y = readShort(in);
         const java::String upper = readName(in);
@@ -340,9 +350,9 @@ java::ArrayList<DoomLineSide> DoomMapPersistence::importSideDefs(PersistenceElem
         const java::String middle = readName(in);
         const int sector = readShort(in);
         sides.add(DoomLineSide(Vector2Di(x, y), upper, lower, middle, sector));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return sides;
 }
 
@@ -350,10 +360,12 @@ java::ArrayList<DoomLine> DoomMapPersistence::importLineDefs(PersistenceElement 
 {
     const int count = length / LINE_DEF_SIZE;
     java::ArrayList<DoomLine> lines(count);
-    PersistenceLabel *lumpLabel = in.startLabel(LINE_DEFS_TYPE, "lineDefs");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(LINE_DEFS_TYPE, "lineDefs");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(LINE_DEF_TYPE, "lineDef");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(LINE_DEF_TYPE, "lineDef");
         const int startVertex = readShort(in);
         const int endVertex = readShort(in);
         const int flags = readShort(in);
@@ -362,9 +374,9 @@ java::ArrayList<DoomLine> DoomMapPersistence::importLineDefs(PersistenceElement 
         const int frontSide = readShort(in);
         const int backSide = readShort(in);
         lines.add(DoomLine(startVertex, endVertex, flags, special, tag, frontSide, backSide));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return lines;
 }
 
@@ -372,10 +384,12 @@ java::ArrayList<DoomBspLineSegment> DoomMapPersistence::importSegs(PersistenceEl
 {
     const int count = length / SEG_SIZE;
     java::ArrayList<DoomBspLineSegment> segs(count);
-    PersistenceLabel *lumpLabel = in.startLabel(SEGS_TYPE, "segs");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(SEGS_TYPE, "segs");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(SEG_TYPE, "seg");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(SEG_TYPE, "seg");
         const int startVertex = readShort(in);
         const int endVertex = readShort(in);
         const int angle = readShort(in);
@@ -383,9 +397,9 @@ java::ArrayList<DoomBspLineSegment> DoomMapPersistence::importSegs(PersistenceEl
         const int side = readShort(in);
         const int offset = readShort(in);
         segs.add(DoomBspLineSegment(startVertex, endVertex, angle, lineDef, side, offset));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return segs;
 }
 
@@ -393,16 +407,18 @@ java::ArrayList<DoomBspLeaf> DoomMapPersistence::importSubSectors(PersistenceEle
 {
     const int count = length / SUB_SECTOR_SIZE;
     java::ArrayList<DoomBspLeaf> subSectors(count);
-    PersistenceLabel *lumpLabel = in.startLabel(SUB_SECTORS_TYPE, "subSectors");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(SUB_SECTORS_TYPE, "subSectors");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(SUB_SECTOR_TYPE, "subSector");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(SUB_SECTOR_TYPE, "subSector");
         const int segCount = readShort(in);
         const int firstSeg = readShort(in);
         subSectors.add(DoomBspLeaf(segCount, firstSeg));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return subSectors;
 }
 
@@ -410,10 +426,12 @@ java::ArrayList<DoomBspNode> DoomMapPersistence::importNodes(PersistenceElement 
 {
     const int count = length / NODE_SIZE;
     java::ArrayList<DoomBspNode> nodes(count);
-    PersistenceLabel *lumpLabel = in.startLabel(NODES_TYPE, "nodes");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpLabelRef = in.startLabel(NODES_TYPE, "nodes");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(NODE_TYPE, "node");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(NODE_TYPE, "node");
         const Vector2Di partitionOrigin = readPoint(in, "partitionOrigin");
         const Vector2Di partitionDirection = readPoint(in, "partitionDirection");
         const Bounds2Di rightBounds = readBox(in, "rightBounds");
@@ -421,9 +439,9 @@ java::ArrayList<DoomBspNode> DoomMapPersistence::importNodes(PersistenceElement 
         const int rightChild = readUnsignedShort(in);
         const int leftChild = readUnsignedShort(in);
         nodes.add(DoomBspNode(partitionOrigin, partitionDirection, rightBounds, leftBounds, rightChild, leftChild));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpLabel);
+    in.endLabel(lumpLabelRef);
     return nodes;
 }
 
@@ -431,7 +449,8 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
 {
     const int count = length / 2;
     java::ArrayList<short> words(count);
-    PersistenceLabel *label = in.startLabel(BLOCK_MAP_TYPE, "blockMap");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(BLOCK_MAP_TYPE, "blockMap");
     if (count < DoomLineBlockGrid::HEADER_WORDS)
     {
         for (int i = 0; i < count; i++)
@@ -439,15 +458,16 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
             const int word = readShort(in);
             words.add(static_cast<short>(word));
         }
-        in.endLabel(label);
+        in.endLabel(labelRef);
         return DoomLineBlockGrid(words);
     }
 
-    PersistenceLabel *headerLabel = in.startLabel(BLOCK_MAP_HEADER_TYPE, "header");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *headerLabelRef = in.startLabel(BLOCK_MAP_HEADER_TYPE, "header");
     const Vector2Di origin = readPoint(in, "origin");
     const int columns = readShort(in);
     const int rows = readShort(in);
-    in.endLabel(headerLabel);
+    in.endLabel(headerLabelRef);
     words.add(static_cast<short>(origin.x()));
     words.add(static_cast<short>(origin.y()));
     words.add(static_cast<short>(columns));
@@ -455,18 +475,21 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
 
     const int blockCount = java::Math::min(java::Math::max(0, columns) * java::Math::max(0, rows),
                                            count - DoomLineBlockGrid::HEADER_WORDS);
-    PersistenceLabel *offsetsLabel = in.startLabel(BLOCK_MAP_OFFSETS_TYPE, "offsets");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *offsetsLabelRef = in.startLabel(BLOCK_MAP_OFFSETS_TYPE, "offsets");
     for (int i = 0; i < blockCount; i++)
     {
         const int offset = readShort(in);
         words.add(static_cast<short>(offset));
     }
-    in.endLabel(offsetsLabel);
+    in.endLabel(offsetsLabelRef);
 
-    PersistenceLabel *listsLabel = in.startLabel(BLOCK_MAP_LISTS_TYPE, "lists");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *listsLabelRef = in.startLabel(BLOCK_MAP_LISTS_TYPE, "lists");
     while (words.size() < count)
     {
-        PersistenceLabel *listLabel = in.startLabel(BLOCK_MAP_LIST_TYPE, "list");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *listLabelRef = in.startLabel(BLOCK_MAP_LIST_TYPE, "list");
         bool ended = false;
         while (!ended && words.size() < count)
         {
@@ -474,10 +497,10 @@ DoomLineBlockGrid DoomMapPersistence::importBlockMap(PersistenceElement &in, int
             words.add(static_cast<short>(line));
             ended = line == DoomLineBlockGrid::LIST_END;
         }
-        in.endLabel(listLabel);
+        in.endLabel(listLabelRef);
     }
-    in.endLabel(listsLabel);
-    in.endLabel(label);
+    in.endLabel(listsLabelRef);
+    in.endLabel(labelRef);
     return DoomLineBlockGrid(words);
 }
 
@@ -490,9 +513,10 @@ DoomSectorReachRejectionTable DoomMapPersistence::importReject(PersistenceElemen
     {
         bytes.add(0);
     }
-    PersistenceLabel *label = in.startLabel(REJECT_TYPE, "reject");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(REJECT_TYPE, "reject");
     const int status = count == 0 ? PERSISTENCE_OK : in.readBytes(&bytes.get(0), 0, count);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     check(status, "read a map lump");
     return DoomSectorReachRejectionTable(sectorCount, bytes);
 }

@@ -6,7 +6,9 @@ namespace java {
 
 class StringTokenizer {
   private:
+    /// OWN: deleted in `StringTokenizer::dispose`.
     char *text;
+    /// OWN: deleted in `StringTokenizer::dispose`.
     char *delimiters;
     int cursor;
 
@@ -20,7 +22,10 @@ class StringTokenizer {
     findTokenEnd(int from) const;
 
   public:
-    explicit StringTokenizer(const java::String &text, const char *delimiters = " \t\n\r\f");
+    /// BORROW: `delimitersRef`: valid during the call; never deleted here.
+    explicit StringTokenizer(const java::String &text, const char *delimitersRef = " \t\n\r\f");
+    StringTokenizer(const StringTokenizer &) = delete;
+    StringTokenizer &operator=(const StringTokenizer &) = delete;
     ~StringTokenizer();
 
     void

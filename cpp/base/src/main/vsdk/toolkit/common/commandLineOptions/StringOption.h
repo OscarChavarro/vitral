@@ -14,10 +14,13 @@ class StringOption : public CommandLineOption {
     java::String value;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    StringOption(const char *name, const char *valueName, const char *description, const char *defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`, `defaultValueRef`: valid during the
+    /// call; never deleted here.
+    StringOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, const char *defaultValueRef);
 
     const java::String &getValue() const;
     bool hasDefaultValue() const;

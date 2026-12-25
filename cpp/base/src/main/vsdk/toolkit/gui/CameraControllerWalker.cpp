@@ -28,29 +28,29 @@ int CameraControllerWalker::clampMove(int move)
     return move;
 }
 
-CameraControllerWalker::CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker)
-    : camera(inCamera), walker(inWalker), flying(inCamera), forward(false), backward(false), turnLeft(false),
+CameraControllerWalker::CameraControllerWalker(Camera *inCameraRef, SceneWalker *inWalkerRef)
+    : cameraRef(inCameraRef), walkerRef(inWalkerRef), flying(inCameraRef), forward(false), backward(false), turnLeft(false),
       turnRight(false), strafeLeft(false), strafeRight(false), running(false), strafing(false), alwaysRunning(false),
       turnHeld(0), mouseTurn(0), mouseMove(0), lastMouseX(0), lastMouseY(0), started(false), startTime(0.0), ticsDone(0),
-      commandSource(nullptr)
+      commandSourceRef(nullptr)
 {
     updateCamera();
 }
 
-void CameraControllerWalker::setCommandSource(WalkCommandSource *source)
+void CameraControllerWalker::setCommandSource(WalkCommandSource *sourceRef)
 {
-    commandSource = source;
+    commandSourceRef = sourceRef;
 }
 
 bool CameraControllerWalker::isFlying() const
 {
-    return walker->getStatus() == SceneWalker::NO_GROUND;
+    return walkerRef->getStatus() == SceneWalker::NO_GROUND;
 }
 
-void CameraControllerWalker::setCamera(Camera *inCamera)
+void CameraControllerWalker::setCamera(Camera *inCameraRef)
 {
-    camera = inCamera;
-    flying.setCamera(inCamera);
+    cameraRef = inCameraRef;
+    flying.setCamera(inCameraRef);
     updateCamera();
 }
 
@@ -268,7 +268,7 @@ void CameraControllerWalker::tick(double inCurrentTime)
         ticsDone = 0;
         return;
     }
-    const long int due = static_cast<long int>((inCurrentTime - startTime) * walker->getTicsPerSecond());
+    const long int due = static_cast<long int>((inCurrentTime - startTime) * walkerRef->getTicsPerSecond());
     if (due - ticsDone > MAXIMUM_TICS_PER_TICK)
     {
         ticsDone = due - MAXIMUM_TICS_PER_TICK;
@@ -278,32 +278,34 @@ void CameraControllerWalker::tick(double inCurrentTime)
         return;
     }
     // The tics stop at the one that stops the one who walks (the player leaves the map)
-    for (; ticsDone < due && walker->getStatus() == SceneWalker::WALKING; ticsDone++)
+    for (; ticsDone < due && walkerRef->getStatus() == SceneWalker::WALKING; ticsDone++)
     {
-        if (commandSource == nullptr)
+        if (commandSourceRef == nullptr)
         {
-            walker->tic(buildCommand());
+            walkerRef->tic(buildCommand());
             continue;
         }
-        const WalkCommand *command = commandSource->nextCommand();
-        if (command == nullptr)
+        /// BORROW: result of `WalkCommandSource::nextCommand`; valid in this function; never
+        /// deleted here.
+        const WalkCommand *commandRef = commandSourceRef->nextCommand();
+        if (commandRef == nullptr)
         {
             break;
         }
-        walker->tic(*command);
+        walkerRef->tic(*commandRef);
     }
     updateCamera();
 }
 
 void CameraControllerWalker::updateCamera()
 {
-    if (camera == nullptr || isFlying())
+    if (cameraRef == nullptr || isFlying())
     {
         return;
     }
-    const Vector3Dd eye = walker->getEyePosition();
-    const double yaw = walker->getYaw();
-    camera->setUpDirect(Vector3Dd(0, 0, 1));
-    camera->setPosition(eye);
-    camera->setFocusedPositionMaintainingOrthogonality(eye.add(Vector3Dd(std::cos(yaw), std::sin(yaw), 0.0)));
+    const Vector3Dd eye = walkerRef->getEyePosition();
+    const double yaw = walkerRef->getYaw();
+    cameraRef->setUpDirect(Vector3Dd(0, 0, 1));
+    cameraRef->setPosition(eye);
+    cameraRef->setFocusedPositionMaintainingOrthogonality(eye.add(Vector3Dd(std::cos(yaw), std::sin(yaw), 0.0)));
 }

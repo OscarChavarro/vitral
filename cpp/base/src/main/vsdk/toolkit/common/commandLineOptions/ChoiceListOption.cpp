@@ -4,13 +4,13 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.h"
 
 ChoiceListOption::ChoiceListOption(
-    const char *name,
-    const char *valueName,
-    const char *description,
-    const CommandLineChoice *choices,
+    const char *nameRef,
+    const char *valueNameRef,
+    const char *descriptionRef,
+    const CommandLineChoice *choicesRef,
     int choiceCount):
-    CommandLineOption(name, 1, valueName, description),
-    choices(choices),
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    choicesRef(choicesRef),
     choiceCount(choiceCount),
     values()
 {
@@ -23,7 +23,7 @@ ChoiceListOption::~ChoiceListOption()
 int
 ChoiceListOption::findChoice(const java::String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].getName()) ) {
+        if ( name.equals(choicesRef[i].getName()) ) {
             return i;
         }
     }
@@ -31,9 +31,9 @@ ChoiceListOption::findChoice(const java::String &name) const {
 }
 
 bool
-ChoiceListOption::parseValues(const java::String *texts, CommandLineDiagnostics &diagnostics) {
+ChoiceListOption::parseValues(const java::String *textsRef, CommandLineDiagnostics &diagnostics) {
     java::ArrayList<int> parsed;
-    const java::String &text = texts[0];
+    const java::String &text = textsRef[0];
     int begin = 0;
     while ( begin <= text.length() ) {
         int comma = text.indexOf(',', begin);
@@ -51,16 +51,16 @@ ChoiceListOption::parseValues(const java::String *texts, CommandLineDiagnostics 
                 if ( i > 0 ) {
                     problem.append(", ");
                 }
-                problem.append(choices[i].getName());
+                problem.append(choicesRef[i].getName());
             }
             reportValueError(diagnostics, problem.toString());
             return false;
         }
-        if ( parsed.contains(choices[index].getValue()) ) {
+        if ( parsed.contains(choicesRef[index].getValue()) ) {
             reportValueError(diagnostics, java::String("'") + name + "' is given twice");
             return false;
         }
-        parsed.add(choices[index].getValue());
+        parsed.add(choicesRef[index].getValue());
         begin = comma + 1;
     }
     values = parsed;
@@ -98,8 +98,8 @@ ChoiceListOption::appendCurrentValue(java::StringBuilder &out) const {
             out.append(',');
         }
         for ( int j = 0; j < choiceCount; j++ ) {
-            if ( choices[j].getValue() == values.get(i) ) {
-                out.append(choices[j].getName());
+            if ( choicesRef[j].getValue() == values.get(i) ) {
+                out.append(choicesRef[j].getName());
                 break;
             }
         }
@@ -108,5 +108,5 @@ ChoiceListOption::appendCurrentValue(java::StringBuilder &out) const {
 
 void
 ChoiceListOption::appendHelpDetails(java::StringBuilder &out, const java::String &indent, bool markdown) const {
-    CommandLineChoiceTable::append(out, indent, markdown, choices, choiceCount);
+    CommandLineChoiceTable::append(out, indent, markdown, choicesRef, choiceCount);
 }

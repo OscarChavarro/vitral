@@ -21,9 +21,12 @@ class SampledInstrumentBank
   private:
     SampledInstrumentMap map;
     java::ArrayList<java::String> files;
+    /// OWN: elements deleted in `SampledInstrumentBank::~SampledInstrumentBank`.
     java::ArrayList<SampledInstrument *> instruments;
-    const SampledInstrument *programs[GeneralMidi::PROGRAMS];
-    const SampledInstrument *percussions[GeneralMidi::KEYS];
+    /// ARENA: elements of the list `instruments` of this bank, or null; deleted with the bank.
+    const SampledInstrument *programsRef[GeneralMidi::PROGRAMS];
+    /// ARENA: elements of the list `instruments` of this bank, or null; deleted with the bank.
+    const SampledInstrument *percussionsRef[GeneralMidi::KEYS];
 
   public:
     /**
@@ -42,6 +45,7 @@ class SampledInstrumentBank
     /**
     The instrument of a file of the map, which had none
     */
+    /// OWN: `instrument`: ownership passes to this bank; deleted in the destructor.
     void addInstrument(const java::String &file, SampledInstrument *instrument);
 
     int getInstrumentCount() const;
@@ -56,11 +60,15 @@ class SampledInstrumentBank
     /**
     The instrument of a program, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives; never
+    /// deleted by the caller.
     const SampledInstrument *getProgram(int program) const;
 
     /**
     The instrument of a key of the percussion channel, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives; never
+    /// deleted by the caller.
     const SampledInstrument *getPercussion(int key) const;
 };
 
@@ -71,12 +79,12 @@ inline const SampledInstrumentMap &SampledInstrumentBank::getMap() const
 
 inline const SampledInstrument *SampledInstrumentBank::getProgram(int program) const
 {
-    return programs[program];
+    return programsRef[program];
 }
 
 inline const SampledInstrument *SampledInstrumentBank::getPercussion(int key) const
 {
-    return percussions[key];
+    return percussionsRef[key];
 }
 
 #endif

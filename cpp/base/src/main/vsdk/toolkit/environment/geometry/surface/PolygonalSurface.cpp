@@ -15,16 +15,18 @@ namespace {
 /// Passes the crossings of the mesh on as crossings of the surface
 class OwnerSink : public RayCrossingSink {
 public:
-    OwnerSink(const Geometry* owner, RayCrossingSink& target) : owner(owner), target(target) {}
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef` (see its owner); never deleted here.
+    OwnerSink(const Geometry* ownerRef, RayCrossingSink& target) : ownerRef(ownerRef), target(target) {}
     void crossing(const RayCrossing& event) override
     {
         RayCrossing relabeled(event);
-        relabeled.setGeometry(owner);
+        relabeled.setGeometry(ownerRef);
         target.crossing(relabeled);
     }
 
 private:
-    const Geometry* owner;
+    /// BORROW: surface that sends the crossings; valid during the call.
+    const Geometry* ownerRef;
     RayCrossingSink& target;
 };
 
@@ -43,21 +45,21 @@ PolygonalSurface::refineDetail(int, bool, RayHit*) const
 }
 
 bool
-PolygonalSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+PolygonalSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     RayHit local;
     return queryFirstHit(inRay,
         RayCrossingQuery(VSDK::EPSILON, java::Double::POSITIVE_INFINITY),
-        outHit != nullptr ? outHit : &local) == RayFirstHitStatus::Hit;
+        outHitRef != nullptr ? outHitRef : &local) == RayFirstHitStatus::Hit;
 }
 
 void
-PolygonalSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const
+PolygonalSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const
 {
-    if ( outHit != nullptr ) {
+    if ( outHitRef != nullptr ) {
         double t = inT;
         mesh.getFaceNear(inRay, inT, t);
-        queryFirstHit(inRay, RayCrossingQuery(t, t), outHit);
+        queryFirstHit(inRay, RayCrossingQuery(t, t), outHitRef);
     }
 }
 
@@ -71,40 +73,40 @@ PolygonalSurface::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query
 
 RayFirstHitStatus
 PolygonalSurface::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
     RayBoundary inner;
-    RayFirstHitStatus status = mesh.queryFirstHit(ray, query, result, &inner);
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary();
+    RayFirstHitStatus status = mesh.queryFirstHit(ray, query, resultRef, &inner);
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary();
     }
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex());
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex());
     }
-    if ( result != nullptr && result->needsAnySurfaceData() ) {
-        refineDetail((int)inner.getSurfaceIndex(), false, result);
+    if ( resultRef != nullptr && resultRef->needsAnySurfaceData() ) {
+        refineDetail((int)inner.getSurfaceIndex(), false, resultRef);
     }
     return status;
 }
 
 RayFirstHitStatus
 PolygonalSurface::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
     if ( boundary.getGeometry() != this ) {
-        if ( hit != nullptr ) {
-            hit->clear();
+        if ( hitRef != nullptr ) {
+            hitRef->clear();
         }
         return RayFirstHitStatus::InvalidInput;
     }
     RayBoundary inner(boundary);
     inner.setGeometry(&mesh);
-    RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hit);
+    RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hitRef);
     if ( status == RayFirstHitStatus::Hit ) {
-        refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hit);
+        refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hitRef);
     }
     return status;
 }

@@ -15,14 +15,14 @@ const ColorRgb GRAY(0.75, 0.75, 0.75);
 
 }
 
-void DoomSectorReachPairPainter::paintHud(Gizmo2DDrawList* out,
+void DoomSectorReachPairPainter::paintHud(Gizmo2DDrawList* outRef,
                                           const DoomSectorReachPair& pair)
 {
     const java::ArrayList<java::String> rows = getHudRows(pair);
     const ColorRgb& bitColor =
         !pair.isCovered() ? GRAY : (pair.isRejected() ? RED : GREEN);
     for ( int i = 0; i < rows.size(); i++ ) {
-        out->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
+        outRef->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
             DoomBspLeafPainter::HUD_TOP +
                 (i + 1) * DoomBspLeafPainter::HUD_ROW_HEIGHT,
             rows.get(i), i == 0 ? WHITE : bitColor,

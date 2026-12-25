@@ -11,9 +11,9 @@ int RGBProceduralColorPalette::selectNearestIndexToRgb(const ColorRgb& c) const 
     return RGBColorPalette::selectNearestIndexToRgb(c);
 }
 
-void RGBProceduralColorPalette::setColorAt(int i, ColorRgb* c) {
+void RGBProceduralColorPalette::setColorAt(int i, ColorRgb* cRef) {
     pure = false;
-    RGBColorPalette::setColorAt(i, c);
+    RGBColorPalette::setColorAt(i, cRef);
 }
 
 void RGBProceduralColorPalette::setColorAt(int i, double r, double g, double b) {
@@ -21,9 +21,9 @@ void RGBProceduralColorPalette::setColorAt(int i, double r, double g, double b) 
     RGBColorPalette::setColorAt(i, r, g, b);
 }
 
-void RGBProceduralColorPalette::addColor(ColorRgb* c) {
+void RGBProceduralColorPalette::addColor(ColorRgb* cRef) {
     pure = false;
-    RGBColorPalette::addColor(c);
+    RGBColorPalette::addColor(cRef);
 }
 
 void RGBProceduralColorPalette::addColor(double r, double g, double b) {

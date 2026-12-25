@@ -49,29 +49,39 @@ private:
     static const int BASE_LABEL_FONT_SIZE = 9;
     static const double MIN_LABEL_VISIBILITY;
 
-    const CameraControlGizmo* cachedGizmo;
+    /// BORROW: gizmo of the last `paint`, kept only to compare its address (see `reset`); never
+    /// deleted here.
+    const CameraControlGizmo* cachedGizmoRef;
     /// Bodies with the boundary representations of the parts of the gizmo
     /// (owned)
+    /// OWN: elements deleted in `CameraControlGizmo2DPainter::clearBreps`.
     java::ArrayList<SimpleBody*> brepParts;
     /// C++ port: Java's null `cachedRotation` is `hasCachedRotation` false
     bool hasCachedRotation;
     Matrix4x4d cachedRotation;
     int cachedSize;
+    /// OWN: deleted in `CameraControlGizmo2DPainter::updateHiddenLines`,
+    /// `CameraControlGizmo2DPainter::~CameraControlGizmo2DPainter`.
     Calligraphic2DBuffer* contourLines;
+    /// OWN: deleted in `CameraControlGizmo2DPainter::updateHiddenLines`,
+    /// `CameraControlGizmo2DPainter::~CameraControlGizmo2DPainter`.
     Calligraphic2DBuffer* visibleLines;
 
     //= Caches ============================================================
-    void prepareBreps(CameraControlGizmo* gizmo);
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef` (see its owner); never deleted here.
+    void prepareBreps(CameraControlGizmo* gizmoRef);
     void clearBreps();
 
     /**
     [APPE1967] over the parts, only when the orientation or size changed.
     */
-    void updateHiddenLines(CameraControlGizmo* gizmo);
+    /// BORROW: `gizmoRef`: valid during the call; never deleted here.
+    void updateHiddenLines(CameraControlGizmo* gizmoRef);
 
     //= Primitives ========================================================
-    static void addLines(Gizmo2DDrawList* list, const CameraControlGizmo* gizmo,
-        const Calligraphic2DBuffer* lines, const ColorRgb& color, double width);
+    /// BORROW: `listRef`, `gizmoRef`, `linesRef`: valid during the call; never deleted here.
+    static void addLines(Gizmo2DDrawList* listRef, const CameraControlGizmo* gizmoRef,
+        const Calligraphic2DBuffer* linesRef, const ColorRgb& color, double width);
 
     /**
     A little of shading, so the sides of the cube seen at once differ: the
@@ -83,14 +93,16 @@ private:
     /**
     Adds the polygon of a face if it faces the viewer.
     */
-    static void addPolygon(Gizmo2DDrawList* list,
-        const CameraControlGizmo* gizmo, const Matrix4x4d& projection,
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call; never deleted here.
+    static void addPolygon(Gizmo2DDrawList* listRef,
+        const CameraControlGizmo* gizmoRef, const Matrix4x4d& projection,
         const Vector3Dd& viewDirection,
         const java::ArrayList<Vector3Dd>& vertices, const Vector3Dd& normal,
         const ColorRgb& color, double opacity);
 
-    static void addBrepFaces(Gizmo2DDrawList* list,
-        const CameraControlGizmo* gizmo, SimpleBody* body,
+    /// BORROW: `listRef`, `gizmoRef`, `bodyRef`: valid during the call; never deleted here.
+    static void addBrepFaces(Gizmo2DDrawList* listRef,
+        const CameraControlGizmo* gizmoRef, SimpleBody* bodyRef,
         const Matrix4x4d& projection, const Vector3Dd& viewDirection,
         const ColorRgb& color, double opacity);
 
@@ -98,8 +110,9 @@ private:
     The compass is filled with quads computed from its parameters, as its
     caps (annuli) are not simple polygons.
     */
-    static void addCompassFaces(Gizmo2DDrawList* list,
-        const CameraControlGizmo* gizmo, const Matrix4x4d& projection,
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call; never deleted here.
+    static void addCompassFaces(Gizmo2DDrawList* listRef,
+        const CameraControlGizmo* gizmoRef, const Matrix4x4d& projection,
         const Vector3Dd& viewDirection, const ColorRgb& color,
         double opacity);
 
@@ -112,29 +125,39 @@ public:
     ~CameraControlGizmo2DPainter();
 
     /**
+    Forgets the parts and lines kept from the last `paint`. The owner of the
+    gizmo calls it when it deletes or replaces the gizmo: the painter knows a
+    gizmo by its address, which a new one can have again.
+    */
+    void reset();
+
+    /**
     Adds the primitives that present the gizmo, in pixels of its viewport.
-    @param list list receiving the primitives
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the primitives
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo::placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (sizes of lines and labels), or
+    @param scalerRef scaler of the viewport set (sizes of lines and labels), or
     null for base sizes
     */
-    void paint(Gizmo2DDrawList* list, CameraControlGizmo* gizmo,
-               const ViewportElementScaler* scaler);
+    /// BORROW: `listRef`, `scalerRef`: valid during the call; never deleted here.
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef` (see its owner); never deleted here.
+    void paint(Gizmo2DDrawList* listRef, CameraControlGizmo* gizmoRef,
+               const ViewportElementScaler* scalerRef);
 
     /**
     Adds only the labels of the faces that are seen enough (see
     `CameraControlGizmo::faceVisibility`), centered at their faces, for the
     presentations that draw the gizmo in 3D.
-    @param list list receiving the labels
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the labels
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo::placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (size of the labels), or null
+    @param scalerRef scaler of the viewport set (size of the labels), or null
     for the base size
     */
-    static void paintLabels(Gizmo2DDrawList* list,
-                            const CameraControlGizmo* gizmo,
-                            const ViewportElementScaler* scaler);
+    /// BORROW: `listRef`, `gizmoRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList* listRef,
+                            const CameraControlGizmo* gizmoRef,
+                            const ViewportElementScaler* scalerRef);
 };
 
 #endif

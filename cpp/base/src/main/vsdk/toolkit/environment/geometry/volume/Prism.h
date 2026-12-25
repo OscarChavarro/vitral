@@ -126,8 +126,9 @@ private:
     */
     int surfaceAt(const Vector3Dd& p) const;
 
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void fillSurfaceData(const Ray& ray, double t, int surface,
-        RayHit* outData) const;
+        RayHit* outDataRef) const;
 
     /**
     C++ port style of `Tube::validateQuery`.
@@ -137,6 +138,7 @@ private:
     bool validateQuery(const Ray& ray, const RayCrossingQuery& query,
         RayFirstHitStatus& failure) const;
 
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid();
 
 public:
@@ -154,6 +156,7 @@ public:
     Prism(const java::ArrayList<Vector2Dd>& base, double height);
     virtual ~Prism() {}
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
 
     //= Parameters ======================================================
@@ -184,19 +187,24 @@ public:
     //= Classic ray intersection interface ==============================
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData) const override;
+        RayHit* outDataRef) const override;
 
     //= Ray crossing and classification interface ======================
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = nullptr) const override;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const override;
+        const RayBoundary& boundary, RayHit* hitRef) const override;
 
     /**
     Classifies the ray against the interior of the prism, following the
@@ -221,6 +229,7 @@ public:
 
     /** Finite bounds: the box of the base, and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     //= Boundary representation =========================================
@@ -230,6 +239,8 @@ public:
     whose face 1 (looking to +Z) is swept `height` units along +Z.
     @return a new boundary representation of the prism, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 };
 

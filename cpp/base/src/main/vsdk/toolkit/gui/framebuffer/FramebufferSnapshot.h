@@ -17,7 +17,10 @@ public:
     void discard();
 
 private:
-    Framebuffer *surface;
+    /// BORROW: surface given to `capture`, null without a capture; must live until `restore` or
+    /// `discard`; never deleted here.
+    Framebuffer *surfaceRef;
+    /// OWN: deleted in `FramebufferSnapshot::discard`.
     uint32_t *pixels;
     int left;
     int top;

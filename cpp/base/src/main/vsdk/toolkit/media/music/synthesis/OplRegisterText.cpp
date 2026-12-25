@@ -3,9 +3,12 @@
 namespace
 {
 
+/// BORROW: string constants; never deleted.
 const char *const FACTORS[] = {"0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "10", "12", "12", "15", "15"};
+/// BORROW: string constants; never deleted.
 const char *const SCALINGS[] = {"the same in every octave", "-3 dB in each octave", "-1.5 dB in each octave",
                                 "-6 dB in each octave"};
+/// BORROW: string constants; never deleted.
 const char *const WAVEFORMS[] = {"sine",         "half sine",           "absolute sine",
                                  "quarter sine", "double sine",         "double absolute sine",
                                  "square",       "logarithmic sawtooth"};

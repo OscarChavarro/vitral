@@ -1,7 +1,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
-_Polygon2DContour::_Polygon2DContour() : exteriorContour(nullptr), fleetingFlag(false) {}
+_Polygon2DContour::_Polygon2DContour() : exteriorContourRef(nullptr), fleetingFlag(false) {}
 
 void _Polygon2DContour::addVertex(double x, double y, double r, double g, double b) { vertices.add(Vertex2D(x, y, r, g, b)); }
 void _Polygon2DContour::addVertex(double x, double y) { vertices.add(Vertex2D(x, y)); }
@@ -9,6 +9,7 @@ void _Polygon2DContour::pushVertex(double x, double y) { vertices.add(0L, Vertex
 
 double* _Polygon2DContour::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     int size = (int)vertices.size();
     double minX, minY, maxX, maxY;
@@ -37,19 +38,20 @@ double* _Polygon2DContour::getMinMax() const
 
 double _Polygon2DContour::calcMinMaxArea(bool)
 {
+    /// OWN: deleted in this function.
     double* minMax = getMinMax();
     double area = (minMax[3]-minMax[0])*(minMax[4]-minMax[1]);
     delete[] minMax;
     return area;
 }
 
-_Polygon2DContour* _Polygon2DContour::getExteriorContour() { return exteriorContour; }
-void _Polygon2DContour::setExteriorContour(_Polygon2DContour* contour) { exteriorContour = contour; }
+_Polygon2DContour* _Polygon2DContour::getExteriorContour() { return exteriorContourRef; }
+void _Polygon2DContour::setExteriorContour(_Polygon2DContour* contourRef) { exteriorContourRef = contourRef; }
 
-int _Polygon2DContour::compareTo(_Polygon2DContour* obj)
+int _Polygon2DContour::compareTo(_Polygon2DContour* objRef)
 {
     double area = calcMinMaxArea(false);
-    double otherArea = obj->calcMinMaxArea(false);
+    double otherArea = objRef->calcMinMaxArea(false);
     if (area == otherArea) return 0;
     if (area < otherArea) return -1;
     return 1;

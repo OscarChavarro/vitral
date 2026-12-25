@@ -346,9 +346,9 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
                 for ( int column = 0; column < width; column++ ) {
                     image->getPixelRgb(column, row, &p);
                     pixels.add(
-                        static_cast<uint32_t>(static_cast<unsigned char>(p.r)) << 16 |
-                        static_cast<uint32_t>(static_cast<unsigned char>(p.g)) << 8 |
-                        static_cast<unsigned char>(p.b));
+                        static_cast<uint32_t>(static_cast<unsigned char>(p.getR())) << 16 |
+                        static_cast<uint32_t>(static_cast<unsigned char>(p.getG())) << 8 |
+                        static_cast<unsigned char>(p.getB()));
                 }
             }
             int depth = surface.bitsPerPixel();

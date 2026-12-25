@@ -33,13 +33,17 @@ private:
                      const java::String& elementName,
                      const java::String& type);
 
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
     static GuiViewerRequest* reject(const java::String& line,
-                                    const char* reason);
+                                    const char* reasonRef);
 
 public:
     /// The name of `GuiViewerListener::unselectAllElementsRequested` in the messages
+    /// BORROW: string constant; never deleted.
     static const char* const UNSELECT_ALL_ELEMENTS_REQUESTED;
     /// The name of `GuiViewerListener::selectElementRequested` in the messages
+    /// BORROW: string constant; never deleted.
     static const char* const SELECT_ELEMENT_REQUESTED;
 
     /// The request that calls `unselectAllElementsRequested()`
@@ -59,7 +63,8 @@ public:
     const java::String& getType() const;
 
     /// Calls the method of the listener this request names
-    void applyTo(GuiViewerListener* listener) const;
+    /// BORROW: `listenerRef`: valid during the call; never deleted here.
+    void applyTo(GuiViewerListener* listenerRef) const;
 
     /// The request as a JSON object in one line, without its line end
     java::String toJson() const;
@@ -70,6 +75,7 @@ public:
     (with a warning in `Logger`) when it is not a JSON object, has no
     request, names an unknown one or lacks a field
     */
+    /// OWN (return): new object; the caller deletes it.
     static GuiViewerRequest* fromJson(const java::String& line);
 
     bool equals(const GuiViewerRequest& other) const;

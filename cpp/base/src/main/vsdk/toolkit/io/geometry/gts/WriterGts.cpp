@@ -8,18 +8,34 @@
 namespace {
 
 class WriterGtsEdge {
-public:
+private:
     int from;
     int to;
+
+public:
     WriterGtsEdge() : from(0), to(0) {}
+
+    int getFrom() const { return from; }
+    void setFrom(int value) { from = value; }
+    int getTo() const { return to; }
+    void setTo(int value) { to = value; }
 };
 
 class WriterGtsTriangle {
-public:
+private:
     int point0;
     int point1;
     int point2;
+
+public:
     WriterGtsTriangle() : point0(0), point1(0), point2(0) {}
+
+    int getPoint0() const { return point0; }
+    void setPoint0(int value) { point0 = value; }
+    int getPoint1() const { return point1; }
+    void setPoint1(int value) { point1 = value; }
+    int getPoint2() const { return point2; }
+    void setPoint2(int value) { point2 = value; }
 };
 
 void line(java::OutputStream& os, const java::String& text)
@@ -33,36 +49,37 @@ int addEdge(java::ArrayList<WriterGtsEdge>& edges, int from, int to)
 
     for ( i = 0; i < edges.size(); i++ ) {
         const WriterGtsEdge& e = edges.get(i);
-        if ( (e.from == from && e.to == to) ||
-             (e.from == to && e.to == from) ) {
+        if ( (e.getFrom() == from && e.getTo() == to) ||
+             (e.getFrom() == to && e.getTo() == from) ) {
             return i;
         }
     }
 
     i = (int)edges.size();
     WriterGtsEdge e;
-    e.from = from;
-    e.to = to;
+    e.setFrom(from);
+    e.setTo(to);
     edges.add(e);
     return i;
 }
 
-long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
+/// BORROW: `meshRef`: valid during the call; never deleted here.
+long long exportMesh(java::OutputStream& os, TriangleMesh* meshRef,
                      long long offset)
 {
-    int nv = mesh->getNumVertices();
-    int nt = mesh->getNumTriangles();
+    int nv = meshRef->getNumVertices();
+    int nt = meshRef->getNumTriangles();
     java::ArrayList<WriterGtsEdge> edges;
     java::ArrayList<WriterGtsTriangle> triangles;
     int i;
 
     //- Compute edges -------------------------------------------------
-    java::ArrayList<int>& t = mesh->getTriangleIndexes();
+    java::ArrayList<int>& t = meshRef->getTriangleIndexes();
     for ( i = 0; i < nt; i++ ) {
         WriterGtsTriangle tt;
-        tt.point0 = addEdge(edges, t.get(3*i), t.get(3*i+1));
-        tt.point1 = addEdge(edges, t.get(3*i+1), t.get(3*i+2));
-        tt.point2 = addEdge(edges, t.get(3*i+2), t.get(3*i));
+        tt.setPoint0(addEdge(edges, t.get(3*i), t.get(3*i+1)));
+        tt.setPoint1(addEdge(edges, t.get(3*i+1), t.get(3*i+2)));
+        tt.setPoint2(addEdge(edges, t.get(3*i+2), t.get(3*i)));
         triangles.add(tt);
     }
 
@@ -73,7 +90,7 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
          " GtsSurface GtsFace GtsEdge GtsVertex");
 
     //- Write vertices ------------------------------------------------
-    java::ArrayList<double>& v = mesh->getVertexPositions();
+    java::ArrayList<double>& v = meshRef->getVertexPositions();
     for ( i = 0; i < nv; i++ ) {
         line(os, java::Double::toString(v.get(3*i)) + " " +
              java::Double::toString(v.get(3*i+1)) + " " +
@@ -83,16 +100,16 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
     //- Write edges ---------------------------------------------------
     for ( i = 0; i < edges.size(); i++ ) {
         const WriterGtsEdge& e = edges.get(i);
-        line(os, java::String::valueOf(e.from+1) + " " +
-             java::String::valueOf(e.to+1));
+        line(os, java::String::valueOf(e.getFrom()+1) + " " +
+             java::String::valueOf(e.getTo()+1));
     }
 
     //- Write triangles -----------------------------------------------
     for ( i = 0; i < triangles.size(); i++ ) {
         const WriterGtsTriangle& tt = triangles.get(i);
-        line(os, java::String::valueOf(tt.point0+1) + " " +
-             java::String::valueOf(tt.point1+1) + " " +
-             java::String::valueOf(tt.point2+1));
+        line(os, java::String::valueOf(tt.getPoint0()+1) + " " +
+             java::String::valueOf(tt.getPoint1()+1) + " " +
+             java::String::valueOf(tt.getPoint2()+1));
     }
 
     return offset + nv;
@@ -101,18 +118,19 @@ long long exportMesh(java::OutputStream& os, TriangleMesh* mesh,
 }
 
 void WriterGts::exportEnvironment(java::OutputStream& outputStream,
-                                  SimpleScene* scene)
+                                  SimpleScene* sceneRef)
 {
-    java::ArrayList<SimpleBody*>& objs = scene->getSimpleBodies();
+    java::ArrayList<SimpleBody*>& objs = sceneRef->getSimpleBodies();
     long long baseVertexStart = 0;
     int i;
 
     for ( i = 0; i < objs.size(); i++ ) {
-        TriangleMesh* mesh = writerMeshOf(objs.get(i)->getGeometry());
+        /// BORROW: result of `writerMeshOf`; valid in this function; never deleted here.
+        TriangleMesh* meshRef = writerMeshOf(objs.get(i)->getGeometry());
 
         //-----------------------------------------------------------------
-        if ( mesh != nullptr ) {
-            baseVertexStart += exportMesh(outputStream, mesh, baseVertexStart);
+        if ( meshRef != nullptr ) {
+            baseVertexStart += exportMesh(outputStream, meshRef, baseVertexStart);
         }
     }
 }

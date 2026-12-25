@@ -37,12 +37,13 @@ class PolygonVertex final {
         attributes{inSx, inSy, inSz, inSw, inX, inY, inZ, inU, inV, inR, inG, inB} {}
 
     /** Vertex with the NUMBER_OF_ATTRIBUTES attributes given in index order */
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
     static constexpr PolygonVertex
-    fromAttributes(const double *values) {
-        return PolygonVertex(values[SX], values[SY], values[SZ], values[SW],
-                             values[X], values[Y], values[Z],
-                             values[U], values[V],
-                             values[R], values[G], values[B]);
+    fromAttributes(const double *valuesRef) {
+        return PolygonVertex(valuesRef[SX], valuesRef[SY], valuesRef[SZ], valuesRef[SW],
+                             valuesRef[X], valuesRef[Y], valuesRef[Z],
+                             valuesRef[U], valuesRef[V],
+                             valuesRef[R], valuesRef[G], valuesRef[B]);
     }
 
     constexpr double getSx() const { return attributes[SX]; }

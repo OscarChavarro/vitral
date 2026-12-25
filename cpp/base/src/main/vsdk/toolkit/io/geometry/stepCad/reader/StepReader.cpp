@@ -11,33 +11,35 @@
 #include "vsdk/toolkit/io/geometry/stepCad/reader/_StepSolidBuilder.h"
 #include "vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizer.h"
 
-PolyhedralBoundedSolid* StepReader::readSolid(const java::File* stepFile)
+PolyhedralBoundedSolid* StepReader::readSolid(const java::File* stepFileRef)
 {
-    if ( stepFile == nullptr ) {
+    if ( stepFileRef == nullptr ) {
         throw java::IllegalArgumentException("stepFile is null");
     }
     // Java's FileInputStream constructor throws FileNotFoundException
-    if ( !stepFile->exists() || stepFile->isDirectory() ||
-         !stepFile->canRead() ) {
-        throw java::Exception(stepFile->getPath() +
-            (stepFile->exists() ? " (Permission denied)"
+    if ( !stepFileRef->exists() || stepFileRef->isDirectory() ||
+         !stepFileRef->canRead() ) {
+        throw java::Exception(stepFileRef->getPath() +
+            (stepFileRef->exists() ? " (Permission denied)"
                                 : " (No such file or directory)"));
     }
-    java::FileInputStream in(stepFile->getPath().c_str());
+    java::FileInputStream in(stepFileRef->getPath().c_str());
+    /// OWN: returned to the caller.
     PolyhedralBoundedSolid* solid = readSolid(&in);
     in.close();
     return solid;
 }
 
-PolyhedralBoundedSolid* StepReader::readSolid(java::InputStream* in)
+PolyhedralBoundedSolid* StepReader::readSolid(java::InputStream* inRef)
 {
-    if ( in == nullptr ) {
+    if ( inRef == nullptr ) {
         throw java::IllegalArgumentException("input stream is null");
     }
 
     _StepEntityMap entities;
-    _StepTokenizer::parse(in, entities);
+    _StepTokenizer::parse(inRef, entities);
 
+    /// OWN: returned to the caller.
     PolyhedralBoundedSolid* solid = _StepSolidBuilder::build(entities);
 
     if ( !PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false) ) {

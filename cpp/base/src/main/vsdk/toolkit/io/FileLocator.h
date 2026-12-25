@@ -11,9 +11,12 @@ class FileLocator {
 
   public:
     void clearSearchPaths();
-    void addSearchPath(const char *path);
+    /// BORROW: `pathRef`: valid during the call; never deleted here.
+    void addSearchPath(const char *pathRef);
     const java::ArrayList<java::String> &getSearchPaths() const;
-    java::File *locate(const char *filename) const;
+    /// BORROW: `filenameRef`: valid during the call; never deleted here.
+    /// OWN (return): new object, or null when no file is found; the caller deletes it.
+    java::File *locate(const char *filenameRef) const;
 };
 
 #endif

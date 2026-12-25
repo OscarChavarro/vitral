@@ -8,7 +8,7 @@
 static constexpr int WHEEL_BUTTONS = 2;
 
 FramebufferSidePanel::FramebufferSidePanel()
-    : tabs(8), surface(nullptr), theme(FramebufferTheme::monochrome()), panelX(0), panelY(0), panelWidth(0),
+    : tabs(8), surfaceRef(nullptr), theme(FramebufferTheme::monochrome()), panelX(0), panelY(0), panelWidth(0),
       panelHeight(0), pageX(0), pageY(0), pageWidth(0), pageHeight(0), contentHeight(0), barWidth(16),
       selectedTab(-1), pressed(-1), armed(false), hovered(-1), chosen(-1), tabChanged(false), dragOffset(-1) {}
 
@@ -32,6 +32,7 @@ FramebufferSidePanel::clear() {
 
 int
 FramebufferSidePanel::addTab(const java::String &label) {
+    /// OWN: handed to list `tabs`.
     Tab *tab = new Tab();
     tab->label = label;
     tabs.add(tab);
@@ -62,6 +63,7 @@ FramebufferSidePanel::newEntry(int tab, Kind kind, const java::String &text, lon
     if (tab < 0 || tab >= (int)tabs.size()) {
         return nullptr;
     }
+    /// OWN: handed to list `entries`, returned to the caller.
     Entry *entry = new Entry();
     entry->kind = kind;
     entry->text = text;
@@ -76,9 +78,11 @@ FramebufferSidePanel::newEntry(int tab, Kind kind, const java::String &text, lon
 
 void
 FramebufferSidePanel::addSection(int tab, const java::String &title, bool expanded) {
-    Entry *entry = newEntry(tab, Kind::Section, title, -1);
-    if (entry) {
-        entry->expanded = expanded;
+    /// BORROW: new entry owned by the page of its tab; deleted in
+    /// `FramebufferSidePanel::clearPage`.
+    Entry *entryRef = newEntry(tab, Kind::Section, title, -1);
+    if (entryRef) {
+        entryRef->expanded = expanded;
     }
 }
 
@@ -101,7 +105,7 @@ FramebufferSidePanel::selectTab(int tab) {
     pressed = hovered = -1;
     armed = false;
     dragOffset = -1;
-    if (surface) {
+    if (surfaceRef) {
         layoutPage();
     }
 }
@@ -118,7 +122,7 @@ FramebufferSidePanel::preferredWidth(const Framebuffer &surface, const Framebuff
 
 void
 FramebufferSidePanel::layout(Framebuffer &target, const FramebufferTheme &style, int x, int y, int width, int height) {
-    surface = &target;
+    surfaceRef = &target;
     theme = style;
     panelX = x;
     panelY = y;
@@ -129,24 +133,25 @@ FramebufferSidePanel::layout(Framebuffer &target, const FramebufferTheme &style,
     dragOffset = -1;
     int t = theme.getShadowThickness();
     int m = t + 2;
-    int fw = surface->fontWidth();
-    int tabHeight = surface->fontHeight() + 2 * t + 6;
+    int fw = surfaceRef->fontWidth();
+    int tabHeight = surfaceRef->fontHeight() + 2 * t + 6;
     barWidth = fw + 2 * t + 2;
 
     // The tabs flow from the left, in as many rows as they need.
     int tx = x + m;
     int ty = y + m;
     for (long i = 0; i < tabs.size(); i++) {
-        Tab *tab = tabs.get(i);
-        int w = surface->textWidth(tab->label.c_str(), -1) + 2 * fw;
+        /// BORROW: element of `tabs`; valid in this function; never deleted here.
+        Tab *tabRef = tabs.get(i);
+        int w = surfaceRef->textWidth(tabRef->label.c_str(), -1) + 2 * fw;
         if (tx + w > x + width - m && tx > x + m) {
             tx = x + m;
             ty += tabHeight;
         }
-        tab->x = tx;
-        tab->y = ty;
-        tab->width = w;
-        tab->height = tabHeight;
+        tabRef->x = tx;
+        tabRef->y = ty;
+        tabRef->width = w;
+        tabRef->height = tabHeight;
         tx += w;
     }
     int pageTop = tabs.size() > 0 ? ty + tabHeight + 1 : y + m;
@@ -163,45 +168,47 @@ FramebufferSidePanel::layout(Framebuffer &target, const FramebufferTheme &style,
 void
 FramebufferSidePanel::layoutPage() {
     contentHeight = 0;
-    Tab *tab = page();
-    if (!surface || !tab) {
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    if (!surfaceRef || !tabRef) {
         return;
     }
     int t = theme.getShadowThickness();
-    int fh = surface->fontHeight();
+    int fh = surfaceRef->fontHeight();
     int s = t + 2;
     int cy = s;
     bool open = true;
-    for (long i = 0; i < tab->entries.size(); i++) {
-        Entry *entry = tab->entries.get(i);
-        entry->shown = entry->kind == Kind::Section || open;
-        if (entry->kind == Kind::Section) {
-            open = entry->expanded;
+    for (long i = 0; i < tabRef->entries.size(); i++) {
+        /// BORROW: element of `entries`; valid in this function; never deleted here.
+        Entry *entryRef = tabRef->entries.get(i);
+        entryRef->shown = entryRef->kind == Kind::Section || open;
+        if (entryRef->kind == Kind::Section) {
+            open = entryRef->expanded;
         }
-        if (!entry->shown) {
+        if (!entryRef->shown) {
             continue;
         }
-        switch (entry->kind) {
+        switch (entryRef->kind) {
         case Kind::Section:
-            entry->height = fh + 8;
+            entryRef->height = fh + 8;
             break;
         case Kind::Button:
-            entry->height = fh + 2 * t + 8;
+            entryRef->height = fh + 2 * t + 8;
             break;
         case Kind::Text: {
             int lines = 1;
-            for (int c = 0; c < entry->text.length(); c++) {
-                lines += entry->text.charAt(c) == '\n' ? 1 : 0;
+            for (int c = 0; c < entryRef->text.length(); c++) {
+                lines += entryRef->text.charAt(c) == '\n' ? 1 : 0;
             }
-            entry->height = lines * fh + 4;
+            entryRef->height = lines * fh + 4;
             break;
         }
         }
-        entry->y = cy;
-        cy += entry->height + s;
+        entryRef->y = cy;
+        cy += entryRef->height + s;
     }
     contentHeight = cy;
-    setScroll(tab->scroll);
+    setScroll(tabRef->scroll);
 }
 
 int
@@ -213,25 +220,27 @@ FramebufferSidePanel::entryWidth() const {
 
 void
 FramebufferSidePanel::setScroll(int scroll) {
-    Tab *tab = page();
-    if (!tab) {
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    if (!tabRef) {
         return;
     }
     int most = contentHeight - pageHeight;
     most = most < 0 ? 0 : most;
     scroll = scroll > most ? most : scroll;
-    tab->scroll = scroll < 0 ? 0 : scroll;
+    tabRef->scroll = scroll < 0 ? 0 : scroll;
 }
 
 void
 FramebufferSidePanel::sliderGeometry(int &sliderY, int &sliderHeight) const {
-    Tab *tab = page();
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
     int trough = pageHeight;
     sliderHeight = contentHeight > 0 ? (int)((long)trough * pageHeight / contentHeight) : trough;
     sliderHeight = sliderHeight < barWidth ? barWidth : sliderHeight;
     sliderHeight = sliderHeight > trough ? trough : sliderHeight;
     int range = contentHeight - pageHeight;
-    sliderY = pageY + (range > 0 && tab ? (int)((long)(trough - sliderHeight) * tab->scroll / range) : 0);
+    sliderY = pageY + (range > 0 && tabRef ? (int)((long)(trough - sliderHeight) * tabRef->scroll / range) : 0);
 }
 
 //= Drawing ===============================================================
@@ -249,92 +258,96 @@ clipInside(Framebuffer &surface, int x, int y, int width, int height, int roomX,
 
 void
 FramebufferSidePanel::draw() {
-    if (!surface || panelWidth <= 0 || panelHeight <= 0) {
+    if (!surfaceRef || panelWidth <= 0 || panelHeight <= 0) {
         return;
     }
-    FramebufferPainter painter(*surface, theme);
+    FramebufferPainter painter(*surfaceRef, theme);
     int t = theme.getShadowThickness();
-    surface->beginDrawing();
+    surfaceRef->beginDrawing();
     painter.panel(panelX, panelY, panelWidth, panelHeight, true, false);
     for (int i = 0; i < (int)tabs.size(); i++) {
         drawTab(i);
     }
     painter.bevel(pageX - t, pageY - t, pageWidth + 2 * t, pageHeight + 2 * t, false, false);
     drawPage();
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferSidePanel::drawTab(int index) {
-    const Tab *tab = tabs.get(index);
-    FramebufferPainter painter(*surface, theme);
+    /// BORROW: element of `tabs`; valid in this function; never deleted here.
+    const Tab *tabRef = tabs.get(index);
+    FramebufferPainter painter(*surfaceRef, theme);
     bool current = index == selectedTab;
-    surface->beginDrawing();
-    surface->fillRectangle(tab->x, tab->y, tab->width, tab->height, current ? theme.getArmedFace() : theme.getFace());
-    painter.bevel(tab->x, tab->y, tab->width, tab->height, !current, false);
-    int textWidth = surface->textWidth(tab->label.c_str(), -1);
-    surface->text(tab->x + (tab->width - textWidth) / 2, tab->y + (tab->height - surface->fontHeight()) / 2,
-                  tab->label.c_str(), current ? theme.getArmedText() : theme.getText());
-    surface->endDrawing();
+    surfaceRef->beginDrawing();
+    surfaceRef->fillRectangle(tabRef->x, tabRef->y, tabRef->width, tabRef->height, current ? theme.getArmedFace() : theme.getFace());
+    painter.bevel(tabRef->x, tabRef->y, tabRef->width, tabRef->height, !current, false);
+    int textWidth = surfaceRef->textWidth(tabRef->label.c_str(), -1);
+    surfaceRef->text(tabRef->x + (tabRef->width - textWidth) / 2, tabRef->y + (tabRef->height - surfaceRef->fontHeight()) / 2,
+                  tabRef->label.c_str(), current ? theme.getArmedText() : theme.getText());
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferSidePanel::drawPage() {
-    if (!surface || pageWidth <= 0 || pageHeight <= 0) {
+    if (!surfaceRef || pageWidth <= 0 || pageHeight <= 0) {
         return;
     }
-    surface->beginDrawing();
-    surface->fillRectangle(pageX, pageY, pageWidth, pageHeight, theme.getFace());
-    Tab *tab = page();
-    if (tab) {
-        for (int i = 0; i < (int)tab->entries.size(); i++) {
+    surfaceRef->beginDrawing();
+    surfaceRef->fillRectangle(pageX, pageY, pageWidth, pageHeight, theme.getFace());
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    if (tabRef) {
+        for (int i = 0; i < (int)tabRef->entries.size(); i++) {
             drawEntry(i);
         }
     }
     drawBar();
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferSidePanel::drawEntry(int index) {
-    Tab *tab = page();
-    if (!surface || !tab || index < 0 || index >= (int)tab->entries.size()) {
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    if (!surfaceRef || !tabRef || index < 0 || index >= (int)tabRef->entries.size()) {
         return;
     }
-    const Entry *entry = tab->entries.get(index);
+    /// BORROW: element of `entries`; valid in this function; never deleted here.
+    const Entry *entryRef = tabRef->entries.get(index);
     int roomWidth = pageWidth - (hasBar() ? barWidth : 0);
     int ex = pageX + theme.getShadowThickness() + 2;
-    int ey = pageY + entry->y - tab->scroll;
+    int ey = pageY + entryRef->y - tabRef->scroll;
     int w = entryWidth();
-    if (!entry->shown || ey >= pageY + pageHeight || ey + entry->height <= pageY) {
+    if (!entryRef->shown || ey >= pageY + pageHeight || ey + entryRef->height <= pageY) {
         return;
     }
-    FramebufferPainter painter(*surface, theme);
+    FramebufferPainter painter(*surfaceRef, theme);
     int t = theme.getShadowThickness();
-    int fh = surface->fontHeight();
-    surface->beginDrawing();
-    clipInside(*surface, ex, ey, w, entry->height, pageX, pageY, roomWidth, pageHeight);
-    switch (entry->kind) {
+    int fh = surfaceRef->fontHeight();
+    surfaceRef->beginDrawing();
+    clipInside(*surfaceRef, ex, ey, w, entryRef->height, pageX, pageY, roomWidth, pageHeight);
+    switch (entryRef->kind) {
     case Kind::Button: {
         bool down = index == pressed && armed;
-        painter.panel(ex, ey, w, entry->height, !down, false);
-        clipInside(*surface, ex + t + 1, ey + t, w - 2 * t - 2, entry->height - 2 * t, pageX, pageY, roomWidth,
+        painter.panel(ex, ey, w, entryRef->height, !down, false);
+        clipInside(*surfaceRef, ex + t + 1, ey + t, w - 2 * t - 2, entryRef->height - 2 * t, pageX, pageY, roomWidth,
                    pageHeight);
-        int textWidth = surface->textWidth(entry->text.c_str(), -1);
+        int textWidth = surfaceRef->textWidth(entryRef->text.c_str(), -1);
         int shift = down ? 1 : 0;
         int tx = ex + (w - textWidth) / 2;
         tx = tx < ex + t + 2 ? ex + t + 2 : tx;
-        surface->text(tx + shift, ey + (entry->height - fh) / 2 + shift, entry->text.c_str(), theme.getText());
+        surfaceRef->text(tx + shift, ey + (entryRef->height - fh) / 2 + shift, entryRef->text.c_str(), theme.getText());
         break;
     }
     case Kind::Section: {
-        surface->fillRectangle(ex, ey, w, entry->height, theme.getFace());
+        surfaceRef->fillRectangle(ex, ey, w, entryRef->height, theme.getFace());
         // A triangle pointing down when the section is expanded, right when it is collapsed.
         int size = fh / 2;
         int ax = ex + 2;
-        int ay = ey + (entry->height - size) / 2;
+        int ay = ey + (entryRef->height - size) / 2;
         int xy[6];
-        if (entry->expanded) {
+        if (entryRef->expanded) {
             int down[6] = {ax, ay + size / 4, ax + size, ay + size / 4, ax + size / 2, ay + size / 4 + size / 2};
             for (int i = 0; i < 6; i++) {
                 xy[i] = down[i];
@@ -345,19 +358,19 @@ FramebufferSidePanel::drawEntry(int index) {
                 xy[i] = right[i];
             }
         }
-        surface->fillPolygon(xy, 3, theme.getText());
-        surface->text(ex + size + surface->fontWidth(), ey + 3, entry->text.c_str(), theme.getText());
-        painter.separator(ex, ey + entry->height - 2, w);
+        surfaceRef->fillPolygon(xy, 3, theme.getText());
+        surfaceRef->text(ex + size + surfaceRef->fontWidth(), ey + 3, entryRef->text.c_str(), theme.getText());
+        painter.separator(ex, ey + entryRef->height - 2, w);
         break;
     }
     case Kind::Text: {
-        surface->fillRectangle(ex, ey, w, entry->height, theme.getFace());
+        surfaceRef->fillRectangle(ex, ey, w, entryRef->height, theme.getFace());
         int start = 0;
         int line = 0;
-        for (int c = 0; c <= entry->text.length(); c++) {
-            if (c == entry->text.length() || entry->text.charAt(c) == '\n') {
-                java::String part = entry->text.substring(start, c);
-                surface->text(ex + 2, ey + 2 + line * fh, part.c_str(), theme.getText());
+        for (int c = 0; c <= entryRef->text.length(); c++) {
+            if (c == entryRef->text.length() || entryRef->text.charAt(c) == '\n') {
+                java::String part = entryRef->text.substring(start, c);
+                surfaceRef->text(ex + 2, ey + 2 + line * fh, part.c_str(), theme.getText());
                 start = c + 1;
                 line++;
             }
@@ -365,8 +378,8 @@ FramebufferSidePanel::drawEntry(int index) {
         break;
     }
     }
-    surface->resetClip();
-    surface->endDrawing();
+    surfaceRef->resetClip();
+    surfaceRef->endDrawing();
 }
 
 void
@@ -374,18 +387,18 @@ FramebufferSidePanel::drawBar() {
     if (!hasBar()) {
         return;
     }
-    FramebufferPainter painter(*surface, theme);
+    FramebufferPainter painter(*surfaceRef, theme);
     int barX = pageX + pageWidth - barWidth;
-    surface->beginDrawing();
-    surface->fillRectangle(barX, pageY, barWidth, pageHeight, theme.isShaded() ? theme.getShadow() : theme.getFace());
+    surfaceRef->beginDrawing();
+    surfaceRef->fillRectangle(barX, pageY, barWidth, pageHeight, theme.isShaded() ? theme.getShadow() : theme.getFace());
     if (!theme.isShaded()) {
-        surface->rectangle(barX, pageY, barWidth, pageHeight, theme.getOutline());
+        surfaceRef->rectangle(barX, pageY, barWidth, pageHeight, theme.getOutline());
     }
     int sliderY;
     int sliderHeight;
     sliderGeometry(sliderY, sliderHeight);
     painter.panel(barX, sliderY, barWidth, sliderHeight, true, false);
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 //= Events ================================================================
@@ -393,8 +406,9 @@ FramebufferSidePanel::drawBar() {
 int
 FramebufferSidePanel::tabAt(int x, int y) const {
     for (int i = 0; i < (int)tabs.size(); i++) {
-        const Tab *tab = tabs.get(i);
-        if (x >= tab->x && y >= tab->y && x < tab->x + tab->width && y < tab->y + tab->height) {
+        /// BORROW: element of `tabs`; valid in this function; never deleted here.
+        const Tab *tabRef = tabs.get(i);
+        if (x >= tabRef->x && y >= tabRef->y && x < tabRef->x + tabRef->width && y < tabRef->y + tabRef->height) {
             return i;
         }
     }
@@ -403,19 +417,21 @@ FramebufferSidePanel::tabAt(int x, int y) const {
 
 int
 FramebufferSidePanel::entryAt(int x, int y) const {
-    Tab *tab = page();
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
     int roomWidth = pageWidth - (hasBar() ? barWidth : 0);
-    if (!tab || x < pageX || y < pageY || x >= pageX + roomWidth || y >= pageY + pageHeight) {
+    if (!tabRef || x < pageX || y < pageY || x >= pageX + roomWidth || y >= pageY + pageHeight) {
         return -1;
     }
     int ex = pageX + theme.getShadowThickness() + 2;
     if (x < ex || x >= ex + entryWidth()) {
         return -1;
     }
-    int cy = y - pageY + tab->scroll;
-    for (int i = 0; i < (int)tab->entries.size(); i++) {
-        const Entry *entry = tab->entries.get(i);
-        if (entry->shown && cy >= entry->y && cy < entry->y + entry->height) {
+    int cy = y - pageY + tabRef->scroll;
+    for (int i = 0; i < (int)tabRef->entries.size(); i++) {
+        /// BORROW: element of `entries`; valid in this function; never deleted here.
+        const Entry *entryRef = tabRef->entries.get(i);
+        if (entryRef->shown && cy >= entryRef->y && cy < entryRef->y + entryRef->height) {
             return i;
         }
     }
@@ -424,22 +440,23 @@ FramebufferSidePanel::entryAt(int x, int y) const {
 
 bool
 FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
-    Tab *tab = page();
-    if (!surface) {
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    if (!surfaceRef) {
         return false;
     }
     int px = event.getMouse().getX();
     int py = event.getMouse().getY();
     bool inside = px >= panelX && py >= panelY && px < panelX + panelWidth && py < panelY + panelHeight;
     int t = theme.getShadowThickness();
-    int step = surface->fontHeight() + 2 * t + 8 + t + 2;
+    int step = surfaceRef->fontHeight() + 2 * t + 8 + t + 2;
     switch (event.getType()) {
     case FramebufferEvent::Type::MouseWheel:
         if (!inside) {
             return false;
         }
-        if (tab && hasBar()) {
-            setScroll(tab->scroll + WHEEL_BUTTONS * step * event.getMouse().getClicks());
+        if (tabRef && hasBar()) {
+            setScroll(tabRef->scroll + WHEEL_BUTTONS * step * event.getMouse().getClicks());
             drawPage();
         }
         return true;
@@ -459,7 +476,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
             }
             return true;
         }
-        if (!tab) {
+        if (!tabRef) {
             return true;
         }
         int barX = pageX + pageWidth - barWidth;
@@ -468,9 +485,9 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
             int sliderHeight;
             sliderGeometry(sliderY, sliderHeight);
             if (py < sliderY) {
-                setScroll(tab->scroll - pageHeight);
+                setScroll(tabRef->scroll - pageHeight);
             } else if (py >= sliderY + sliderHeight) {
-                setScroll(tab->scroll + pageHeight);
+                setScroll(tabRef->scroll + pageHeight);
             } else {
                 dragOffset = py - sliderY;
             }
@@ -481,12 +498,13 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         if (index < 0) {
             return true;
         }
-        Entry *entry = tab->entries.get(index);
-        if (entry->kind == Kind::Section) {
-            entry->expanded = !entry->expanded;
+        /// BORROW: element of `entries`; valid in this function; never deleted here.
+        Entry *entryRef = tabRef->entries.get(index);
+        if (entryRef->kind == Kind::Section) {
+            entryRef->expanded = !entryRef->expanded;
             layoutPage();
             drawPage();
-        } else if (entry->kind == Kind::Button) {
+        } else if (entryRef->kind == Kind::Button) {
             pressed = index;
             armed = true;
             drawEntry(index);
@@ -494,7 +512,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         return true;
     }
     case FramebufferEvent::Type::MouseMoved: {
-        if (dragOffset >= 0 && tab) {
+        if (dragOffset >= 0 && tabRef) {
             int sliderY;
             int sliderHeight;
             sliderGeometry(sliderY, sliderHeight);
@@ -507,7 +525,7 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
             return true;
         }
         int index = inside ? entryAt(px, py) : -1;
-        hovered = index >= 0 && tab && tab->entries.get(index)->kind == Kind::Button ? index : -1;
+        hovered = index >= 0 && tabRef && tabRef->entries.get(index)->kind == Kind::Button ? index : -1;
         if (pressed >= 0) {
             bool now = index == pressed;
             if (now != armed) {
@@ -531,8 +549,8 @@ FramebufferSidePanel::mouseEvent(const FramebufferEvent &event) {
         pressed = -1;
         armed = false;
         drawEntry(was);
-        if (fire && tab) {
-            chosen = tab->entries.get(was)->tag;
+        if (fire && tabRef) {
+            chosen = tabRef->entries.get(was)->tag;
         }
         return true;
     }
@@ -550,8 +568,9 @@ FramebufferSidePanel::takeChosen() {
 
 long
 FramebufferSidePanel::getHovered() const {
-    Tab *tab = page();
-    return tab && hovered >= 0 && hovered < (int)tab->entries.size() ? tab->entries.get(hovered)->tag : -1;
+    /// BORROW: result of `FramebufferSidePanel::page`; valid in this function; never deleted here.
+    Tab *tabRef = page();
+    return tabRef && hovered >= 0 && hovered < (int)tabRef->entries.size() ? tabRef->entries.get(hovered)->tag : -1;
 }
 
 bool

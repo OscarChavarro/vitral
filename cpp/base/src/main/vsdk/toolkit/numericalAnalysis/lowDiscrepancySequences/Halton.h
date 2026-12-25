@@ -44,7 +44,8 @@ class Halton {
     double getCoordinate(unsigned index, int i) const;
 
     /** Writes the getDimension() coordinates of point index into x */
-    void getPoint(unsigned index, double x[]) const;
+    /// BORROW: `xRef`: valid during the call; never deleted here.
+    void getPoint(unsigned index, double xRef[]) const;
 };
 
 #endif

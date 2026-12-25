@@ -22,18 +22,21 @@ Reads a 3DS file with the texture images of its folder.
 @throws java::IOException when it cannot be read or is not a 3DS file, with
 the problem of `Reader3ds`
 */
-static void import3ds(const java::File& sceneFile, SimpleScene* scene)
+/// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during the
+/// import.
+static void import3ds(const java::File& sceneFile, SimpleScene* sceneRef)
 {
     java::String path = sceneFile.getAbsolutePath();
     int slash = path.lastIndexOf('/');
     java::String folder = slash < 0 ? java::String(".") : path.substring(0, slash);
+    /// OWN: deleted in this function, handed to `dataRef`.
     FilePersistenceElement* source =
         FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
     if ( source == nullptr ) {
         throw java::IOException(java::String("3DS file \"") + path + "\" cannot be read");
     }
     Reader3ds reader;
-    bool read = reader.importEnvironment(source, folder, sceneFile.getName(), scene);
+    bool read = reader.importEnvironment(source, folder, sceneFile.getName(), sceneRef);
     source->close();
     delete source;
     if ( !read ) {
@@ -42,12 +45,13 @@ static void import3ds(const java::File& sceneFile, SimpleScene* scene)
 }
 
 /**
-Sends a warning to `messages`, or to the log when there is no list.
+Sends a warning to `messagesRef`, or to the log when there is no list.
 */
-static void reportWarning(java::ArrayList<java::String>* messages, const java::String& text)
+/// BORROW: `messagesRef`: valid during the call; never deleted here.
+static void reportWarning(java::ArrayList<java::String>* messagesRef, const java::String& text)
 {
-    if ( messages != nullptr ) {
-        messages->add(text);
+    if ( messagesRef != nullptr ) {
+        messagesRef->add(text);
         return;
     }
     Logger::reportMessage("EnvironmentPersistence", Logger::WARNING, "importEnvironment", text);
@@ -61,8 +65,10 @@ inflates to when it is gzip-compressed, to be deleted by the caller
 @throws java::IOException when it cannot be read, or is compressed and
 cannot be inflated
 */
+/// OWN (return): new element; the caller deletes it.
 static PersistenceElement* openWrl(const java::String& path, java::ByteArrayOutputStream& inflated)
 {
+    /// OWN: deleted in this function, handed to `compressed`, returned to the caller.
     FilePersistenceElement* file =
         FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
     if ( file == nullptr ) {
@@ -79,6 +85,7 @@ static PersistenceElement* openWrl(const java::String& path, java::ByteArrayOutp
     }
     // Inflated whole before reading, so a corrupt stream is found before
     // anything is added to the scene
+    /// OWN: deleted in this function.
     GzipPersistenceElement* gzip = GzipPersistenceElement::of(file);
     int value = 0;
     while ( gzip->readUInt8(&value) == PERSISTENCE_OK ) {
@@ -99,15 +106,19 @@ it names from the local file system.
 @throws java::IOException when it cannot be read or has an error, with the
 first error and its line; nothing is added to the scene then
 */
-static void importWrl(const java::File& sceneFile, SimpleScene* scene,
-                      java::ArrayList<java::String>* messages)
+/// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during the
+/// import.
+/// BORROW: `messagesRef`: valid during the call; never deleted here.
+static void importWrl(const java::File& sceneFile, SimpleScene* sceneRef,
+                      java::ArrayList<java::String>* messagesRef)
 {
     java::String path = sceneFile.getAbsolutePath();
     java::ByteArrayOutputStream inflated;
+    /// OWN: deleted in this function after the import.
     PersistenceElement* source = openWrl(path, inflated);
     WrlFileResourceProvider provider;
     java::ArrayList<WrlDiagnostic> diagnostics;
-    bool read = PersistenceWrl::importEnvironment(source, path, &provider, scene, &diagnostics);
+    bool read = PersistenceWrl::importEnvironment(source, path, &provider, sceneRef, &diagnostics);
     source->close();
     delete source;
     for ( long i = 0; i < diagnostics.size(); i++ ) {
@@ -117,64 +128,65 @@ static void importWrl(const java::File& sceneFile, SimpleScene* scene,
         }
     }
     for ( long i = 0; i < diagnostics.size(); i++ ) {
-        reportWarning(messages, sceneFile.getName() + ": " + diagnostics.get(i).toString());
+        reportWarning(messagesRef, sceneFile.getName() + ": " + diagnostics.get(i).toString());
     }
 }
 
 void
-EnvironmentPersistence::importEnvironment(const java::File& sceneFile, SimpleScene* scene)
+EnvironmentPersistence::importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef)
 {
-    importEnvironment(sceneFile, scene, nullptr);
+    importEnvironment(sceneFile, sceneRef, nullptr);
 }
 
 void
-EnvironmentPersistence::importEnvironment(const java::File& sceneFile, SimpleScene* scene,
-                                          java::ArrayList<java::String>* messages)
+EnvironmentPersistence::importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef,
+                                          java::ArrayList<java::String>* messagesRef)
 {
+    /// OWN: deleted in this function.
     char* extC = extractExtensionFromFile(sceneFile);
     java::String ext = (extC != 0) ? java::String(extC) : java::String();
     if ( extC != 0 ) free(extC);
     ext = ext.toLowerCase();
 
     if (ext.equals("obj")) {
-        ReaderObj::importEnvironment(sceneFile, scene);
+        ReaderObj::importEnvironment(sceneFile, sceneRef);
         return;
     }
     if (ext.equals("ply")) {
-        ReaderPly::importEnvironment(sceneFile, scene);
+        ReaderPly::importEnvironment(sceneFile, sceneRef);
         return;
     }
     if (ext.equals("3ds")) {
-        import3ds(sceneFile, scene);
+        import3ds(sceneFile, sceneRef);
         return;
     }
     if ( ext.equals("wrl") || ext.equals("wrz") ||
          (ext.equals("gz") && sceneFile.getName().toLowerCase().endsWith(".wrl.gz")) ) {
-        importWrl(sceneFile, scene, messages);
+        importWrl(sceneFile, sceneRef, messagesRef);
         return;
     }
 
-    reportWarning(messages, sceneFile.getName() + ": unsupported scene extension in C++ port");
+    reportWarning(messagesRef, sceneFile.getName() + ": unsupported scene extension in C++ port");
 }
 
 void
-EnvironmentPersistence::exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* scene)
+EnvironmentPersistence::exportEnvironmentObj(java::OutputStream& outputStream, SimpleScene* sceneRef)
 {
-    WriterObj::exportEnvironment(outputStream, scene);
+    WriterObj::exportEnvironment(outputStream, sceneRef);
 }
 
 void
-EnvironmentPersistence::exportEnvironmentGts(java::OutputStream& outputStream, SimpleScene* scene)
+EnvironmentPersistence::exportEnvironmentGts(java::OutputStream& outputStream, SimpleScene* sceneRef)
 {
-    WriterGts::exportEnvironment(outputStream, scene);
+    WriterGts::exportEnvironment(outputStream, sceneRef);
 }
 
 void
-EnvironmentPersistence::exportEnvironmentWrl(java::OutputStream& outputStream, SimpleScene* scene)
+EnvironmentPersistence::exportEnvironmentWrl(java::OutputStream& outputStream, SimpleScene* sceneRef)
 {
     FilePersistenceElement destination(&outputStream);
     java::ArrayList<WrlDiagnostic> diagnostics;
-    PersistenceWrl::exportEnvironment(&destination, *scene, WrlExportConfiguration(), &diagnostics);
+    PersistenceWrl::exportEnvironment(&destination, *sceneRef, WrlExportConfiguration(), &diagnostics);
     for ( long i = 0; i < diagnostics.size(); i++ ) {
         Logger::reportMessage("EnvironmentPersistence", Logger::WARNING, "exportEnvironmentWrl",
                               diagnostics.get(i).toString());
@@ -182,7 +194,7 @@ EnvironmentPersistence::exportEnvironmentWrl(java::OutputStream& outputStream, S
 }
 
 void
-EnvironmentPersistence::exportEnvironmentVtk(java::OutputStream& outputStream, SimpleScene* scene)
+EnvironmentPersistence::exportEnvironmentVtk(java::OutputStream& outputStream, SimpleScene* sceneRef)
 {
-    WriterVtk::exportEnvironment(outputStream, scene);
+    WriterVtk::exportEnvironment(outputStream, sceneRef);
 }

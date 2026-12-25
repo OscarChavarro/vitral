@@ -10,6 +10,8 @@ class CsgExpression;
 // Its contents are meaningful only during a query.
 class CsgRayWorkspace {
 private:
+    /// BORROW: expressions being visited by the current query; valid during that query; never
+    /// deleted here.
     java::ArrayList<const CsgExpression*> path;
     java::ArrayList<CsgRayEventCursor> cursors;
     java::ArrayList<CsgRayEventReference> group;

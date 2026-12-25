@@ -56,15 +56,15 @@ ColorRgb* RGBColorPalette::getColorAt(int i) const {
     return nullptr;
 }
 
-void RGBColorPalette::setColorAt(int i, ColorRgb* c) {
+void RGBColorPalette::setColorAt(int i, ColorRgb* cRef) {
     if (i < 0 || i >= (int)colors.size()) {
         return;
     }
     if (colors.get(i) != nullptr) {
         delete colors.get(i);
     }
-    if (c != nullptr) {
-        colors.get(i) = new ColorRgb(*c);
+    if (cRef != nullptr) {
+        colors.get(i) = new ColorRgb(*cRef);
     } else {
         colors.get(i) = nullptr;
     }
@@ -80,9 +80,9 @@ void RGBColorPalette::setColorAt(int i, double r, double g, double b) {
     colors.get(i) = new ColorRgb(r, g, b);
 }
 
-void RGBColorPalette::addColor(ColorRgb* c) {
-    if (c != nullptr) {
-        colors.add(new ColorRgb(*c));
+void RGBColorPalette::addColor(ColorRgb* cRef) {
+    if (cRef != nullptr) {
+        colors.add(new ColorRgb(*cRef));
     } else {
         colors.add(new ColorRgb(0, 0, 0));
     }
@@ -128,12 +128,14 @@ ColorRgb* RGBColorPalette::evalLinear(double t) const {
     if (sup < 0) sup = 0;
     if (sup > N) sup = N;
 
-    ColorRgb* a = colors.get(inf);
-    ColorRgb* b = colors.get(sup);
+    /// BORROW: element of `colors`; valid in this function; never deleted here.
+    ColorRgb* aRef = colors.get(inf);
+    /// BORROW: element of `colors`; valid in this function; never deleted here.
+    ColorRgb* bRef = colors.get(sup);
 
-    double cr = a->r() + (b->r() - a->r()) * p;
-    double cg = a->g() + (b->g() - a->g()) * p;
-    double cb = a->b() + (b->b() - a->b()) * p;
+    double cr = aRef->r() + (bRef->r() - aRef->r()) * p;
+    double cg = aRef->g() + (bRef->g() - aRef->g()) * p;
+    double cb = aRef->b() + (bRef->b() - aRef->b()) * p;
 
     return new ColorRgb(cr, cg, cb);
 }

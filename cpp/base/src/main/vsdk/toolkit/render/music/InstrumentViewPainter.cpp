@@ -212,14 +212,15 @@ void InstrumentViewPainter::paintSound(Gizmo2DDrawList &out, const InstrumentVie
     }
     const double middle = box.getY() + 0.5 * box.getHeight();
     fillArea(out, box.getX(), middle, box.getWidth(), 1.0, PANEL_LINE);
-    const double *wave = view.getWave();
+    /// BORROW: result of `InstrumentView::getWave`; valid in this function; never deleted here.
+    const double *waveRef = view.getWave();
     const int first = view.getFirstShownSample();
     const double scale = (0.5 * box.getHeight() - 2.0) / FULL_SAMPLE;
     double lastX = 0.0;
     double lastY = 0.0;
     for (int i = 0; i < InstrumentView::SHOWN_SAMPLES; i++)
     {
-        const double sample = java::Math::max(-FULL_SAMPLE, java::Math::min(FULL_SAMPLE, wave[first + i]));
+        const double sample = java::Math::max(-FULL_SAMPLE, java::Math::min(FULL_SAMPLE, waveRef[first + i]));
         const double x = box.getX() + box.getWidth() * i / (InstrumentView::SHOWN_SAMPLES - 1);
         const double y = middle - sample * scale;
         if (i > 0)

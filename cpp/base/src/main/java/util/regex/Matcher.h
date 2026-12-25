@@ -30,10 +30,11 @@ class _CompiledExpression {
   public:
 
     /**
-    @param javaRegex expression in Java syntax
+    @param javaRegexRef expression in Java syntax
     @throws java::IllegalArgumentException if it is not valid
     */
-    explicit _CompiledExpression(const char *javaRegex);
+    /// BORROW: `javaRegexRef`: valid during the call; never deleted here.
+    explicit _CompiledExpression(const char *javaRegexRef);
     _CompiledExpression(const _CompiledExpression &) = delete;
     _CompiledExpression &operator=(const _CompiledExpression &) = delete;
 
@@ -58,7 +59,9 @@ Emulation of `java.util.regex.Matcher`: finds the successive matches of a
 */
 class Matcher {
   private:
-    _CompiledExpression *expression;
+    /// SHARED: counted by its references: the one of this matcher is released in its destructor;
+    /// the last one deletes it.
+    _CompiledExpression *expressionRef;
     java::String input;
     java::ArrayList<regmatch_t> match;
     std::size_t searchFrom;
@@ -67,9 +70,11 @@ class Matcher {
   protected:
     /**
     A matcher of the text, as `Pattern.matcher` gives it.
-    @param expression compiled expression; the matcher retains it
+    @param expressionRef compiled expression; the matcher retains it
     */
-    Matcher(_CompiledExpression *expression, const java::String &input);
+    /// SHARED: `expressionRef`: expression counted by its references; this matcher takes one and
+    /// releases it in the destructor.
+    Matcher(_CompiledExpression *expressionRef, const java::String &input);
 
   public:
     Matcher(const Matcher &other);

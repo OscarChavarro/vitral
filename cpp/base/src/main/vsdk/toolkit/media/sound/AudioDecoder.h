@@ -23,6 +23,7 @@ class AudioDecoder
     The whole sound, with its samples in memory, owned by the caller. Throws
     java::IOException when the bytes are wrong.
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual PcmSound *decode(const AudioCompressed &audio) = 0;
 };
 

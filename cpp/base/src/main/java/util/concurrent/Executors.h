@@ -11,13 +11,16 @@ Emulation of `java.util.concurrent.Executors`. The caller owns the executors.
 */
 class Executors {
   public:
+    /// OWN (return): new object; the caller deletes it.
     static ExecutorService *newFixedThreadPool(int numberOfThreads);
 
     /**
-    @param threadFactory makes the threads of the pool. It is only used during
+    @param threadFactoryRef makes the threads of the pool. It is only used during
     this call: unlike in Java, every thread starts with the pool
     */
-    static ExecutorService *newFixedThreadPool(int numberOfThreads, ThreadFactory *threadFactory);
+    /// BORROW: `threadFactoryRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static ExecutorService *newFixedThreadPool(int numberOfThreads, ThreadFactory *threadFactoryRef);
 };
 
 }

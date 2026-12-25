@@ -36,32 +36,51 @@ private:
     java::ArrayList<int> triangleIndexes;
     java::ArrayList<double> triangleNormals;
 
+    /// The materials that `materialRanges` index.
+    /// BORROW: materials of the caller, of `ownedMaterials` or of
+    /// `TriangleMeshGroup::ownedMaterials`; never deleted through this list.
     java::ArrayList<SimpleMaterial*> materials;
+    /// The materials this mesh deletes, each one once (see `setOwnsMaterials`); a copy of the mesh
+    /// does not own them.
+    /// OWN: elements deleted in `TriangleMesh::deleteOwnedMaterials`.
+    java::ArrayList<SimpleMaterial*> ownedMaterials;
+    /// BORROW: images of the scene or of `TriangleMeshGroup::ownedTextures`; never deleted by this
+    /// mesh.
     java::ArrayList<Image*> textures;
 
     java::ArrayList< java::ArrayList<int> > textureRanges;
     java::ArrayList< java::ArrayList<int> > materialRanges;
 
-    bool ownsMaterials;
     // Optional ray acceleration structure, see prepareAccelerationStructure
     TriangleAccelerationStructureSlot accelerationStructure;
     // Allocates the vertex and triangle arrays and, through the structures
     // built by prepareAccelerationStructure, their arrays (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
 
-    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHit, const Vector3Dd& rayDirection) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void interpolateTriangleData(int triangleIndex, double u, double v, RayHit* outHitRef, const Vector3Dd& rayDirection) const;
     Vector3Dd faceNormal(int triangleIndex) const;
-    bool doIntersectionInternal(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
-        RayQueryWorkspace* workspace) const;
-    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHit) const;
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
+    bool doIntersectionInternal(const Ray& inRay, RayHit* outHitRef, int* outTriangleIndexRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void fillTriangleHit(const Ray& inRay, int triangle, double t, double u, double v, RayHit* outHitRef) const;
     bool getTrianglePoints(int index, Vector3Dd& p0, Vector3Dd& p1, Vector3Dd& p2) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     void fillTypedDetail(const Ray& ray, double t, int face, double u, double v,
         const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2,
-        bool normalReversed, RayHit* hit) const;
+        bool normalReversed, RayHit* hitRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     double* calculateMinMaxPositions() const;
 
     void compactVertexArray(java::ArrayList<double>& values, int size, const java::ArrayList<bool>& used, int n);
+    /// Deletes the owned materials that `keptRef` does not list; null deletes all of them
+    /// BORROW: `keptRef`: valid during the call; never deleted here.
+    void deleteOwnedMaterials(const java::ArrayList<SimpleMaterial*>* keptRef);
     static void moveRanges(java::ArrayList< java::ArrayList<int> >& ranges, const java::ArrayList<int>& triangleMap);
     void appendCutVertices(java::ArrayList<double>& values, int size, int n, const java::ArrayList<int>& cutEdges,
                            const java::ArrayList<double>& cutParameters);
@@ -69,16 +88,21 @@ private:
 public:
     TriangleMesh();
     TriangleMesh(const TriangleMesh& other);
-    TriangleMesh& operator=(const TriangleMesh& other) = default;
+    /** As the copy constructor, this mesh borrows the materials of `other` */
+    TriangleMesh& operator=(const TriangleMesh& other);
     ~TriangleMesh();
 
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* clone() const;
     // Mathematical copy; scene-owned materials and textures are not copied.
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = nullptr) const override;
+        RayHit* hitRef, RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const override;
+        RayHit* hitRef) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
 
@@ -107,7 +131,17 @@ public:
     void setTriangles(const java::ArrayList<Triangle>& triangles);
 
     void setTextures(const java::ArrayList<Image*>& textures);
+    /**
+    Replaces the materials; the new ones are borrowed. Owned materials that
+    are not in the new list are deleted.
+    */
+    /// BORROW: elements of `materials`: must outlive this mesh, unless `setOwnsMaterials(true)`
+    /// gives them to it.
     void setMaterials(const java::ArrayList<SimpleMaterial*>& materials);
+    /**
+    @param owns true gives the current materials to this mesh, which deletes
+    them; false gives the owned ones back to the caller
+    */
     void setOwnsMaterials(bool owns);
 
     void setVertexAt(int i, const Vertex& vertex);
@@ -132,8 +166,10 @@ public:
 
     java::ArrayList<SimpleMaterial*>& getMaterials();
     java::ArrayList<Image*>& getTextures();
+    /// BORROW (return): element of `textures`; never deleted by the caller.
     Image* getTextureAt(int index) const;
-    void setTextureAt(int index, Image* image);
+    /// BORROW: `imageRef`: image of the caller; must outlive this mesh; never deleted here.
+    void setTextureAt(int index, Image* imageRef);
 
     java::ArrayList< java::ArrayList<int> >& getTextureRanges();
     java::ArrayList<int> getTextureRangeAt(int spanRange) const;
@@ -149,6 +185,7 @@ public:
     */
     int getMaterialIndexOfTriangle(int triangleIndex) const;
     /** @return the texture of a triangle, by the texture ranges, or null */
+    /// BORROW (return): element of `textures`; never deleted by the caller.
     Image* getTextureOfTriangle(int triangleIndex) const;
 
     void calculateNormals();
@@ -179,8 +216,11 @@ public:
     arrays: set the allocator before preparing the mesh. Vertex selections are
     not numeric arrays, and stay where they are.
     */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator of the mesh, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the mesh: its vertex and triangle arrays and its acceleration
@@ -194,24 +234,37 @@ public:
     normals evaluated per hit), and its queries never complete it. */
     bool isPrepared() const;
     /** Current structure, null when the brute force loop is used */
+    /// BORROW (return): result of `TriangleAccelerationStructureSlot::get`; never deleted by the
+    /// caller.
     const TriangleAccelerationStructure* getAccelerationStructure() const;
     /** When a structure built for the current sizes exists: writes what
     `getMinMax` would return, without walking the vertices, and returns
     true */
-    bool getPreparedMinMax(double* outMinMax) const;
+    /// BORROW: `outMinMaxRef`: valid during the call; never deleted here.
+    bool getPreparedMinMax(double* outMinMaxRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const override;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit, int* outTriangleIndex,
-        RayQueryWorkspace* workspace) const;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const override;
+    /// BORROW: `outHitRef`, `outTriangleIndexRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef, int* outTriangleIndexRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 
     int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
     void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
+    /// OWN (return): new object; the caller deletes it.
     TriangleMeshGroup* exportToTriangleMeshGroup();
 
     void compact();

@@ -19,10 +19,10 @@ DoomMapWallPicker::DoomMapWallPicker(const DoomMap& inMap,
 {
 }
 
-int DoomMapWallPicker::pick(Camera* camera, double x, double y) const
+int DoomMapWallPicker::pick(Camera* cameraRef, double x, double y) const
 {
-    camera->updateVectors();
-    return pickAlong(CameraRaySampler(*camera).generateRay(x, y));
+    cameraRef->updateVectors();
+    return pickAlong(CameraRaySampler(*cameraRef).generateRay(x, y));
 }
 
 int DoomMapWallPicker::pickAlong(const Ray& ray) const
@@ -40,10 +40,10 @@ int DoomMapWallPicker::pickAlong(const Ray& ray) const
     return found == NOTHING_YET ? +NONE : found;
 }
 
-int DoomMapWallPicker::pickSector(Camera* camera, double x, double y) const
+int DoomMapWallPicker::pickSector(Camera* cameraRef, double x, double y) const
 {
-    camera->updateVectors();
-    return pickSectorAlong(CameraRaySampler(*camera).generateRay(x, y));
+    cameraRef->updateVectors();
+    return pickSectorAlong(CameraRaySampler(*cameraRef).generateRay(x, y));
 }
 
 int DoomMapWallPicker::pickSectorAlong(const Ray& ray) const
@@ -52,10 +52,10 @@ int DoomMapWallPicker::pickSectorAlong(const Ray& ray) const
     return sector;
 }
 
-int DoomMapWallPicker::pickLeaf(Camera* camera, double x, double y) const
+int DoomMapWallPicker::pickLeaf(Camera* cameraRef, double x, double y) const
 {
-    camera->updateVectors();
-    return pickLeafAlong(CameraRaySampler(*camera).generateRay(x, y));
+    cameraRef->updateVectors();
+    return pickLeafAlong(CameraRaySampler(*cameraRef).generateRay(x, y));
 }
 
 int DoomMapWallPicker::pickLeafAlong(const Ray& ray) const
@@ -64,11 +64,11 @@ int DoomMapWallPicker::pickLeafAlong(const Ray& ray) const
     return leaf;
 }
 
-int DoomMapWallPicker::pickLineSegment(Camera* camera, double x,
+int DoomMapWallPicker::pickLineSegment(Camera* cameraRef, double x,
                                        double y) const
 {
-    camera->updateVectors();
-    return pickLineSegmentAlong(CameraRaySampler(*camera).generateRay(x, y));
+    cameraRef->updateVectors();
+    return pickLineSegmentAlong(CameraRaySampler(*cameraRef).generateRay(x, y));
 }
 
 int DoomMapWallPicker::pickLineSegmentAlong(const Ray& ray) const

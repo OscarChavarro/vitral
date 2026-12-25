@@ -19,7 +19,8 @@ public:
 
     void clear();
     // Adds a button. The icon is width x height 0xAARRGGBB pixels from the top row, or null.
-    void add(const java::String &label, int width, int height, const uint32_t *argb);
+    /// BORROW: `argbRef`: valid during the call; never deleted here.
+    void add(const java::String &label, int width, int height, const uint32_t *argbRef);
     int count() const { return (int)buttons.size(); }
     // Lays the buttons out from (x, y) in a band of the given width. Returns the height of the band.
     int layout(Framebuffer &surface, const FramebufferTheme &theme, int x, int y, int width);
@@ -49,7 +50,9 @@ private:
     };
 
     java::ArrayList<Button> buttons;
-    Framebuffer *surface;
+    /// BORROW: surface given to `layout`, of the application; must outlive the use of this bar;
+    /// never deleted here.
+    Framebuffer *surfaceRef;
     FramebufferTheme theme;
     int barX;
     int barY;

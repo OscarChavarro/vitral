@@ -30,12 +30,23 @@ namespace {
 C++ port note: the Java `double[] {x, y, z, shell}` entries of
 `hasTouchingShells`.
 */
-struct _ShellPoint
+class _ShellPoint
 {
+private:
     double x;
     double y;
     double z;
     double shell;
+
+public:
+    double getX() const { return x; }
+    void setX(double value) { x = value; }
+    double getY() const { return y; }
+    void setY(double value) { y = value; }
+    double getZ() const { return z; }
+    void setZ(double value) { z = value; }
+    double getShell() const { return shell; }
+    void setShell(double value) { shell = value; }
 };
 
 }
@@ -71,13 +82,13 @@ java::String _PolyhedralBoundedSolidSplitterSectorClassification::toString() con
 //= _PolyhedralBoundedSolidSplitterNullEdge ===============================
 
 _PolyhedralBoundedSolidSplitterNullEdge::_PolyhedralBoundedSolidSplitterNullEdge(
-    _PolyhedralBoundedSolidEdge* e,
-    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* numericContext)
-    : e(e)
+    _PolyhedralBoundedSolidEdge* eRef,
+    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* numericContextRef)
+    : eRef(eRef)
 {
-    this->numericContext = numericContext == nullptr ?
+    this->numericContext = numericContextRef == nullptr ?
         PolyhedralBoundedSolidNumericPolicy::defaultContext() :
-        *numericContext;
+        *numericContextRef;
 }
 
 int _PolyhedralBoundedSolidSplitterNullEdge::compareTo(
@@ -86,8 +97,8 @@ int _PolyhedralBoundedSolidSplitterNullEdge::compareTo(
     Vector3Dd a;
     Vector3Dd b;
 
-    a = this->e->getRightHalf()->getStartingVertex()->getPosition();
-    b = other.e->getRightHalf()->getStartingVertex()->getPosition();
+    a = this->eRef->getRightHalf()->getStartingVertex()->getPosition();
+    b = other.eRef->getRightHalf()->getStartingVertex()->getPosition();
 
     if ( PolyhedralBoundedSolidNumericPolicy
         ::compare(a.x(), b.x(), numericContext.bigEpsilon()) != 0 ) {
@@ -126,16 +137,16 @@ Implements function `addsoov` from section [MANT1988].14.4. and program
 [MANT1988].14.2.
 */
 void _PolyhedralBoundedSolidSplitter::addsoov(_SplitContext& ctx,
-    _PolyhedralBoundedSolidVertex* v)
+    _PolyhedralBoundedSolidVertex* vRef)
 {
     int i;
 
     for ( i = 0; i < ctx.soov.size(); i++ ) {
-        if ( ctx.soov.get(i) == v ) {
+        if ( ctx.soov.get(i) == vRef ) {
             return;
         }
     }
-    ctx.soov.add(v);
+    ctx.soov.add(vRef);
 }
 
 /**
@@ -143,19 +154,26 @@ Implements solid splitting reduction step as indicated on sections
 [MANT1988].14.2.1 and [MANT1988].14.4 and program [MANT1988].14.2.
 
 This method is responsible for generating the set of coplanar
-vertices of `inSolid` (with respect to `inSplittingPlane`) and store
+vertices of `inSolidRef` (with respect to `inSplittingPlane`) and store
 them on `soov` for later usage.
 
-This method subdivides all edges of `inSolid` that intersects
+This method subdivides all edges of `inSolidRef` that intersects
 `inSplittingPlane` at their intersection points.
 */
 void _PolyhedralBoundedSolidSplitter::splitGenerate(_SplitContext& ctx,
-    PolyhedralBoundedSolid* inSolid, const InfinitePlane& inSplittingPlane)
+    PolyhedralBoundedSolid* inSolidRef, const InfinitePlane& inSplittingPlane)
 {
-    _PolyhedralBoundedSolidEdge* e;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidVertex* v1;
-    _PolyhedralBoundedSolidVertex* v2;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidEdge* eRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* v1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* v2Ref;
     Vector3Dd p;
     double d1;
     double d2;
@@ -164,28 +182,28 @@ void _PolyhedralBoundedSolidSplitter::splitGenerate(_SplitContext& ctx,
     int s2;
     int i;
 
-    for ( i = 0; i < inSolid->getEdgesList().size(); i++ ) {
-        e = inSolid->getEdgesList().get(i);
-        v1 = e->getRightHalf()->getStartingVertex();
-        v2 = e->getLeftHalf()->getStartingVertex();
-        d1 = inSplittingPlane.pointDistance(v1->getPosition());
-        d2 = inSplittingPlane.pointDistance(v2->getPosition());
+    for ( i = 0; i < inSolidRef->getEdgesList().size(); i++ ) {
+        eRef = inSolidRef->getEdgesList().get(i);
+        v1Ref = eRef->getRightHalf()->getStartingVertex();
+        v2Ref = eRef->getLeftHalf()->getStartingVertex();
+        d1 = inSplittingPlane.pointDistance(v1Ref->getPosition());
+        d2 = inSplittingPlane.pointDistance(v2Ref->getPosition());
         s1 = compareToZero(d1);
         s2 = compareToZero(d2);
         if ( (s1 == -1 && s2 == 1) || (s1 == 1 && s2 == -1) ) {
             t = d1 / (d1 - d2);
-            p = v1->getPosition().add((v2->getPosition().subtract(v1->getPosition())).multiply(t));
-            he = e->getLeftHalf()->next();
-            PolyhedralBoundedSolidEulerOperators::lmev(inSolid, e->getRightHalf(), he,
-                inSolid->getMaxVertexId()+1, p);
-            addsoov(ctx, he->previous()->getStartingVertex());
+            p = v1Ref->getPosition().add((v2Ref->getPosition().subtract(v1Ref->getPosition())).multiply(t));
+            heRef = eRef->getLeftHalf()->next();
+            PolyhedralBoundedSolidEulerOperators::lmev(inSolidRef, eRef->getRightHalf(), heRef,
+                inSolidRef->getMaxVertexId()+1, p);
+            addsoov(ctx, heRef->previous()->getStartingVertex());
         }
         else {
             if ( s1 == 0 ) {
-                addsoov(ctx, v1);
+                addsoov(ctx, v1Ref);
             }
             if ( s2 == 0 ) {
-                addsoov(ctx, v2);
+                addsoov(ctx, v2Ref);
             }
         }
     }
@@ -194,14 +212,14 @@ void _PolyhedralBoundedSolidSplitter::splitGenerate(_SplitContext& ctx,
 
 /**
 Current method is the first step for the initial classification of vertex
-neighborhood for `vtx`, as indicated on section [MANT1988].14.5.2. and
+neighborhood for `vtxRef`, as indicated on section [MANT1988].14.5.2. and
 program [MANT1988].14.4.
 
 Vitral SDK's implementation of this procedure extends the original from
 [MANT1988] by adding extra information flags to sector classifications
 `.wide`, `.position` and `.situation`, as a debugging aid.
 
-Sector convention. Entries follow the half-edges `he_k` leaving `vtx`,
+Sector convention. Entries follow the half-edges `he_k` leaving `vtxRef`,
 with `he_(k+1) = mirror(he_k).next()`. Entry k classifies the edge `e_k`
 of `he_k`. The face of `he_k` lies between `e_(k-1)` and `e_k`, so a
 change of class between entries k-1 and k means the plane crosses the
@@ -213,10 +231,10 @@ operator's vertex/face classifier.
 */
 java::ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>
 _PolyhedralBoundedSolidSplitter::getNeighborhood(
-    _PolyhedralBoundedSolidVertex* vtx, const InfinitePlane& inSplittingPlane)
+    _PolyhedralBoundedSolidVertex* vtxRef, const InfinitePlane& inSplittingPlane)
 {
     return _PolyhedralBoundedSolidVertexNeighborhood::classify<
-        _PolyhedralBoundedSolidSplitterSectorClassification>(vtx,
+        _PolyhedralBoundedSolidSplitterSectorClassification>(vtxRef,
         inSplittingPlane);
 }
 
@@ -235,15 +253,18 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnSectors(
     java::ArrayList<SectorClassification>& nbr,
     const InfinitePlane& inSplittingPlane)
 {
-    _PolyhedralBoundedSolidFace* f;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* fRef;
     Vector3Dd c;
     double d;
     int i;
 
     for ( i = 0; i < nbr.size(); i++ ) {
         SectorClassification& l = nbr.get(i);
-        f = l.getSector()->getParentLoop()->getParentFace();
-        InfinitePlane* facePlane = f->getContainingPlane();
+        fRef = l.getSector()->getParentLoop()->getParentFace();
+        /// OWN: deleted in this function.
+        InfinitePlane* facePlane = fRef->getContainingPlane();
         c = facePlane->getNormal().crossProduct(inSplittingPlane.getNormal());
         d = c.dotProduct(c);
         if ( compareToZero(d) == 0 ) {
@@ -316,33 +337,35 @@ void _PolyhedralBoundedSolidSplitter::reclassifyOnEdges(
 }
 
 /**
-True when the edge of `he` is convex: with outward face normals `nA`
-(face of `he`) and `nB` (face of its mirror) and loops running
+True when the edge of `heRef` is convex: with outward face normals `nA`
+(face of `heRef`) and `nB` (face of its mirror) and loops running
 counterclockwise about them, the edge is convex when
-(nA x nB) . t > 0, `t` being the direction of `he`. The test is local
+(nA x nB) . t > 0, `t` being the direction of `heRef`. The test is local
 to the edge, so it holds for non-convex faces. Flat or undecidable
 edges report false, which keeps the [MANT1988] rule.
 */
 bool _PolyhedralBoundedSolidSplitter::isConvexEdge(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
+    /// OWN: deleted in this function.
     InfinitePlane* pa;
+    /// OWN: deleted in this function.
     InfinitePlane* pb;
     Vector3Dd t;
     double s;
 
-    if ( he == nullptr || he->getParentEdge() == nullptr ) {
+    if ( heRef == nullptr || heRef->getParentEdge() == nullptr ) {
         return false;
     }
-    pa = he->getParentLoop()->getParentFace()->getContainingPlane();
-    pb = he->mirrorHalfEdge()->getParentLoop()->getParentFace()->getContainingPlane();
+    pa = heRef->getParentLoop()->getParentFace()->getContainingPlane();
+    pb = heRef->mirrorHalfEdge()->getParentLoop()->getParentFace()->getContainingPlane();
     if ( pa == nullptr || pb == nullptr ) {
         delete pa;
         delete pb;
         return false;
     }
-    t = he->next()->getStartingVertex()->getPosition().subtract(
-        he->getStartingVertex()->getPosition());
+    t = heRef->next()->getStartingVertex()->getPosition().subtract(
+        heRef->getStartingVertex()->getPosition());
     if ( t.length() <= numericContext.unitVectorTolerance() ) {
         delete pa;
         delete pb;
@@ -373,12 +396,16 @@ joined and the whole solid was lost (defect S-01, plane through a vertex).
 void _PolyhedralBoundedSolidSplitter::insertNullEdges(
     _SplitContext& ctx,
     java::ArrayList<SectorClassification>& nbr,
-    PolyhedralBoundedSolid* inSolid, const InfinitePlane& inSplittingPlane)
+    PolyhedralBoundedSolid* inSolidRef, const InfinitePlane& inSplittingPlane)
 {
     int start;
     int i;
-    _PolyhedralBoundedSolidHalfEdge* head;
-    _PolyhedralBoundedSolidHalfEdge* tail;
+    /// BORROW: result of `_PolyhedralBoundedSolidSectorClassification::getSector`, result of
+    /// `_PolyhedralBoundedSolidHalfEdge::previous`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* headRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidSectorClassification::getSector`, result of
+    /// `_PolyhedralBoundedSolidHalfEdge::previous`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* tailRef;
     int nnbr = nbr.size();
 
     (void)inSplittingPlane;
@@ -394,7 +421,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         }
     }
     start = i;
-    head = nbr.get((i+1) % nnbr).getSector();
+    headRef = nbr.get((i+1) % nnbr).getSector();
 
     //-----------------------------------------------------------------
     while ( true ) {
@@ -403,7 +430,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
                    nbr.get((i+1)%nnbr).getClassification() == SectorClassification::BELOW ) ) {
             i = (i+1) % nnbr;
         }
-        tail = nbr.get((i+1) % nnbr).getSector();
+        tailRef = nbr.get((i+1) % nnbr).getSector();
 
         //- Insert null edge -----------------------------------------
         // Always the same orientation, so that the two null-edge halves
@@ -415,26 +442,26 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // sector of two runs. After the first null edge split the
         // vertex, the corner left for the second crossing starts at
         // the null half inserted just before the sector half-edge.
-        if ( tail->getStartingVertex() != head->getStartingVertex() ) {
-            if ( tail->previous()->getStartingVertex() == head->getStartingVertex() ) {
-                tail = tail->previous();
+        if ( tailRef->getStartingVertex() != headRef->getStartingVertex() ) {
+            if ( tailRef->previous()->getStartingVertex() == headRef->getStartingVertex() ) {
+                tailRef = tailRef->previous();
             }
-            else if ( head->previous()->getStartingVertex() ==
-                      tail->getStartingVertex() ) {
-                head = head->previous();
+            else if ( headRef->previous()->getStartingVertex() ==
+                      tailRef->getStartingVertex() ) {
+                headRef = headRef->previous();
             }
         }
-        PolyhedralBoundedSolidEulerOperators::lmev(inSolid, tail, head,
-            inSolid->getMaxVertexId()+1, head->getStartingVertex()->getPosition());
-        if ( head == tail ) {
+        PolyhedralBoundedSolidEulerOperators::lmev(inSolidRef, tailRef, headRef,
+            inSolidRef->getMaxVertexId()+1, headRef->getStartingVertex()->getPosition());
+        if ( headRef == tailRef ) {
             // A run made of one wide (bisector) entry only: the plane
             // enters and leaves the same reflex face corner at the
             // vertex. lmev(he, he) inserts a strut edge with both
             // halves in that face ([MANT1988] Sec. 14.6.2).
-            ctx.struts.put(tail->previous()->getParentEdge(), true);
+            ctx.struts.put(tailRef->previous()->getParentEdge(), true);
         }
         ctx.sone.add(_PolyhedralBoundedSolidSplitterNullEdge(
-            tail->previous()->getParentEdge(), &numericContext));
+            tailRef->previous()->getParentEdge(), &numericContext));
 
         //- Locate the start of the next sequence --------------------
         while ( !( nbr.get(i).getClassification() == SectorClassification::BELOW &&
@@ -447,7 +474,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // Program 14.7 starts every ABOVE run at its own head. This
         // code used to keep the head of the first run, so a vertex
         // with two runs got its second null edge in the wrong sector.
-        head = nbr.get((i+1) % nnbr).getSector();
+        headRef = nbr.get((i+1) % nnbr).getSector();
     }
 }
 
@@ -460,7 +487,7 @@ compensate for taking the null-edge sectors one entry too early. With the
 sector convention documented on `getNeighborhood` no reversal is needed.
 */
 void _PolyhedralBoundedSolidSplitter::splitClassify(_SplitContext& ctx,
-    PolyhedralBoundedSolid* inSolid, const InfinitePlane& inSplittingPlane)
+    PolyhedralBoundedSolid* inSolidRef, const InfinitePlane& inSplittingPlane)
 {
     int i;
 
@@ -471,7 +498,7 @@ void _PolyhedralBoundedSolidSplitter::splitClassify(_SplitContext& ctx,
         nbr = getNeighborhood(ctx.soov.get(i), inSplittingPlane);
         reclassifyOnSectors(nbr, inSplittingPlane);
         reclassifyOnEdges(nbr);
-        insertNullEdges(ctx, nbr, inSolid, inSplittingPlane);
+        insertNullEdges(ctx, nbr, inSolidRef, inSplittingPlane);
     }
 }
 
@@ -479,20 +506,21 @@ void _PolyhedralBoundedSolidSplitter::splitClassify(_SplitContext& ctx,
 Following section [MANT1988].14.7.2. and program [MANT1988].14.9.
 */
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidSplitter::canJoin(
-    _SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* he)
+    _SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* ret;
+    /// BORROW: element of `ends`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* retRef;
     int i;
 
     for ( i = 0; i < ctx.ends.size(); i++ ) {
-        if ( neighbor(he, ctx.ends.get(i)) ) {
-            ret = ctx.ends.get(i);
+        if ( neighbor(heRef, ctx.ends.get(i)) ) {
+            retRef = ctx.ends.get(i);
             ctx.ends.remove((long int)i);
-            ctx.tieds.add(ret);
-            return ret;
+            ctx.tieds.add(retRef);
+            return retRef;
         }
     }
-    ctx.ends.add(he);
+    ctx.ends.add(heRef);
     return nullptr;
 }
 
@@ -500,29 +528,31 @@ _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidSplitter::canJoin(
 Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
 */
 void _PolyhedralBoundedSolidSplitter::cut(_SplitContext& ctx,
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    PolyhedralBoundedSolid* s;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::getParentSolid`; valid in this function;
+    /// never deleted here.
+    PolyhedralBoundedSolid* sRef;
 
-    s = he->getParentLoop()->getParentFace()->getParentSolid();
+    sRef = heRef->getParentLoop()->getParentFace()->getParentSolid();
 
-    if ( he->getParentEdge()->getRightHalf()->getParentLoop() ==
-         he->getParentEdge()->getLeftHalf()->getParentLoop() ) {
-        ctx.sonf.add(he->getParentLoop()->getParentFace());
-        PolyhedralBoundedSolidEulerOperators::lkemr(s, he->getParentEdge()->getRightHalf(), he->getParentEdge()->getLeftHalf());
+    if ( heRef->getParentEdge()->getRightHalf()->getParentLoop() ==
+         heRef->getParentEdge()->getLeftHalf()->getParentLoop() ) {
+        ctx.sonf.add(heRef->getParentLoop()->getParentFace());
+        PolyhedralBoundedSolidEulerOperators::lkemr(sRef, heRef->getParentEdge()->getRightHalf(), heRef->getParentEdge()->getLeftHalf());
     }
     else {
-        PolyhedralBoundedSolidEulerOperators::lkef(s, he->getParentEdge()->getRightHalf(), he->getParentEdge()->getLeftHalf());
+        PolyhedralBoundedSolidEulerOperators::lkef(sRef, heRef->getParentEdge()->getRightHalf(), heRef->getParentEdge()->getLeftHalf());
     }
 }
 
 bool _PolyhedralBoundedSolidSplitter::isLoose(_SplitContext& ctx,
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
     int i;
 
     for ( i = 0; i < ctx.tieds.size(); i++ ) {
-        if ( he == ctx.tieds.get(i) ) return false;
+        if ( heRef == ctx.tieds.get(i) ) return false;
     }
 
     return true;
@@ -534,9 +564,15 @@ Following section [MANT1988].14.7.2. and program [MANT1988].14.9.
 void _PolyhedralBoundedSolidSplitter::splitConnect(_SplitContext& ctx)
 {
     int i;
-    _PolyhedralBoundedSolidEdge* nextedge;
-    _PolyhedralBoundedSolidHalfEdge* h1;
-    _PolyhedralBoundedSolidHalfEdge* h2;
+    /// BORROW: result of `_PolyhedralBoundedSolidSplitterNullEdge::getE`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidEdge* nextedgeRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidSplitter::canJoin`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* h1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidSplitter::canJoin`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* h2Ref;
 
     // As Java `Collections.sort`: stable, with the order of `compareTo`
     ctx.sone.sort([](const _PolyhedralBoundedSolidSplitterNullEdge& a,
@@ -545,28 +581,28 @@ void _PolyhedralBoundedSolidSplitter::splitConnect(_SplitContext& ctx)
         });
 
     for ( i = 0; i < ctx.sone.size(); i++ ) {
-        nextedge = ctx.sone.get(i).getE();
-        if ( ctx.struts.containsKey(nextedge) ) {
-            orientStrut(ctx, nextedge);
+        nextedgeRef = ctx.sone.get(i).getE();
+        if ( ctx.struts.containsKey(nextedgeRef) ) {
+            orientStrut(ctx, nextedgeRef);
         }
-        h1 = canJoin(ctx, nextedge->getRightHalf());
-        if ( h1 != nullptr ) {
-            join(h1, nextedge->getRightHalf(), false);
-            ctx.tieds.add(nextedge->getRightHalf());
-            if ( !isLoose(ctx, h1->mirrorHalfEdge()) ) {
-                cut(ctx, h1);
+        h1Ref = canJoin(ctx, nextedgeRef->getRightHalf());
+        if ( h1Ref != nullptr ) {
+            join(h1Ref, nextedgeRef->getRightHalf(), false);
+            ctx.tieds.add(nextedgeRef->getRightHalf());
+            if ( !isLoose(ctx, h1Ref->mirrorHalfEdge()) ) {
+                cut(ctx, h1Ref);
             }
         }
-        h2 = canJoin(ctx, nextedge->getLeftHalf());
-        if ( h2 != nullptr ) {
-            join(h2, nextedge->getLeftHalf(), false);
-            ctx.tieds.add(nextedge->getLeftHalf());
-            if ( !isLoose(ctx, h2->mirrorHalfEdge()) ) {
-                cut(ctx, h2);
+        h2Ref = canJoin(ctx, nextedgeRef->getLeftHalf());
+        if ( h2Ref != nullptr ) {
+            join(h2Ref, nextedgeRef->getLeftHalf(), false);
+            ctx.tieds.add(nextedgeRef->getLeftHalf());
+            if ( !isLoose(ctx, h2Ref->mirrorHalfEdge()) ) {
+                cut(ctx, h2Ref);
             }
         }
-        if ( h1 != nullptr && h2 != nullptr ) {
-            cut(ctx, nextedge->getRightHalf());
+        if ( h1Ref != nullptr && h2Ref != nullptr ) {
+            cut(ctx, nextedgeRef->getRightHalf());
         }
     }
 }
@@ -586,50 +622,61 @@ half with a left one, so the edge's right/left roles are swapped when
 needed for the chosen half to be complementary to `E`.
 */
 void _PolyhedralBoundedSolidSplitter::orientStrut(_SplitContext& ctx,
-    _PolyhedralBoundedSolidEdge* strut)
+    _PolyhedralBoundedSolidEdge* strutRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* s1;
-    _PolyhedralBoundedSolidHalfEdge* s2;
-    _PolyhedralBoundedSolidHalfEdge* e = nullptr;
-    _PolyhedralBoundedSolidHalfEdge* wanted;
-    _PolyhedralBoundedSolidFace* face;
+    /// BORROW: result of `_PolyhedralBoundedSolidEdge::getRightHalf`, result of
+    /// `_PolyhedralBoundedSolidEdge::getLeftHalf`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* s1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* s2Ref;
+    /// BORROW: element of `ends`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* eRef = nullptr;
+    /// BORROW: `s1Ref`, `s2Ref`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* wantedRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* faceRef;
     Vector3Dd v;
     Vector3Dd a;
     Vector3Dd d;
     Vector3Dd n;
     int i;
 
-    s1 = strut->getRightHalf()->next() == strut->getLeftHalf() ?
-        strut->getRightHalf() : strut->getLeftHalf();
-    s2 = s1->next();
-    face = s1->getParentLoop()->getParentFace();
+    s1Ref = strutRef->getRightHalf()->next() == strutRef->getLeftHalf() ?
+        strutRef->getRightHalf() : strutRef->getLeftHalf();
+    s2Ref = s1Ref->next();
+    faceRef = s1Ref->getParentLoop()->getParentFace();
     for ( i = 0; i < ctx.ends.size(); i++ ) {
-        if ( ctx.ends.get(i)->getParentLoop()->getParentFace() == face ) {
-            e = ctx.ends.get(i);
+        if ( ctx.ends.get(i)->getParentLoop()->getParentFace() == faceRef ) {
+            eRef = ctx.ends.get(i);
             break;
         }
     }
-    InfinitePlane* facePlane = face->getContainingPlane();
-    if ( e == nullptr || facePlane == nullptr ) {
+    /// OWN: deleted in this function.
+    InfinitePlane* facePlane = faceRef->getContainingPlane();
+    if ( eRef == nullptr || facePlane == nullptr ) {
         delete facePlane;
         return;
     }
-    v = s1->getStartingVertex()->getPosition();
-    a = s2->next()->next()->getStartingVertex()->getPosition().subtract(v);
-    d = e->getStartingVertex()->getPosition().subtract(v);
+    v = s1Ref->getStartingVertex()->getPosition();
+    a = s2Ref->next()->next()->getStartingVertex()->getPosition().subtract(v);
+    d = eRef->getStartingVertex()->getPosition().subtract(v);
     n = facePlane->getNormal();
     delete facePlane;
     if ( d.length() <= numericContext.unitVectorTolerance() ) {
         return;
     }
-    wanted = ccwAngle(a, d, n) > ccwAngle(a, d.multiply(-1.0), n) ?
-        s1 : s2;
-    bool eIsRight = e == e->getParentEdge()->getRightHalf();
-    bool wantedIsRight = wanted == strut->getRightHalf();
+    wantedRef = ccwAngle(a, d, n) > ccwAngle(a, d.multiply(-1.0), n) ?
+        s1Ref : s2Ref;
+    bool eIsRight = eRef == eRef->getParentEdge()->getRightHalf();
+    bool wantedIsRight = wantedRef == strutRef->getRightHalf();
     if ( eIsRight == wantedIsRight ) {
-        _PolyhedralBoundedSolidHalfEdge* tmp = strut->getRightHalf();
-        strut->setRightHalf(strut->getLeftHalf());
-        strut->setLeftHalf(tmp);
+        /// BORROW: result of `_PolyhedralBoundedSolidEdge::getRightHalf`; valid in this function;
+        /// never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* tmpRef = strutRef->getRightHalf();
+        strutRef->setRightHalf(strutRef->getLeftHalf());
+        strutRef->setLeftHalf(tmpRef);
     }
 }
 
@@ -646,43 +693,47 @@ double _PolyhedralBoundedSolidSplitter::ccwAngle(const Vector3Dd& a,
 Following section [MANT1988].14.8. and program [MANT1988].14.12.
 */
 void _PolyhedralBoundedSolidSplitter::classify(_SplitContext& ctx,
-                                               PolyhedralBoundedSolid* above,
-                                               PolyhedralBoundedSolid* below)
+                                               PolyhedralBoundedSolid* aboveRef,
+                                               PolyhedralBoundedSolid* belowRef)
 {
     int i;
     int half = ctx.sonf.size()/2;
 
     for ( i = 0; i < half; i++ ) {
-        movefac(ctx.sonf.get(i), above);
+        movefac(ctx.sonf.get(i), aboveRef);
         ctx.facesToFixAbove.add(ctx.sonf.get(i));
-        movefac(ctx.sonf.get(i+half), below);
+        movefac(ctx.sonf.get(i+half), belowRef);
         ctx.facesToFixBelow.add(ctx.sonf.get(i+half));
     }
 }
 
 /**
-A face `a` is "inside" other `b` (and should be an internal loop) if
-all vertices from `b` are inside the polygon of `a`.
+A face `aRef` is "inside" other `bRef` (and should be an internal loop) if
+all vertices from `bRef` are inside the polygon of `aRef`.
 
 PRE: given faces are coplanar.
 */
 bool _PolyhedralBoundedSolidSplitter::faceInsideFace(
-    _PolyhedralBoundedSolidFace* a, _PolyhedralBoundedSolidFace* b)
+    _PolyhedralBoundedSolidFace* aRef, _PolyhedralBoundedSolidFace* bRef)
 {
     int i;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* heStart;
+    /// BORROW: `heStartRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heStartRef;
 
-    for ( i = 0; i < b->getBoundariesList().size(); i++ ) {
-        heStart = b->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
-        he = heStart;
+    for ( i = 0; i < bRef->getBoundariesList().size(); i++ ) {
+        heStartRef = bRef->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
+        heRef = heStartRef;
         do {
-            if ( a->testPointInside(he->getStartingVertex()->getPosition(),
+            if ( aRef->testPointInside(heRef->getStartingVertex()->getPosition(),
                     numericContext.bigEpsilon()) == Geometry::OUTSIDE ) {
                 return false;
             }
-            he = he->next();
-        } while ( he != heStart );
+            heRef = heRef->next();
+        } while ( heRef != heStartRef );
     }
     return true;
 }
@@ -721,58 +772,58 @@ construction, so each piece is put in the list of the side its vertices
 lie on (it used to be the opposite one for every plane).
 */
 void _PolyhedralBoundedSolidSplitter::splitFinish(_SplitContext& ctx,
-    PolyhedralBoundedSolid* inSolid,
+    PolyhedralBoundedSolid* inSolidRef,
     const InfinitePlane& inSplittingPlane,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow)
 {
     int i;
     int firstHalfSize;
-    _PolyhedralBoundedSolidFace* newface;
-    PolyhedralBoundedSolid* first;
-    PolyhedralBoundedSolid* second;
+    /// ARENA: new face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* newfaceRef;
 
     firstHalfSize = ctx.sonf.size();
     for ( i = 0; i < firstHalfSize; i++ ) {
-        newface = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolid,
+        newfaceRef = PolyhedralBoundedSolidEulerOperators::lmfkrh(inSolidRef,
             ctx.sonf.get(i)->getBoundariesList().get(1),
-            inSolid->getMaxFaceId()+1);
-        ctx.sonf.add(newface);
+            inSolidRef->getMaxFaceId()+1);
+        ctx.sonf.add(newfaceRef);
     }
-    first = new PolyhedralBoundedSolid();
-    second = new PolyhedralBoundedSolid();
-    classify(ctx, first, second);
-    forgetMovedNodes(inSolid);
+    ctx.above = new PolyhedralBoundedSolid();
+    ctx.below = new PolyhedralBoundedSolid();
+    classify(ctx, ctx.above, ctx.below);
+    forgetMovedNodes(inSolidRef);
     fixNullFaces(ctx.facesToFixAbove);
     fixNullFaces(ctx.facesToFixBelow);
-    cleanup(first);
-    resolvePinchedLoops(first);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(first, false);
-    cleanup(second);
-    resolvePinchedLoops(second);
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(second, false);
-    if ( sideOf(first, inSplittingPlane) < 0 ||
-         sideOf(second, inSplittingPlane) > 0 ) {
-        PolyhedralBoundedSolid* swap = first;
-        first = second;
-        second = swap;
+    cleanup(ctx.above);
+    resolvePinchedLoops(ctx.above);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(ctx.above, false);
+    cleanup(ctx.below);
+    resolvePinchedLoops(ctx.below);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(ctx.below, false);
+    if ( sideOf(ctx.above, inSplittingPlane) < 0 ||
+         sideOf(ctx.below, inSplittingPlane) > 0 ) {
+        /// OWN: moved to `ctx.below`.
+        PolyhedralBoundedSolid* swap = ctx.above;
+        ctx.above = ctx.below;
+        ctx.below = swap;
     }
-    java::ArrayList<PolyhedralBoundedSolid*> shells;
-    int k;
-    shells = separateShells(first);
-    for ( k = 0; k < shells.size(); k++ ) {
-        outSolidsAbove.add(shells.get(k));
+    separateShells(ctx.above, ctx.shellsAbove);
+    separateShells(ctx.below, ctx.shellsBelow);
+
+    // Nothing throws from here on: the shells pass to the caller
+    if ( !ctx.shellsAbove.contains(ctx.above) ) {
+        releaseIntermediate(ctx.above, ctx.shellsAbove);
     }
-    if ( shells.size() != 1 || shells.get(0) != first ) {
-        releaseIntermediate(first, shells);
+    ctx.above = nullptr;
+    if ( !ctx.shellsBelow.contains(ctx.below) ) {
+        releaseIntermediate(ctx.below, ctx.shellsBelow);
     }
-    shells = separateShells(second);
-    for ( k = 0; k < shells.size(); k++ ) {
-        outSolidsBelow.add(shells.get(k));
-    }
-    if ( shells.size() != 1 || shells.get(0) != second ) {
-        releaseIntermediate(second, shells);
-    }
+    ctx.below = nullptr;
+    outSolidsAbove.addAll(ctx.shellsAbove);
+    ctx.shellsAbove.clear();
+    outSolidsBelow.addAll(ctx.shellsBelow);
+    ctx.shellsBelow.clear();
 }
 
 /**
@@ -795,31 +846,33 @@ operators so that every face loop is simple:
   `lkev` merges the two vertices.
 */
 void _PolyhedralBoundedSolidSplitter::resolvePinchedLoops(
-    PolyhedralBoundedSolid* piece)
+    PolyhedralBoundedSolid* pieceRef)
 {
     bool changed = true;
 
     while ( changed ) {
         changed = false;
         int f;
-        for ( f = 0; f < piece->getPolygonsList().size() && !changed;
+        for ( f = 0; f < pieceRef->getPolygonsList().size() && !changed;
               f++ ) {
-            _PolyhedralBoundedSolidFace* face =
-                piece->getPolygonsList().get(f);
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidFace* faceRef =
+                pieceRef->getPolygonsList().get(f);
             int l;
-            for ( l = 0; l < face->getBoundariesList().size() && !changed;
+            for ( l = 0; l < faceRef->getBoundariesList().size() && !changed;
                   l++ ) {
-                changed = resolveOnePinch(piece,
-                    face->getBoundariesList().get(l));
+                changed = resolveOnePinch(pieceRef,
+                    faceRef->getBoundariesList().get(l));
             }
         }
     }
 }
 
 bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
-    PolyhedralBoundedSolid* piece, _PolyhedralBoundedSolidLoop* loop)
+    PolyhedralBoundedSolid* pieceRef, _PolyhedralBoundedSolidLoop* loopRef)
 {
-    int n = loop->getHalfEdgesList().size();
+    int n = loopRef->getHalfEdgesList().size();
     int a;
     int b;
 
@@ -831,41 +884,55 @@ bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
             if ( a == 0 && b == n - 1 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* ha = loop->getHalfEdgesList().get(a);
-            _PolyhedralBoundedSolidHalfEdge* hb = loop->getHalfEdgesList().get(b);
-            _PolyhedralBoundedSolidVertex* va = ha->getStartingVertex();
-            _PolyhedralBoundedSolidVertex* vb = hb->getStartingVertex();
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* haRef = loopRef->getHalfEdgesList().get(a);
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* hbRef = loopRef->getHalfEdgesList().get(b);
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in
+            /// this function; never deleted here.
+            _PolyhedralBoundedSolidVertex* vaRef = haRef->getStartingVertex();
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in
+            /// this function; never deleted here.
+            _PolyhedralBoundedSolidVertex* vbRef = hbRef->getStartingVertex();
 
-            if ( va == vb ) {
-                if ( !rotatesInto(ha, hb) ) {
+            if ( vaRef == vbRef ) {
+                if ( !rotatesInto(haRef, hbRef) ) {
                     continue;
                 }
-                PolyhedralBoundedSolidEulerOperators::lmev(piece, ha, hb,
-                    piece->getMaxVertexId() + 1,
-                    Vector3Dd(va->getPosition()));
+                PolyhedralBoundedSolidEulerOperators::lmev(pieceRef, haRef, hbRef,
+                    pieceRef->getMaxVertexId() + 1,
+                    Vector3Dd(vaRef->getPosition()));
                 // lmev put the new edge before ha and before hb, both
                 // in this loop: it is a bridge.
-                _PolyhedralBoundedSolidHalfEdge* bridgeA = ha->previous();
-                _PolyhedralBoundedSolidHalfEdge* bridgeB = hb->previous();
-                PolyhedralBoundedSolidEulerOperators::lkemr(piece,
-                    bridgeA, bridgeB);
-                _PolyhedralBoundedSolidFace* face = loop->getParentFace();
-                PolyhedralBoundedSolidEulerOperators::lmfkrh(piece,
-                    face->getBoundariesList().get(
-                        face->getBoundariesList().size() - 1),
-                    piece->getMaxFaceId() + 1);
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::previous`; valid in this
+                /// function; never deleted here.
+                _PolyhedralBoundedSolidHalfEdge* bridgeARef = haRef->previous();
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::previous`; valid in this
+                /// function; never deleted here.
+                _PolyhedralBoundedSolidHalfEdge* bridgeBRef = hbRef->previous();
+                PolyhedralBoundedSolidEulerOperators::lkemr(pieceRef,
+                    bridgeARef, bridgeBRef);
+                /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this
+                /// function; never deleted here.
+                _PolyhedralBoundedSolidFace* faceRef = loopRef->getParentFace();
+                PolyhedralBoundedSolidEulerOperators::lmfkrh(pieceRef,
+                    faceRef->getBoundariesList().get(
+                        faceRef->getBoundariesList().size() - 1),
+                    pieceRef->getMaxFaceId() + 1);
                 return true;
             }
             if ( PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                     va->getPosition(), vb->getPosition(), numericContext) ) {
-                if ( PolyhedralBoundedSolidEulerOperators::lmef(piece, ha,
-                         hb, piece->getMaxFaceId() + 1) == nullptr ) {
+                     vaRef->getPosition(), vbRef->getPosition(), numericContext) ) {
+                if ( PolyhedralBoundedSolidEulerOperators::lmef(pieceRef, haRef,
+                         hbRef, pieceRef->getMaxFaceId() + 1) == nullptr ) {
                     continue;
                 }
                 // lmef put the half-edge from vb before ha and the one
                 // from va before hb; lkev keeps va.
-                PolyhedralBoundedSolidEulerOperators::lkev(piece,
-                    ha->previous(), hb->previous());
+                PolyhedralBoundedSolidEulerOperators::lkev(pieceRef,
+                    haRef->previous(), hbRef->previous());
                 return true;
             }
         }
@@ -874,25 +941,29 @@ bool _PolyhedralBoundedSolidSplitter::resolveOnePinch(
 }
 
 /**
-True when turning around the vertex of `from` (mirror, then next, as lmev
-does) reaches `to`.
+True when turning around the vertex of `fromRef` (mirror, then next, as lmev
+does) reaches `toRef`.
 */
 bool _PolyhedralBoundedSolidSplitter::rotatesInto(
-    _PolyhedralBoundedSolidHalfEdge* from, _PolyhedralBoundedSolidHalfEdge* to)
+    _PolyhedralBoundedSolidHalfEdge* fromRef, _PolyhedralBoundedSolidHalfEdge* toRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* he = from;
+    /// BORROW: parameter `fromRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in
+    /// this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = fromRef;
     int steps;
 
     for ( steps = 0; steps < 1000; steps++ ) {
-        if ( he == to ) {
+        if ( heRef == toRef ) {
             return true;
         }
-        _PolyhedralBoundedSolidHalfEdge* mirror = he->mirrorHalfEdge();
-        if ( mirror == nullptr ) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* mirrorRef = heRef->mirrorHalfEdge();
+        if ( mirrorRef == nullptr ) {
             return false;
         }
-        he = mirror->next();
-        if ( he == from ) {
+        heRef = mirrorRef->next();
+        if ( heRef == fromRef ) {
             return false;
         }
     }
@@ -907,24 +978,22 @@ situations [MANT1988] Sec. 14.5.1 resolves as disconnected models) are
 returned as separate solids, so that every solid in the output lists is
 a valid manifold B-Rep.
 */
-java::ArrayList<PolyhedralBoundedSolid*>
-_PolyhedralBoundedSolidSplitter::separateShells(PolyhedralBoundedSolid* piece)
+void _PolyhedralBoundedSolidSplitter::separateShells(PolyhedralBoundedSolid* pieceRef,
+    java::ArrayList<PolyhedralBoundedSolid*>& outShells)
 {
-    java::ArrayList<PolyhedralBoundedSolid*> shells;
-
-    if ( !hasTouchingShells(piece) ) {
-        shells.add(piece);
-        return shells;
+    if ( !hasTouchingShells(pieceRef) ) {
+        outShells.add(pieceRef);
+        return;
     }
-    while ( piece->getPolygonsList().size() > 0 ) {
+    while ( pieceRef->getPolygonsList().size() > 0 ) {
+        /// OWN: handed to list `outShells`.
         PolyhedralBoundedSolid* shell = new PolyhedralBoundedSolid();
-        movefac(piece->getPolygonsList().get(0), shell);
+        outShells.add(shell);
+        movefac(pieceRef->getPolygonsList().get(0), shell);
         cleanup(shell);
         updateMaximumIds(shell);
         PolyhedralBoundedSolidValidationEngine::validateIntermediate(shell, false);
-        shells.add(shell);
     }
-    return shells;
 }
 
 /**
@@ -934,7 +1003,7 @@ same position. A split creates a vertex at every contact point, so
 shells that touch always share a vertex position.
 */
 bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
     java::HashMap<_PolyhedralBoundedSolidFace*, int> shellOf;
     java::ArrayList<_PolyhedralBoundedSolidFace*> stack;
@@ -942,36 +1011,44 @@ bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
     int shells = 0;
     int i;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* start = solid->getPolygonsList().get(i);
-        if ( shellOf.containsKey(start) ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* startRef = solidRef->getPolygonsList().get(i);
+        if ( shellOf.containsKey(startRef) ) {
             continue;
         }
-        shellOf.put(start, shells);
-        stack.add(start);
+        shellOf.put(startRef, shells);
+        stack.add(startRef);
         while ( !stack.isEmpty() ) {
-            _PolyhedralBoundedSolidFace* f = stack.get(stack.size() - 1);
+            /// BORROW: element of `stack`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidFace* fRef = stack.get(stack.size() - 1);
             stack.remove(stack.size() - 1);
             int j;
-            for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
-                _PolyhedralBoundedSolidLoop* l = f->getBoundariesList().get(j);
+            for ( j = 0; j < fRef->getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidLoop* lRef = fRef->getBoundariesList().get(j);
                 int k;
-                for ( k = 0; k < l->getHalfEdgesList().size(); k++ ) {
-                    _PolyhedralBoundedSolidHalfEdge* he =
-                        l->getHalfEdgesList().get(k);
-                    Vector3Dd p = he->getStartingVertex()->getPosition();
+                for ( k = 0; k < lRef->getHalfEdgesList().size(); k++ ) {
+                    /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                    /// deleted here.
+                    _PolyhedralBoundedSolidHalfEdge* heRef =
+                        lRef->getHalfEdgesList().get(k);
+                    Vector3Dd p = heRef->getStartingVertex()->getPosition();
                     _ShellPoint entry;
-                    entry.x = p.x();
-                    entry.y = p.y();
-                    entry.z = p.z();
-                    entry.shell = shells;
+                    entry.setX(p.x());
+                    entry.setY(p.y());
+                    entry.setZ(p.z());
+                    entry.setShell(shells);
                     points.add(entry);
-                    _PolyhedralBoundedSolidHalfEdge* m = he->mirrorHalfEdge();
-                    if ( m != nullptr && m->getParentLoop() != nullptr &&
-                         m->getParentLoop()->getParentFace() != nullptr &&
-                         !shellOf.containsKey(m->getParentLoop()->getParentFace()) ) {
-                        shellOf.put(m->getParentLoop()->getParentFace(), shells);
-                        stack.add(m->getParentLoop()->getParentFace());
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid
+                    /// in this function; never deleted here.
+                    _PolyhedralBoundedSolidHalfEdge* mRef = heRef->mirrorHalfEdge();
+                    if ( mRef != nullptr && mRef->getParentLoop() != nullptr &&
+                         mRef->getParentLoop()->getParentFace() != nullptr &&
+                         !shellOf.containsKey(mRef->getParentLoop()->getParentFace()) ) {
+                        shellOf.put(mRef->getParentLoop()->getParentFace(), shells);
+                        stack.add(mRef->getParentLoop()->getParentFace());
                     }
                 }
             }
@@ -984,17 +1061,17 @@ bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
 
     double tolerance = numericContext.bigEpsilon();
     points.sort([](const _ShellPoint& u, const _ShellPoint& w) {
-            return java::Double::compare(u.x, w.x);
+            return java::Double::compare(u.getX(), w.getX());
         });
     for ( i = 0; i < points.size(); i++ ) {
         _ShellPoint u = points.get(i);
         int j;
         for ( j = i + 1; j < points.size() &&
-                  points.get(j).x - u.x <= tolerance; j++ ) {
+                  points.get(j).getX() - u.getX() <= tolerance; j++ ) {
             _ShellPoint w = points.get(j);
-            if ( u.shell != w.shell &&
-                 java::Math::abs(u.y - w.y) <= tolerance &&
-                 java::Math::abs(u.z - w.z) <= tolerance ) {
+            if ( u.getShell() != w.getShell() &&
+                 java::Math::abs(u.getY() - w.getY()) <= tolerance &&
+                 java::Math::abs(u.getZ() - w.getZ()) <= tolerance ) {
                 return true;
             }
         }
@@ -1003,21 +1080,21 @@ bool _PolyhedralBoundedSolidSplitter::hasTouchingShells(
 }
 
 void _PolyhedralBoundedSolidSplitter::updateMaximumIds(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
     int maxVertex = -1;
     int maxFace = -1;
     int i;
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
         maxVertex = java::Math::max(maxVertex,
-            solid->getVerticesList().get(i)->getId());
+            solidRef->getVerticesList().get(i)->getId());
     }
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        maxFace = java::Math::max(maxFace, solid->getPolygonsList().get(i)->getId());
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        maxFace = java::Math::max(maxFace, solidRef->getPolygonsList().get(i)->getId());
     }
-    solid->setMaxVertexId(maxVertex);
-    solid->setMaxFaceId(maxFace);
+    solidRef->setMaxVertexId(maxVertex);
+    solidRef->setMaxFaceId(maxFace);
 }
 
 /**
@@ -1027,16 +1104,16 @@ vertex, along an edge or on a face), there is nothing to cut, and
 running the algorithm would only insert null edges along the contact
 and return a degenerate piece.
 */
-bool _PolyhedralBoundedSolidSplitter::straddles(PolyhedralBoundedSolid* solid,
+bool _PolyhedralBoundedSolidSplitter::straddles(PolyhedralBoundedSolid* solidRef,
     const InfinitePlane& plane)
 {
     bool above = false;
     bool below = false;
     int i;
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
         int side = compareToZero(plane.pointDistance(
-            solid->getVerticesList().get(i)->getPosition()));
+            solidRef->getVerticesList().get(i)->getPosition()));
         above |= side > 0;
         below |= side < 0;
         if ( above && below ) {
@@ -1051,15 +1128,15 @@ Side of the plane a piece lies on: the sign of the signed distance of
 its farthest vertex (0 when every vertex is on the plane or the piece
 is empty).
 */
-int _PolyhedralBoundedSolidSplitter::sideOf(PolyhedralBoundedSolid* piece,
+int _PolyhedralBoundedSolidSplitter::sideOf(PolyhedralBoundedSolid* pieceRef,
     const InfinitePlane& plane)
 {
     double best = 0.0;
     int i;
 
-    for ( i = 0; i < piece->getVerticesList().size(); i++ ) {
+    for ( i = 0; i < pieceRef->getVerticesList().size(); i++ ) {
         double d = plane.pointDistance(
-            piece->getVerticesList().get(i)->getPosition());
+            pieceRef->getVerticesList().get(i)->getPosition());
         if ( java::Math::abs(d) > java::Math::abs(best) ) {
             best = d;
         }
@@ -1095,11 +1172,11 @@ static void keepOwnedOnly(CircularArrayList<E*>& list)
 }
 
 void _PolyhedralBoundedSolidSplitter::forgetMovedNodes(
-    PolyhedralBoundedSolid* s)
+    PolyhedralBoundedSolid* sRef)
 {
-    keepOwnedOnly(s->getPolygonsList());
-    keepOwnedOnly(s->getEdgesList());
-    keepOwnedOnly(s->getVerticesList());
+    keepOwnedOnly(sRef->getPolygonsList());
+    keepOwnedOnly(sRef->getEdgesList());
+    keepOwnedOnly(sRef->getVerticesList());
 }
 
 void _PolyhedralBoundedSolidSplitter::releaseIntermediate(
@@ -1120,39 +1197,42 @@ void _PolyhedralBoundedSolidSplitter::releaseIntermediate(
         s->unlistNodesOwnedBy(results.get(k));
     }
     for ( i = 0; i < s->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* f = s->getPolygonsList().get(i);
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* fRef = s->getPolygonsList().get(i);
         bool kept = false;
         for ( k = 0; k < results.size(); k++ ) {
-            if ( f->getListOwner() == &results.get(k)->getPolygonsList() ) {
+            if ( fRef->getListOwner() == &results.get(k)->getPolygonsList() ) {
                 kept = true;
             }
         }
         if ( !kept ) {
-            faces.add(f);
+            faces.add(fRef);
         }
     }
     for ( i = 0; i < s->getEdgesList().size(); i++ ) {
-        _PolyhedralBoundedSolidEdge* e = s->getEdgesList().get(i);
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* eRef = s->getEdgesList().get(i);
         bool kept = false;
         for ( k = 0; k < results.size(); k++ ) {
-            if ( e->getListOwner() == &results.get(k)->getEdgesList() ) {
+            if ( eRef->getListOwner() == &results.get(k)->getEdgesList() ) {
                 kept = true;
             }
         }
         if ( !kept ) {
-            edges.add(e);
+            edges.add(eRef);
         }
     }
     for ( i = 0; i < s->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* v = s->getVerticesList().get(i);
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = s->getVerticesList().get(i);
         bool kept = false;
         for ( k = 0; k < results.size(); k++ ) {
-            if ( v->getListOwner() == &results.get(k)->getVerticesList() ) {
+            if ( vRef->getListOwner() == &results.get(k)->getVerticesList() ) {
                 kept = true;
             }
         }
         if ( !kept ) {
-            vertices.add(v);
+            vertices.add(vRef);
         }
     }
     s->getPolygonsList().clear();
@@ -1170,8 +1250,48 @@ void _PolyhedralBoundedSolidSplitter::releaseIntermediate(
     delete s;
 }
 
+void _PolyhedralBoundedSolidSplitter::releaseAfterFailure(_SplitContext& ctx,
+    PolyhedralBoundedSolid* work)
+{
+    // The solids that can hold nodes of the working copy, each one once
+    java::ArrayList<PolyhedralBoundedSolid*> results;
+    bool aboveIsShell = ctx.shellsAbove.contains(ctx.above);
+    bool belowIsShell = ctx.shellsBelow.contains(ctx.below);
+    int i;
+
+    results.addAll(ctx.shellsAbove);
+    results.addAll(ctx.shellsBelow);
+    if ( ctx.above != nullptr && !aboveIsShell ) {
+        results.add(ctx.above);
+    }
+    if ( ctx.below != nullptr && !belowIsShell ) {
+        results.add(ctx.below);
+    }
+    releaseIntermediate(work, results);
+    if ( ctx.above != nullptr && ctx.below != nullptr ) {
+        // A cut that did not end can leave a node listed in both pieces
+        ctx.below->unlistNodesOwnedBy(ctx.above);
+    }
+    if ( ctx.above != nullptr && !aboveIsShell ) {
+        releaseIntermediate(ctx.above, ctx.shellsAbove);
+    }
+    if ( ctx.below != nullptr && !belowIsShell ) {
+        releaseIntermediate(ctx.below, ctx.shellsBelow);
+    }
+    ctx.above = nullptr;
+    ctx.below = nullptr;
+    for ( i = 0; i < ctx.shellsAbove.size(); i++ ) {
+        delete ctx.shellsAbove.get(i);
+    }
+    ctx.shellsAbove.clear();
+    for ( i = 0; i < ctx.shellsBelow.size(); i++ ) {
+        delete ctx.shellsBelow.get(i);
+    }
+    ctx.shellsBelow.clear();
+}
+
 void _PolyhedralBoundedSolidSplitter::split(
-    PolyhedralBoundedSolid* inSolid,
+    PolyhedralBoundedSolid* inSolidRef,
     const InfinitePlane& inSplittingPlane,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
     java::ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow)
@@ -1180,38 +1300,52 @@ void _PolyhedralBoundedSolidSplitter::split(
     int aboveBefore = outSolidsAbove.size();
     int belowBefore = outSolidsBelow.size();
     _SplitContext ctx;
+    /// OWN: working copy of the solid; deleted here through `releaseIntermediate` or
+    /// `releaseAfterFailure`.
     PolyhedralBoundedSolid* work;
 
     //-----------------------------------------------------------------
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolid(inSolid);
+        PolyhedralBoundedSolidNumericPolicy::forSolid(inSolidRef);
     setNumericContext(&context);
 
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(inSolid, false);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(inSolidRef, false);
     work = nullptr;
-    if ( straddles(inSolid, inSplittingPlane) ) {
-        work = PolyhedralBoundedSolidStructuralCopy::copy(inSolid);
-        splitGenerate(ctx, work, inSplittingPlane);
-        splitClassify(ctx, work, inSplittingPlane);
+    if ( straddles(inSolidRef, inSplittingPlane) ) {
+        work = PolyhedralBoundedSolidStructuralCopy::copy(inSolidRef);
+        try {
+            splitGenerate(ctx, work, inSplittingPlane);
+            splitClassify(ctx, work, inSplittingPlane);
+        }
+        catch ( ... ) {
+            releaseAfterFailure(ctx, work);
+            throw;
+        }
     }
 
     if ( ctx.sone.size() <= 0 ) {
         PolyhedralBoundedSolidStatistics::recordSplitNoNullEdgesCase();
-        if ( sideOf(inSolid, inSplittingPlane) < 0 ) {
+        if ( sideOf(inSolidRef, inSplittingPlane) < 0 ) {
             outSolidsAbove.add(new PolyhedralBoundedSolid());
             outSolidsBelow.add(
-                PolyhedralBoundedSolidStructuralCopy::copy(inSolid));
+                PolyhedralBoundedSolidStructuralCopy::copy(inSolidRef));
         }
         else {
             outSolidsAbove.add(
-                PolyhedralBoundedSolidStructuralCopy::copy(inSolid));
+                PolyhedralBoundedSolidStructuralCopy::copy(inSolidRef));
             outSolidsBelow.add(new PolyhedralBoundedSolid());
         }
     }
     else {
-        splitConnect(ctx);
-        splitFinish(ctx, work, inSplittingPlane, outSolidsAbove,
-            outSolidsBelow);
+        try {
+            splitConnect(ctx);
+            splitFinish(ctx, work, inSplittingPlane, outSolidsAbove,
+                outSolidsBelow);
+        }
+        catch ( ... ) {
+            releaseAfterFailure(ctx, work);
+            throw;
+        }
     }
     PolyhedralBoundedSolidStatistics::recordSplitProducedSolids(
         outSolidsAbove.size() - aboveBefore,

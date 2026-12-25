@@ -29,13 +29,17 @@ class MgfMaterialConverter {
     bool mgfNotesPhongExponent;
     double epsilon;
 
-    ColorRgb convertColor(const MgfColor &color, double intensity, MgfWarningReporter *warnings) const;
+    /// BORROW: `warningsRef`: valid during the call; never deleted here.
+    ColorRgb convertColor(const MgfColor &color, double intensity, MgfWarningReporter *warningsRef) const;
     ColorRgb grayOf(const ColorRgb &color) const;
-    static bool clipGamut(double *rgb);
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    static bool clipGamut(double *rgbRef);
     static double colorMax(const ColorRgb &color);
     double phongExponent(double roughness) const;
-    double edEfficacyInLumensPerWatt(const MgfColor &color, MgfWarningReporter *warnings) const;
-    static void warn(MgfWarningReporter *warnings, const char *message);
+    /// BORROW: `warningsRef`: valid during the call; never deleted here.
+    double edEfficacyInLumensPerWatt(const MgfColor &color, MgfWarningReporter *warningsRef) const;
+    /// BORROW: `warningsRef`, `messageRef`: valid during the call; never deleted here.
+    static void warn(MgfWarningReporter *warningsRef, const char *messageRef);
 
   public:
     // RGB of the default Cie, in color
@@ -63,7 +67,9 @@ class MgfMaterialConverter {
     void setMgfNotesPhongExponent(bool value);
 
     // The new material is the caller's. warnings may be nullptr
-    PhongMaterial *convert(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) const;
+    /// BORROW: `definitionRef`, `warningsRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    PhongMaterial *convert(const MgfMaterialDefinition *definitionRef, MgfWarningReporter *warningsRef) const;
 };
 
 #endif

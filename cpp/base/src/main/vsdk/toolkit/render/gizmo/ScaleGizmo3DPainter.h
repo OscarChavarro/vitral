@@ -25,10 +25,11 @@ public:
     static constexpr double CONTOUR_DEPTH_BIAS = -0.0002;
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera, transformation matrix and scale set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera, transformation matrix and scale set
     */
-    static void paint(GizmoPrimitiveSink* out, ScaleGizmo* gizmo);
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, ScaleGizmo* gizmoRef);
 };
 
 #endif

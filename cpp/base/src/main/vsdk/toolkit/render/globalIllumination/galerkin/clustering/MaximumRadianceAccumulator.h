@@ -10,7 +10,8 @@ class MaximumRadianceAccumulator final : public ClusterLeafOperation {
   public:
     MaximumRadianceAccumulator();
     ~MaximumRadianceAccumulator() final;
-    void apply(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) final;
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    void apply(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef, double epsilon) final;
     ColorRgb getAccumulatedRadiance() const;
 };
 

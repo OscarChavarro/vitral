@@ -13,12 +13,12 @@ constexpr double DoomColorMapPainter::ARROW_HEAD_HALF_HEIGHT;
 constexpr double DoomColorMapPainter::ARROW_SHAFT_HALF_HEIGHT;
 constexpr double DoomColorMapPainter::ARROW_LINE_WIDTH;
 
-void DoomColorMapPainter::paint(Gizmo2DDrawList* out,
-                                const RGBColorPalette* original,
+void DoomColorMapPainter::paint(Gizmo2DDrawList* outRef,
+                                const RGBColorPalette* originalRef,
                                 const DoomColorMap& map, int viewportWidth,
                                 int viewportHeight)
 {
-    if ( out == nullptr || original == nullptr || original->size() <= 0 ) {
+    if ( outRef == nullptr || originalRef == nullptr || originalRef->size() <= 0 ) {
         return;
     }
     const ColorRgb white(1.0, 1.0, 1.0);
@@ -28,21 +28,22 @@ void DoomColorMapPainter::paint(Gizmo2DDrawList* out,
     const int rightLeft = viewportWidth - RGBColorPalettePainter::RIGHT_MARGIN - barWidth;
     const int leftLeft = rightLeft - BAR_GAP - barWidth;
 
-    RGBColorPalettePainter::paintBar(out, original, leftLeft, top, barWidth, barHeight);
-    RGBColorPalette* remapped = map.remap(*original);
-    RGBColorPalettePainter::paintBar(out, remapped, rightLeft, top, barWidth, barHeight);
+    RGBColorPalettePainter::paintBar(outRef, originalRef, leftLeft, top, barWidth, barHeight);
+    /// OWN: deleted in this function.
+    RGBColorPalette* remapped = map.remap(*originalRef);
+    RGBColorPalettePainter::paintBar(outRef, remapped, rightLeft, top, barWidth, barHeight);
     delete remapped;
     const double y = top / 2.0;
     const double leftCenter = leftLeft + barWidth / 2.0;
     const double rightCenter = rightLeft + barWidth / 2.0;
-    out->addOverlayLabel(leftCenter, y, "A", white, FONT_SIZE,
+    outRef->addOverlayLabel(leftCenter, y, "A", white, FONT_SIZE,
         Gizmo2DDrawList::Alignment::CENTER);
-    out->addOverlayLabel(rightCenter, y, "B", white, FONT_SIZE,
+    outRef->addOverlayLabel(rightCenter, y, "B", white, FONT_SIZE,
         Gizmo2DDrawList::Alignment::CENTER);
-    addArrow(out, (leftCenter + rightCenter) / 2.0, y);
+    addArrow(outRef, (leftCenter + rightCenter) / 2.0, y);
 }
 
-void DoomColorMapPainter::addArrow(Gizmo2DDrawList* out, double x, double y)
+void DoomColorMapPainter::addArrow(Gizmo2DDrawList* outRef, double x, double y)
 {
     const ColorRgb white(1.0, 1.0, 1.0);
     const double tail = x - ARROW_LENGTH / 2.0;
@@ -57,7 +58,7 @@ void DoomColorMapPainter::addArrow(Gizmo2DDrawList* out, double x, double y)
     };
     for ( int i = 0; i < count; i++ ) {
         const int next = (i + 1) % count;
-        out->addOverlayLine(xs[i], ys[i], xs[next], ys[next], white,
+        outRef->addOverlayLine(xs[i], ys[i], xs[next], ys[next], white,
             ARROW_LINE_WIDTH);
     }
 }

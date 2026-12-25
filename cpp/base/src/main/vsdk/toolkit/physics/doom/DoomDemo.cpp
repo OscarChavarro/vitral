@@ -5,7 +5,7 @@ constexpr int DoomDemo::NO_VERSION;
 constexpr int DoomDemo::LONG_TICS_VERSION;
 
 DoomDemo::DoomDemo(int inVersion, int inSkill, int inEpisode, int inMap, int inDeathmatch, bool inRespawn,
-                   bool inFast, bool inNoMonsters, int inConsolePlayer, const bool inPlaying[MAXIMUM_PLAYERS],
+                   bool inFast, bool inNoMonsters, int inConsolePlayer, const bool inPlayingRef[MAXIMUM_PLAYERS],
                    const java::ArrayList<DoomTicCommand> &inCommands)
     : version(inVersion), skill(inSkill), episode(inEpisode), map(inMap), deathmatch(inDeathmatch),
       respawn(inRespawn), fast(inFast), noMonsters(inNoMonsters), consolePlayer(inConsolePlayer), playing(),
@@ -13,7 +13,7 @@ DoomDemo::DoomDemo(int inVersion, int inSkill, int inEpisode, int inMap, int inD
 {
     for (int i = 0; i < MAXIMUM_PLAYERS; i++)
     {
-        playing[i] = inPlaying[i];
+        playing[i] = inPlayingRef[i];
     }
 }
 

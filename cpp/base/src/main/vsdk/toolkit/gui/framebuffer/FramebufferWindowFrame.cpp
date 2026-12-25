@@ -17,7 +17,7 @@ FramebufferWindowFrame::layout(const Framebuffer &surface, const FramebufferThem
 }
 
 void
-FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme, const char *title,
+FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme, const char *titleRef,
                              bool active) const {
     FramebufferPainter painter(surface, theme);
     int t = theme.getShadowThickness();
@@ -78,13 +78,13 @@ FramebufferWindowFrame::draw(Framebuffer &surface, const FramebufferTheme &theme
 
     int titleLeft = left + button + t + 1;
     int titleWidth = inner - 3 * button - 2 * (t + 1);
-    int textWidth = surface.textWidth(title, -1);
+    int textWidth = surface.textWidth(titleRef, -1);
     int textX = titleLeft + (titleWidth - textWidth) / 2;
     if (textX < titleLeft) {
         textX = titleLeft;
     }
     surface.setClip(titleLeft, top, titleWidth, button);
-    surface.text(textX, top + (button - surface.fontHeight()) / 2, title, theme.getText());
+    surface.text(textX, top + (button - surface.fontHeight()) / 2, titleRef, theme.getText());
     surface.resetClip();
     surface.endDrawing();
 }

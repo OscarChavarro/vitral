@@ -16,21 +16,25 @@ not owned by the node, and the children are kept by value.
 class DialogTreeNode {
 private:
     java::String label;
-    const void* identity;
+    /// BORROW: object of the application that the row stands for, may be null; never used nor
+    /// deleted here.
+    const void* identityRef;
     java::ArrayList<DialogTreeNode> children;
 
 public:
     // Default constructible, as the elements of `java::ArrayList`
-    DialogTreeNode() : identity(nullptr) {}
+    DialogTreeNode() : identityRef(nullptr) {}
 
     /**
     @param label text of the row
-    @param identity what the row stands for, for the application (not
+    @param identityRef what the row stands for, for the application (not
     owned), or null for rows that only group others
     */
-    DialogTreeNode(const java::String& label, const void* identity);
+    /// BORROW: `identityRef`: kept in attribute `identityRef` (see its owner); never deleted here.
+    DialogTreeNode(const java::String& label, const void* identityRef);
 
     const java::String& getLabel() const;
+    /// BORROW (return): attribute `identityRef`; never deleted by the caller.
     const void* getIdentity() const;
     const java::ArrayList<DialogTreeNode>& getChildren() const;
 

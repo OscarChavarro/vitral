@@ -33,13 +33,17 @@ private:
                      const java::String& elementName,
                      const java::String& type);
 
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
     static GuiViewerCommand* reject(const java::String& line,
-                                    const char* reason);
+                                    const char* reasonRef);
 
 public:
     /// The name of `GuiViewerController::selectElement` in the messages
+    /// BORROW: string constant; never deleted.
     static const char* const SELECT_ELEMENT;
     /// The name of `GuiViewerController::unselectAllElements` in the messages
+    /// BORROW: string constant; never deleted.
     static const char* const UNSELECT_ALL_ELEMENTS;
 
     // Only used by ArrayList
@@ -62,7 +66,8 @@ public:
     const java::String& getType() const;
 
     /// Calls the method of the controller this command names
-    void applyTo(GuiViewerController* controller) const;
+    /// BORROW: `controllerRef`: valid during the call; never deleted here.
+    void applyTo(GuiViewerController* controllerRef) const;
 
     /// The command as a JSON object in one line, without its line end
     java::String toJson() const;
@@ -73,6 +78,7 @@ public:
     (with a warning in `Logger`) when it is not a JSON object, names an
     unknown command or lacks a field
     */
+    /// OWN (return): new object; the caller deletes it.
     static GuiViewerCommand* fromJson(const java::String& line);
 
     /**

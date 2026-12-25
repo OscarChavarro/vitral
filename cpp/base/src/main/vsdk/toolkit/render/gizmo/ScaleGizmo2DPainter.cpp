@@ -9,12 +9,12 @@ ScaleGizmo2DPainter::ScaleGizmo2DPainter()
 {
 }
 
-void ScaleGizmo2DPainter::paint(Gizmo2DDrawList* out, ScaleGizmo* gizmo,
-                                const Camera* camera)
+void ScaleGizmo2DPainter::paint(Gizmo2DDrawList* outRef, ScaleGizmo* gizmoRef,
+                                const Camera* cameraRef)
 {
-    if ( out == nullptr || gizmo == nullptr || camera == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr || cameraRef == nullptr ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    ScaleGizmo3DPainter::paint(&projector, gizmo);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    ScaleGizmo3DPainter::paint(&projector, gizmoRef);
 }

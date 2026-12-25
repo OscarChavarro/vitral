@@ -38,7 +38,9 @@ public:
 
     virtual int getSizeInBytes() const override;
     /** Also moves the pixels the image holds to the new allocator */
-    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator) override;
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image; never
+    /// deleted here.
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef) override;
 
     /// Allocates the image with all of its components set to zero
     virtual bool init(int width, int height) override;
@@ -49,11 +51,14 @@ public:
     void putPixel(int x, int y, const ColorRgb& color);
     ColorRgb getPixel(int x, int y) const;
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p) override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef) override;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const override;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const override;
 
     virtual int getXSize() const override;
 

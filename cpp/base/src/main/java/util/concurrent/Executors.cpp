@@ -9,9 +9,11 @@ namespace {
 
 class DefaultThreadFactory : public ThreadFactory {
   public:
-    virtual Thread *newThread(Runnable *task)
+    /// BORROW: `taskRef`: task of the caller; must live until its `run` ends; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    virtual Thread *newThread(Runnable *taskRef)
     {
-        return new Thread(task);
+        return new Thread(taskRef);
     }
 };
 
@@ -28,8 +30,11 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
   private:
     ReentrantLock lock;
     // There is a task in the queue, or the threads have to end
+    /// OWN: deleted in `FixedThreadPoolExecutor::~FixedThreadPoolExecutor`.
     Condition *workAvailable;
+    /// OWN: elements deleted after they run in `run`, or without running in `shutdownNow`.
     ArrayDeque<TaskBase *> tasks;
+    /// OWN: elements joined and deleted in `shutdownNow`, called by the destructor.
     ArrayList<Thread *> workers;
     bool stopped;
 
@@ -37,20 +42,21 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
     FixedThreadPoolExecutor &operator=(const FixedThreadPoolExecutor &other);
 
   public:
-    FixedThreadPoolExecutor(int numberOfThreads, ThreadFactory *threadFactory)
+    /// BORROW: `threadFactoryRef`: valid during the call; never deleted here.
+    FixedThreadPoolExecutor(int numberOfThreads, ThreadFactory *threadFactoryRef)
         : workAvailable(lock.newCondition()), tasks(), workers(), stopped(false)
     {
 #ifdef VITRAL_WITH_POSIX_THREADS
         const int count = numberOfThreads < 1 ? 1 : numberOfThreads;
         for ( int i = 0; i < count; i++ ) {
-            workers.add(threadFactory->newThread(this));
+            workers.add(threadFactoryRef->newThread(this));
         }
         for ( long int j = 0; j < workers.size(); j++ ) {
             workers.get(j)->start();
         }
 #else
         (void)numberOfThreads;
-        (void)threadFactory;
+        (void)threadFactoryRef;
 #endif
     }
 
@@ -74,6 +80,7 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
                 lock.unlock();
                 return;
             }
+            /// OWN: task taken out of the queue; deleted in this function after it runs.
             TaskBase *task = tasks.peekFirst();
             tasks.removeFirst();
             lock.unlock();
@@ -107,7 +114,8 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
     }
 
   protected:
-    virtual bool enqueue(TaskBase *task)
+    /// BORROW: `taskRef`: valid during the call; never deleted here.
+    virtual bool enqueue(TaskBase *taskRef)
     {
         lock.lock();
         if ( stopped ) {
@@ -115,14 +123,14 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
             return false;
         }
 #ifdef VITRAL_WITH_POSIX_THREADS
-        tasks.addLast(task);
+        tasks.addLast(taskRef);
         lock.unlock();
         // Out of the lock, so that the thread that wakes up finds it free
         workAvailable->signal();
 #else
         lock.unlock();
-        task->run();
-        delete task;
+        taskRef->run();
+        delete taskRef;
 #endif
         return true;
     }
@@ -136,9 +144,9 @@ Executors::newFixedThreadPool(int numberOfThreads)
 }
 
 ExecutorService *
-Executors::newFixedThreadPool(int numberOfThreads, ThreadFactory *threadFactory)
+Executors::newFixedThreadPool(int numberOfThreads, ThreadFactory *threadFactoryRef)
 {
-    return new FixedThreadPoolExecutor(numberOfThreads, threadFactory);
+    return new FixedThreadPoolExecutor(numberOfThreads, threadFactoryRef);
 }
 
 }

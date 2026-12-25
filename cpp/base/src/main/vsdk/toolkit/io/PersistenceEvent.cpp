@@ -2,16 +2,19 @@
 
 #include "vsdk/toolkit/io/PersistenceEvent.h"
 
+/// BORROW: string constants; never deleted.
 static const char *OPERATION_NAMES[] = {
     "READ", "WRITE", "SEEK", "SKIP", "LABEL_START", "LABEL_END", "CLOSE", "ERROR"
 };
 
+/// BORROW: string constants; never deleted.
 static const char *DATA_TYPE_NAMES[] = {
     "INT8", "UINT8", "INT16", "UINT16", "INT32", "UINT32", "INT64", "FLOAT32", "FLOAT64",
     "BOOLEAN", "BYTES", "FIXED_ASCII_STRING", "ASCII_STRING", "UTF8_STRING", "ASCII_LINE",
     "UTF8_LINE", "ASCII_TOKEN", "NONE"
 };
 
+/// BORROW: string constants; never deleted.
 static const char *BYTE_ORDER_NAMES[] = {
     "LITTLE_ENDIAN", "BIG_ENDIAN", "NOT_APPLICABLE"
 };

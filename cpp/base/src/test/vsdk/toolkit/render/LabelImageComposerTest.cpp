@@ -85,8 +85,10 @@ TEST(LabelImageComposerTest, given_coverage_when_composed_then_colorWithCoverage
         LabelImageComposer::composeCoverageImage(coverage, 2, 2, color);
 
     // Assert
-    const unsigned char* rgba =
-        reinterpret_cast<const unsigned char*>(image->getRawImage());
+    /// OWN: deleted in this test.
+    char* raw = image->getRawImage();
+    /// BORROW: `raw`; valid in this test; never deleted by this name.
+    const unsigned char* rgba = reinterpret_cast<const unsigned char*>(raw);
     EXPECT_EQ(image->getXSize(), 2);
     EXPECT_EQ(rgba[0], 255);
     EXPECT_EQ(rgba[1], 127);
@@ -96,5 +98,6 @@ TEST(LabelImageComposerTest, given_coverage_when_composed_then_colorWithCoverage
     EXPECT_EQ(rgba[7], 64);
     EXPECT_EQ(rgba[11], 255);
     EXPECT_EQ(rgba[15], 0);
+    delete[] raw;
     delete image;
 }

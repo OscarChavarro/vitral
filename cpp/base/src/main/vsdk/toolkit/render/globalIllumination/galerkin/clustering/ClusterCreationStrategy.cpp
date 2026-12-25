@@ -7,11 +7,11 @@
 The irregular sub-element list of the cluster, created when it has none yet
 */
 java::ArrayList<GalerkinElement *> *
-ClusterCreationStrategy::irregularSubElementsOf(GalerkinElement *galerkinElement) {
-    if ( galerkinElement->getIrregularSubElements() == nullptr ) {
-        galerkinElement->setIrregularSubElements(new java::ArrayList<GalerkinElement *>());
+ClusterCreationStrategy::irregularSubElementsOf(GalerkinElement *galerkinElementRef) {
+    if ( galerkinElementRef->getIrregularSubElements() == nullptr ) {
+        galerkinElementRef->setIrregularSubElements(new java::ArrayList<GalerkinElement *>());
     }
-    return galerkinElement->getIrregularSubElements();
+    return galerkinElementRef->getIrregularSubElements();
 }
 
 /**
@@ -19,11 +19,13 @@ Creates a cluster hierarchy for the node and adds it to the sub-cluster list of 
 given parent cluster
 */
 void
-ClusterCreationStrategy::nodeAddClusterChild(const int node, GalerkinElement *galerkinElement, GalerkinState *galerkinState) {
-    GalerkinElement *cluster = ClusterCreationStrategy::createClusterHierarchy(node, galerkinState);
-    irregularSubElementsOf(galerkinElement)->add(cluster);
-    if ( cluster != nullptr ) {
-        cluster->setParent(galerkinElement);
+ClusterCreationStrategy::nodeAddClusterChild(const int node, GalerkinElement *galerkinElementRef, GalerkinState *galerkinStateRef) {
+    /// ARENA: cluster of the tree of the top cluster; deleted by
+    /// `ClusterCreationStrategy::destroyClusterHierarchy`.
+    GalerkinElement *clusterRef = ClusterCreationStrategy::createClusterHierarchy(node, galerkinStateRef);
+    irregularSubElementsOf(galerkinElementRef)->add(clusterRef);
+    if ( clusterRef != nullptr ) {
+        clusterRef->setParent(galerkinElementRef);
     }
 }
 
@@ -32,10 +34,12 @@ Adds the toplevel (surface) element of the face to the list of irregular
 sub-elements of the galerkinElement
 */
 void
-ClusterCreationStrategy::faceAddClusterChild(const int face, GalerkinElement *galerkinElement) {
-    GalerkinElement *surfaceElement = galerkinElement->getGalerkinState()->topLevelElement(face);
-    irregularSubElementsOf(galerkinElement)->add(surfaceElement);
-    surfaceElement->setParent(galerkinElement);
+ClusterCreationStrategy::faceAddClusterChild(const int face, GalerkinElement *galerkinElementRef) {
+    /// BORROW: result of `GalerkinState::topLevelElement`; valid in this function; never deleted
+    /// here.
+    GalerkinElement *surfaceElementRef = galerkinElementRef->getGalerkinState()->topLevelElement(face);
+    irregularSubElementsOf(galerkinElementRef)->add(surfaceElementRef);
+    surfaceElementRef->setParent(galerkinElementRef);
 }
 
 /**
@@ -43,50 +47,52 @@ Initializes the galerkinElement element. Called bottom-up: first the
 lowest level clusters and so up
 */
 void
-ClusterCreationStrategy::clusterInit(GalerkinElement *galerkinElement, const GalerkinState *galerkinState) {
+ClusterCreationStrategy::clusterInit(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef) {
     // Total area of surfaces inside the galerkinElement is sum of the areas of the sub-clusters + pull radiance
-    galerkinElement->setArea(0.0);
-    galerkinElement->setNumberOfPatches(0);
-    galerkinElement->setMinimumArea(java::Double::MAX_VALUE);
-    for ( int i = 0; i < galerkinElement->getBasisSize(); i++ ) {
-        galerkinElement->getRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
+    galerkinElementRef->setArea(0.0);
+    galerkinElementRef->setNumberOfPatches(0);
+    galerkinElementRef->setMinimumArea(java::Double::MAX_VALUE);
+    for ( int i = 0; i < galerkinElementRef->getBasisSize(); i++ ) {
+        galerkinElementRef->getRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
     }
-    double emittance[3] = {galerkinElement->getEd().getR(), galerkinElement->getEd().getG(), galerkinElement->getEd().getB()};
+    double emittance[3] = {galerkinElementRef->getEd().getR(), galerkinElementRef->getEd().getG(), galerkinElementRef->getEd().getB()};
     for ( int i = 0;
-          galerkinElement->getIrregularSubElements() != nullptr && i < galerkinElement->getIrregularSubElements()->size();
+          galerkinElementRef->getIrregularSubElements() != nullptr && i < galerkinElementRef->getIrregularSubElements()->size();
           i++ ) {
-        const GalerkinElement *subCluster = static_cast<GalerkinElement *>(galerkinElement->getIrregularSubElements()->get(i));
-        galerkinElement->setArea(galerkinElement->getArea() + (subCluster->getArea()));
-        galerkinElement->setNumberOfPatches(galerkinElement->getNumberOfPatches() + (subCluster->getNumberOfPatches()));
-        galerkinElement->getRadiance()[0] = galerkinElement->getRadiance()[0].addScaled(subCluster->getArea(), subCluster->getRadiance()[0]);
-        if ( subCluster->getMinimumArea() < galerkinElement->getMinimumArea() ) {
-            galerkinElement->setMinimumArea(subCluster->getMinimumArea());
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        const GalerkinElement *subClusterRef = static_cast<GalerkinElement *>(galerkinElementRef->getIrregularSubElements()->get(i));
+        galerkinElementRef->setArea(galerkinElementRef->getArea() + (subClusterRef->getArea()));
+        galerkinElementRef->setNumberOfPatches(galerkinElementRef->getNumberOfPatches() + (subClusterRef->getNumberOfPatches()));
+        galerkinElementRef->getRadiance()[0] = galerkinElementRef->getRadiance()[0].addScaled(subClusterRef->getArea(), subClusterRef->getRadiance()[0]);
+        if ( subClusterRef->getMinimumArea() < galerkinElementRef->getMinimumArea() ) {
+            galerkinElementRef->setMinimumArea(subClusterRef->getMinimumArea());
         }
-        galerkinElement->setFlags(galerkinElement->getFlags() | ((subCluster->getFlags() & GalerkinElementFlags::IS_LIGHT_SOURCE_MASK)));
-        emittance[0] += subCluster->getArea() * subCluster->getEd().getR();
-        emittance[1] += subCluster->getArea() * subCluster->getEd().getG();
-        emittance[2] += subCluster->getArea() * subCluster->getEd().getB();
+        galerkinElementRef->setFlags(galerkinElementRef->getFlags() | ((subClusterRef->getFlags() & GalerkinElementFlags::IS_LIGHT_SOURCE_MASK)));
+        emittance[0] += subClusterRef->getArea() * subClusterRef->getEd().getR();
+        emittance[1] += subClusterRef->getArea() * subClusterRef->getEd().getG();
+        emittance[2] += subClusterRef->getArea() * subClusterRef->getEd().getB();
     }
-    galerkinElement->getRadiance()[0] = galerkinElement->getRadiance()[0].multiply(1.0 / galerkinElement->getArea());
-    const double emittanceScale = 1.0 / galerkinElement->getArea();
-    galerkinElement->setEd(ColorRgb(emittance[0] * emittanceScale, emittance[1] * emittanceScale, emittance[2] * emittanceScale));
+    galerkinElementRef->getRadiance()[0] = galerkinElementRef->getRadiance()[0].multiply(1.0 / galerkinElementRef->getArea());
+    const double emittanceScale = 1.0 / galerkinElementRef->getArea();
+    galerkinElementRef->setEd(ColorRgb(emittance[0] * emittanceScale, emittance[1] * emittanceScale, emittance[2] * emittanceScale));
 
     // Also pull un-shot radiance for the "shooting" methods
-    if ( galerkinState->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
-        for ( int i = 0; i < galerkinElement->getBasisSize(); i++ ) {
-            galerkinElement->getUnShotRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
+    if ( galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::SOUTH_WELL ) {
+        for ( int i = 0; i < galerkinElementRef->getBasisSize(); i++ ) {
+            galerkinElementRef->getUnShotRadiance()[i] = ColorRgb(0.0, 0.0, 0.0);
         }
         for ( int i = 0;
-              galerkinElement->getIrregularSubElements() != nullptr && i < galerkinElement->getIrregularSubElements()->size();
+              galerkinElementRef->getIrregularSubElements() != nullptr && i < galerkinElementRef->getIrregularSubElements()->size();
               i++ ) {
-            const GalerkinElement *subCluster = static_cast<GalerkinElement *>(galerkinElement->getIrregularSubElements()->get(i));
-            galerkinElement->getUnShotRadiance()[0] = galerkinElement->getUnShotRadiance()[0].addScaled(subCluster->getArea(), subCluster->getUnShotRadiance()[0]);
+            /// BORROW: element of a list; valid in this function; never deleted here.
+            const GalerkinElement *subClusterRef = static_cast<GalerkinElement *>(galerkinElementRef->getIrregularSubElements()->get(i));
+            galerkinElementRef->getUnShotRadiance()[0] = galerkinElementRef->getUnShotRadiance()[0].addScaled(subClusterRef->getArea(), subClusterRef->getUnShotRadiance()[0]);
         }
-        galerkinElement->getUnShotRadiance()[0] = galerkinElement->getUnShotRadiance()[0].multiply(1.0 / galerkinElement->getArea());
+        galerkinElementRef->getUnShotRadiance()[0] = galerkinElementRef->getUnShotRadiance()[0].multiply(1.0 / galerkinElementRef->getArea());
     }
 
     // Compute equivalent blocker (or blocker complement) size for multi-resolution visibility
-    galerkinElement->setBlockerSize(galerkinElement->getClusterBounds().maxExtent());
+    galerkinElementRef->setBlockerSize(galerkinElementRef->getClusterBounds().maxExtent());
 }
 
 /**
@@ -95,28 +101,31 @@ returns the created cluster.
 Note that the node is always an aggregate or a face set.
 */
 GalerkinElement *
-ClusterCreationStrategy::createClusterHierarchy(const int node, GalerkinState *galerkinState) {
+ClusterCreationStrategy::createClusterHierarchy(const int node, GalerkinState *galerkinStateRef) {
     if ( node < 0 ) {
         return nullptr;
     }
 
     // Parent element
-    GalerkinElement *newGalerkinElement = GalerkinElement::createCluster(galerkinState, node);
-    galerkinState->setClusterElement(node, newGalerkinElement);
+    /// OWN: handed to list `clusterElements`, handed to `parentRef`, returned to the caller.
+    GalerkinElement *newGalerkinElement = GalerkinElement::createCluster(galerkinStateRef, node);
+    galerkinStateRef->setClusterElement(node, newGalerkinElement);
 
     // Recursively creates list of sub-clusters
-    const GalerkinGeometryTable *geometries = galerkinState->getGeometries();
-    if ( geometries->isAggregate(node) ) {
-        for ( int i = 0; i < geometries->getNumberOfItems(node); i++ ) {
-            nodeAddClusterChild(geometries->getItem(node, i), newGalerkinElement, galerkinState);
+    /// BORROW: result of `GalerkinState::getGeometries`; valid in this function; never deleted
+    /// here.
+    const GalerkinGeometryTable *geometriesRef = galerkinStateRef->getGeometries();
+    if ( geometriesRef->isAggregate(node) ) {
+        for ( int i = 0; i < geometriesRef->getNumberOfItems(node); i++ ) {
+            nodeAddClusterChild(geometriesRef->getItem(node, i), newGalerkinElement, galerkinStateRef);
         }
     } else {
-        for ( int i = 0; i < geometries->getNumberOfItems(node); i++ ) {
-            faceAddClusterChild(geometries->getItem(node, i), newGalerkinElement);
+        for ( int i = 0; i < geometriesRef->getNumberOfItems(node); i++ ) {
+            faceAddClusterChild(geometriesRef->getItem(node, i), newGalerkinElement);
         }
     }
 
-    ClusterCreationStrategy::clusterInit(newGalerkinElement, galerkinState);
+    ClusterCreationStrategy::clusterInit(newGalerkinElement, galerkinStateRef);
 
     return newGalerkinElement;
 }
@@ -127,11 +136,19 @@ ClusterCreationStrategy::destroyClusterHierarchy(GalerkinElement *clusterElement
         return;
     }
 
-    java::ArrayList<GalerkinElement *> *subElements = clusterElement->getIrregularSubElements();
-    for ( int i = 0; subElements != nullptr && i < subElements->size(); i++ ) {
-        ClusterCreationStrategy::destroyClusterHierarchy(static_cast<GalerkinElement *>(subElements->get(i)));
+    /// BORROW: result of `GalerkinElement::getIrregularSubElements`; valid in this function; never
+    /// deleted here.
+    java::ArrayList<GalerkinElement *> *subElementsRef = clusterElement->getIrregularSubElements();
+    for ( int i = 0; subElementsRef != nullptr && i < subElementsRef->size(); i++ ) {
+        /// ARENA: cluster of this tree, deleted below, or surface element of the state; may be null.
+        GalerkinElement *subElementRef = subElementsRef->get(i);
+        if ( subElementRef != nullptr && !subElementRef->isCluster() ) {
+            // The surface element outlives its cluster
+            subElementRef->setParent(nullptr);
+        } else {
+            ClusterCreationStrategy::destroyClusterHierarchy(subElementRef);
+        }
     }
-    clusterElement->setIrregularSubElements(nullptr);
-    delete subElements;
+    // The destructor deletes the list too
     delete clusterElement;
 }

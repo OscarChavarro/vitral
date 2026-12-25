@@ -4,42 +4,43 @@
 // Mirrors Statistics(ArrayList<Statistics*>*): supports multi-thread ray
 // tracing, where GeometryStatistics parts are totaled after all worker
 // threads have been joined.
-GeometryStatistics::GeometryStatistics(java::ArrayList<GeometryStatistics*> *partsPerThread)
+GeometryStatistics::GeometryStatistics(java::ArrayList<GeometryStatistics*> *partsPerThreadRef)
 {
     reset();
 
-    if (partsPerThread == nullptr) {
+    if (partsPerThreadRef == nullptr) {
         return;
     }
 
-    for (long i = 0; i < partsPerThread->size(); ++i) {
-        const GeometryStatistics *part = partsPerThread->get(i);
-        if (part == nullptr) {
+    for (long i = 0; i < partsPerThreadRef->size(); ++i) {
+        /// BORROW: element of `partsPerThreadRef`; valid in this function; never deleted here.
+        const GeometryStatistics *partRef = partsPerThreadRef->get(i);
+        if (partRef == nullptr) {
             continue;
         }
 
-        raySphereTests += part->raySphereTests;
-        raySphereTestsSucceeded += part->raySphereTestsSucceeded;
-        rayBoxTests += part->rayBoxTests;
-        rayBoxTestsSucceeded += part->rayBoxTestsSucceeded;
-        rayBlobTests += part->rayBlobTests;
-        rayBlobTestsSucceeded += part->rayBlobTestsSucceeded;
-        rayPlaneTests += part->rayPlaneTests;
-        rayPlaneTestsSucceeded += part->rayPlaneTestsSucceeded;
-        rayTriangleTests += part->rayTriangleTests;
-        rayTriangleTestsSucceeded += part->rayTriangleTestsSucceeded;
-        rayQuadricTests += part->rayQuadricTests;
-        rayQuadricTestsSucceeded += part->rayQuadricTestsSucceeded;
-        rayPolyTests += part->rayPolyTests;
-        rayPolyTestsSucceeded += part->rayPolyTestsSucceeded;
-        rayBicubicTests += part->rayBicubicTests;
-        rayBicubicTestsSucceeded += part->rayBicubicTestsSucceeded;
-        rayHtFieldTests += part->rayHtFieldTests;
-        rayHtFieldTestsSucceeded += part->rayHtFieldTestsSucceeded;
-        boundingRegionTests += part->boundingRegionTests;
-        boundingRegionTestsSucceeded += part->boundingRegionTestsSucceeded;
-        clippingRegionTests += part->clippingRegionTests;
-        clippingRegionTestsSucceeded += part->clippingRegionTestsSucceeded;
+        raySphereTests += partRef->raySphereTests;
+        raySphereTestsSucceeded += partRef->raySphereTestsSucceeded;
+        rayBoxTests += partRef->rayBoxTests;
+        rayBoxTestsSucceeded += partRef->rayBoxTestsSucceeded;
+        rayBlobTests += partRef->rayBlobTests;
+        rayBlobTestsSucceeded += partRef->rayBlobTestsSucceeded;
+        rayPlaneTests += partRef->rayPlaneTests;
+        rayPlaneTestsSucceeded += partRef->rayPlaneTestsSucceeded;
+        rayTriangleTests += partRef->rayTriangleTests;
+        rayTriangleTestsSucceeded += partRef->rayTriangleTestsSucceeded;
+        rayQuadricTests += partRef->rayQuadricTests;
+        rayQuadricTestsSucceeded += partRef->rayQuadricTestsSucceeded;
+        rayPolyTests += partRef->rayPolyTests;
+        rayPolyTestsSucceeded += partRef->rayPolyTestsSucceeded;
+        rayBicubicTests += partRef->rayBicubicTests;
+        rayBicubicTestsSucceeded += partRef->rayBicubicTestsSucceeded;
+        rayHtFieldTests += partRef->rayHtFieldTests;
+        rayHtFieldTestsSucceeded += partRef->rayHtFieldTestsSucceeded;
+        boundingRegionTests += partRef->boundingRegionTests;
+        boundingRegionTestsSucceeded += partRef->boundingRegionTestsSucceeded;
+        clippingRegionTests += partRef->clippingRegionTests;
+        clippingRegionTestsSucceeded += partRef->clippingRegionTestsSucceeded;
     }
 }
 

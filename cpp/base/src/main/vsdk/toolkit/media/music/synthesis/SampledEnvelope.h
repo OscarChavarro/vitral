@@ -29,10 +29,11 @@ class SampledEnvelope
 
   public:
     /**
-    @param inLevels the decibels that are lost in each level, from 0 to SILENCE
-    @param inSpeeds the decibels of a second in the way to each level
+    @param inLevelsRef the decibels that are lost in each level, from 0 to SILENCE
+    @param inSpeedsRef the decibels of a second in the way to each level
     */
-    SampledEnvelope(const double *inLevels, const double *inSpeeds, bool inHeld);
+    /// BORROW: `inLevelsRef`, `inSpeedsRef`: valid during the call; never deleted here.
+    SampledEnvelope(const double *inLevelsRef, const double *inSpeedsRef, bool inHeld);
 
     /**
     The envelope of a sound without one: as loud as its samples until the key is released

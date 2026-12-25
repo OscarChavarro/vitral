@@ -20,36 +20,46 @@ C++ port notes: the elements are returned as pointers into the definition
 */
 class DialogFormLayout {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_TEXT_INPUT;
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_BUTTON;
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_ROW;
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_COLUMN;
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_FILE_CHOOSER;
+    /// BORROW: string constant; never deleted.
     static const char* const KIND_FILE_FILTER;
 
     /**
-    @param definition a form dialog
+    @param definitionRef a form dialog
     @return its text inputs and buttons, depth first in the order of the
     definition (the children of rows and columns in place of them)
     @throws java::IllegalArgumentException for an element of another kind
     ("Unsupported form element: " + kind)
     */
+    /// BORROW: `definitionRef`: valid during the call; never deleted here.
     static java::ArrayList<const WidgetDialogElement*> flattenFormElements(
-        const WidgetDialog* definition);
+        const WidgetDialog* definitionRef);
 
     /**
-    @param definition a file dialog
+    @param definitionRef a file dialog
     @return the filters (`fileFilter` children of its top level
     `fileChooser` elements), in order
     */
+    /// BORROW: `definitionRef`: valid during the call; never deleted here.
     static java::ArrayList<DialogFileFilter> collectFileFilters(
-        const WidgetDialog* definition);
+        const WidgetDialog* definitionRef);
 
 private:
     DialogFormLayout();
 
+    /// BORROW: `elementRef`: element of the dialog definition, added to `leaves`; valid while the
+    /// definition lives.
     static void addFormElement(
-        const WidgetDialogElement* element,
+        const WidgetDialogElement* elementRef,
         java::ArrayList<const WidgetDialogElement*>& leaves);
 };
 

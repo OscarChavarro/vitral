@@ -13,7 +13,8 @@ public:
     // Places the frame on the rectangle; the client area is what remains inside the border and below the title.
     void layout(const Framebuffer &surface, const FramebufferTheme &theme, int x, int y, int width, int height);
     // Draws the border and the title bar; the client area is left untouched.
-    void draw(Framebuffer &surface, const FramebufferTheme &theme, const char *title, bool active) const;
+    /// BORROW: `titleRef`: valid during the call; never deleted here.
+    void draw(Framebuffer &surface, const FramebufferTheme &theme, const char *titleRef, bool active) const;
 
     int clientX() const { return x + border; }
     int clientY() const { return y + border + titleHeight; }

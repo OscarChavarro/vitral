@@ -71,9 +71,9 @@ bool RGBAImageCompressed::initCompressed(
     int width,
     int height,
     int compressionFormat_,
-    char* compressedData,
+    char* compressedDataRef,
     int dataSize) {
-    if (width <= 0 || height <= 0 || compressedData == nullptr) {
+    if (width <= 0 || height <= 0 || compressedDataRef == nullptr) {
         detach();
         xSize = 0;
         ySize = 0;
@@ -99,7 +99,7 @@ bool RGBAImageCompressed::initCompressed(
         delete[] data;
     }
     data = new char[dataSize];
-    std::memcpy(data, compressedData, dataSize);
+    std::memcpy(data, compressedDataRef, dataSize);
     return true;
 }
 
@@ -107,9 +107,9 @@ void RGBAImageCompressed::setRawImage(
     int width,
     int height,
     int compressionFormat_,
-    char* compressedData,
+    char* compressedDataRef,
     int dataSize) {
-    initCompressed(width, height, compressionFormat_, compressedData, dataSize);
+    initCompressed(width, height, compressionFormat_, compressedDataRef, dataSize);
 }
 
 int RGBAImageCompressed::getCompressionFormat() const {
@@ -124,6 +124,7 @@ char* RGBAImageCompressed::getRawImage() const {
     if (data == nullptr) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     char* copy = new char[compressedDataSize];
     std::memcpy(copy, data, compressedDataSize);
     return copy;
@@ -133,8 +134,8 @@ const char* RGBAImageCompressed::getRawImageDirectBuffer() const {
     return data;
 }
 
-void RGBAImageCompressed::reportUnsupportedPixelAccess(const char* method) const {
-    fprintf(stderr, "FATAL_ERROR in %s: Pixel access is not implemented for RGBAImageCompressed.\n", method);
+void RGBAImageCompressed::reportUnsupportedPixelAccess(const char* methodRef) const {
+    fprintf(stderr, "FATAL_ERROR in %s: Pixel access is not implemented for RGBAImageCompressed.\n", methodRef);
 }
 
 void RGBAImageCompressed::putPixelRgb(int /*x*/, int /*y*/, RGBPixel* /*p*/) {
@@ -177,7 +178,8 @@ java::ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
 
     int width = xSize;
     int height = ySize;
-    const unsigned char* src = reinterpret_cast<const unsigned char*>(data);
+    /// BORROW: `data`; valid in this function; never deleted here.
+    const unsigned char* srcRef = reinterpret_cast<const unsigned char*>(data);
     long rgbaSize = (long)width * (long)height * 4L;
     rgba.ensureCapacity(rgbaSize);
     for ( long k = 0; k < rgbaSize; k++ ) {
@@ -197,9 +199,9 @@ java::ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
                 : srcOffset + 8;
 
             // Decode the 4x4 colour block (DXT1 core)
-            int c0 = readUShort(src, colorOffset);
-            int c1 = readUShort(src, colorOffset + 2);
-            int lookup = readInt(src, colorOffset + 4);
+            int c0 = readUShort(srcRef, colorOffset);
+            int c1 = readUShort(srcRef, colorOffset + 2);
+            int lookup = readInt(srcRef, colorOffset + 4);
 
             int cr[4];
             int cg[4];
@@ -254,19 +256,19 @@ java::ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
                     else if ( fmt == COMPRESSION_DXT3 ) {
                         // 4-bit alpha per pixel packed in first 8 bytes
                         int alphaShift = (py * 4 + px) * 4;
-                        int alphaVal = (src[alphaOffset + alphaShift / 8] >>
+                        int alphaVal = (srcRef[alphaOffset + alphaShift / 8] >>
                             (alphaShift % 8)) & 0xF;
                         rgba.get(dstBase + 3) =
                             (unsigned char)((alphaVal << 4) | alphaVal);
                     }
                     else {
                         // DXT5: interpolated alpha
-                        int a0 = src[alphaOffset] & 0xFF;
-                        int a1 = src[alphaOffset + 1] & 0xFF;
+                        int a0 = srcRef[alphaOffset] & 0xFF;
+                        int a1 = srcRef[alphaOffset + 1] & 0xFF;
                         int aTable[8];
                         buildAlphaTable(a0, a1, aTable);
                         unsigned long long alphaBits =
-                            readAlphaBits(src, alphaOffset + 2);
+                            readAlphaBits(srcRef, alphaOffset + 2);
                         int aIdx = (int)((alphaBits >> (3 * (py * 4 + px))) &
                             0x7ULL);
                         rgba.get(dstBase + 3) = (unsigned char)aTable[aIdx];
@@ -281,56 +283,56 @@ java::ArrayList<unsigned char> RGBAImageCompressed::decompressToRgba() const
     return rgba;
 }
 
-int RGBAImageCompressed::readUShort(const unsigned char* data, int offset)
+int RGBAImageCompressed::readUShort(const unsigned char* dataRef, int offset)
 {
-    return (data[offset] & 0xFF) | ((data[offset + 1] & 0xFF) << 8);
+    return (dataRef[offset] & 0xFF) | ((dataRef[offset + 1] & 0xFF) << 8);
 }
 
-int RGBAImageCompressed::readInt(const unsigned char* data, int offset)
+int RGBAImageCompressed::readInt(const unsigned char* dataRef, int offset)
 {
-    return (int)((unsigned int)(data[offset] & 0xFF)
-        | ((unsigned int)(data[offset + 1] & 0xFF) << 8)
-        | ((unsigned int)(data[offset + 2] & 0xFF) << 16)
-        | ((unsigned int)(data[offset + 3] & 0xFF) << 24));
+    return (int)((unsigned int)(dataRef[offset] & 0xFF)
+        | ((unsigned int)(dataRef[offset + 1] & 0xFF) << 8)
+        | ((unsigned int)(dataRef[offset + 2] & 0xFF) << 16)
+        | ((unsigned int)(dataRef[offset + 3] & 0xFF) << 24));
 }
 
 /** The 6 bytes from offset, little endian */
 unsigned long long RGBAImageCompressed::readAlphaBits(
-    const unsigned char* data, int offset)
+    const unsigned char* dataRef, int offset)
 {
     unsigned long long v = 0;
     for ( int i = 0; i < 6; i++ ) {
-        v |= ((unsigned long long)(data[offset + i] & 0xFF)) << (8 * i);
+        v |= ((unsigned long long)(dataRef[offset + i] & 0xFF)) << (8 * i);
     }
     return v;
 }
 
-void RGBAImageCompressed::decodeRgb565(int packed, int r[4], int g[4],
-                                       int b[4], int index)
+void RGBAImageCompressed::decodeRgb565(int packed, int rRef[4], int gRef[4],
+                                       int bRef[4], int index)
 {
-    r[index] = ((packed >> 11) & 0x1F) * 255 / 31;
-    g[index] = ((packed >> 5) & 0x3F) * 255 / 63;
-    b[index] = (packed & 0x1F) * 255 / 31;
+    rRef[index] = ((packed >> 11) & 0x1F) * 255 / 31;
+    gRef[index] = ((packed >> 5) & 0x3F) * 255 / 63;
+    bRef[index] = (packed & 0x1F) * 255 / 31;
 }
 
-void RGBAImageCompressed::buildAlphaTable(int a0, int a1, int outTable[8])
+void RGBAImageCompressed::buildAlphaTable(int a0, int a1, int outTableRef[8])
 {
-    outTable[0] = a0;
-    outTable[1] = a1;
+    outTableRef[0] = a0;
+    outTableRef[1] = a1;
     if ( a0 > a1 ) {
-        outTable[2] = (6 * a0 + 1 * a1) / 7;
-        outTable[3] = (5 * a0 + 2 * a1) / 7;
-        outTable[4] = (4 * a0 + 3 * a1) / 7;
-        outTable[5] = (3 * a0 + 4 * a1) / 7;
-        outTable[6] = (2 * a0 + 5 * a1) / 7;
-        outTable[7] = (1 * a0 + 6 * a1) / 7;
+        outTableRef[2] = (6 * a0 + 1 * a1) / 7;
+        outTableRef[3] = (5 * a0 + 2 * a1) / 7;
+        outTableRef[4] = (4 * a0 + 3 * a1) / 7;
+        outTableRef[5] = (3 * a0 + 4 * a1) / 7;
+        outTableRef[6] = (2 * a0 + 5 * a1) / 7;
+        outTableRef[7] = (1 * a0 + 6 * a1) / 7;
     }
     else {
-        outTable[2] = (4 * a0 + 1 * a1) / 5;
-        outTable[3] = (3 * a0 + 2 * a1) / 5;
-        outTable[4] = (2 * a0 + 3 * a1) / 5;
-        outTable[5] = (1 * a0 + 4 * a1) / 5;
-        outTable[6] = 0;
-        outTable[7] = 255;
+        outTableRef[2] = (4 * a0 + 1 * a1) / 5;
+        outTableRef[3] = (3 * a0 + 2 * a1) / 5;
+        outTableRef[4] = (2 * a0 + 3 * a1) / 5;
+        outTableRef[5] = (1 * a0 + 4 * a1) / 5;
+        outTableRef[6] = 0;
+        outTableRef[7] = 255;
     }
 }

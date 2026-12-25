@@ -2,8 +2,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/ColorRgbOption.h"
 
-ColorRgbOption::ColorRgbOption(const char *name, const char *valueNames, const char *description, const ColorRgb &defaultValue):
-    CommandLineOption(name, 3, valueNames, description),
+ColorRgbOption::ColorRgbOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const ColorRgb &defaultValue):
+    CommandLineOption(nameRef, 3, valueNamesRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     withDefault(true),
@@ -13,8 +13,8 @@ ColorRgbOption::ColorRgbOption(const char *name, const char *valueNames, const c
 {
 }
 
-ColorRgbOption::ColorRgbOption(const char *name, const char *valueNames, const char *description):
-    CommandLineOption(name, 3, valueNames, description),
+ColorRgbOption::ColorRgbOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef):
+    CommandLineOption(nameRef, 3, valueNamesRef, descriptionRef),
     defaultValue(0.0, 0.0, 0.0),
     value(0.0, 0.0, 0.0),
     withDefault(false),
@@ -37,16 +37,16 @@ ColorRgbOption::setRange(double minimumValue, double maximumValue) {
 }
 
 bool
-ColorRgbOption::parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) {
+ColorRgbOption::parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) {
     double components[3];
-    const int wrong = CommandLineValueParser::parseDoubles(values, 3, components);
+    const int wrong = CommandLineValueParser::parseDoubles(valuesRef, 3, components);
     if ( wrong >= 0 ) {
-        reportValueError(diagnostics, java::String("'") + values[wrong] + "' is not a number");
+        reportValueError(diagnostics, java::String("'") + valuesRef[wrong] + "' is not a number");
         return false;
     }
     for ( int i = 0; ranged && i < 3; i++ ) {
         if ( components[i] < minimum || components[i] > maximum ) {
-            reportValueError(diagnostics, values[i] + " is outside [" + java::Double::toString(minimum) + ", "
+            reportValueError(diagnostics, valuesRef[i] + " is outside [" + java::Double::toString(minimum) + ", "
                 + java::Double::toString(maximum) + "]");
             return false;
         }

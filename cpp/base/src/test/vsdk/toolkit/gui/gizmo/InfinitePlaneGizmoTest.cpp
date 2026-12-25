@@ -92,7 +92,6 @@ TEST(InfinitePlaneGizmoTest, given_aPlane_when_set_then_isAppliedWhenTheSnapshot
     EXPECT_EQ(gizmo.getPlane().doContainmentTest(Vector3Dd(7, 2, 8), EPS), 0);
     EXPECT_NE(gizmo.getPlane().doContainmentTest(Vector3Dd(0, 0, 0), EPS), 0);
     EXPECT_EQ(gizmo.acquireSnapshot(), nullptr);
-    delete snapshot;
 }
 
 TEST(InfinitePlaneGizmoTest, given_aZeroNormal_when_set_then_isIgnored)
@@ -147,15 +146,15 @@ TEST(InfinitePlaneGizmoTest, given_anOrthogonalCamera_when_buildingTheFrame_then
     // Action / Assert
     // Facing the camera: an eighth of 8 x 8
     gizmo.setPlane(Vector3Dd(1, 0, 2), Vector3Dd(0, -1, 0));
-    delete gizmo.acquireSnapshot();
+    gizmo.acquireSnapshot();
     expectSquareFrame(gizmo, camera, std::sqrt(8.0));
     // At 60 degrees, the double
     gizmo.setPlane(Vector3Dd(1, 0, 2), Vector3Dd(std::sin(M_PI / 3), -std::cos(M_PI / 3), 0));
-    delete gizmo.acquireSnapshot();
+    gizmo.acquireSnapshot();
     expectSquareFrame(gizmo, camera, 4.0);
     // Edge on, limited to ten times the area
     gizmo.setPlane(Vector3Dd(1, 0, 2), Vector3Dd(0, 0, 1));
-    delete gizmo.acquireSnapshot();
+    gizmo.acquireSnapshot();
     expectSquareFrame(gizmo, camera, std::sqrt(80.0));
 }
 
@@ -171,7 +170,7 @@ TEST(InfinitePlaneGizmoTest, given_aPerspectiveCamera_when_buildingTheFrame_then
 
     // Action
     gizmo.setPlane(Vector3Dd(0, 0, 0), Vector3Dd(0, -1, 0));
-    delete gizmo.acquireSnapshot();
+    gizmo.acquireSnapshot();
 
     // Assert
     // (at a distance of 5 a field of view of 90 degrees sees 10 x 10)

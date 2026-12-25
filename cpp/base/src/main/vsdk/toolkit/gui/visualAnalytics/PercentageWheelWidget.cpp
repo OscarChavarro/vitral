@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.h"
 
-PercentageWheelWidget::PercentageWheelWidget(VisualVariableSet* dataset) :
-    dataset(dataset),
+PercentageWheelWidget::PercentageWheelWidget(VisualVariableSet* datasetRef) :
+    datasetRef(datasetRef),
     innerRadius(0.2), // 20%
     outerRadius(1.0 - 0.07),
     borderWidth(0.07), // 7%

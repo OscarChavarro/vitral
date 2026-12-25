@@ -14,8 +14,11 @@ DoomColorMaps *DoomColorMapPersistence::importColorMaps(PersistenceElement &in, 
     {
         throw java::IOException("DoomColorMapPersistence: no whole map");
     }
+    /// OWN: deleted in this function, returned to the caller.
     DoomColorMaps *maps = new DoomColorMaps();
-    PersistenceLabel *mapsLabel = in.startLabel(MAPS_TYPE, "colorMaps");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *mapsLabelRef = in.startLabel(MAPS_TYPE, "colorMaps");
     try
     {
         for (int k = 0; k < count; k++)
@@ -25,11 +28,11 @@ DoomColorMaps *DoomColorMapPersistence::importColorMaps(PersistenceElement &in, 
     }
     catch (const java::IOException &)
     {
-        in.endLabel(mapsLabel);
+        in.endLabel(mapsLabelRef);
         delete maps;
         throw;
     }
-    in.endLabel(mapsLabel);
+    in.endLabel(mapsLabelRef);
     return maps;
 }
 
@@ -40,9 +43,11 @@ DoomColorMap DoomColorMapPersistence::importColorMap(PersistenceElement &in)
     {
         indexes.add(0);
     }
-    PersistenceLabel *label = in.startLabel(MAP_TYPE, "colorMap");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(MAP_TYPE, "colorMap");
     const int status = in.readBytes(&indexes.get(0), 0, DoomColorMaps::COLORS);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         throw java::IOException("DoomColorMapPersistence: can not read the lump");

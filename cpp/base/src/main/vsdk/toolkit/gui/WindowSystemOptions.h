@@ -43,10 +43,11 @@ class WindowSystemOptions : public CommandLineOptionGroup {
     one; zero or less when the program sizes the window itself (the Xlib
     framebuffer fills the work area of the desktop)
     @param defaultHeight height of the window when `-geometry` does not give one
-    @param defaultTitle title of the window when `-title` is not given
+    @param defaultTitleRef title of the window when `-title` is not given
     @param withFont whether the program offers `-fn`
     */
-    WindowSystemOptions(int defaultWidth, int defaultHeight, const char *defaultTitle, bool withFont);
+    /// BORROW: `defaultTitleRef`: valid during the call; never deleted here.
+    WindowSystemOptions(int defaultWidth, int defaultHeight, const char *defaultTitleRef, bool withFont);
 
     /**
     Makes the parser keep the given options in the arguments it hands to the

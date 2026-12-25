@@ -52,15 +52,18 @@ public:
 private:
     DoomSectorReachRejectionTablePainter();
 
-    static void paintIndexes(Gizmo2DDrawList* out, int count, int selectedFrom,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintIndexes(Gizmo2DDrawList* outRef, int count, int selectedFrom,
                              int selectedTo, double left, double top,
                              double scale, int viewWidth, int viewHeight);
 
-    static void paintIndex(Gizmo2DDrawList* out, int index, double x, double y,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintIndex(Gizmo2DDrawList* outRef, int index, double x, double y,
                            const ColorRgb& color, int viewWidth,
                            int viewHeight);
 
-    static void paintFrame(Gizmo2DDrawList* out, double x, double y,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintFrame(Gizmo2DDrawList* outRef, double x, double y,
                            double size, const ColorRgb& color, double width);
 
     static double toView(double drawing, double center, double scale,
@@ -68,14 +71,15 @@ private:
 
 public:
     /**
-    @param out list that receives the drawing, in pixels of the view from its
+    @param outRef list that receives the drawing, in pixels of the view from its
     upper left corner
     @param selectedFrom the row of the selected cell, or -1 for none
     @param selectedTo the column of the selected cell, or -1 for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
-    static void paintTable(Gizmo2DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintTable(Gizmo2DDrawList* outRef,
                            const DoomSectorReachRejectionTable& table,
                            int selectedFrom, int selectedTo, double centerX,
                            double centerY, double scale, int viewWidth,
@@ -100,11 +104,12 @@ public:
 
     /**
     The point of the drawing under a pixel of the view
-    @param outPoint receives {x, y}
+    @param outPointRef receives {x, y}
     */
+    /// BORROW: `outPointRef`: valid during the call; never deleted here.
     static void toDrawing(double pixelX, double pixelY, double centerX,
                           double centerY, double scale, int viewWidth,
-                          int viewHeight, double outPoint[2]);
+                          int viewHeight, double outPointRef[2]);
 
     /**
     The distance between two indexes of the rows or of the columns that

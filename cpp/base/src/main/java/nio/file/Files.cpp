@@ -31,7 +31,7 @@ Files::readString(const Path &path)
 }
 
 unsigned char *
-Files::readAllBytes(const Path &path, int *length)
+Files::readAllBytes(const Path &path, int *lengthRef)
 {
     const String name = systemName(path);
     FileInputStream input(name.c_str());
@@ -45,7 +45,8 @@ Files::readAllBytes(const Path &path, int *length)
         content.write(buffer, 0, count);
     }
     input.close();
-    *length = content.size();
+    *lengthRef = content.size();
+    /// OWN: returned to the caller.
     unsigned char *bytes = new unsigned char[static_cast<size_t>(content.size())];
     if ( content.size() > 0 ) {
         std::memcpy(bytes, content.toByteArray(), static_cast<size_t>(content.size()));
@@ -54,14 +55,14 @@ Files::readAllBytes(const Path &path, int *length)
 }
 
 Path
-Files::write(const Path &path, const unsigned char *bytes, int length)
+Files::write(const Path &path, const unsigned char *bytesRef, int length)
 {
     const String name = systemName(path);
     FileOutputStream output(name.c_str());
     if ( !output.getFD().valid() ) {
         throw IOException(name + ": " + std::strerror(errno));
     }
-    output.write(bytes, 0, length);
+    output.write(bytesRef, 0, length);
     output.close();
     return path;
 }

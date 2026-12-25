@@ -18,7 +18,8 @@ QuadricSurface::QuadricSurface(const Vector3Dd& s, const Vector3Dd& m,
 void QuadricSurface::addControlSpecifications() {
     typedef double (QuadricSurface::*Getter)() const;
     typedef void (QuadricSurface::*Setter)(double);
-    const char* names[] = {"squareX", "squareY", "squareZ",
+    /// BORROW: string constants; never deleted.
+    const char* namesRef[] = {"squareX", "squareY", "squareZ",
         "mixedXY", "mixedXZ", "mixedYZ", "linearX", "linearY", "linearZ",
         "constant"};
     const Getter getters[] = {&QuadricSurface::getSquareX,
@@ -34,7 +35,7 @@ void QuadricSurface::addControlSpecifications() {
         &QuadricSurface::setLinearY, &QuadricSurface::setLinearZ,
         &QuadricSurface::setConstant};
     for ( int i = 0; i < 10; i++ ) {
-        addControlSpecification(java::String("double;") + names[i] +
+        addControlSpecification(java::String("double;") + namesRef[i] +
             ";(-INFINITE, INFINITE)", getters[i], setters[i]);
     }
 }
@@ -212,34 +213,34 @@ GeometryContainment QuadricSurface::classifyPoint(const Vector3Dd& point, double
     return value < 0 ? GeometryContainment::Inside : value > 0 ? GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 RayFirstHitStatus QuadricSurface::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    RayHit* hitRef, RayBoundary* boundaryRef) const {
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double a,b; const RayFirstHitStatus status=roots(ray,query,a,b);
     if (status != RayFirstHitStatus::Hit) return status;
     const double t=a>=query.getMinT() ? a : b;
     if (t<query.getMinT() || t>query.getMaxT()) return RayFirstHitStatus::Miss;
-    if (boundary) *boundary=RayBoundary(t,this);
-    if (hit) { hit->setHitDistance(t); if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) doExtraInformation(ray,t,hit); }
+    if (boundaryRef) *boundaryRef=RayBoundary(t,this);
+    if (hitRef) { hitRef->setHitDistance(t); if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(t));
+        if (hitRef->needsAnySurfaceData()) doExtraInformation(ray,t,hitRef); }
     return RayFirstHitStatus::Hit;
 }
 RayFirstHitStatus QuadricSurface::querySurfaceDetail(const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     const RayFirstHitStatus status = queryFirstHit(ray,
         RayCrossingQuery(boundary.getT(), boundary.getT()), nullptr);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit->needsNormal() &&
-        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->setNormal(hit->getNormal().multiply(-1));
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef->needsNormal() &&
+        (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 RayCrossingSupport QuadricSurface::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
@@ -323,18 +324,18 @@ RaySolidQueryStatus QuadricSurface::classifyRay(const Ray& ray,
     }
     return RaySolidQueryStatus::Supported;
 }
-bool QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const {
-    return queryFirstHit(ray,RayCrossingQuery(1e-9,java::Double::POSITIVE_INFINITY),hit)==RayFirstHitStatus::Hit;
+bool QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const {
+    return queryFirstHit(ray,RayCrossingQuery(1e-9,java::Double::POSITIVE_INFINITY),hitRef)==RayFirstHitStatus::Hit;
 }
-void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) const {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
+void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const {
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
     const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-    if (hit->needsNormal()) {
+    if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hitRef->needsNormal()) {
         const Vector3Dd normal=gradient(point); const double length=normal.length();
         if (java::Double::isFinite(length) && length>0) {
-            hit->setNormal(normal.multiply(1.0/length)); hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normal.multiply(1.0/length)); hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 }

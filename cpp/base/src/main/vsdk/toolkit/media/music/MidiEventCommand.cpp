@@ -3,11 +3,22 @@
 namespace
 {
 
-struct MidiEventCommandFields
+class MidiEventCommandFields
 {
+private:
     MidiEventCommand value;
     int status;
     int numberCount;
+
+public:
+    constexpr MidiEventCommandFields(MidiEventCommand value, int status, int numberCount)
+        : value(value), status(status), numberCount(numberCount)
+    {
+    }
+
+    MidiEventCommand getValue() const { return value; }
+    int getStatus() const { return status; }
+    int getNumberCount() const { return numberCount; }
 };
 
 const MidiEventCommandFields FIELDS[MidiEventCommandUtil::COUNT] = {
@@ -32,17 +43,17 @@ constexpr int MidiEventCommandUtil::COUNT;
 
 int MidiEventCommandUtil::getStatus(MidiEventCommand command)
 {
-    return FIELDS[static_cast<int>(command)].status;
+    return FIELDS[static_cast<int>(command)].getStatus();
 }
 
 int MidiEventCommandUtil::getNumberCount(MidiEventCommand command)
 {
-    return FIELDS[static_cast<int>(command)].numberCount;
+    return FIELDS[static_cast<int>(command)].getNumberCount();
 }
 
 bool MidiEventCommandUtil::isOfChannel(MidiEventCommand command)
 {
-    return FIELDS[static_cast<int>(command)].numberCount > 0;
+    return FIELDS[static_cast<int>(command)].getNumberCount() > 0;
 }
 
 MidiEventCommand MidiEventCommandUtil::ofStatus(int status)
@@ -50,9 +61,9 @@ MidiEventCommand MidiEventCommandUtil::ofStatus(int status)
     const int wanted = status < getStatus(MidiEventCommand::SYSTEM_EXCLUSIVE) ? status & COMMAND_BITS : status;
     for (int i = 0; i < COUNT; i++)
     {
-        if (FIELDS[i].status == wanted)
+        if (FIELDS[i].getStatus() == wanted)
         {
-            return FIELDS[i].value;
+            return FIELDS[i].getValue();
         }
     }
     return MidiEventCommand::UNKNOWN;

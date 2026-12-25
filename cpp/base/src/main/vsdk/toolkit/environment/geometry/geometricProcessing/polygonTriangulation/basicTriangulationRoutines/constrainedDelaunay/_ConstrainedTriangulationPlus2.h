@@ -144,17 +144,19 @@ private:
   void addMultiplicity(VertexHandle va, VertexHandle vb, long count)
   {
     const Subconstraint key(va->point(), vb->point());
-    long* value = multiplicities.get(key);
-    if(value) *value += count;
+    /// BORROW: value inside `multiplicities`; valid until the map changes.
+    long* valueRef = multiplicities.get(key);
+    if(valueRef) *valueRef += count;
     else multiplicities.put(key, count);
   }
 
   void addSegment(VertexHandle va, VertexHandle vb, int segment)
   {
     const Subconstraint key(va->point(), vb->point());
-    int* lowest = lowestSegments.get(key);
-    if(!lowest) lowestSegments.put(key, segment);
-    else if(segment < *lowest) *lowest = segment;
+    /// BORROW: value inside `lowestSegments`; valid until the map changes.
+    int* lowestRef = lowestSegments.get(key);
+    if(!lowestRef) lowestSegments.put(key, segment);
+    else if(segment < *lowestRef) *lowestRef = segment;
   }
 
   // Replaces the subconstraint [va, vb], if there is one, by [va, vc] and [vc, vb].

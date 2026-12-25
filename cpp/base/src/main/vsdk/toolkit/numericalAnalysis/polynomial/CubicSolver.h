@@ -15,10 +15,12 @@ class CubicSolver {
     static constexpr double DOMINANT_ROOT_CONSTANT_LIMIT = 1.0e-8;
     static constexpr int DOMINANT_ROOT_ITERATIONS = 3;
     static double absoluteValue(double x);
-    static int solveWithDominantRoot(double a, double b, double c, double *roots);
+    /// BORROW: `rootsRef`: valid during the call; never deleted here.
+    static int solveWithDominantRoot(double a, double b, double c, double *rootsRef);
 
   public:
-    static int solve(const double *coefficients, double *roots);
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call; never deleted here.
+    static int solve(const double *coefficientsRef, double *rootsRef);
 };
 
 #endif

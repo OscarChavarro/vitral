@@ -8,7 +8,7 @@ _MgfTransformContext::_MgfTransformContext(const java::ArrayList<java::String> &
     transform(),
     reversed(false),
     id(0),
-    previous(nullptr)
+    previousRef(nullptr)
 {
 }
 
@@ -55,10 +55,10 @@ _MgfTransformContext::setTransform(const _MgfTransform &inTransform, bool inReve
 
 _MgfTransformContext *
 _MgfTransformContext::getPrevious() const {
-    return previous;
+    return previousRef;
 }
 
 void
-_MgfTransformContext::setPrevious(_MgfTransformContext *context) {
-    previous = context;
+_MgfTransformContext::setPrevious(_MgfTransformContext *contextRef) {
+    previousRef = contextRef;
 }

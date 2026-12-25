@@ -22,7 +22,7 @@ luminance of L* = 50, so such a surface maps to mid gray (L* = 50).
 */
 
 LightnessToneMap::LightnessToneMap():
-    context()
+    contextRef()
 {
 }
 
@@ -31,7 +31,7 @@ LightnessToneMap::~LightnessToneMap() {
 
 void
 LightnessToneMap::initParameters(const ToneMappingContext &toneMapOptions) {
-    context = &toneMapOptions;
+    contextRef = &toneMapOptions;
 }
 
 /**
@@ -70,13 +70,13 @@ LightnessToneMap::scaleForDisplay(const ColorRgb &radiance) const {
 
 double
 LightnessToneMap::lightness(double luminance) const {
-    if ( context == nullptr || context->getReferenceLuminance() == 0.0 ) {
+    if ( contextRef == nullptr || contextRef->getReferenceLuminance() == 0.0 ) {
         return 0.0;
     }
 
     // [CIE1976] L* / 100 of Y / Y_n. The exponent is 0.33 instead of 1/3, as
     // in the original RenderPark code
-    const double relativeLuminance = luminance / static_cast<double>(context->getReferenceLuminance());
+    const double relativeLuminance = luminance / static_cast<double>(contextRef->getReferenceLuminance());
     if ( relativeLuminance > 0.008856 ) {
         return 1.16 * java::Math::pow(relativeLuminance, 0.33) - 0.16;
     } else {

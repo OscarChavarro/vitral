@@ -21,44 +21,51 @@ private:
     static int gammaCorrection8bits(int in, double gamma);
 
 public:
-    static void gammaCorrection(IndexedColorImageUncompressed* img,
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void gammaCorrection(IndexedColorImageUncompressed* imgRef,
                                 double gamma);
-    static void gammaCorrection(RGBImageUncompressed* img, double gamma);
+    /// BORROW: `imgRef`: valid during the call; never deleted here.
+    static void gammaCorrection(RGBImageUncompressed* imgRef, double gamma);
 
     /**
-    Given the `input` and `output` previously created images, fills in
-    `output`'s space the `this` image using bilinear interpolation.
+    Given the `inputRef` and `outputRef` previously created images, fills in
+    `outputRef`'s space the `this` image using bilinear interpolation.
     \todo  worked well only in the growing case. Must add the shrinking
     case for area averaging.
     */
-    static void resize(Image* input, Image* output);
+    /// BORROW: `inputRef`, `outputRef`: valid during the call; never deleted here.
+    static void resize(Image* inputRef, Image* outputRef);
 
     /**
-    Copies the contents from the `input` image to the `output` image. Note
+    Copies the contents from the `inputRef` image to the `outputRef` image. Note
     that this method can serve also as a format conversion between different
     Image formats (i.e. convert an RGBImageUncompressed to an
     IndexedColorImageUncompressed).
     */
-    static void copy(Image* input, Image* output);
+    /// BORROW: `inputRef`, `outputRef`: valid during the call; never deleted here.
+    static void copy(Image* inputRef, Image* outputRef);
 
     /**
     Takes the greater dimension of the input image, and uses it to create an
     output square image of such dimension. Then copies the input image
     centered in the output image.
     */
-    static void squareFill(Image* input, Image* output);
+    /// BORROW: `inputRef`, `outputRef`: valid during the call; never deleted here.
+    static void squareFill(Image* inputRef, Image* outputRef);
 
     /**
     Grows the input image copying the input in the center of a border of
     `border` size.
     */
-    static void frame(Image* input, Image* output, int border);
+    /// BORROW: `inputRef`, `outputRef`: valid during the call; never deleted here.
+    static void frame(Image* inputRef, Image* outputRef, int border);
 
     /**
     This method extracts a region of interest from source image rectangle
     including points from <x0Roi, y0Roi> to <x1Roi, y1Roi>.
     */
-    static void extractRoi(Image* source, Image* roi,
+    /// BORROW: `sourceRef`, `roiRef`: valid during the call; never deleted here.
+    static void extractRoi(Image* sourceRef, Image* roiRef,
         int x0Roi, int y0Roi, int x1Roi, int y1Roi);
 
     /**
@@ -77,8 +84,9 @@ public:
     processDistanceFieldWithArray instead.
     @return false if images are null or of different sizes
     */
-    static bool processDistanceField(Image* inInput,
-        IndexedColorImageUncompressed* outOutput, int threshold);
+    /// BORROW: `inInputRef`, `outOutputRef`: valid during the call; never deleted here.
+    static bool processDistanceField(Image* inInputRef,
+        IndexedColorImageUncompressed* outOutputRef, int threshold);
 
     /**
     Optimized version of `processDistanceField` using a dynamic programming
@@ -93,8 +101,9 @@ public:
     where K is usually N*0.06 in contour type images.
     @return false if images are null or of different sizes
     */
-    static bool processDistanceFieldWithArray(Image* inInput,
-        IndexedColorImageUncompressed* outOutput, int threshold);
+    /// BORROW: `inInputRef`, `outOutputRef`: valid during the call; never deleted here.
+    static bool processDistanceFieldWithArray(Image* inInputRef,
+        IndexedColorImageUncompressed* outOutputRef, int threshold);
 };
 
 #endif

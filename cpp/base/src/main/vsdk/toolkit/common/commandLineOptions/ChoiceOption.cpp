@@ -4,14 +4,14 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineChoiceTable.h"
 
 ChoiceOption::ChoiceOption(
-    const char *name,
-    const char *valueName,
-    const char *description,
-    const CommandLineChoice *choices,
+    const char *nameRef,
+    const char *valueNameRef,
+    const char *descriptionRef,
+    const CommandLineChoice *choicesRef,
     int choiceCount,
     int defaultValue):
-    CommandLineOption(name, 1, valueName, description),
-    choices(choices),
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    choicesRef(choicesRef),
     choiceCount(choiceCount),
     defaultValue(defaultValue),
     value(defaultValue)
@@ -21,7 +21,7 @@ ChoiceOption::ChoiceOption(
 int
 ChoiceOption::findChoice(const java::String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( name.equals(choices[i].getName()) ) {
+        if ( name.equals(choicesRef[i].getName()) ) {
             return i;
         }
     }
@@ -34,23 +34,23 @@ ChoiceOption::appendChoiceNames(java::StringBuilder &out) const {
         if ( i > 0 ) {
             out.append(", ");
         }
-        out.append(choices[i].getName());
+        out.append(choicesRef[i].getName());
     }
 }
 
 bool
-ChoiceOption::parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) {
-    const int index = findChoice(values[0]);
+ChoiceOption::parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) {
+    const int index = findChoice(valuesRef[0]);
     if ( index < 0 ) {
         java::StringBuilder problem;
         problem.append("'");
-        problem.append(values[0]);
+        problem.append(valuesRef[0]);
         problem.append("' is not one of ");
         appendChoiceNames(problem);
         reportValueError(diagnostics, problem.toString());
         return false;
     }
-    value = choices[index].getValue();
+    value = choicesRef[index].getValue();
     return true;
 }
 
@@ -71,14 +71,14 @@ ChoiceOption::getChoiceCount() const {
 
 const CommandLineChoice &
 ChoiceOption::getChoice(int index) const {
-    return choices[index];
+    return choicesRef[index];
 }
 
 const char *
 ChoiceOption::getChoiceName(int choiceValue) const {
     for ( int i = 0; i < choiceCount; i++ ) {
-        if ( choices[i].getValue() == choiceValue ) {
-            return choices[i].getName();
+        if ( choicesRef[i].getValue() == choiceValue ) {
+            return choicesRef[i].getName();
         }
     }
     return nullptr;
@@ -86,17 +86,19 @@ ChoiceOption::getChoiceName(int choiceValue) const {
 
 void
 ChoiceOption::appendDefaultValue(java::StringBuilder &out) const {
-    const char *name = getChoiceName(defaultValue);
-    if ( name != nullptr ) {
-        out.append(name);
+    /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted here.
+    const char *nameRef = getChoiceName(defaultValue);
+    if ( nameRef != nullptr ) {
+        out.append(nameRef);
     }
 }
 
 void
 ChoiceOption::appendCurrentValue(java::StringBuilder &out) const {
-    const char *name = getChoiceName(value);
-    if ( name != nullptr ) {
-        out.append(name);
+    /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted here.
+    const char *nameRef = getChoiceName(value);
+    if ( nameRef != nullptr ) {
+        out.append(nameRef);
     }
 }
 
@@ -106,7 +108,7 @@ description
 */
 void
 ChoiceOption::appendHelpDetails(java::StringBuilder &out, const java::String &indent, bool markdown) const {
-    CommandLineChoiceTable::append(out, indent, markdown, choices, choiceCount);
+    CommandLineChoiceTable::append(out, indent, markdown, choicesRef, choiceCount);
 }
 
 java::String
@@ -116,8 +118,8 @@ ChoiceOption::checkDeclaration() const {
     }
     for ( int i = 0; i < choiceCount; i++ ) {
         for ( int j = i + 1; j < choiceCount; j++ ) {
-            if ( strcmp(choices[i].getName(), choices[j].getName()) == 0 ) {
-                return java::String("choice '") + choices[i].getName() + "' declared twice";
+            if ( strcmp(choicesRef[i].getName(), choicesRef[j].getName()) == 0 ) {
+                return java::String("choice '") + choicesRef[i].getName() + "' declared twice";
             }
         }
     }

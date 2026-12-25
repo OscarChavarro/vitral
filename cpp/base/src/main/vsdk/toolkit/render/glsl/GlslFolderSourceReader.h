@@ -22,7 +22,8 @@ class GlslFolderSourceReader : public GlslSourceReader {
     explicit GlslFolderSourceReader(const java::String& folder);
     virtual ~GlslFolderSourceReader() {}
 
-    virtual bool read(const java::String& name, java::String* outSource) const override;
+    /// BORROW: `outSourceRef`: valid during the call; never deleted here.
+    virtual bool read(const java::String& name, java::String* outSourceRef) const override;
 };
 
 #endif

@@ -70,7 +70,11 @@ private:
     double originY;
     // Nodes in square cells as large as the contact distance
     java::HashMap<long long, java::ArrayList<long> > nodeCells;
+    /// OWN: deleted in `WeilerAthertonPolygonClipper::buildPolygonsWA`,
+    /// `WeilerAthertonPolygonClipper::~WeilerAthertonPolygonClipper`.
     _Polygon2DWA* clipPolyWA;
+    /// OWN: deleted in `WeilerAthertonPolygonClipper::buildPolygonsWA`,
+    /// `WeilerAthertonPolygonClipper::~WeilerAthertonPolygonClipper`.
     _Polygon2DWA* subjectPolyWA;
     bool lastClipAbandoned;
 
@@ -111,20 +115,24 @@ private:
     java::ArrayList<long> groupInputEdge;
 
     static void sortByKey(java::ArrayList<long>& order, const java::ArrayList<double>& keys);
+    /// BORROW: `originRef`, `sizeRef`: valid during the call; never deleted here.
     static void bucketParts(const java::ArrayList<double>& low, const java::ArrayList<double>& high, long buckets,
-        java::ArrayList<long>& start, java::ArrayList<long>& parts, double* origin, double* size);
+        java::ArrayList<long>& start, java::ArrayList<long>& parts, double* originRef, double* sizeRef);
     static long bucketOf(double value, double origin, double size, long buckets);
     static long long pairKey(long a, long b);
     static bool isInResult(int operation, int inside);
-    static void resetOutputPolygon(Polygon2D* polygon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static void resetOutputPolygon(Polygon2D* polygonRef);
 
     void computeBounds(const Polygon2D& a, const Polygon2D& b);
     long long cellCoordinate(double offset);
     long long cellKey(long node);
     void addToCell(long node);
     void removeFromCell(long node);
-    void buildArrangement(const Polygon2D* clipPoly, const Polygon2D* subjectPoly);
-    void addOperand(const Polygon2D* polygon, int operand);
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`: valid during the call; never deleted here.
+    void buildArrangement(const Polygon2D* clipPolyRef, const Polygon2D* subjectPolyRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    void addOperand(const Polygon2D* polygonRef, int operand);
     long nodeAt(double x, double y, long excluded);
     long addNode(double x, double y, double r, double g, double b, int vertexOf);
     void removeRepeatedNodes(java::ArrayList<long>& nodes);
@@ -139,9 +147,11 @@ private:
     void sortInsertions(java::ArrayList<long>& order, java::ArrayList<long>& scratch, long begin, long end);
     void classifyGroups();
     void buildPolygonsWA();
+    /// OWN (return): new object; the caller deletes it.
     _Polygon2DWA* buildPolygonWA(int operand, const java::ArrayList<int>& usedBy,
         java::ArrayList<_DoubleLinkedListNode<_VertexNode2D>*>& firstNodes);
-    void walkContours(int operation, Polygon2D* output, bool simplify);
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
+    void walkContours(int operation, Polygon2D* outputRef, bool simplify);
     long nextEdge(long edge, bool onlyUnused, const java::ArrayList<long>& from, const java::ArrayList<long>& to,
         const java::ArrayList<long>& firstOut, const java::ArrayList<long>& nextOut, const java::ArrayList<int>& used);
     void removeInsertedNodes(java::ArrayList<long>& contour, java::ArrayList<long>& contourEdges,
@@ -151,19 +161,25 @@ private:
 
 public:
     WeilerAthertonPolygonClipper();
+    WeilerAthertonPolygonClipper(const WeilerAthertonPolygonClipper&) = delete;
+    WeilerAthertonPolygonClipper& operator=(const WeilerAthertonPolygonClipper&) = delete;
     ~WeilerAthertonPolygonClipper();
     /**
-    @param unionPolyOut receives the points inside `polygonA` or `polygonB`;
+    @param unionPolyOutRef receives the points inside `polygonARef` or `polygonBRef`;
     its contours have the vertices of the operands and the nodes where they
     go from an edge to another one
     */
-    void unionPolygons(Polygon2D* polygonA, Polygon2D* polygonB, Polygon2D* unionPolyOut);
+    /// BORROW: `polygonARef`, `polygonBRef`, `unionPolyOutRef`: valid during the call; never
+    /// deleted here.
+    void unionPolygons(Polygon2D* polygonARef, Polygon2D* polygonBRef, Polygon2D* unionPolyOutRef);
     /**
-    @param innerPolyOut receives the points inside both polygons
-    @param outerPolyOut receives the points of `subjectPoly` outside
-    `clipPoly`
+    @param innerPolyOutRef receives the points inside both polygons
+    @param outerPolyOutRef receives the points of `subjectPolyRef` outside
+    `clipPolyRef`
     */
-    void clipPolygons(Polygon2D* clipPoly, Polygon2D* subjectPoly, Polygon2D* innerPolyOut, Polygon2D* outerPolyOut);
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`, `innerPolyOutRef`, `outerPolyOutRef`: valid during
+    /// the call; never deleted here.
+    void clipPolygons(Polygon2D* clipPolyRef, Polygon2D* subjectPolyRef, Polygon2D* innerPolyOutRef, Polygon2D* outerPolyOutRef);
     /**
     @return true if a walk of the last operation found a part of the result
     without continuation, so its output is not complete
@@ -174,7 +190,9 @@ public:
     nodes of the arrangement: the ones shared with the other operand have
     their `pairNode`, and the inserted ones the flag 0x04
     */
+    /// BORROW (return): attribute `clipPolyWA`; never deleted by the caller.
     _Polygon2DWA* getClipPolyWA();
+    /// BORROW (return): attribute `subjectPolyWA`; never deleted by the caller.
     _Polygon2DWA* getSubjectPolyWA();
 };
 

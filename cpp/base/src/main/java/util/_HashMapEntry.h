@@ -11,14 +11,18 @@ class _HashMapEntry {
   private:
     K key;
     V value;
-    _HashMapEntry *next;
+    /// ARENA: next entry of the same bucket of the `HashMap`; deleted in `HashMap::clear` or
+    /// `HashMap::remove`.
+    _HashMapEntry *nextRef;
 
   public:
 
-    _HashMapEntry(const K &inKey, const V &inValue, _HashMapEntry *inNext):
+    /// ARENA: `inNextRef`: entry of the same bucket of the `HashMap`, or null; deleted in
+    /// `HashMap::clear` or `HashMap::remove`.
+    _HashMapEntry(const K &inKey, const V &inValue, _HashMapEntry *inNextRef):
         key(inKey),
         value(inValue),
-        next(inNext)
+        nextRef(inNextRef)
     {
     }
 
@@ -26,8 +30,12 @@ class _HashMapEntry {
     const V &getValue() const { return value; }
     V &getValue() { return value; }
     void setValue(const V &value) { this->value = value; }
-    _HashMapEntry<K, V> *getNext() const { return next; }
-    void setNext(_HashMapEntry<K, V> *value) { next = value; }
+    /// ARENA (return): entry of the same bucket of the `HashMap`, or null; deleted in
+    /// `HashMap::clear` or `HashMap::remove`.
+    _HashMapEntry<K, V> *getNext() const { return nextRef; }
+    /// ARENA: `valueRef`: entry of the same bucket of the `HashMap`, or null; deleted in
+    /// `HashMap::clear` or `HashMap::remove`.
+    void setNext(_HashMapEntry<K, V> *valueRef) { nextRef = valueRef; }
 };
 
 }

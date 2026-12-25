@@ -37,10 +37,11 @@ public:
     };
 
     /**
-    @param name label of the header; null for none
+    @param nameRef label of the header; null for none
     */
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
     static void writeBinaryStl(java::OutputStream& outputStream,
-                               const java::String* name,
+                               const java::String* nameRef,
                                const java::ArrayList<Facet>& facets,
                                double scaleFactor);
 
@@ -56,7 +57,8 @@ private:
                            double value,
                            const java::String& fieldName,
                            int facetIndex);
-    static java::String buildHeader(const java::String* name);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static java::String buildHeader(const java::String* nameRef);
 };
 
 #endif

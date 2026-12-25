@@ -16,6 +16,8 @@ class ArrayListStorage {
     /**
     @return the address of the first element, or nullptr if the list is empty
     */
+    /// BORROW (return): storage of the list; valid until the list changes its size or capacity;
+    /// never deleted by the caller.
     template <class T>
     static T *
     data(java::ArrayList<T> &list)
@@ -23,6 +25,8 @@ class ArrayListStorage {
         return list.isEmpty() ? nullptr : &list.get(0);
     }
 
+    /// BORROW (return): storage of the list; valid until the list changes its size or capacity;
+    /// never deleted by the caller.
     template <class T>
     static const T *
     data(const java::ArrayList<T> &list)

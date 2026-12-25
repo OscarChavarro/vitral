@@ -16,10 +16,10 @@ void GuiViewerCommandQueue::push(const GuiViewerCommand& command)
     lock.unlock();
 }
 
-void GuiViewerCommandQueue::push(const GuiViewerCommand* command)
+void GuiViewerCommandQueue::push(const GuiViewerCommand* commandRef)
 {
-    if ( command != nullptr ) {
-        push(*command);
+    if ( commandRef != nullptr ) {
+        push(*commandRef);
     }
 }
 
@@ -39,7 +39,7 @@ bool GuiViewerCommandQueue::isEmpty() const
     return empty;
 }
 
-int GuiViewerCommandQueue::applyPending(GuiViewerController* controller)
+int GuiViewerCommandQueue::applyPending(GuiViewerController* controllerRef)
 {
     java::ArrayList<GuiViewerCommand> commands;
 
@@ -52,7 +52,7 @@ int GuiViewerCommandQueue::applyPending(GuiViewerController* controller)
     pending.clear();
     lock.unlock();
     for ( long i = 0; i < commands.size(); i++ ) {
-        commands.get(i).applyTo(controller);
+        commands.get(i).applyTo(controllerRef);
     }
     return (int)commands.size();
 }

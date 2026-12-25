@@ -22,6 +22,7 @@ or when the icon is destroyed.
 class HudIcon : public PresentationElement {
 private:
     /// Image to show, can be null
+    /// OWN: deleted in `HudIcon::setImage`, `HudIcon::~HudIcon`.
     RGBAImageUncompressed* image;
 
     /// Position in the viewport, with 0, 0 at its top left corner; a
@@ -39,7 +40,8 @@ private:
     HudIcon(const HudIcon& other);
     HudIcon& operator=(const HudIcon& other);
 
-    void loadImage(const char* imageFilename);
+    /// BORROW: `imageFilenameRef`: valid during the call; never deleted here.
+    void loadImage(const char* imageFilenameRef);
     int effectiveXSize() const;
     int effectiveYSize() const;
     static int resolve(int position, int size, int viewportSize);
@@ -52,10 +54,11 @@ public:
     @param y vertical position, negative from the bottom border
     @param xSize width of the interaction area, 0 for that of the image
     @param ySize height of the interaction area, 0 for that of the image
-    @param imageFilename image to show, or null for none
+    @param imageFilenameRef image to show, or null for none
     @param keyEvent key code that a click on the icon means
     */
-    HudIcon(int x, int y, int xSize, int ySize, const char* imageFilename,
+    /// BORROW: `imageFilenameRef`: valid during the call; never deleted here.
+    HudIcon(int x, int y, int xSize, int ySize, const char* imageFilenameRef,
         int keyEvent);
     virtual ~HudIcon();
 
@@ -91,16 +94,19 @@ public:
     Draws the opaque pixels of the image (alpha over 250) over an output
     image, at the position of the icon in it; the pixels that fall outside
     the output image are skipped.
-    @param output Image to where pixels will be drawn
+    @param outputRef Image to where pixels will be drawn
     */
-    void overWritePixels(Image* output) const;
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
+    void overWritePixels(Image* outputRef) const;
 
+    /// BORROW (return): attribute `image`; never deleted by the caller.
     RGBAImageUncompressed* getImage() const;
 
     /**
     @param image the image to show, owned by the icon from now on; the
     previous one is deleted
     */
+    /// OWN: `image`: ownership passes to this icon; deleted when replaced or in the destructor.
     void setImage(RGBAImageUncompressed* image);
 
     java::String toString() const;

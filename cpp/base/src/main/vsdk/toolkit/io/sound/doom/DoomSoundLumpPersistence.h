@@ -23,6 +23,7 @@ class DoomSoundLumpPersistence
     by the caller, or null when DMX does not play it. Throws java::IOException
     when they can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomSoundLump *importSoundLump(PersistenceElement &in, int length, const java::String &name);
 };
 

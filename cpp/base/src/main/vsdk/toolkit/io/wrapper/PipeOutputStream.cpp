@@ -6,12 +6,12 @@
 Starts the command with its standard output inherited, as `popen(command,
 "w")` does.
 */
-PipeOutputStream::PipeOutputStream(const char *command):
+PipeOutputStream::PipeOutputStream(const char *commandRef):
     process(nullptr)
 {
-    if ( command != nullptr && command[0] != '\0' ) {
+    if ( commandRef != nullptr && commandRef[0] != '\0' ) {
         try {
-            java::ProcessBuilder processBuilder(command);
+            java::ProcessBuilder processBuilder(commandRef);
             processBuilder.redirectOutput(java::ProcessBuilder::Redirect::INHERIT);
             process = processBuilder.start();
         }
@@ -38,14 +38,14 @@ PipeOutputStream::write(int value) {
 }
 
 void
-PipeOutputStream::write(const unsigned char *buffer, int offset, int length) {
+PipeOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
     // As Java, a range outside the buffer writes nothing (the length of the
     // buffer is unknown here: only a null buffer and negative values)
-    if ( buffer == nullptr || offset < 0 || length <= 0 ) {
+    if ( bufferRef == nullptr || offset < 0 || length <= 0 ) {
         return;
     }
     if ( process != nullptr ) {
-        process->getOutputStream()->write(buffer, offset, length);
+        process->getOutputStream()->write(bufferRef, offset, length);
     }
 }
 

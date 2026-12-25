@@ -143,30 +143,30 @@ Entity::setControlSpecifications(
 }
 
 void
-Entity::addEntityListener(EntityListener *listener)
+Entity::addEntityListener(EntityListener *listenerRef)
 {
-    if ( listener == nullptr ) {
+    if ( listenerRef == nullptr ) {
         return;
     }
     if ( entityListeners == nullptr ) {
         entityListeners = new java::ArrayList<EntityListener *>();
     }
     for ( long int i = 0; i < entityListeners->size(); i++ ) {
-        if ( entityListeners->get(i) == listener ) {
+        if ( entityListeners->get(i) == listenerRef ) {
             return;
         }
     }
-    entityListeners->add(listener);
+    entityListeners->add(listenerRef);
 }
 
 void
-Entity::removeEntityListener(EntityListener *listener)
+Entity::removeEntityListener(EntityListener *listenerRef)
 {
     if ( entityListeners == nullptr ) {
         return;
     }
     for ( long int i = 0; i < entityListeners->size(); i++ ) {
-        if ( entityListeners->get(i) == listener ) {
+        if ( entityListeners->get(i) == listenerRef ) {
             entityListeners->remove(i);
             return;
         }
@@ -204,11 +204,13 @@ Entity::fireEntityEvent(EntityEvent::Type type)
 java::String
 Entity::getClassSimpleName() const
 {
-    const char *mangled = typeid(*this).name();
-    java::String name(mangled);
+    /// BORROW: result of `name`; valid in this function; never deleted here.
+    const char *mangledRef = typeid(*this).name();
+    java::String name(mangledRef);
 #if defined(__GNUC__) || defined(__clang__)
     int status = 0;
-    char *demangled = abi::__cxa_demangle(mangled, nullptr, nullptr, &status);
+    /// OWN: deleted in this function.
+    char *demangled = abi::__cxa_demangle(mangledRef, nullptr, nullptr, &status);
     if ( status == 0 && demangled != nullptr ) {
         name = demangled;
     }

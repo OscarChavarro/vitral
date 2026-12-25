@@ -50,8 +50,11 @@ public:
     static const double MAX_ELEVATION;
 
 private:
-    CameraControlGizmo* gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique; never deleted here.
+    CameraControlGizmo* gizmoRef;
     double animationDurationInSeconds;
+    /// OWN: deleted in `CameraControlGizmoInteractionTechnique::cancelAnimation`,
+    /// `CameraControlGizmoInteractionTechnique::~CameraControlGizmoInteractionTechnique`.
     CameraControlGizmoAnimation* animation;
 
     // State of the gesture in course
@@ -60,6 +63,8 @@ private:
     int pressRegion;
     int pressX;
     int pressY;
+    /// OWN: deleted in `CameraControlGizmoInteractionTechnique::endGesture`,
+    /// `CameraControlGizmoInteractionTechnique::~CameraControlGizmoInteractionTechnique`.
     Camera* pressHudCamera;
     Matrix4x4d pressRotation;
     Vector3Dd pressPivot;
@@ -73,7 +78,8 @@ private:
     with the cursor movement.
     @return false if there is no rotation (Java: null)
     */
-    bool orbitRotation(int dx, int dy, Matrix4x4d* result);
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    bool orbitRotation(int dx, int dy, Matrix4x4d* resultRef);
 
     /**
     Turn around Z that keeps the point of the compass grabbed under the
@@ -81,7 +87,8 @@ private:
     @return false (Java: null) if the compass is seen almost edge on (then
     the free orbit is used)
     */
-    bool compassRotation(int x, int y, int dx, Matrix4x4d* result);
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    bool compassRotation(int x, int y, int dx, Matrix4x4d* resultRef);
 
     void applyRotation(const Matrix4x4d& rotation);
     bool updateHover(int x, int y);
@@ -94,12 +101,14 @@ private:
 
 public:
     /**
-    @param gizmo gizmo used by this technique (referenced, not owned); its
+    @param gizmoRef gizmo used by this technique (referenced, not owned); its
     camera (see `CameraControlGizmo::setCamera`) is the one controlled
     */
-    explicit CameraControlGizmoInteractionTechnique(CameraControlGizmo* gizmo);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    explicit CameraControlGizmoInteractionTechnique(CameraControlGizmo* gizmoRef);
     ~CameraControlGizmoInteractionTechnique();
 
+    /// BORROW (return): attribute `gizmoRef`; never deleted by the caller.
     CameraControlGizmo* getGizmo() const;
     double getAnimationDurationInSeconds() const;
     void setAnimationDurationInSeconds(double seconds);

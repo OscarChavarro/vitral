@@ -28,6 +28,7 @@ public:
 
     bool epsilonEquals(const Quaterniond& other) const { return epsilonEquals(other, 1e-6); }
     bool epsilonEquals(const Quaterniond& other, double epsilon) const;
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 };
 

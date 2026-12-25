@@ -18,68 +18,69 @@ Reads the decimal digits at `*position` (at least one), as XParseGeometry's
 ReadInteger without the sign, which the caller has read
 */
 bool
-WindowGeometry::readNumber(const char *text, int *position, int *value) {
-    int i = *position;
+WindowGeometry::readNumber(const char *textRef, int *positionRef, int *valueRef) {
+    int i = *positionRef;
     int result = 0;
-    if ( text[i] < '0' || text[i] > '9' ) {
+    if ( textRef[i] < '0' || textRef[i] > '9' ) {
         return false;
     }
-    while ( text[i] >= '0' && text[i] <= '9' ) {
+    while ( textRef[i] >= '0' && textRef[i] <= '9' ) {
         if ( result > 100000000 ) {
             return false;
         }
-        result = result * 10 + (text[i] - '0');
+        result = result * 10 + (textRef[i] - '0');
         i++;
     }
-    *position = i;
-    *value = result;
+    *positionRef = i;
+    *valueRef = result;
     return true;
 }
 
 bool
-WindowGeometry::parse(const java::String &text, WindowGeometry *geometry) {
-    const char *s = text.c_str();
+WindowGeometry::parse(const java::String &text, WindowGeometry *geometryRef) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sRef = text.c_str();
     int i = 0;
     WindowGeometry parsed;
-    if ( s[i] == '=' ) {
+    if ( sRef[i] == '=' ) {
         i++;
     }
-    if ( s[i] != '\0' && s[i] != '+' && s[i] != '-' && s[i] != 'x' && s[i] != 'X' ) {
-        if ( !readNumber(s, &i, &parsed.width) ) {
+    if ( sRef[i] != '\0' && sRef[i] != '+' && sRef[i] != '-' && sRef[i] != 'x' && sRef[i] != 'X' ) {
+        if ( !readNumber(sRef, &i, &parsed.width) ) {
             return false;
         }
         parsed.widthGiven = true;
     }
-    if ( s[i] == 'x' || s[i] == 'X' ) {
+    if ( sRef[i] == 'x' || sRef[i] == 'X' ) {
         i++;
-        if ( !readNumber(s, &i, &parsed.height) ) {
+        if ( !readNumber(sRef, &i, &parsed.height) ) {
             return false;
         }
         parsed.heightGiven = true;
     }
-    if ( s[i] == '+' || s[i] == '-' ) {
-        parsed.xNegative = s[i] == '-';
+    if ( sRef[i] == '+' || sRef[i] == '-' ) {
+        parsed.xNegative = sRef[i] == '-';
         i++;
         int offset = 0;
-        if ( !readNumber(s, &i, &offset) ) {
+        if ( !readNumber(sRef, &i, &offset) ) {
             return false;
         }
         parsed.x = parsed.xNegative ? -offset : offset;
         parsed.xGiven = true;
-        if ( s[i] == '+' || s[i] == '-' ) {
-            parsed.yNegative = s[i] == '-';
+        if ( sRef[i] == '+' || sRef[i] == '-' ) {
+            parsed.yNegative = sRef[i] == '-';
             i++;
-            if ( !readNumber(s, &i, &offset) ) {
+            if ( !readNumber(sRef, &i, &offset) ) {
                 return false;
             }
             parsed.y = parsed.yNegative ? -offset : offset;
             parsed.yGiven = true;
         }
     }
-    if ( s[i] != '\0' || i == 0 || (s[0] == '=' && i == 1) ) {
+    if ( sRef[i] != '\0' || i == 0 || (sRef[0] == '=' && i == 1) ) {
         return false;
     }
-    *geometry = parsed;
+    *geometryRef = parsed;
     return true;
 }
 

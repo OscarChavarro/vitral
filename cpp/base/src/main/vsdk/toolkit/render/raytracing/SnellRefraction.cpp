@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/render/raytracing/SnellRefraction.h"
 
 bool SnellRefraction::refract(const Vector3Dd& towardViewer, const Vector3Dd& normal,
-                              double eta, Vector3Dd* outDirection)
+                              double eta, Vector3Dd* outDirectionRef)
 {
     double cosI = towardViewer.dotProduct(normal);
     double k = 1.0 - eta*eta*(1.0 - cosI*cosI);
@@ -12,7 +12,7 @@ bool SnellRefraction::refract(const Vector3Dd& towardViewer, const Vector3Dd& no
         return false;
     }
     double c = eta*cosI - std::sqrt(k);
-    *outDirection = Vector3Dd(
+    *outDirectionRef = Vector3Dd(
         -eta*towardViewer.x() + c*normal.x(),
         -eta*towardViewer.y() + c*normal.y(),
         -eta*towardViewer.z() + c*normal.z());

@@ -14,23 +14,25 @@ public:
     Checks the fundamental half-edge consistency expected from the graph and
     identification structure described in [MANT1988].10.2.1 and
     [MANT1988].10.2.2.
-    @param solid solid to check
+    @param solidRef solid to check
     @return true when every edge is used exactly by two half-edges of closed
     loops
     */
-    static bool validateTopologicalIntegrity(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool validateTopologicalIntegrity(PolyhedralBoundedSolid* solidRef);
 
     /**
     Back-pointer invariants of the half-edge structure ([MANT1988] Sec.
     10.2): loop start half-edges and parent loops, and the emanating
     half-edge of every vertex. Validation never repairs them: see
     `PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences`.
-    @param solid solid to check
-    @param msg receives one line per violation
+    @param solidRef solid to check
+    @param msgRef receives one line per violation
     @return true when all hold
     */
-    static bool validateBackPointers(PolyhedralBoundedSolid* solid,
-        java::String* msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    static bool validateBackPointers(PolyhedralBoundedSolid* solidRef,
+        java::String* msgRef);
 
 private:
     _PolyhedralBoundedSolidTopologicalValidator();

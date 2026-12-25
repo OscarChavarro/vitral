@@ -12,12 +12,7 @@ static const double TOLERANCE = 1.0e-6;
 
 static void setLevels(
     ControlledRGBAImageHDRUncompressed *image, int x, int y, int r, int g, int b) {
-    RGBAPixelHDR pixel;
-
-    pixel.r = (unsigned short)r;
-    pixel.g = (unsigned short)g;
-    pixel.b = (unsigned short)b;
-    pixel.a = 0;
+    RGBAPixelHDR pixel((unsigned short)r, (unsigned short)g, (unsigned short)b, 0);
     image->setPixel(x, y, pixel);
 }
 
@@ -188,8 +183,8 @@ static void buildIndexRamp(ControlledRGBAImageHDRUncompressed *image, int stepX,
     image->allocate(WIDTH, HEIGHT);
     image->setImageGradient(Vector3Dd(1, -1, 0));
     for ( i = 0; i < 256; i++ ) {
-        colors[i].r = colors[i].g = colors[i].b = (unsigned short)i;
-        colors[i].a = (unsigned short)(255 - i);
+        const unsigned short gray = (unsigned short)i;
+        colors[i] = RGBAPixelHDR(gray, gray, gray, (unsigned short)(255 - i));
     }
     indexed->allocate(WIDTH, HEIGHT);
     indexed->setColorTable(colors);

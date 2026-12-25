@@ -55,12 +55,12 @@ java::ArrayList<MidiNote> MidiNote::notesOf(const MidiTrack &track)
     return notes;
 }
 
-void MidiNote::release(int *pressedBy, int at, java::ArrayList<int> &endTicks, int tick)
+void MidiNote::release(int *pressedByRef, int at, java::ArrayList<int> &endTicks, int tick)
 {
-    if (pressedBy[at] >= 0)
+    if (pressedByRef[at] >= 0)
     {
-        endTicks.set(pressedBy[at], tick);
-        pressedBy[at] = -1;
+        endTicks.set(pressedByRef[at], tick);
+        pressedByRef[at] = -1;
     }
 }
 

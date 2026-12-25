@@ -36,12 +36,13 @@ public:
     /**
     Parses the STEP file and returns all entity instances found in
     the DATA section, keyed by entity id.
-    @param in input stream for the STEP file; not closed by this method.
+    @param inRef input stream for the STEP file; not closed by this method.
     @param outEntities map from entity id to parsed entity (C++ port: an
     output parameter instead of the return value)
     @throws java::Exception on I/O errors or malformed DATA section.
     */
-    static void parse(java::InputStream* in, _StepEntityMap& outEntities);
+    /// BORROW: `inRef`: valid during the call; never deleted here.
+    static void parse(java::InputStream* inRef, _StepEntityMap& outEntities);
 
     static java::ArrayList<java::String> splitTopLevelParams(
         const java::String& text);
@@ -81,8 +82,10 @@ private:
                                  _StepEntityMap& entities);
     static java::ArrayList<java::String> splitEntities(
         const java::String& text);
+    /// OWN (return): new entity, or null for text that is not one; the caller deletes it.
     static _StepEntity* parseEntityString(const java::String& raw);
-    static int topLevelIndexOf(const char* chars, int len, int from,
+    /// BORROW: `charsRef`: valid during the call; never deleted here.
+    static int topLevelIndexOf(const char* charsRef, int len, int from,
                                char stop);
 };
 

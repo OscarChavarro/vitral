@@ -17,10 +17,12 @@ class FileListOption : public CommandLineOption {
     bool openEnded;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    FileListOption(const char *name, const char *description);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    FileListOption(const char *nameRef, const char *descriptionRef);
 
     void takeFilesUntilNextOption();
 

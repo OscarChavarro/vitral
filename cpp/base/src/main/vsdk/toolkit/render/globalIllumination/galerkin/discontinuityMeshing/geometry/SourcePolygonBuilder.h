@@ -30,29 +30,36 @@ class SourcePolygonBuilder {
     static constexpr double COLLINEAR_SINE = 1.0e-9;
     static constexpr int MAXIMUM_POLYGONS_PER_LUMINAIRE = 12;
 
-    static double toleranceOf(const PatchMesh *a, const PatchMesh *b);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static double toleranceOf(const PatchMesh *aRef, const PatchMesh *bRef);
     static bool samePoint(const Vector3Dd &a, const Vector3Dd &b, double tolerance);
-    static bool mergeable(const PatchMesh *a, const PatchMesh *b);
-    static bool touching(const PatchMesh *a, const PatchMesh *b);
-    static int findRoot(java::ArrayList<int> *parent, int i);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool mergeable(const PatchMesh *aRef, const PatchMesh *bRef);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool touching(const PatchMesh *aRef, const PatchMesh *bRef);
+    /// BORROW: `parentRef`: valid during the call; never deleted here.
+    static int findRoot(java::ArrayList<int> *parentRef, int i);
+    /// BORROW: `verticesRef`, `loopStartsRef`: valid during the call; never deleted here.
     static bool buildBoundary(
         const java::ArrayList<PatchMesh *> &members,
-        java::ArrayList<Vector3Dd> *vertices,
-        java::ArrayList<int> *loopStarts);
+        java::ArrayList<Vector3Dd> *verticesRef,
+        java::ArrayList<int> *loopStartsRef);
+    /// BORROW: `sourcesRef`: valid during the call; never deleted here.
     static void addPolygon(
         const java::ArrayList<PatchMesh *> &members,
         int level,
-        java::ArrayList<SourcePolygon *> *sources);
+        java::ArrayList<SourcePolygon *> *sourcesRef);
 
   public:
     /**
     Builds the source polygons of levels 1 to maximumLevel from the source
     level of every mesh, and gives every member mesh the index of its polygon
     */
+    /// BORROW: `meshesRef`, `sourcesRef`: valid during the call; never deleted here.
     static void build(
-        const java::ArrayList<PatchMesh *> *meshes,
+        const java::ArrayList<PatchMesh *> *meshesRef,
         int maximumLevel,
-        java::ArrayList<SourcePolygon *> *sources);
+        java::ArrayList<SourcePolygon *> *sourcesRef);
 };
 
 #endif

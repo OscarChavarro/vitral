@@ -13,15 +13,20 @@ class WebSocketClient;
 class TangibleInterfaceNetworkClient {
 private:
     java::String serviceUrl;
+    /// BORROW: listeners of the application; they must live until removed or until `disconnect`;
+    /// never deleted here.
     java::ArrayList<TangibleInterfaceListener*> listeners;
     pthread_mutex_t listenersMutex;
     pthread_t connectionThread;
     bool threadStarted;
     bool stopRequested;
+    /// OWN: deleted in `TangibleInterfaceNetworkClient::disconnect`.
     WebSocketClient* webSocket;
     java::Consumer<bool> connectionListener;
 
-    static void* threadEntry(void* arg);
+    /// BORROW: `argRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
+    static void* threadEntry(void* argRef);
     void connectAndListen();
     void notifyListeners(const TangibleInterfaceEvent& event);
     /**
@@ -33,20 +38,26 @@ private:
     @return 1 if the group is a pose, 0 if it is not, and -1 if it has an
     invalid number
     */
-    int parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEvent);
-    static bool extractString(const java::String& text, const char* key, java::String* out);
+    /// BORROW: `outEventRef`: valid during the call; never deleted here.
+    int parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEventRef);
+    /// BORROW: `keyRef`, `outRef`: valid during the call; never deleted here.
+    static bool extractString(const java::String& text, const char* keyRef, java::String* outRef);
     /**
     @return 1 if the list of the key has `count` numbers, 0 if it is
     missing or has another count, and -1 if it has an invalid number
     */
-    static int extractNumbers(const java::String& text, const char* key, double* values, int count);
+    /// BORROW: `keyRef`, `valuesRef`: valid during the call; never deleted here.
+    static int extractNumbers(const java::String& text, const char* keyRef, double* valuesRef, int count);
 
 public:
     explicit TangibleInterfaceNetworkClient(const java::String& serviceUrl);
     ~TangibleInterfaceNetworkClient();
 
-    void addListener(TangibleInterfaceListener* listener);
-    void removeListener(TangibleInterfaceListener* listener);
+    /// BORROW: `listenerRef`: listener of the application, kept in `listeners`; must live until
+    /// removed or until `disconnect`.
+    void addListener(TangibleInterfaceListener* listenerRef);
+    /// BORROW: `listenerRef`: valid during the call; never deleted here.
+    void removeListener(TangibleInterfaceListener* listenerRef);
     void run();
 
     /**

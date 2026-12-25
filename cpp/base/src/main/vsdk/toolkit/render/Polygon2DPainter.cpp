@@ -15,54 +15,56 @@ Vector3Dd Polygon2DPainter::toSpace(double x, double y)
     return Vector3Dd(x, 0.0, y);
 }
 
-void Polygon2DPainter::paint(Gizmo3DDrawList* out, const Polygon2D* polygon,
-                             const RendererConfiguration* quality,
+void Polygon2DPainter::paint(Gizmo3DDrawList* outRef, const Polygon2D* polygonRef,
+                             const RendererConfiguration* qualityRef,
                              const ColorRgb& color)
 {
-    if ( out == nullptr || polygon == nullptr || quality == nullptr ) {
+    if ( outRef == nullptr || polygonRef == nullptr || qualityRef == nullptr ) {
         return;
     }
-    if ( quality->isWiresSet() ) {
-        paintContours(out, polygon, color);
+    if ( qualityRef->isWiresSet() ) {
+        paintContours(outRef, polygonRef, color);
     }
-    if ( quality->isPointsSet() ) {
-        paintVertices(out, polygon, color);
+    if ( qualityRef->isPointsSet() ) {
+        paintVertices(outRef, polygonRef, color);
     }
 }
 
-void Polygon2DPainter::paintContours(Gizmo3DDrawList* out,
-                                     const Polygon2D* polygon,
+void Polygon2DPainter::paintContours(Gizmo3DDrawList* outRef,
+                                     const Polygon2D* polygonRef,
                                      const ColorRgb& color)
 {
-    for ( long i = 0; i < polygon->getLoops().size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->getLoops().get(i);
-        if ( contour == nullptr || contour->getVertices().size() < 2 ) {
+    for ( long i = 0; i < polygonRef->getLoops().size(); i++ ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        const _Polygon2DContour* contourRef = polygonRef->getLoops().get(i);
+        if ( contourRef == nullptr || contourRef->getVertices().size() < 2 ) {
             continue;
         }
-        long n = contour->getVertices().size();
+        long n = contourRef->getVertices().size();
         for ( long j = 0; j < n; j++ ) {
             long next = (j + 1) % n;
-            out->addSegment(
-                toSpace(contour->getVertices().get(j).getX(), contour->getVertices().get(j).getY()),
-                toSpace(contour->getVertices().get(next).getX(),
-                    contour->getVertices().get(next).getY()),
+            outRef->addSegment(
+                toSpace(contourRef->getVertices().get(j).getX(), contourRef->getVertices().get(j).getY()),
+                toSpace(contourRef->getVertices().get(next).getX(),
+                    contourRef->getVertices().get(next).getY()),
                 color, CONTOUR_LINE_WIDTH, 0.0);
         }
     }
 }
 
-void Polygon2DPainter::paintVertices(Gizmo3DDrawList* out,
-                                     const Polygon2D* polygon,
+void Polygon2DPainter::paintVertices(Gizmo3DDrawList* outRef,
+                                     const Polygon2D* polygonRef,
                                      const ColorRgb& color)
 {
-    for ( long i = 0; i < polygon->getLoops().size(); i++ ) {
-        const _Polygon2DContour* contour = polygon->getLoops().get(i);
-        if ( contour == nullptr ) {
+    for ( long i = 0; i < polygonRef->getLoops().size(); i++ ) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        const _Polygon2DContour* contourRef = polygonRef->getLoops().get(i);
+        if ( contourRef == nullptr ) {
             continue;
         }
-        for ( long j = 0; j < contour->getVertices().size(); j++ ) {
-            out->addPoint(toSpace(contour->getVertices().get(j).getX(),
-                contour->getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
+        for ( long j = 0; j < contourRef->getVertices().size(); j++ ) {
+            outRef->addPoint(toSpace(contourRef->getVertices().get(j).getX(),
+                contourRef->getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
         }
     }
 }

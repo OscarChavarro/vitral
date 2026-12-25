@@ -12,18 +12,18 @@ DirectionalLight::DirectionalLight(const DirectionalLight &other) :
 
 void
 DirectionalLight::getDirectionAndDistance(const Vector3Dd &surfacePoint,
-    Vector3Dd *directionOut, double *maxShadowDistanceOut) const
+    Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const
 {
     (void)surfacePoint;
     const Vector3Dd &direction = getPosition();
-    *directionOut = Vector3Dd(-direction.x(), -direction.y(), -direction.z());
-    *maxShadowDistanceOut = 1e308;
+    *directionOutRef = Vector3Dd(-direction.x(), -direction.y(), -direction.z());
+    *maxShadowDistanceOutRef = 1e308;
 }
 
 double
-DirectionalLight::evaluateLightResponseFactor(const Ray *lightSourceRay) const
+DirectionalLight::evaluateLightResponseFactor(const Ray *lightSourceRayRef) const
 {
-    (void)lightSourceRay;
+    (void)lightSourceRayRef;
     return 1.0;
 }
 

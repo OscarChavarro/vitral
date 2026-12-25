@@ -20,6 +20,7 @@ all their frames, also those that the map does not name.
 class DoomMapMedia
 {
   private:
+    /// OWN: deleted in `DoomMapMedia::~DoomMapMedia`.
     RGBColorPalette *palette;
     java::ArrayList<java::String> textureNames;
     java::ArrayList<DoomPicture> textures;
@@ -35,12 +36,14 @@ class DoomMapMedia
     DoomMapMedia &operator=(const DoomMapMedia &other);
 
   public:
+    /// OWN: `inPalette`: ownership passes to this object; deleted in the destructor.
     DoomMapMedia(RGBColorPalette *inPalette, const java::ArrayList<java::String> &inTextureNames,
                  const java::ArrayList<DoomPicture> &inTextures, const java::ArrayList<java::String> &inFlatNames,
                  const java::ArrayList<DoomPicture> &inFlats, const DoomPicture &inSky);
     /**
     The same, with the animations of its pictures
     */
+    /// OWN: `inPalette`: ownership passes to this object; deleted in the destructor.
     DoomMapMedia(RGBColorPalette *inPalette, const java::ArrayList<java::String> &inTextureNames,
                  const java::ArrayList<DoomPicture> &inTextures, const java::ArrayList<java::String> &inFlatNames,
                  const java::ArrayList<DoomPicture> &inFlats, const DoomPicture &inSky,
@@ -57,6 +60,8 @@ class DoomMapMedia
     /**
     The animation of a flat or of a wall texture, or null when it does not change
     */
+    /// BORROW (return): animation inside this object, or null; valid while it lives; never deleted
+    /// by the caller.
     const DoomPictureAnimation *findAnimation(const java::String &name, bool flat) const;
 };
 

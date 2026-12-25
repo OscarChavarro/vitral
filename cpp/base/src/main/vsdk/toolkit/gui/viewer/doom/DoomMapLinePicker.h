@@ -44,8 +44,9 @@ private:
 
     void addEdge(int kind, const Vector3Dd& start, const Vector3Dd& end);
     static bool isOnLine(const DoomMapLineFrame& frame, const Vector3Dd& point);
-    bool pickWith(Camera* camera, double x, double y, double preference,
-                  DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    bool pickWith(Camera* cameraRef, double x, double y, double preference,
+                  DoomMapLinePick* outPickRef) const;
 
     /**
     The side of a line where a ray goes through the horizontal plane of a point
@@ -86,21 +87,23 @@ public:
     void addSurface(const DoomSurface& surface);
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
-    @param outPick receives the nearest line to the pointer, if any
+    @param outPickRef receives the nearest line to the pointer, if any
     @return false when no line is near (Java: null)
     */
-    bool pick(Camera* camera, double x, double y,
-              DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    bool pick(Camera* cameraRef, double x, double y,
+              DoomMapLinePick* outPickRef) const;
 
     /**
     As pick, but an edge of the model is picked only where no line of the map
     is near
     */
-    bool pickSide(Camera* camera, double x, double y,
-                  DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    bool pickSide(Camera* cameraRef, double x, double y,
+                  DoomMapLinePick* outPickRef) const;
 };
 
 #endif

@@ -3,11 +3,11 @@
 
 _MgfMaterialSelection::_MgfMaterialSelection(const java::String &initialName, bool initialSided):
     initialMaterial(new MgfMaterialDefinition(initialName, MgfMaterial(), initialSided)),
-    currentMaterial(nullptr),
+    currentMaterialRef(nullptr),
     currentMaterialName(),
     definitions()
 {
-    currentMaterial = initialMaterial;
+    currentMaterialRef = initialMaterial;
 }
 
 _MgfMaterialSelection::~_MgfMaterialSelection() {
@@ -19,12 +19,12 @@ _MgfMaterialSelection::~_MgfMaterialSelection() {
 
 const MgfMaterialDefinition *
 _MgfMaterialSelection::getCurrentMaterial() const {
-    return currentMaterial;
+    return currentMaterialRef;
 }
 
 void
-_MgfMaterialSelection::setCurrentMaterial(const MgfMaterialDefinition *material) {
-    currentMaterial = material;
+_MgfMaterialSelection::setCurrentMaterial(const MgfMaterialDefinition *materialRef) {
+    currentMaterialRef = materialRef;
 }
 
 const java::String &

@@ -30,7 +30,8 @@ class ScreenPolygon final {
     ScreenPolygon(): numberOfVertices(0), mask(0UL), vertices() {}
 
     /** Copies the first inNumberOfVertices vertices of inVertices */
-    ScreenPolygon(int inNumberOfVertices, unsigned long inMask, const PolygonVertex *inVertices):
+    /// BORROW: `inVerticesRef`: valid during the call; never deleted here.
+    ScreenPolygon(int inNumberOfVertices, unsigned long inMask, const PolygonVertex *inVerticesRef):
         numberOfVertices(inNumberOfVertices), mask(inMask), vertices()
     {
         if ( inNumberOfVertices < 0 || inNumberOfVertices > MAXIMUM_SIDES_PER_POLYGON ) {
@@ -40,7 +41,7 @@ class ScreenPolygon final {
                 inNumberOfVertices, MAXIMUM_SIDES_PER_POLYGON));
         }
         for ( int i = 0; i < inNumberOfVertices; i++ ) {
-            vertices[i] = inVertices[i];
+            vertices[i] = inVerticesRef[i];
         }
     }
 

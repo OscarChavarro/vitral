@@ -48,9 +48,9 @@ std::string color(const RGBImageUncompressed& image, int x, int y)
 {
     RGBPixel p;
     image.getPixelRgb(x, y, &p);
-    return std::to_string((unsigned char)p.r) + "," +
-        std::to_string((unsigned char)p.g) + "," +
-        std::to_string((unsigned char)p.b);
+    return std::to_string((unsigned char)p.getR()) + "," +
+        std::to_string((unsigned char)p.getG()) + "," +
+        std::to_string((unsigned char)p.getB());
 }
 
 /**

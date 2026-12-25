@@ -24,20 +24,24 @@ void CsgSolidBounds::queryExpression(const CsgExpression& expression,
     const long int used=operation==CsgOperation::DIFFERENCE ? 1 : count;
     GeometryBounds combined;
     for (long int i=0;i<used;++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
         GeometryBounds bounds;
-        if (!operand) bounds.setIndeterminate();
-        else if (const CsgExpression* child=operand->getChildExpression()) {
+        if (!operandRef) bounds.setIndeterminate();
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        else if (const CsgExpression* childRef=operandRef->getChildExpression()) {
             Matrix4x4d forward,inverse;
-            if (!operand->isStructuralTraversalSafe() || !child->isStructuralTraversalSafe()) bounds.setUnsupported();
-            else if (operand->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid) bounds.setIndeterminate();
+            if (!operandRef->isStructuralTraversalSafe() || !childRef->isStructuralTraversalSafe()) bounds.setUnsupported();
+            else if (operandRef->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid) bounds.setIndeterminate();
             else {
                 GeometryBounds local;
-                queryExpression(*child,path,local);
+                queryExpression(*childRef,path,local);
                 bounds=local.transformed(forward);
             }
         }
-        else operand->getSolidBounds(bounds);
+        else operandRef->getSolidBounds(bounds);
         if (i==0) combined=bounds;
         else combined=operation==CsgOperation::UNION ? combined.enclosing(bounds) : combined.intersecting(bounds);
     }

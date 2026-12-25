@@ -101,12 +101,13 @@ public:
     viewport position that a ray from the eye with the given direction goes
     through.
     @param direction direction from the eye, of any non zero length
-    @param outX viewport x of the position, set when the result is true
-    @param outY viewport y of the position, set when the result is true
+    @param outXRef viewport x of the position, set when the result is true
+    @param outYRef viewport y of the position, set when the result is true
     @return false if the projection is orthogonal, or the direction does not
     point to the front of the eye, or it misses the viewport
     */
-    bool projectDirection(const Vector3Dd& direction, double* outX, double* outY) const;
+    /// BORROW: `outXRef`, `outYRef`: valid during the call; never deleted here.
+    bool projectDirection(const Vector3Dd& direction, double* outXRef, double* outYRef) const;
 };
 
 #endif

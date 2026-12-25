@@ -18,14 +18,18 @@ class DoomPalettePersistence
     static constexpr int PALETTE_SIZE = 3 * COLORS;
 
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PALETTE_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *COLOR_TYPE = "vsdk.toolkit.media.image.RGBPixel";
 
   public:
     /**
     The first palette, owned by the caller; throws java::IOException for a lump shorter than a palette
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBColorPalette *importPalette(PersistenceElement &in, int length);
     /**
     All the whole palettes of the lump, owned by the caller; throws java::IOException for a lump shorter than a

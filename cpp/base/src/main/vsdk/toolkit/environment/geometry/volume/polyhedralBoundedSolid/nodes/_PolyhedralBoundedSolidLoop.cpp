@@ -6,11 +6,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
-_PolyhedralBoundedSolidLoop::_PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace* parent)
-    : listOwner(nullptr), listIndex(-1), parentFace(parent), boundaryStartHalfEdge(0)
+_PolyhedralBoundedSolidLoop::_PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace* parentRef)
+    : listOwnerRef(nullptr), listIndex(-1), parentFaceRef(parentRef), boundaryStartHalfEdgeRef(0)
 {
-    if ( parentFace != 0 ) {
-        parentFace->getBoundariesList().add(this);
+    if ( parentFaceRef != 0 ) {
+        parentFaceRef->getBoundariesList().add(this);
     }
 }
 
@@ -23,16 +23,16 @@ _PolyhedralBoundedSolidLoop::~_PolyhedralBoundedSolidLoop()
     }
 }
 
-void _PolyhedralBoundedSolidLoop::unlistHalfEdge(_PolyhedralBoundedSolidHalfEdge* he)
+void _PolyhedralBoundedSolidLoop::unlistHalfEdge(_PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    if ( halfEdgesList.locateWindowAtElem(he) ) {
+    if ( halfEdgesList.locateWindowAtElem(heRef) ) {
         halfEdgesList.removeElemAtWindow();
     }
     if ( halfEdgesList.size() > 0  ) {
-        boundaryStartHalfEdge = halfEdgesList.get(0);
+        boundaryStartHalfEdgeRef = halfEdgesList.get(0);
     }
     else {
-        boundaryStartHalfEdge = 0;
+        boundaryStartHalfEdgeRef = 0;
     }
 }
 
@@ -45,26 +45,29 @@ traversing the loop from its boundary start half edge.
 */
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::halfEdgeVertices(int a, int b)
 {
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* oldhe;
+    /// BORROW: `boundaryStartHalfEdgeRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid
+    /// in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: `heRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* oldheRef;
 
-    he = boundaryStartHalfEdge;
-    if ( he == 0 ) {
+    heRef = boundaryStartHalfEdgeRef;
+    if ( heRef == 0 ) {
         return 0;
     }
     do {
-        oldhe = he;
-        he = he->next();
-        if ( he == 0 ) {
+        oldheRef = heRef;
+        heRef = heRef->next();
+        if ( heRef == 0 ) {
             // Loop is not closed!
             break;
         }
 
-        if ( oldhe->getStartingVertex()->getId() == a && he->getStartingVertex()->getId() == b ) {
-            return oldhe;
+        if ( oldheRef->getStartingVertex()->getId() == a && heRef->getStartingVertex()->getId() == b ) {
+            return oldheRef;
         }
 
-    } while ( he != boundaryStartHalfEdge );
+    } while ( heRef != boundaryStartHalfEdgeRef );
     return 0;
 }
 
@@ -76,26 +79,29 @@ loop from its boundary start half edge.
 */
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidLoop::firstHalfEdgeAtVertex(int a)
 {
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* oldhe;
+    /// BORROW: `boundaryStartHalfEdgeRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid
+    /// in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: `heRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* oldheRef;
 
-    he = boundaryStartHalfEdge;
-    if ( he == 0 ) {
+    heRef = boundaryStartHalfEdgeRef;
+    if ( heRef == 0 ) {
         return 0;
     }
     do {
-        oldhe = he;
-        he = he->next();
-        if ( he == 0 ) {
+        oldheRef = heRef;
+        heRef = heRef->next();
+        if ( heRef == 0 ) {
             // Loop is not closed!
             break;
         }
 
-        if ( oldhe->getStartingVertex()->getId() == a ) {
-            return oldhe;
+        if ( oldheRef->getStartingVertex()->getId() == a ) {
+            return oldheRef;
         }
 
-    } while ( he != boundaryStartHalfEdge );
+    } while ( heRef != boundaryStartHalfEdgeRef );
     return 0;
 }
 
@@ -112,21 +118,22 @@ void _PolyhedralBoundedSolidLoop::revert()
     }
 
     //-----------------------------------------------------------------
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
     java::ArrayList<_PolyhedralBoundedSolidEdge*> edges = java::Collections::nCopies<_PolyhedralBoundedSolidEdge*>((size_t)n, nullptr);
     java::ArrayList<bool> sides = java::Collections::nCopies<bool>((size_t)n, false);
     long int i;
 
     for ( i = 0; i < n; i++ ) {
-        he = halfEdgesList.get(i);
+        heRef = halfEdgesList.get(i);
         // Degenerate loops can be left behind transiently after lkemr
         // during boolean finishing. They are not traversable via an edge.
-        if ( he->getParentEdge() == 0 ) {
+        if ( heRef->getParentEdge() == 0 ) {
             return;
         }
-        edges.get(i) = he->getParentEdge();
+        edges.get(i) = heRef->getParentEdge();
         sides.get(i) = false;
-        if ( he->getParentEdge()->getRightHalf() == he ) {
+        if ( heRef->getParentEdge()->getRightHalf() == heRef ) {
             sides.get(i) = true;
         }
     }

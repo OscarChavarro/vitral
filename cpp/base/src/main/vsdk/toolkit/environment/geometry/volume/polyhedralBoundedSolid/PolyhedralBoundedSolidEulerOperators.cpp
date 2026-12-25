@@ -21,20 +21,30 @@
 
 namespace {
 
+/// BORROW: string constant; never deleted.
 const char* const CLASS_NAME = "PolyhedralBoundedSolidEulerOperators";
+/// BORROW: string constant; never deleted.
 const char* const FACE_MESSAGE = "Face ";
+/// BORROW: string constant; never deleted.
 const char* const EDGE_MESSAGE = "Edge ";
+/// BORROW: string constant; never deleted.
 const char* const NOT_FOUND_MESSAGE = " not found.";
+/// BORROW: string constant; never deleted.
 const char* const EDGE_NOT_FOUND_IN_FACE_WILDCARD_MESSAGE =
     " - * not found in face ";
+/// BORROW: string constant; never deleted.
 const char* const EDGE_NOT_FOUND_IN_FACE_MESSAGE = " not found in face ";
+/// BORROW: string constant; never deleted.
 const char* const LRINGMV_MESSAGE = "lringmv";
+/// BORROW: string constant; never deleted.
 const char* const ADDHE_MESSAGE = "addhe";
+/// BORROW: string constant; never deleted.
 const char* const DOT = ".";
 
-void report(int level, const char* method, const java::String& message)
+/// BORROW: `methodRef`: valid during the call; never deleted here.
+void report(int level, const char* methodRef, const java::String& message)
 {
-    Logger::reportMessage(CLASS_NAME, level, method, message);
+    Logger::reportMessage(CLASS_NAME, level, methodRef, message);
 }
 
 java::String str(int value)
@@ -42,110 +52,128 @@ java::String str(int value)
     return java::String(java::String::valueOf(value).c_str());
 }
 
+/// BORROW: `solidRef`: valid during the call; never deleted here.
+/// ARENA: `eRef`: edge of the solid's `edgesList`; deleted with the solid.
+/// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+/// ARENA: `whereRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+/// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
 _PolyhedralBoundedSolidHalfEdge* addhe(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidEdge* e,
-    _PolyhedralBoundedSolidVertex* v,
-    _PolyhedralBoundedSolidHalfEdge* where,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidEdge* eRef,
+    _PolyhedralBoundedSolidVertex* vRef,
+    _PolyhedralBoundedSolidHalfEdge* whereRef,
     int sign)
 {
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
 
-    (void)solid;
-    if ( where == 0 ) {
+    (void)solidRef;
+    if ( whereRef == 0 ) {
         report(Logger::WARNING, ADDHE_MESSAGE,
             "Cannot create a half-edge because the reference half-edge is null.");
         return 0;
     }
-    if ( where->getParentLoop() == 0 ) {
+    if ( whereRef->getParentLoop() == 0 ) {
         report(Logger::WARNING, ADDHE_MESSAGE,
             "Cannot create a half-edge because the reference half-edge has no parent loop.");
         return 0;
     }
-    if ( e == 0 ) {
+    if ( eRef == 0 ) {
         report(Logger::WARNING, ADDHE_MESSAGE,
             "Cannot create a half-edge because the target edge is null.");
         return 0;
     }
 
-    if ( where->getParentEdge() == 0 ) {
-        he = where;
+    if ( whereRef->getParentEdge() == 0 ) {
+        heRef = whereRef;
     }
     else {
-        he = new _PolyhedralBoundedSolidHalfEdge(v, where->getParentLoop());
-        where->getParentLoop()->getHalfEdgesList().insertBefore(he, where);
-        he->setStartingVertex(v);
+        heRef = new _PolyhedralBoundedSolidHalfEdge(vRef, whereRef->getParentLoop());
+        whereRef->getParentLoop()->getHalfEdgesList().insertBefore(heRef, whereRef);
+        heRef->setStartingVertex(vRef);
     }
-    he->setParentEdge(e);
-    he->setParentLoop(where->getParentLoop());
+    heRef->setParentEdge(eRef);
+    heRef->setParentLoop(whereRef->getParentLoop());
 
     if ( sign == PolyhedralBoundedSolid::PLUS ) {
-        e->setLeftHalf(he);
+        eRef->setLeftHalf(heRef);
     }
     else {
-        e->setRightHalf(he);
+        eRef->setRightHalf(heRef);
     }
 
-    return he;
+    return heRef;
 }
 
+/// BORROW: `solidRef`: valid during the call; never deleted here.
+/// ARENA: `he1Ref`, `he2Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
 void splitVertexNeighborhood(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref,
     int vertexId,
     const Vector3Dd& p)
 {
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: parameter `he1Ref`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// OWN: handed to list `getVerticesList`, handed to `startingVertexRef`.
     _PolyhedralBoundedSolidVertex* newVertex;
+    /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
     _PolyhedralBoundedSolidEdge* newEdge;
 
-    if ( vertexId > solid->getMaxVertexId() ) solid->setMaxVertexId(vertexId);
+    if ( vertexId > solidRef->getMaxVertexId() ) solidRef->setMaxVertexId(vertexId);
 
     newEdge = new _PolyhedralBoundedSolidEdge();
-    solid->getEdgesList().add(newEdge);
+    solidRef->getEdgesList().add(newEdge);
     newVertex = new _PolyhedralBoundedSolidVertex(p, vertexId);
-    solid->getVerticesList().add(newVertex);
+    solidRef->getVerticesList().add(newVertex);
 
     //-----------------------------------------------------------------
-    he = he1;
-    while ( he != he2 ) {
-        he->setStartingVertex(newVertex);
-        he = (he->mirrorHalfEdge())->next();
+    heRef = he1Ref;
+    while ( heRef != he2Ref ) {
+        heRef->setStartingVertex(newVertex);
+        heRef = (heRef->mirrorHalfEdge())->next();
     }
 
     //-----------------------------------------------------------------
-    addhe(solid, newEdge, newVertex, he2, PolyhedralBoundedSolid::PLUS);
-    addhe(solid, newEdge, he2->getStartingVertex(), he1, PolyhedralBoundedSolid::MINUS);
+    addhe(solidRef, newEdge, newVertex, he2Ref, PolyhedralBoundedSolid::PLUS);
+    addhe(solidRef, newEdge, he2Ref->getStartingVertex(), he1Ref, PolyhedralBoundedSolid::MINUS);
 
     //-----------------------------------------------------------------
-    newVertex->setEmanatingHalfEdge(he2->previous());
-    he2->getStartingVertex()->setEmanatingHalfEdge(he2);
+    newVertex->setEmanatingHalfEdge(he2Ref->previous());
+    he2Ref->getStartingVertex()->setEmanatingHalfEdge(he2Ref);
 }
 
+/// BORROW: `solidRef`: valid during the call; never deleted here.
+/// ARENA: `heRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
 void insertLineDrawingEdge(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* heRef,
     int vertexId,
     const Vector3Dd& p)
 {
-    _PolyhedralBoundedSolidVertex* oldVertex;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* oldVertexRef;
+    /// OWN: handed to list `getVerticesList`, handed to `startingVertexRef`.
     _PolyhedralBoundedSolidVertex* newVertex;
+    /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
     _PolyhedralBoundedSolidEdge* newEdge;
 
-    if ( vertexId > solid->getMaxVertexId() ) solid->setMaxVertexId(vertexId);
+    if ( vertexId > solidRef->getMaxVertexId() ) solidRef->setMaxVertexId(vertexId);
 
     newEdge = new _PolyhedralBoundedSolidEdge();
-    solid->getEdgesList().add(newEdge);
+    solidRef->getEdgesList().add(newEdge);
     newVertex = new _PolyhedralBoundedSolidVertex(p, vertexId);
-    solid->getVerticesList().add(newVertex);
-    oldVertex = he->getStartingVertex();
+    solidRef->getVerticesList().add(newVertex);
+    oldVertexRef = heRef->getStartingVertex();
 
-    addhe(solid, newEdge, oldVertex, he, PolyhedralBoundedSolid::PLUS);
-    addhe(solid, newEdge, newVertex, he, PolyhedralBoundedSolid::MINUS);
+    addhe(solidRef, newEdge, oldVertexRef, heRef, PolyhedralBoundedSolid::PLUS);
+    addhe(solidRef, newEdge, newVertex, heRef, PolyhedralBoundedSolid::MINUS);
 
-    newVertex->setEmanatingHalfEdge(he->previous());
-    oldVertex->setEmanatingHalfEdge(he);
+    newVertex->setEmanatingHalfEdge(heRef->previous());
+    oldVertexRef->setEmanatingHalfEdge(heRef);
 }
 
 bool failLringmv(const java::String& message)
@@ -155,95 +183,108 @@ bool failLringmv(const java::String& message)
     return false;
 }
 
+/// BORROW: `loopRef`, `destinationFaceRef`: valid during the call; never deleted here.
+/// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
 _PolyhedralBoundedSolidFace* validateLringmvInput(
-    _PolyhedralBoundedSolidLoop* loop,
-    _PolyhedralBoundedSolidFace* destinationFace)
+    _PolyhedralBoundedSolidLoop* loopRef,
+    _PolyhedralBoundedSolidFace* destinationFaceRef)
 {
-    if ( loop == 0 || destinationFace == 0 ) {
+    if ( loopRef == 0 || destinationFaceRef == 0 ) {
         failLringmv("Null input loop or destination face.");
         return 0;
     }
 
-    _PolyhedralBoundedSolidFace* sourceFace = loop->getParentFace();
-    if ( sourceFace == 0 ) {
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* sourceFaceRef = loopRef->getParentFace();
+    if ( sourceFaceRef == 0 ) {
         failLringmv("Given loop does not have a parent face.");
         return 0;
     }
-    if ( sourceFace->getParentSolid() != destinationFace->getParentSolid() ) {
+    if ( sourceFaceRef->getParentSolid() != destinationFaceRef->getParentSolid() ) {
         failLringmv("Loop move across different solids is not supported.");
         return 0;
     }
-    return sourceFace;
+    return sourceFaceRef;
 }
 
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+/// ARENA: `loopRef`: loop of the `boundariesList` of its face; deleted with the solid.
 void promoteLoopAsOuter(
-    _PolyhedralBoundedSolidFace* face,
-    _PolyhedralBoundedSolidLoop* loop)
+    _PolyhedralBoundedSolidFace* faceRef,
+    _PolyhedralBoundedSolidLoop* loopRef)
 {
-    long numberOfLoops = face->getBoundariesList().size();
-    if ( numberOfLoops <= 0 || face->getBoundariesList().get(0) == loop ) {
+    long numberOfLoops = faceRef->getBoundariesList().size();
+    if ( numberOfLoops <= 0 || faceRef->getBoundariesList().get(0) == loopRef ) {
         return;
     }
-    face->getBoundariesList().swapElements(loop, face->getBoundariesList().get(0));
+    faceRef->getBoundariesList().swapElements(loopRef, faceRef->getBoundariesList().get(0));
 }
 
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+/// ARENA: `loopRef`: loop of the `boundariesList` of its face; deleted with the solid.
 bool demoteLoopAsInner(
-    _PolyhedralBoundedSolidFace* face,
-    _PolyhedralBoundedSolidLoop* loop)
+    _PolyhedralBoundedSolidFace* faceRef,
+    _PolyhedralBoundedSolidLoop* loopRef)
 {
-    long numberOfLoops = face->getBoundariesList().size();
+    long numberOfLoops = faceRef->getBoundariesList().size();
     if ( numberOfLoops <= 1 ) {
         return failLringmv("Cannot mark the only boundary loop as inner.");
     }
-    if ( face->getBoundariesList().get(0) != loop ) {
+    if ( faceRef->getBoundariesList().get(0) != loopRef ) {
         return true;
     }
-    face->getBoundariesList().swapElements(loop, face->getBoundariesList().get(1));
+    faceRef->getBoundariesList().swapElements(loopRef, faceRef->getBoundariesList().get(1));
     return true;
 }
 
+/// ARENA: `loopRef`: loop of the `boundariesList` of its face; deleted with the solid.
+/// BORROW: `faceRef`: valid during the call; never deleted here.
 bool reorderLoopInSameFace(
-    _PolyhedralBoundedSolidLoop* loop,
-    _PolyhedralBoundedSolidFace* face,
+    _PolyhedralBoundedSolidLoop* loopRef,
+    _PolyhedralBoundedSolidFace* faceRef,
     bool setAsOuterLoop)
 {
-    if ( !face->getBoundariesList().locateWindowAtElem(loop) ) {
+    if ( !faceRef->getBoundariesList().locateWindowAtElem(loopRef) ) {
         return failLringmv(
             "Given loop was not found in its parent face boundaries.");
     }
     if ( setAsOuterLoop ) {
-        promoteLoopAsOuter(face, loop);
+        promoteLoopAsOuter(faceRef, loopRef);
         return true;
     }
-    return demoteLoopAsInner(face, loop);
+    return demoteLoopAsInner(faceRef, loopRef);
 }
 
+/// ARENA: `loopRef`: loop of the `boundariesList` of its face; deleted with the solid.
+/// BORROW: `sourceFaceRef`: valid during the call; never deleted here.
+/// ARENA: `destinationFaceRef`: face of the solid's `polygonsList`; deleted with the solid.
 bool moveLoopAcrossFaces(
-    _PolyhedralBoundedSolidLoop* loop,
-    _PolyhedralBoundedSolidFace* sourceFace,
-    _PolyhedralBoundedSolidFace* destinationFace,
+    _PolyhedralBoundedSolidLoop* loopRef,
+    _PolyhedralBoundedSolidFace* sourceFaceRef,
+    _PolyhedralBoundedSolidFace* destinationFaceRef,
     bool setAsOuterLoop)
 {
-    if ( sourceFace->getBoundariesList().size() <= 1 ) {
+    if ( sourceFaceRef->getBoundariesList().size() <= 1 ) {
         return failLringmv("Cannot move the only boundary loop of a face.");
     }
-    if ( !setAsOuterLoop && destinationFace->getBoundariesList().size() <= 0 ) {
+    if ( !setAsOuterLoop && destinationFaceRef->getBoundariesList().size() <= 0 ) {
         return failLringmv(
             "Cannot insert an inner loop into a face without outer loop.");
     }
-    if ( !sourceFace->getBoundariesList().locateWindowAtElem(loop) ) {
+    if ( !sourceFaceRef->getBoundariesList().locateWindowAtElem(loopRef) ) {
         return failLringmv(
             "Given loop was not found in source face boundaries.");
     }
 
-    sourceFace->getBoundariesList().removeElemAtWindow();
-    loop->setParentFace(destinationFace);
+    sourceFaceRef->getBoundariesList().removeElemAtWindow();
+    loopRef->setParentFace(destinationFaceRef);
 
     if ( setAsOuterLoop ) {
-        destinationFace->getBoundariesList().push(loop);
+        destinationFaceRef->getBoundariesList().push(loopRef);
     }
     else {
-        destinationFace->getBoundariesList().add(loop);
+        destinationFaceRef->getBoundariesList().add(loopRef);
     }
     return true;
 }
@@ -257,21 +298,26 @@ mvfs: MakeVertexFaceSolid, as described in sections [MANT1988].9.2.2,
 [MANT1988].11.3.1 and [MANT1988].11.5.1, following the structure of sample
 program [MANT1988].11.5.
 */
-void PolyhedralBoundedSolidEulerOperators::mvfs(PolyhedralBoundedSolid* solid, const Vector3Dd& p, int vertexId, int faceId)
+void PolyhedralBoundedSolidEulerOperators::mvfs(PolyhedralBoundedSolid* solidRef, const Vector3Dd& p, int vertexId, int faceId)
 {
+    /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`.
     _PolyhedralBoundedSolidFace* newFace;
+    /// OWN: handed to `parentLoopRef`.
     _PolyhedralBoundedSolidLoop* newLoop;
+    /// OWN: handed to list `getHalfEdgesList`, handed to `boundaryStartHalfEdgeRef`, handed to
+    /// `emanatingHalfEdgeRef`.
     _PolyhedralBoundedSolidHalfEdge* newHalfEdge;
+    /// OWN: handed to list `getVerticesList`, handed to `startingVertexRef`.
     _PolyhedralBoundedSolidVertex* newVertex;
 
-    if ( vertexId > solid->getMaxVertexId() ) solid->setMaxVertexId(vertexId);
-    if ( faceId > solid->getMaxFaceId() ) solid->setMaxFaceId(faceId);
+    if ( vertexId > solidRef->getMaxVertexId() ) solidRef->setMaxVertexId(vertexId);
+    if ( faceId > solidRef->getMaxFaceId() ) solidRef->setMaxFaceId(faceId);
 
-    newFace = new _PolyhedralBoundedSolidFace(solid, faceId);
-    solid->getPolygonsList().add(newFace);
+    newFace = new _PolyhedralBoundedSolidFace(solidRef, faceId);
+    solidRef->getPolygonsList().add(newFace);
     newLoop = new _PolyhedralBoundedSolidLoop(newFace);
     newVertex = new _PolyhedralBoundedSolidVertex(p, vertexId);
-    solid->getVerticesList().add(newVertex);
+    solidRef->getVerticesList().add(newVertex);
     newHalfEdge = new _PolyhedralBoundedSolidHalfEdge(newVertex, newLoop);
     newLoop->getHalfEdgesList().add(newHalfEdge);
     newLoop->setBoundaryStartHalfEdge(newHalfEdge);
@@ -284,70 +330,73 @@ void PolyhedralBoundedSolidEulerOperators::mvfs(PolyhedralBoundedSolid* solid, c
 kvfs: KillVertexFaceSolid, inverse of mvfs, as described in sections
 [MANT1988].9.2.2 and [MANT1988].11.5.1. The solid must be the skeletal one.
 */
-void PolyhedralBoundedSolidEulerOperators::kvfs(PolyhedralBoundedSolid* solid)
+void PolyhedralBoundedSolidEulerOperators::kvfs(PolyhedralBoundedSolid* solidRef)
 {
-    if ( solid->getPolygonsList().size() != 1 ) {
+    if ( solidRef->getPolygonsList().size() != 1 ) {
         throw VSDKFatalException(
             "kvfs: Not skeletal solid, not having exactly one loop!");
     }
-    if ( solid->getEdgesList().size() != 0 ) {
+    if ( solidRef->getEdgesList().size() != 0 ) {
         throw VSDKFatalException(
             "kvfs: Not skeletal solid, having some edges!");
     }
-    if ( solid->getVerticesList().size() != 1 ) {
+    if ( solidRef->getVerticesList().size() != 1 ) {
         throw VSDKFatalException(
             "kvfs: Not skeletal solid, not having exactly one vertex !");
     }
-    _PolyhedralBoundedSolidFace* killedFace = solid->getPolygonsList().get(0);
-    _PolyhedralBoundedSolidVertex* killedVertex = solid->getVerticesList().get(0);
-    solid->getPolygonsList().remove(0);
-    solid->getVerticesList().remove(0);
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* killedFaceRef = solidRef->getPolygonsList().get(0);
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* killedVertexRef = solidRef->getVerticesList().get(0);
+    solidRef->getPolygonsList().remove(0);
+    solidRef->getVerticesList().remove(0);
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
     long i;
-    for ( i = 0; i < killedFace->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = killedFace->getBoundariesList().get(i);
+    for ( i = 0; i < killedFaceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = killedFaceRef->getBoundariesList().get(i);
         long j;
-        for ( j = 0; j < loop->getHalfEdgesList().size(); j++ ) {
-            solid->retireHalfEdge(loop->getHalfEdgesList().get(j));
+        for ( j = 0; j < loopRef->getHalfEdgesList().size(); j++ ) {
+            solidRef->retireHalfEdge(loopRef->getHalfEdgesList().get(j));
         }
-        solid->retireLoop(loop);
+        solidRef->retireLoop(loopRef);
     }
-    solid->retireFace(killedFace);
-    solid->retireVertex(killedVertex);
+    solidRef->retireFace(killedFaceRef);
+    solidRef->retireVertex(killedVertexRef);
 }
 
 /**
 lmev: low level make edge vertex (vertex splitting operation), as described
 in sections [MANT1988].9.2.3, [MANT1988].11.3.2 and [MANT1988].11.5.1 and
-following sample program [MANT1988].11.6. When `he1` and `he2` are the same
+following sample program [MANT1988].11.6. When `he1Ref` and `he2Ref` are the same
 half-edge, the line-drawing strut is created.
 */
 void PolyhedralBoundedSolidEulerOperators::lmev(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref,
     int vertexId,
     const Vector3Dd& p)
 {
     PolyhedralBoundedSolidStatistics::recordLmevCall();
-    if ( he1 == 0 || he2 == 0 ) {
+    if ( he1Ref == 0 || he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordInvalidHalfEdgeInputCase();
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmev", "Calling with empty half-edge!");
         return;
     }
-    if ( he1->getStartingVertex() != he2->getStartingVertex() ) {
+    if ( he1Ref->getStartingVertex() != he2Ref->getStartingVertex() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         throw VSDKFatalException(
             "lmev: Half-edges not starting at the same vertex. Not supported case!");
     }
-    if ( he1 == he2 ) {
+    if ( he1Ref == he2Ref ) {
         PolyhedralBoundedSolidStatistics::recordHe1EqualsHe2Case();
-        insertLineDrawingEdge(solid, he1, vertexId, p);
+        insertLineDrawingEdge(solidRef, he1Ref, vertexId, p);
         return;
     }
-    splitVertexNeighborhood(solid, he1, he2, vertexId, p);
+    splitVertexNeighborhood(solidRef, he1Ref, he2Ref, vertexId, p);
 }
 
 /**
@@ -357,26 +406,26 @@ lmev, as described in sections [MANT1988].9.2.3, [MANT1988].11.3.4 and
 [.wMANT2008].
 */
 void PolyhedralBoundedSolidEulerOperators::lkev(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref)
 {
     PolyhedralBoundedSolidStatistics::recordLkevCall();
     //-----------------------------------------------------------------
-    if ( he1 == 0 || he2 == 0 ) {
+    if ( he1Ref == 0 || he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordInvalidHalfEdgeInputCase();
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lkev",
             "Two half-edges are needed for this Euler operator two work!");
         return;
     }
-    if ( he1->getParentEdge() == 0 || he1->getParentEdge() != he2->getParentEdge() ) {
+    if ( he1Ref->getParentEdge() == 0 || he1Ref->getParentEdge() != he2Ref->getParentEdge() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lkev",
             "Given half-edges must be the two halves of one edge!");
         return;
     }
-    if ( he1 == he2 ) {
+    if ( he1Ref == he2Ref ) {
         PolyhedralBoundedSolidStatistics::recordHe1EqualsHe2Case();
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lkev",
@@ -386,213 +435,248 @@ void PolyhedralBoundedSolidEulerOperators::lkev(
 
     //-----------------------------------------------------------------
     // Answer borrowed from [.wMANT2008]
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* he2next;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2nextRef;
 
-    he = he2->next();
-    while ( he != he1 ) {
-        he->setStartingVertex(he2->getStartingVertex());
-        he = he->mirrorHalfEdge()->next();
+    heRef = he2Ref->next();
+    while ( heRef != he1Ref ) {
+        heRef->setStartingVertex(he2Ref->getStartingVertex());
+        heRef = heRef->mirrorHalfEdge()->next();
     }
 
     // The surviving vertex must keep a live emanating half-edge
     // (defect E-05): he1.next() starts at he2's vertex; when that is he2
     // itself (strut seen from the other side) use he2.next() instead.
-    _PolyhedralBoundedSolidHalfEdge* he1next;
-    he1next = he1->next();
-    he2next = he2->next();
-    he1->getParentLoop()->unlistHalfEdge(he1);
-    he2->getParentLoop()->unlistHalfEdge(he2);
-    if ( he1next != he1 && he1next != he2 ) {
-        he2->getStartingVertex()->setEmanatingHalfEdge(he1next);
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1nextRef;
+    he1nextRef = he1Ref->next();
+    he2nextRef = he2Ref->next();
+    he1Ref->getParentLoop()->unlistHalfEdge(he1Ref);
+    he2Ref->getParentLoop()->unlistHalfEdge(he2Ref);
+    if ( he1nextRef != he1Ref && he1nextRef != he2Ref ) {
+        he2Ref->getStartingVertex()->setEmanatingHalfEdge(he1nextRef);
     }
-    else if ( he2next != he1 && he2next != he2 ) {
-        he2->getStartingVertex()->setEmanatingHalfEdge(he2next);
+    else if ( he2nextRef != he1Ref && he2nextRef != he2Ref ) {
+        he2Ref->getStartingVertex()->setEmanatingHalfEdge(he2nextRef);
     }
     else {
         // Loop becomes empty; he2 survives below as its edge-less
         // half-edge.
-        he2->getStartingVertex()->setEmanatingHalfEdge(he2);
+        he2Ref->getStartingVertex()->setEmanatingHalfEdge(he2Ref);
     }
 
-    _PolyhedralBoundedSolidEdge* killedEdge = he1->getParentEdge();
-    _PolyhedralBoundedSolidVertex* killedVertex = he1->getStartingVertex();
-    solid->getEdgesList().locateWindowAtElem(he1->getParentEdge());
-    solid->getEdgesList().removeElemAtWindow();
-    solid->getVerticesList().locateWindowAtElem(he1->getStartingVertex());
-    solid->getVerticesList().removeElemAtWindow();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentEdge`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidEdge* killedEdgeRef = he1Ref->getParentEdge();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* killedVertexRef = he1Ref->getStartingVertex();
+    solidRef->getEdgesList().locateWindowAtElem(he1Ref->getParentEdge());
+    solidRef->getEdgesList().removeElemAtWindow();
+    solidRef->getVerticesList().locateWindowAtElem(he1Ref->getStartingVertex());
+    solidRef->getVerticesList().removeElemAtWindow();
 
     bool he2Survives = false;
-    if ( he2->getParentLoop()->getHalfEdgesList().size() <= 0 ) {
-        he2->setParentEdge(0);
-        he2->getParentLoop()->getHalfEdgesList().add(he2);
-        he2->getParentLoop()->setBoundaryStartHalfEdge(he2);
+    if ( he2Ref->getParentLoop()->getHalfEdgesList().size() <= 0 ) {
+        he2Ref->setParentEdge(0);
+        he2Ref->getParentLoop()->getHalfEdgesList().add(he2Ref);
+        he2Ref->getParentLoop()->setBoundaryStartHalfEdge(he2Ref);
         he2Survives = true;
     }
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
-    solid->retireHalfEdge(he1);
+    solidRef->retireHalfEdge(he1Ref);
     if ( !he2Survives ) {
-        solid->retireHalfEdge(he2);
+        solidRef->retireHalfEdge(he2Ref);
     }
-    solid->retireEdge(killedEdge);
-    solid->retireVertex(killedVertex);
+    solidRef->retireEdge(killedEdgeRef);
+    solidRef->retireVertex(killedVertexRef);
 }
 
 /**
-lkef: Low Level Kill Edge Face, inverse of lmef. Removes the edge of `he1`
-and `he2` and joins their two faces; `he2.parentLoop.parentFace` is removed.
+lkef: Low Level Kill Edge Face, inverse of lmef. Removes the edge of `he1Ref`
+and `he2Ref` and joins their two faces; `he2.parentLoop.parentFace` is removed.
 */
 void PolyhedralBoundedSolidEulerOperators::lkef(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref)
 {
     PolyhedralBoundedSolidStatistics::recordLkefCall();
-    if ( he1->getParentEdge() != he2->getParentEdge() ) {
+    if ( he1Ref->getParentEdge() != he2Ref->getParentEdge() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         throw VSDKFatalException(
             "lkef: Given half-edges must lie over the same edge. Operation aborted.");
     }
-    if ( he1->getParentLoop()->getParentFace() == he2->getParentLoop()->getParentFace() ) {
+    if ( he1Ref->getParentLoop()->getParentFace() == he2Ref->getParentLoop()->getParentFace() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         throw VSDKFatalException(
             "lkef: Given half-edges must belong to different faces. Operation aborted.");
     }
 
-    _PolyhedralBoundedSolidEdge* edgeToBeKilled;
-    _PolyhedralBoundedSolidLoop* loopToBeKilled;
-    _PolyhedralBoundedSolidFace* faceToBeKilled;
-    _PolyhedralBoundedSolidHalfEdge* halfEdgePivot;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentEdge`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidEdge* edgeToBeKilledRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* loopToBeKilledRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* faceToBeKilledRef;
+    /// BORROW: `heRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* halfEdgePivotRef;
 
-    halfEdgePivot = he1->next();
-    _PolyhedralBoundedSolidHalfEdge* he1nextBeforeKill = halfEdgePivot;
-    _PolyhedralBoundedSolidHalfEdge* he2nextBeforeKill = he2->next();
-    edgeToBeKilled = he1->getParentEdge();
-    loopToBeKilled = he2->getParentLoop();
-    faceToBeKilled = loopToBeKilled->getParentFace();
+    halfEdgePivotRef = he1Ref->next();
+    /// BORROW: `halfEdgePivotRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1nextBeforeKillRef = halfEdgePivotRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2nextBeforeKillRef = he2Ref->next();
+    edgeToBeKilledRef = he1Ref->getParentEdge();
+    loopToBeKilledRef = he2Ref->getParentLoop();
+    faceToBeKilledRef = loopToBeKilledRef->getParentFace();
 
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> migratedHalfEdges;
 
-    _PolyhedralBoundedSolidHalfEdge* he;
-    he = he2->next();
-    int maxTraversal = he2->getParentLoop()->getHalfEdgesList().size() + 1;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, element of `migratedHalfEdges`;
+    /// valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    heRef = he2Ref->next();
+    int maxTraversal = he2Ref->getParentLoop()->getHalfEdgesList().size() + 1;
     int traversed = 0;
-    while ( he != he2 ) {
-        if ( he == 0 || traversed > maxTraversal ) {
+    while ( heRef != he2Ref ) {
+        if ( heRef == 0 || traversed > maxTraversal ) {
             PolyhedralBoundedSolidStatistics::recordConsistencyWarningCase();
             report(Logger::WARNING, "lkef",
                 "Detected inconsistent next-chain; falling back to halfEdgesList order.");
             migratedHalfEdges.clear();
             int idx;
-            for ( idx = 0; idx < he2->getParentLoop()->getHalfEdgesList().size(); idx++ ) {
-                _PolyhedralBoundedSolidHalfEdge* candidate;
-                candidate = he2->getParentLoop()->getHalfEdgesList().get(idx);
-                if ( candidate != he2 ) {
-                    migratedHalfEdges.add(candidate);
+            for ( idx = 0; idx < he2Ref->getParentLoop()->getHalfEdgesList().size(); idx++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidHalfEdge* candidateRef;
+                candidateRef = he2Ref->getParentLoop()->getHalfEdgesList().get(idx);
+                if ( candidateRef != he2Ref ) {
+                    migratedHalfEdges.add(candidateRef);
                 }
             }
             break;
         }
-        migratedHalfEdges.add(he);
-        he = he->next();
+        migratedHalfEdges.add(heRef);
+        heRef = heRef->next();
         traversed++;
     }
 
-    he1->getParentLoop()->unlistHalfEdge(he1);
-    he2->getParentLoop()->unlistHalfEdge(he2);
-    solid->getEdgesList().locateWindowAtElem(edgeToBeKilled);
-    solid->getEdgesList().removeElemAtWindow();
+    he1Ref->getParentLoop()->unlistHalfEdge(he1Ref);
+    he2Ref->getParentLoop()->unlistHalfEdge(he2Ref);
+    solidRef->getEdgesList().locateWindowAtElem(edgeToBeKilledRef);
+    solidRef->getEdgesList().removeElemAtWindow();
 
-    faceToBeKilled->getBoundariesList().locateWindowAtElem(loopToBeKilled);
-    faceToBeKilled->getBoundariesList().removeElemAtWindow();
-    solid->getPolygonsList().locateWindowAtElem(faceToBeKilled);
-    solid->getPolygonsList().removeElemAtWindow();
+    faceToBeKilledRef->getBoundariesList().locateWindowAtElem(loopToBeKilledRef);
+    faceToBeKilledRef->getBoundariesList().removeElemAtWindow();
+    solidRef->getPolygonsList().locateWindowAtElem(faceToBeKilledRef);
+    solidRef->getPolygonsList().removeElemAtWindow();
 
     long i;
     for ( i = migratedHalfEdges.size() - 1; i >= 0; i-- ) {
-        he = migratedHalfEdges.get(i);
-        he->setParentLoop(he1->getParentLoop());
-        he1->getParentLoop()->getHalfEdgesList().insertBefore(he, halfEdgePivot);
-        halfEdgePivot = he;
+        heRef = migratedHalfEdges.get(i);
+        heRef->setParentLoop(he1Ref->getParentLoop());
+        he1Ref->getParentLoop()->getHalfEdgesList().insertBefore(heRef, halfEdgePivotRef);
+        halfEdgePivotRef = heRef;
     }
 
     // If the killed face had additional loops (inner rings), transfer them
     // to the surviving face so their half-edges remain reachable.
-    while ( faceToBeKilled->getBoundariesList().size() > 0 ) {
-        _PolyhedralBoundedSolidLoop* orphanedLoop;
-        orphanedLoop = faceToBeKilled->getBoundariesList().get(0);
-        orphanedLoop->setParentFace(he1->getParentLoop()->getParentFace());
-        faceToBeKilled->getBoundariesList().remove(0);
-        he1->getParentLoop()->getParentFace()->getBoundariesList().add(orphanedLoop);
+    while ( faceToBeKilledRef->getBoundariesList().size() > 0 ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* orphanedLoopRef;
+        orphanedLoopRef = faceToBeKilledRef->getBoundariesList().get(0);
+        orphanedLoopRef->setParentFace(he1Ref->getParentLoop()->getParentFace());
+        faceToBeKilledRef->getBoundariesList().remove(0);
+        he1Ref->getParentLoop()->getParentFace()->getBoundariesList().add(orphanedLoopRef);
     }
 
     // Redirect vertex back-pointers away from the killed half-edges:
     // he2.next() starts at he1's vertex and he1.next() at he2's.
-    if ( he1->getStartingVertex()->getEmanatingHalfEdge() == he1 ||
-         he1->getStartingVertex()->getEmanatingHalfEdge() == he2 ) {
-        he1->getStartingVertex()->setEmanatingHalfEdge(he2nextBeforeKill);
+    if ( he1Ref->getStartingVertex()->getEmanatingHalfEdge() == he1Ref ||
+         he1Ref->getStartingVertex()->getEmanatingHalfEdge() == he2Ref ) {
+        he1Ref->getStartingVertex()->setEmanatingHalfEdge(he2nextBeforeKillRef);
     }
-    if ( he2->getStartingVertex()->getEmanatingHalfEdge() == he1 ||
-         he2->getStartingVertex()->getEmanatingHalfEdge() == he2 ) {
-        he2->getStartingVertex()->setEmanatingHalfEdge(he1nextBeforeKill);
+    if ( he2Ref->getStartingVertex()->getEmanatingHalfEdge() == he1Ref ||
+         he2Ref->getStartingVertex()->getEmanatingHalfEdge() == he2Ref ) {
+        he2Ref->getStartingVertex()->setEmanatingHalfEdge(he1nextBeforeKillRef);
     }
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
-    solid->retireHalfEdge(he1);
-    solid->retireHalfEdge(he2);
-    solid->retireEdge(edgeToBeKilled);
-    solid->retireLoop(loopToBeKilled);
-    solid->retireFace(faceToBeKilled);
+    solidRef->retireHalfEdge(he1Ref);
+    solidRef->retireHalfEdge(he2Ref);
+    solidRef->retireEdge(edgeToBeKilledRef);
+    solidRef->retireLoop(loopToBeKilledRef);
+    solidRef->retireFace(faceToBeKilledRef);
 }
 
 /**
 lmef: low level make edge face (face splitting operator), as described in
 sections [MANT1988].9.2.3, [MANT1988].11.3.3 and [MANT1988].11.5.1 and
-following sample program [MANT1988].11.7. `he1` ends in the new face.
+following sample program [MANT1988].11.7. `he1Ref` ends in the new face.
 */
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmef(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref,
     int newFaceId)
 {
     PolyhedralBoundedSolidStatistics::recordLmefCall();
+    /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`, returned to the caller.
     _PolyhedralBoundedSolidFace* newFace;
+    /// OWN: handed to `parentLoopRef`.
     _PolyhedralBoundedSolidLoop* newLoop;
-    _PolyhedralBoundedSolidLoop* oldLoop;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* oldLoopRef;
+    /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
     _PolyhedralBoundedSolidEdge* newEdge;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidHalfEdge* nhe1;
-    _PolyhedralBoundedSolidHalfEdge* nhe2;
+    /// BORROW: parameter `he1Ref`, result of `_PolyhedralBoundedSolidHalfEdge::next`, element of
+    /// `migratedHalfEdges`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* nhe1Ref;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* nhe2Ref;
 
-    if ( he1 == 0 ) {
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordInvalidHalfEdgeInputCase();
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmef",
             "Cannot split face because first half-edge is null.");
         return 0;
     }
-    if ( he2 == 0 ) {
+    if ( he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordInvalidHalfEdgeInputCase();
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmef",
             "Cannot split face because second half-edge is null.");
         return 0;
     }
-    if ( he1->getParentLoop() == 0 || he2->getParentLoop() == 0 ) {
+    if ( he1Ref->getParentLoop() == 0 || he2Ref->getParentLoop() == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmef",
             "Cannot split face because one input half-edge has no parent loop.");
         return 0;
     }
-    if ( he1->getStartingVertex() == 0 || he2->getStartingVertex() == 0 ) {
+    if ( he1Ref->getStartingVertex() == 0 || he2Ref->getStartingVertex() == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmef",
             "Cannot split face because one input half-edge has null starting vertex.");
         return 0;
     }
-    if ( he1->getParentLoop() != he2->getParentLoop() ) {
+    if ( he1Ref->getParentLoop() != he2Ref->getParentLoop() ) {
         // [MANT1988] Sec. 11.3.3 precondition (defect E-06): rejected
         // before any change to the solid.
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
@@ -601,47 +685,47 @@ _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmef(
         return 0;
     }
 
-    if ( newFaceId > solid->getMaxFaceId() ) solid->setMaxFaceId(newFaceId);
+    if ( newFaceId > solidRef->getMaxFaceId() ) solidRef->setMaxFaceId(newFaceId);
 
-    if ( he1 == he2 ) {
-        return lmefCircularFace(solid, he1, newFaceId);
+    if ( he1Ref == he2Ref ) {
+        return lmefCircularFace(solidRef, he1Ref, newFaceId);
     }
 
-    newFace = new _PolyhedralBoundedSolidFace(solid, newFaceId);
-    solid->getPolygonsList().add(newFace);
-    oldLoop = he1->getParentLoop();
+    newFace = new _PolyhedralBoundedSolidFace(solidRef, newFaceId);
+    solidRef->getPolygonsList().add(newFace);
+    oldLoopRef = he1Ref->getParentLoop();
     newLoop = new _PolyhedralBoundedSolidLoop(newFace);
     newEdge = new _PolyhedralBoundedSolidEdge();
-    solid->getEdgesList().add(newEdge);
+    solidRef->getEdgesList().add(newEdge);
 
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> migratedHalfEdges;
 
-    he = he1;
-    while ( he != he2 ) {
-        migratedHalfEdges.add(he);
-        he = he->next();
-        if ( he == he1 ) break;
+    heRef = he1Ref;
+    while ( heRef != he2Ref ) {
+        migratedHalfEdges.add(heRef);
+        heRef = heRef->next();
+        if ( heRef == he1Ref ) break;
     }
 
     long i;
     for ( i = 0; i < migratedHalfEdges.size(); i++ ) {
-        he = migratedHalfEdges.get(i);
-        he->setParentLoop(newLoop);
-        oldLoop->unlistHalfEdge(he);
-        newLoop->getHalfEdgesList().add(he);
+        heRef = migratedHalfEdges.get(i);
+        heRef->setParentLoop(newLoop);
+        oldLoopRef->unlistHalfEdge(heRef);
+        newLoop->getHalfEdgesList().add(heRef);
     }
 
-    nhe1 = addhe(solid, newEdge, he2->getStartingVertex(), he1, PolyhedralBoundedSolid::MINUS);
-    nhe2 = addhe(solid, newEdge, he1->getStartingVertex(), he2, PolyhedralBoundedSolid::PLUS);
-    if ( nhe1 == 0 || nhe2 == 0 ) {
+    nhe1Ref = addhe(solidRef, newEdge, he2Ref->getStartingVertex(), he1Ref, PolyhedralBoundedSolid::MINUS);
+    nhe2Ref = addhe(solidRef, newEdge, he1Ref->getStartingVertex(), he2Ref, PolyhedralBoundedSolid::PLUS);
+    if ( nhe1Ref == 0 || nhe2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmef",
             "Cannot split face because one generated half-edge is null.");
         return 0;
     }
 
-    newLoop->setBoundaryStartHalfEdge(nhe1);
-    he2->getParentLoop()->setBoundaryStartHalfEdge(nhe2);
+    newLoop->setBoundaryStartHalfEdge(nhe1Ref);
+    he2Ref->getParentLoop()->setBoundaryStartHalfEdge(nhe2Ref);
 
     return newFace;
 }
@@ -649,52 +733,62 @@ _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmef(
 /**
 `lmef(he, he)`: the "circular" face of Program 11.7 (defect E-04). The new
 edge starts and ends at `he.startingVertex`; one half lies alone in the
-new face's loop, the other is inserted before `he` in the old loop. When
-`he` is the edge-less half-edge of an empty loop it becomes the new
+new face's loop, the other is inserted before `heRef` in the old loop. When
+`heRef` is the edge-less half-edge of an empty loop it becomes the new
 face's half-edge, as `addhe` reuses it in the book.
 */
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmefCircularFace(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* heRef,
     int newFaceId)
 {
+    /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`, returned to the caller.
     _PolyhedralBoundedSolidFace* newFace;
+    /// OWN: handed to `parentLoopRef`.
     _PolyhedralBoundedSolidLoop* newLoop;
-    _PolyhedralBoundedSolidLoop* oldLoop;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* oldLoopRef;
+    /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
     _PolyhedralBoundedSolidEdge* newEdge;
-    _PolyhedralBoundedSolidHalfEdge* nhe1;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* nhe1Ref;
+    /// OWN: handed to list `getHalfEdgesList`, handed to `leftHalfRef`, handed to
+    /// `boundaryStartHalfEdgeRef`.
     _PolyhedralBoundedSolidHalfEdge* nhe2;
-    _PolyhedralBoundedSolidVertex* v;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vRef;
 
-    oldLoop = he->getParentLoop();
-    v = he->getStartingVertex();
-    newFace = new _PolyhedralBoundedSolidFace(solid, newFaceId);
-    solid->getPolygonsList().add(newFace);
+    oldLoopRef = heRef->getParentLoop();
+    vRef = heRef->getStartingVertex();
+    newFace = new _PolyhedralBoundedSolidFace(solidRef, newFaceId);
+    solidRef->getPolygonsList().add(newFace);
     newLoop = new _PolyhedralBoundedSolidLoop(newFace);
     newEdge = new _PolyhedralBoundedSolidEdge();
-    solid->getEdgesList().add(newEdge);
+    solidRef->getEdgesList().add(newEdge);
 
-    if ( he->getParentEdge() == 0 ) {
-        oldLoop->unlistHalfEdge(he);
-        nhe1 = he;
-        nhe1->setParentLoop(newLoop);
-        newLoop->getHalfEdgesList().add(nhe1);
-        nhe2 = new _PolyhedralBoundedSolidHalfEdge(v, oldLoop);
-        oldLoop->getHalfEdgesList().add(nhe2);
+    if ( heRef->getParentEdge() == 0 ) {
+        oldLoopRef->unlistHalfEdge(heRef);
+        nhe1Ref = heRef;
+        nhe1Ref->setParentLoop(newLoop);
+        newLoop->getHalfEdgesList().add(nhe1Ref);
+        nhe2 = new _PolyhedralBoundedSolidHalfEdge(vRef, oldLoopRef);
+        oldLoopRef->getHalfEdgesList().add(nhe2);
     }
     else {
-        nhe1 = new _PolyhedralBoundedSolidHalfEdge(v, newLoop);
-        newLoop->getHalfEdgesList().add(nhe1);
-        nhe2 = new _PolyhedralBoundedSolidHalfEdge(v, oldLoop);
-        oldLoop->getHalfEdgesList().insertBefore(nhe2, he);
+        nhe1Ref = new _PolyhedralBoundedSolidHalfEdge(vRef, newLoop);
+        newLoop->getHalfEdgesList().add(nhe1Ref);
+        nhe2 = new _PolyhedralBoundedSolidHalfEdge(vRef, oldLoopRef);
+        oldLoopRef->getHalfEdgesList().insertBefore(nhe2, heRef);
     }
-    nhe1->setParentEdge(newEdge);
+    nhe1Ref->setParentEdge(newEdge);
     nhe2->setParentEdge(newEdge);
-    newEdge->setRightHalf(nhe1);
+    newEdge->setRightHalf(nhe1Ref);
     newEdge->setLeftHalf(nhe2);
-    newLoop->setBoundaryStartHalfEdge(nhe1);
-    oldLoop->setBoundaryStartHalfEdge(nhe2);
-    v->setEmanatingHalfEdge(nhe2);
+    newLoop->setBoundaryStartHalfEdge(nhe1Ref);
+    oldLoopRef->setBoundaryStartHalfEdge(nhe2);
+    vRef->setEmanatingHalfEdge(nhe2);
     return newFace;
 }
 
@@ -704,15 +798,15 @@ described in sections [MANT1988].9.2.3 and [MANT1988].11.3.4, following
 sample program [MANT1988].11.8.
 */
 bool PolyhedralBoundedSolidEulerOperators::lkemr(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref)
 {
     PolyhedralBoundedSolidStatistics::recordLkemrCall();
     //-----------------------------------------------------------------
-    if ( he1 == 0 || he2 == 0 || he1 == he2 ||
-         he1->getParentEdge() == 0 || he1->getParentEdge() != he2->getParentEdge() ||
-         he1->getParentLoop() != he2->getParentLoop() ) {
+    if ( he1Ref == 0 || he2Ref == 0 || he1Ref == he2Ref ||
+         he1Ref->getParentEdge() == 0 || he1Ref->getParentEdge() != he2Ref->getParentEdge() ||
+         he1Ref->getParentLoop() != he2Ref->getParentLoop() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lkemr",
             java::String("Given half-edges must be the two halves of one edge in one loop. ")
@@ -729,111 +823,123 @@ bool PolyhedralBoundedSolidEulerOperators::lkemr(
     // half-edge of an empty loop (the book's delhe), so both "one
     // resulting loop empty" cases of Sec. 11.3.4 are handled (defect
     // E-02). Every vertex keeps a live emanating half-edge (E-03).
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, element of `ring`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// OWN: handed to `parentLoopRef`.
     _PolyhedralBoundedSolidLoop* newLoop;
-    _PolyhedralBoundedSolidLoop* oldLoop;
-    _PolyhedralBoundedSolidEdge* killedEdge;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* oldLoopRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentEdge`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidEdge* killedEdgeRef;
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> ring;
     int i;
 
-    oldLoop = he1->getParentLoop();
-    killedEdge = he1->getParentEdge();
-    for ( he = he1->next(); he != he2; he = he->next() ) {
-        ring.add(he);
+    oldLoopRef = he1Ref->getParentLoop();
+    killedEdgeRef = he1Ref->getParentEdge();
+    for ( heRef = he1Ref->next(); heRef != he2Ref; heRef = heRef->next() ) {
+        ring.add(heRef);
     }
-    newLoop = new _PolyhedralBoundedSolidLoop(oldLoop->getParentFace());
+    newLoop = new _PolyhedralBoundedSolidLoop(oldLoopRef->getParentFace());
 
     for ( i = 0; i < ring.size(); i++ ) {
-        he = ring.get(i);
-        oldLoop->getHalfEdgesList().locateWindowAtElem(he);
-        oldLoop->getHalfEdgesList().removeElemAtWindow();
-        newLoop->getHalfEdgesList().add(he);
-        he->setParentLoop(newLoop);
+        heRef = ring.get(i);
+        oldLoopRef->getHalfEdgesList().locateWindowAtElem(heRef);
+        oldLoopRef->getHalfEdgesList().removeElemAtWindow();
+        newLoop->getHalfEdgesList().add(heRef);
+        heRef->setParentLoop(newLoop);
     }
 
     // he2 always leaves the old loop.
-    oldLoop->getHalfEdgesList().locateWindowAtElem(he2);
-    oldLoop->getHalfEdgesList().removeElemAtWindow();
+    oldLoopRef->getHalfEdgesList().locateWindowAtElem(he2Ref);
+    oldLoopRef->getHalfEdgesList().removeElemAtWindow();
     if ( ring.isEmpty() ) {
-        he2->setParentEdge(0);
-        he2->setParentLoop(newLoop);
-        newLoop->getHalfEdgesList().add(he2);
+        he2Ref->setParentEdge(0);
+        he2Ref->setParentLoop(newLoop);
+        newLoop->getHalfEdgesList().add(he2Ref);
     }
     newLoop->setBoundaryStartHalfEdge(newLoop->getHalfEdgesList().get(0));
-    he2->getStartingVertex()->setEmanatingHalfEdge(newLoop->getBoundaryStartHalfEdge());
+    he2Ref->getStartingVertex()->setEmanatingHalfEdge(newLoop->getBoundaryStartHalfEdge());
 
     bool he1Survives = true;
-    if ( oldLoop->getHalfEdgesList().size() <= 1 ) {
+    if ( oldLoopRef->getHalfEdgesList().size() <= 1 ) {
         // Only he1 is left: it becomes the edge-less half-edge.
-        he1->setParentEdge(0);
-        oldLoop->setBoundaryStartHalfEdge(he1);
-        he1->getStartingVertex()->setEmanatingHalfEdge(he1);
+        he1Ref->setParentEdge(0);
+        oldLoopRef->setBoundaryStartHalfEdge(he1Ref);
+        he1Ref->getStartingVertex()->setEmanatingHalfEdge(he1Ref);
     }
     else {
-        _PolyhedralBoundedSolidHalfEdge* he1next = he1->next();
-        oldLoop->getHalfEdgesList().locateWindowAtElem(he1);
-        oldLoop->getHalfEdgesList().removeElemAtWindow();
-        oldLoop->setBoundaryStartHalfEdge(he1next);
-        he1->getStartingVertex()->setEmanatingHalfEdge(he1next);
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* he1nextRef = he1Ref->next();
+        oldLoopRef->getHalfEdgesList().locateWindowAtElem(he1Ref);
+        oldLoopRef->getHalfEdgesList().removeElemAtWindow();
+        oldLoopRef->setBoundaryStartHalfEdge(he1nextRef);
+        he1Ref->getStartingVertex()->setEmanatingHalfEdge(he1nextRef);
         he1Survives = false;
     }
 
-    solid->getEdgesList().locateWindowAtElem(killedEdge);
-    solid->getEdgesList().removeElemAtWindow();
+    solidRef->getEdgesList().locateWindowAtElem(killedEdgeRef);
+    solidRef->getEdgesList().removeElemAtWindow();
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
     if ( !he1Survives ) {
-        solid->retireHalfEdge(he1);
+        solidRef->retireHalfEdge(he1Ref);
     }
     if ( !ring.isEmpty() ) {
-        solid->retireHalfEdge(he2);
+        solidRef->retireHalfEdge(he2Ref);
     }
-    solid->retireEdge(killedEdge);
+    solidRef->retireEdge(killedEdgeRef);
     return true;
 }
 
 /**
 lkfmrh: low level kill face make ring hole in same shell, from exercise
-[MANT1988].11.5 and section [MANT1988].11.5.1. `face2` must be simple.
+[MANT1988].11.5 and section [MANT1988].11.5.1. `face2Ref` must be simple.
 */
 bool PolyhedralBoundedSolidEulerOperators::lkfmrh(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidFace* face1,
-    _PolyhedralBoundedSolidFace* face2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidFace* face1Ref,
+    _PolyhedralBoundedSolidFace* face2Ref)
 {
-    if ( face1 == 0 || face2 == 0 || face1 == face2 ||
-         face1->getParentSolid() != solid || face2->getParentSolid() != solid ) {
+    if ( face1Ref == 0 || face2Ref == 0 || face1Ref == face2Ref ||
+         face1Ref->getParentSolid() != solidRef || face2Ref->getParentSolid() != solidRef ) {
         report(Logger::WARNING, "lkfmrh",
             "Faces must be two distinct faces of the given solid!");
         return false;
     }
-    if ( face2->getBoundariesList().size() > 1 ) {
+    if ( face2Ref->getBoundariesList().size() > 1 ) {
         report(Logger::WARNING, "lkfmrh",
             "Internal face to form new loop must have just one boundary!");
         return false;
     }
 
+    /// OWN: handed to `parentLoopRef`.
     _PolyhedralBoundedSolidLoop* newLoop;
-    _PolyhedralBoundedSolidLoop* oldLoop;
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* oldLoopRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
     long i;
 
-    oldLoop = face2->getBoundariesList().get(0);
-    newLoop = new _PolyhedralBoundedSolidLoop(face1);
+    oldLoopRef = face2Ref->getBoundariesList().get(0);
+    newLoop = new _PolyhedralBoundedSolidLoop(face1Ref);
 
-    for ( i = 0; i < oldLoop->getHalfEdgesList().size(); i++ ) {
-        he = oldLoop->getHalfEdgesList().get(i);
-        he->setParentLoop(newLoop);
-        newLoop->getHalfEdgesList().add(he);
+    for ( i = 0; i < oldLoopRef->getHalfEdgesList().size(); i++ ) {
+        heRef = oldLoopRef->getHalfEdgesList().get(i);
+        heRef->setParentLoop(newLoop);
+        newLoop->getHalfEdgesList().add(heRef);
     }
     newLoop->setBoundaryStartHalfEdge(newLoop->getHalfEdgesList().get(0));
 
-    solid->getPolygonsList().locateWindowAtElem(face2);
-    solid->getPolygonsList().removeElemAtWindow();
+    solidRef->getPolygonsList().locateWindowAtElem(face2Ref);
+    solidRef->getPolygonsList().removeElemAtWindow();
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
-    solid->retireLoop(oldLoop);
-    solid->retireFace(face2);
+    solidRef->retireLoop(oldLoopRef);
+    solidRef->retireFace(face2Ref);
     return true;
 }
 
@@ -842,20 +948,21 @@ lmfkrh: low level make face kill ring hole, inverse of lkfmrh, from
 exercise [MANT1988].11.5 and section [MANT1988].11.5.1.
 */
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmfkrh(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidLoop* l,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidLoop* lRef,
     int newFaceId)
 {
+    /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`, returned to the caller.
     _PolyhedralBoundedSolidFace* newFace;
-    newFace = new _PolyhedralBoundedSolidFace(solid, newFaceId);
-    solid->getPolygonsList().add(newFace);
+    newFace = new _PolyhedralBoundedSolidFace(solidRef, newFaceId);
+    solidRef->getPolygonsList().add(newFace);
 
-    if ( newFaceId > solid->getMaxFaceId() ) solid->setMaxFaceId(newFaceId);
+    if ( newFaceId > solidRef->getMaxFaceId() ) solidRef->setMaxFaceId(newFaceId);
 
-    l->getParentFace()->getBoundariesList().locateWindowAtElem(l);
-    l->getParentFace()->getBoundariesList().removeElemAtWindow();
-    l->setParentFace(newFace);
-    newFace->getBoundariesList().add(l);
+    lRef->getParentFace()->getBoundariesList().locateWindowAtElem(lRef);
+    lRef->getParentFace()->getBoundariesList().removeElemAtWindow();
+    lRef->setParentFace(newFace);
+    newFace->getBoundariesList().add(lRef);
 
     return newFace;
 }
@@ -864,45 +971,46 @@ _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmfkrh(
 lkimrh: naming alias of lkfmrh for the [MANT1988].11.5 operator family.
 */
 void PolyhedralBoundedSolidEulerOperators::lkimrh(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidFace* face1,
-    _PolyhedralBoundedSolidFace* face2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidFace* face1Ref,
+    _PolyhedralBoundedSolidFace* face2Ref)
 {
-    lkfmrh(solid, face1, face2);
+    lkfmrh(solidRef, face1Ref, face2Ref);
 }
 
 /**
 lmikrh: naming alias of lmfkrh for the [MANT1988].11.5 operator family.
 */
 _PolyhedralBoundedSolidFace* PolyhedralBoundedSolidEulerOperators::lmikrh(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidLoop* l,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidLoop* lRef,
     int newFaceId)
 {
-    return lmfkrh(solid, l, newFaceId);
+    return lmfkrh(solidRef, lRef, newFaceId);
 }
 
 /**
-lringmv moves the loop `l` from its parent face to `toFace`, as inner loop
+lringmv moves the loop `lRef` from its parent face to `toFaceRef`, as inner loop
 or as outer loop following `setAsOuterLoop`. It is an addendum to lmef, not
 an Euler operator, following section [MANT1988].11.5.1.
 */
 bool PolyhedralBoundedSolidEulerOperators::lringmv(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidLoop* l,
-    _PolyhedralBoundedSolidFace* toFace,
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidLoop* lRef,
+    _PolyhedralBoundedSolidFace* toFaceRef,
     bool setAsOuterLoop)
 {
     PolyhedralBoundedSolidStatistics::recordLringmvCall();
-    (void)solid;
-    _PolyhedralBoundedSolidFace* fromFace = validateLringmvInput(l, toFace);
-    if ( fromFace == 0 ) {
+    (void)solidRef;
+    /// BORROW: result of `validateLringmvInput`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fromFaceRef = validateLringmvInput(lRef, toFaceRef);
+    if ( fromFaceRef == 0 ) {
         return false;
     }
-    if ( fromFace == toFace ) {
-        return reorderLoopInSameFace(l, toFace, setAsOuterLoop);
+    if ( fromFaceRef == toFaceRef ) {
+        return reorderLoopInSameFace(lRef, toFaceRef, setAsOuterLoop);
     }
-    return moveLoopAcrossFaces(l, fromFace, toFace, setAsOuterLoop);
+    return moveLoopAcrossFaces(lRef, fromFaceRef, toFaceRef, setAsOuterLoop);
 }
 
 /**
@@ -910,19 +1018,19 @@ lmekr: low level make edge kill ring, inverse of lkemr. Answer to exercise
 [MANT1988].11.4, with the signature from section [MANT1988].11.5.1.
 */
 void PolyhedralBoundedSolidEulerOperators::lmekr(
-    PolyhedralBoundedSolid* solid,
-    _PolyhedralBoundedSolidHalfEdge* he1,
-    _PolyhedralBoundedSolidHalfEdge* he2)
+    PolyhedralBoundedSolid* solidRef,
+    _PolyhedralBoundedSolidHalfEdge* he1Ref,
+    _PolyhedralBoundedSolidHalfEdge* he2Ref)
 {
     PolyhedralBoundedSolidStatistics::recordLmekrCall();
     //-----------------------------------------------------------------
-    if ( he1->getParentLoop() == he2->getParentLoop() ) {
+    if ( he1Ref->getParentLoop() == he2Ref->getParentLoop() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmekr",
             "Given half-edges are on the same loop. Operation aborted.");
         return;
     }
-    if ( he1->getParentLoop()->getParentFace() != he2->getParentLoop()->getParentFace() ) {
+    if ( he1Ref->getParentLoop()->getParentFace() != he2Ref->getParentLoop()->getParentFace() ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "lmekr",
             "Given half-edges are not on the same face. Operation aborted.");
@@ -931,16 +1039,20 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
 
     //-----------------------------------------------------------------
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> migratedHalfEdges;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidLoop* ringToKill;
+    /// BORROW: parameter `he2Ref`, result of `_PolyhedralBoundedSolidHalfEdge::next`, element of
+    /// `migratedHalfEdges`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* ringToKillRef;
 
-    ringToKill = he2->getParentLoop();
+    ringToKillRef = he2Ref->getParentLoop();
 
-    he = he2;
+    heRef = he2Ref;
     do {
-        migratedHalfEdges.add(he);
-        he = he->next();
-    } while ( he != he2 );
+        migratedHalfEdges.add(heRef);
+        heRef = heRef->next();
+    } while ( heRef != he2Ref );
 
     //-----------------------------------------------------------------
     long i;
@@ -952,34 +1064,40 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
     // other ring came first in the list was taken for the outer loop
     // (plan-stage11 Phase F).
     bool killsOuterLoop =
-        ringToKill->getParentFace()->getBoundariesList().get(0) == ringToKill;
+        ringToKillRef->getParentFace()->getBoundariesList().get(0) == ringToKillRef;
 
-    ringToKill->getHalfEdgesList().clear();
-    ringToKill->getParentFace()->getBoundariesList().locateWindowAtElem(ringToKill);
-    ringToKill->getParentFace()->getBoundariesList().removeElemAtWindow();
+    ringToKillRef->getHalfEdgesList().clear();
+    ringToKillRef->getParentFace()->getBoundariesList().locateWindowAtElem(ringToKillRef);
+    ringToKillRef->getParentFace()->getBoundariesList().removeElemAtWindow();
     // C++ port: the solid keeps the unlinked nodes (Java leaves them to
     // its garbage collector)
-    solid->retireLoop(ringToKill);
+    solidRef->retireLoop(ringToKillRef);
     if ( killsOuterLoop ) {
-        promoteLoopAsOuter(he1->getParentLoop()->getParentFace(), he1->getParentLoop());
+        promoteLoopAsOuter(he1Ref->getParentLoop()->getParentFace(), he1Ref->getParentLoop());
     }
 
     //-----------------------------------------------------------------
+    /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
     _PolyhedralBoundedSolidEdge* newEdge;
-    _PolyhedralBoundedSolidVertex* v1;
-    _PolyhedralBoundedSolidVertex* v2;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* v1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* v2Ref;
 
-    v1 = he1->getStartingVertex();
-    v2 = he2->getStartingVertex();
+    v1Ref = he1Ref->getStartingVertex();
+    v2Ref = he2Ref->getStartingVertex();
 
     newEdge = new _PolyhedralBoundedSolidEdge();
-    solid->getEdgesList().add(newEdge);
+    solidRef->getEdgesList().add(newEdge);
 
-    _PolyhedralBoundedSolidHalfEdge* heLast;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* heLastRef;
 
-    heLast = addhe(solid, newEdge, v2, he1, PolyhedralBoundedSolid::MINUS);
-    newEdge->setRightHalf(addhe(solid, newEdge, v1, heLast, PolyhedralBoundedSolid::MINUS));
-    newEdge->setLeftHalf(heLast);
+    heLastRef = addhe(solidRef, newEdge, v2Ref, he1Ref, PolyhedralBoundedSolid::MINUS);
+    newEdge->setRightHalf(addhe(solidRef, newEdge, v1Ref, heLastRef, PolyhedralBoundedSolid::MINUS));
+    newEdge->setLeftHalf(heLastRef);
 
     // Alas! This rare condition of not adding a migrated half edges
     // list of size 1 is to avoid adding an 0-length half-edge with no
@@ -987,17 +1105,17 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
     for ( i = 0;
           i < migratedHalfEdges.size() && migratedHalfEdges.size() > 1;
           i++ ) {
-        he = migratedHalfEdges.get(i);
-        he->setParentLoop(he1->getParentLoop());
-        he1->getParentLoop()->getHalfEdgesList().insertBefore(he, heLast);
+        heRef = migratedHalfEdges.get(i);
+        heRef->setParentLoop(he1Ref->getParentLoop());
+        he1Ref->getParentLoop()->getHalfEdgesList().insertBefore(heRef, heLastRef);
     }
     if ( migratedHalfEdges.size() == 1 ) {
         // C++ port: the solid keeps the unlinked node
-        solid->retireHalfEdge(he2);
+        solidRef->retireHalfEdge(he2Ref);
     }
     // heLast starts at v2 and is always in the merged loop; a lone ring
     // vertex had its edge-less half-edge dropped above (defect E-03).
-    v2->setEmanatingHalfEdge(heLast);
+    v2Ref->setEmanatingHalfEdge(heLastRef);
 }
 
 //= HIGH LEVEL EULER OPERATIONS ===================================
@@ -1006,26 +1124,30 @@ void PolyhedralBoundedSolidEulerOperators::lmekr(
 smev: "Strut" or line-drawing "Simplified" version of mev operator.
 */
 bool PolyhedralBoundedSolidEulerOperators::smev(
-    PolyhedralBoundedSolid* solid, int f1, int v1, int v4, const Vector3Dd& p)
+    PolyhedralBoundedSolid* solidRef, int f1, int v1, int v4, const Vector3Dd& p)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidHalfEdge* he1;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    he1 = oldFace1->findHalfEdge(v1);
-    if ( he1 == 0 ) {
+    he1Ref = oldFace1Ref->findHalfEdge(v1);
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev",
             EDGE_MESSAGE + str(v1) + EDGE_NOT_FOUND_IN_FACE_WILDCARD_MESSAGE +
             str(f1) + DOT);
         return false;
     }
-    lmev(solid, he1, he1, v4, p);
+    lmev(solidRef, he1Ref, he1Ref, v4, p);
     return true;
 }
 
@@ -1035,43 +1157,51 @@ Edges from `v1` -> `v2` (inclusive) to `v1` -> `v3` (exclusive) become
 adjacent to the new vertex `v4`.
 */
 bool PolyhedralBoundedSolidEulerOperators::mev(
-    PolyhedralBoundedSolid* solid, int f1, int f2,
+    PolyhedralBoundedSolid* solidRef, int f1, int f2,
     int v1, int v2, int v3, int v4, const Vector3Dd& p)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidFace* oldFace2;
-    _PolyhedralBoundedSolidHalfEdge* he1;
-    _PolyhedralBoundedSolidHalfEdge* he2;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace2Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    oldFace2 = solid->findFace(f2);
-    if ( oldFace2 == 0 ) {
+    oldFace2Ref = solidRef->findFace(f2);
+    if ( oldFace2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev", FACE_MESSAGE + str(f2) + NOT_FOUND_MESSAGE);
         return false;
     }
-    he1 = oldFace1->findHalfEdge(v1, v2);
-    if ( he1 == 0 ) {
+    he1Ref = oldFace1Ref->findHalfEdge(v1, v2);
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev",
             EDGE_MESSAGE + str(v1) + " - " + str(v2) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f1) + DOT);
         return false;
     }
-    he2 = oldFace2->findHalfEdge(v1, v3);
-    if ( he2 == 0 ) {
+    he2Ref = oldFace2Ref->findHalfEdge(v1, v3);
+    if ( he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mev",
             EDGE_MESSAGE + str(v1) + " - " + str(v3) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f2) + DOT);
         return false;
     }
-    lmev(solid, he1, he2, v4, p);
+    lmev(solidRef, he1Ref, he2Ref, v4, p);
     return true;
 }
 
@@ -1079,35 +1209,41 @@ bool PolyhedralBoundedSolidEulerOperators::mev(
 smef: simplified version of mef operator.
 */
 bool PolyhedralBoundedSolidEulerOperators::smef(
-    PolyhedralBoundedSolid* solid, int f1, int v1, int v3, int newFaceId)
+    PolyhedralBoundedSolid* solidRef, int f1, int v1, int v3, int newFaceId)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidHalfEdge* he1;
-    _PolyhedralBoundedSolidHalfEdge* he2;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "smef", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    he1 = oldFace1->findHalfEdge(v1);
-    if ( he1 == 0 ) {
+    he1Ref = oldFace1Ref->findHalfEdge(v1);
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "smef",
             EDGE_MESSAGE + str(v1) + EDGE_NOT_FOUND_IN_FACE_WILDCARD_MESSAGE +
             str(f1) + DOT);
         return false;
     }
-    he2 = oldFace1->findHalfEdge(v3);
-    if ( he2 == 0 ) {
+    he2Ref = oldFace1Ref->findHalfEdge(v3);
+    if ( he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "smef",
             EDGE_MESSAGE + str(v3) + EDGE_NOT_FOUND_IN_FACE_WILDCARD_MESSAGE +
             str(f1) + DOT);
         return false;
     }
-    return lmef(solid, he1, he2, newFaceId) != nullptr;
+    return lmef(solidRef, he1Ref, he2Ref, newFaceId) != nullptr;
 }
 
 /**
@@ -1115,106 +1251,126 @@ mef: (high level version) make edge face (face splitting operation).
 Executes a lmef in half-edges `v1`-`v2`, `v3`-`v4` of faces `f1` and `f2`.
 */
 bool PolyhedralBoundedSolidEulerOperators::mef(
-    PolyhedralBoundedSolid* solid, int f1, int f2,
+    PolyhedralBoundedSolid* solidRef, int f1, int f2,
     int v1, int v2, int v3, int v4, int newFaceId)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidFace* oldFace2;
-    _PolyhedralBoundedSolidHalfEdge* he1;
-    _PolyhedralBoundedSolidHalfEdge* he2;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace2Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mef", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    oldFace2 = solid->findFace(f2);
-    if ( oldFace2 == 0 ) {
+    oldFace2Ref = solidRef->findFace(f2);
+    if ( oldFace2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mef", FACE_MESSAGE + str(f2) + NOT_FOUND_MESSAGE);
         return false;
     }
-    he1 = oldFace1->findHalfEdge(v1, v2);
-    if ( he1 == 0 ) {
+    he1Ref = oldFace1Ref->findHalfEdge(v1, v2);
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mef",
             EDGE_MESSAGE + str(v1) + " - " + str(v2) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f1) + DOT);
         return false;
     }
-    he2 = oldFace2->findHalfEdge(v3, v4);
-    if ( he2 == 0 ) {
+    he2Ref = oldFace2Ref->findHalfEdge(v3, v4);
+    if ( he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "mef",
             EDGE_MESSAGE + str(v3) + " - " + str(v4) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f2) + DOT);
         return false;
     }
-    return lmef(solid, he1, he2, newFaceId) != nullptr;
+    return lmef(solidRef, he1Ref, he2Ref, newFaceId) != nullptr;
 }
 
 /**
 kemr: (high level version) kill edge make ring (loop splitting operation).
 */
 bool PolyhedralBoundedSolidEulerOperators::kemr(
-    PolyhedralBoundedSolid* solid, int f1, int f2,
+    PolyhedralBoundedSolid* solidRef, int f1, int f2,
     int v1, int v2, int v3, int v4)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidFace* oldFace2;
-    _PolyhedralBoundedSolidHalfEdge* he1;
-    _PolyhedralBoundedSolidHalfEdge* he2;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace2Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::findHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* he2Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "kemr", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    oldFace2 = solid->findFace(f2);
-    if ( oldFace2 == 0 ) {
+    oldFace2Ref = solidRef->findFace(f2);
+    if ( oldFace2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "kemr", FACE_MESSAGE + str(f2) + NOT_FOUND_MESSAGE);
         return false;
     }
-    he1 = oldFace1->findHalfEdge(v1, v2);
-    if ( he1 == 0 ) {
+    he1Ref = oldFace1Ref->findHalfEdge(v1, v2);
+    if ( he1Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "kemr",
             EDGE_MESSAGE + str(v1) + " - " + str(v2) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f1) + DOT);
         return false;
     }
-    he2 = oldFace2->findHalfEdge(v3, v4);
-    if ( he2 == 0 ) {
+    he2Ref = oldFace2Ref->findHalfEdge(v3, v4);
+    if ( he2Ref == 0 ) {
         PolyhedralBoundedSolidStatistics::recordOperationFailureCase();
         report(Logger::WARNING, "kemr",
             EDGE_MESSAGE + str(v3) + " - " + str(v4) +
             EDGE_NOT_FOUND_IN_FACE_MESSAGE + str(f2) + DOT);
         return false;
     }
-    return lkemr(solid, he1, he2);
+    return lkemr(solidRef, he1Ref, he2Ref);
 }
 
 /**
 kfmrh: (high level version) KillFaceMakeRingHole, for the same-shell case
 of section [MANT1988].9.2.4.
 */
-bool PolyhedralBoundedSolidEulerOperators::kfmrh(PolyhedralBoundedSolid* solid, int f1, int f2)
+bool PolyhedralBoundedSolidEulerOperators::kfmrh(PolyhedralBoundedSolid* solidRef, int f1, int f2)
 {
-    _PolyhedralBoundedSolidFace* oldFace1;
-    _PolyhedralBoundedSolidFace* oldFace2;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace1Ref;
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* oldFace2Ref;
 
-    oldFace1 = solid->findFace(f1);
-    if ( oldFace1 == 0 ) {
+    oldFace1Ref = solidRef->findFace(f1);
+    if ( oldFace1Ref == 0 ) {
         report(Logger::WARNING, "kfmrh", FACE_MESSAGE + str(f1) + NOT_FOUND_MESSAGE);
         return false;
     }
-    oldFace2 = solid->findFace(f2);
-    if ( oldFace2 == 0 ) {
+    oldFace2Ref = solidRef->findFace(f2);
+    if ( oldFace2Ref == 0 ) {
         report(Logger::WARNING, "kfmrh", FACE_MESSAGE + str(f2) + NOT_FOUND_MESSAGE);
         return false;
     }
-    return lkfmrh(solid, oldFace1, oldFace2);
+    return lkfmrh(solidRef, oldFace1Ref, oldFace2Ref);
 }

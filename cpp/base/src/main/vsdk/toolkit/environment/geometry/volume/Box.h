@@ -31,10 +31,13 @@ private:
     */
     void addControlSpecifications();
 public:
+    /// BORROW (return): array `bounds`; never deleted by the caller.
     Vector3Dd* getRawBounds() { return bounds; }
+    /// BORROW (return): array `bounds`; never deleted by the caller.
     const Vector3Dd* getRawBounds() const { return bounds; }
     Vector3Dd getCenter() const { return bounds[0].multiply(0.5).add(bounds[1].multiply(0.5)); }
     virtual ~Box() {}
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override { return new Box(bounds[0], bounds[1]); }
     void getBounds(GeometryBounds& result) const override;
     GeometryContainment classifyPoint(const Vector3Dd& p, double tolerance) const override;
@@ -42,9 +45,11 @@ public:
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = nullptr) const override;
-    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const override;
+        RayHit* resultRef, RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
 
@@ -65,13 +70,19 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
     // Java-parity legacy band: per-axis |p_i| within half_i +/- tolerance. It is
     // intentionally not the Euclidean band of classifyPoint.
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     Vector3Dd getSize() const { return bounds[1].subtract(bounds[0]); }
@@ -86,6 +97,7 @@ public:
     void setSizeZ(double dz) { setSize(getSize().withZ(dz)); }
 
 private:
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid();
 };
 

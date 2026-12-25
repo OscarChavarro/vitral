@@ -1,8 +1,8 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/media/shapeDescriptor/ShapeDescriptor.h"
-ShapeDescriptor::ShapeDescriptor(const java::String* label_) {
-    if (label_ != nullptr) {
-        label = new java::String(*label_);
+ShapeDescriptor::ShapeDescriptor(const java::String* labelRef) {
+    if (labelRef != nullptr) {
+        label = new java::String(*labelRef);
     } else {
         label = nullptr;
     }
@@ -22,12 +22,12 @@ java::String* ShapeDescriptor::getLabel() const {
     return nullptr;
 }
 
-void ShapeDescriptor::setLabel(const java::String* label_) {
+void ShapeDescriptor::setLabel(const java::String* labelRef) {
     if (label != nullptr) {
         delete label;
     }
-    if (label_ != nullptr) {
-        label = new java::String(*label_);
+    if (labelRef != nullptr) {
+        label = new java::String(*labelRef);
     } else {
         label = nullptr;
     }

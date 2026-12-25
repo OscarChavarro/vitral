@@ -6,15 +6,22 @@
 
 class _MgfMaterialEntitySupport {
   private:
-    static int materialLookup(const char *name, const _MgfReaderState *state);
-    static void selectMaterial(int handle, _MgfReaderState *state);
-    static int readValue(const java::String &argument, double minimum, double maximum, double *value);
+    /// BORROW: `nameRef`, `stateRef`: valid during the call; never deleted here.
+    static int materialLookup(const char *nameRef, const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void selectMaterial(int handle, _MgfReaderState *stateRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readValue(const java::String &argument, double minimum, double maximum, double *valueRef);
 
   public:
-    static int handleMaterialEntity(const java::ArrayList<java::String> &av, _MgfReaderState *state);
-    static void initMaterialContextTables(_MgfReaderState *state);
-    static bool mgfMaterialChanged(const MgfMaterialDefinition *material, const _MgfReaderState *state);
-    static void mgfGetCurrentMaterial(bool allSurfacesSided, _MgfReaderState *state);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static int handleMaterialEntity(const java::ArrayList<java::String> &av, _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void initMaterialContextTables(_MgfReaderState *stateRef);
+    /// BORROW: `materialRef`, `stateRef`: valid during the call; never deleted here.
+    static bool mgfMaterialChanged(const MgfMaterialDefinition *materialRef, const _MgfReaderState *stateRef);
+    /// BORROW: `stateRef`: valid during the call; never deleted here.
+    static void mgfGetCurrentMaterial(bool allSurfacesSided, _MgfReaderState *stateRef);
 };
 
 #endif

@@ -235,6 +235,7 @@ void SolidBoundaryTessellator::emitQuads(int axis)
 
 TriangleMesh* SolidBoundaryTessellator::buildMesh() const
 {
+    /// OWN: returned to the caller.
     TriangleMesh* mesh = new TriangleMesh();
     const int vertexCount = (int)vertexPoints.size();
     const int triangleCount = (int)(triangleIndices.size()/3);

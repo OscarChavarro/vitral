@@ -5,14 +5,21 @@ class Matrix4x4d;
 // Exact sufficient certificates; failure never establishes non-equivalence.
 class CsgDyadicSolid {
 private:
-    static bool proportional(const CsgDyadic* a, const CsgDyadic* b, int count);
-    static bool planeWorld(const double* local, const Matrix4x4d& forward, CsgDyadic* result);
-    static bool quadricWorld(const CsgDyadic* local, const Matrix4x4d& forward, CsgDyadic* result);
-    static bool quadricLocal(const double* local, CsgDyadic* result);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool proportional(const CsgDyadic* aRef, const CsgDyadic* bRef, int count);
+    /// BORROW: `localRef`, `resultRef`: valid during the call; never deleted here.
+    static bool planeWorld(const double* localRef, const Matrix4x4d& forward, CsgDyadic* resultRef);
+    /// BORROW: `localRef`, `resultRef`: valid during the call; never deleted here.
+    static bool quadricWorld(const CsgDyadic* localRef, const Matrix4x4d& forward, CsgDyadic* resultRef);
+    /// BORROW: `localRef`, `resultRef`: valid during the call; never deleted here.
+    static bool quadricLocal(const double* localRef, CsgDyadic* resultRef);
 public:
-    static bool samePlanes(const double* a, const Matrix4x4d& pa, const double* b, const Matrix4x4d& pb);
-    static bool sameQuadrics(const double* a, const Matrix4x4d& pa, const double* b, const Matrix4x4d& pb);
-    static bool sphereQuadric(double radius, const Matrix4x4d& ps, const double* q, const Matrix4x4d& pq);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool samePlanes(const double* aRef, const Matrix4x4d& pa, const double* bRef, const Matrix4x4d& pb);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool sameQuadrics(const double* aRef, const Matrix4x4d& pa, const double* bRef, const Matrix4x4d& pb);
+    /// BORROW: `qRef`: valid during the call; never deleted here.
+    static bool sphereQuadric(double radius, const Matrix4x4d& ps, const double* qRef, const Matrix4x4d& pq);
     static bool sameEllipsoids(double ra, const Matrix4x4d& pa, double rb, const Matrix4x4d& pb);
 };
 #endif

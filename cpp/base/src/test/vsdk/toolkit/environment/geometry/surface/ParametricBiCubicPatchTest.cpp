@@ -177,7 +177,6 @@ TEST(ParametricBiCubicPatchTest, RaysAimedAtSurfacePointsOfCurvedPatchesHitTheSu
             }
         }
     }
-    delete contour;
 }
 
 TEST(ParametricBiCubicPatchTest, RayLeavingFromTheSurfaceDoesNotHitItself) {
@@ -227,7 +226,6 @@ TEST(ParametricBiCubicPatchTest, MinMaxOfFergusonPatchContainsTheSampledSurface)
         }
     }
     delete[] minMax;
-    delete contour;
 }
 
 TEST(ParametricBiCubicPatchTest, given_planarBilinearBezierMesh_when_evaluated_then_matchesTheTypeScriptPort) {
@@ -268,7 +266,6 @@ TEST(ParametricBiCubicPatchTest, given_fergusonPatch_when_evaluatedAtItsCorners_
     EXPECT_LT(p10.subtract(Vector3Dd(1, 0, 0)).length(), EPS);
     EXPECT_LT(p11.subtract(Vector3Dd(1, 1, 0.4)).length(), EPS);
     EXPECT_LT(p01.subtract(Vector3Dd(0, 1, 0)).length(), EPS);
-    delete contour;
 }
 
 TEST(ParametricBiCubicPatchTest, given_curvedPatch_when_derivativesAreEvaluated_then_matchFiniteDifferences) {
@@ -293,7 +290,6 @@ TEST(ParametricBiCubicPatchTest, given_curvedPatch_when_derivativesAreEvaluated_
             EXPECT_LT(normal.subtract(ds.crossProduct(dt).normalized()).length(), 1.0e-6);
         }
     }
-    delete contour;
 }
 
 TEST(ParametricBiCubicPatchTest, given_aPatch_when_exportedToQuadMesh_then_itsVerticesAreOnThePatch) {
@@ -319,7 +315,6 @@ TEST(ParametricBiCubicPatchTest, given_aPatch_when_exportedToQuadMesh_then_itsVe
         }
     }
     delete mesh;
-    delete contour;
 }
 
 TEST(ParametricBiCubicPatchTest, given_aPatchNotBuilt_when_queried_then_hasNoHitsNorControlPoints) {

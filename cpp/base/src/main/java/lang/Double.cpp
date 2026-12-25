@@ -20,28 +20,30 @@ bool isSpace(char c)
 
 double Double::parseDouble(const java::String& text)
 {
-    const char* start = text.c_str();
-    while ( isSpace(*start) ) {
-        start++;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    while ( isSpace(*startRef) ) {
+        startRef++;
     }
-    if ( *start == '\0' ) {
+    if ( *startRef == '\0' ) {
         throw NumberFormatException(
             text.isEmpty() ? java::String("empty String") : text);
     }
-    char* end = nullptr;
-    double value = std::strtod(start, &end);
-    if ( end == start ) {
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char* endRef = nullptr;
+    double value = std::strtod(startRef, &endRef);
+    if ( endRef == startRef ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
     }
     // Java accepts an optional float/double suffix
-    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
-        end++;
+    if ( *endRef == 'd' || *endRef == 'D' || *endRef == 'f' || *endRef == 'F' ) {
+        endRef++;
     }
-    while ( isSpace(*end) ) {
-        end++;
+    while ( isSpace(*endRef) ) {
+        endRef++;
     }
-    if ( *end != '\0' ) {
+    if ( *endRef != '\0' ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
     }
@@ -72,17 +74,18 @@ java::String Double::toString(double value)
 
     // buffer is "[-]d.ddde[+-]xx": split digits and exponent
     bool negative = buffer[0] == '-';
-    const char* p = negative ? buffer + 1 : buffer;
+    /// BORROW: array `buffer`; valid in this function; never deleted here.
+    const char* pRef = negative ? buffer + 1 : buffer;
     char digits[32];
     int digitCount = 0;
-    while ( *p != 'e' && *p != '\0' ) {
-        if ( *p != '.' ) {
-            digits[digitCount++] = *p;
+    while ( *pRef != 'e' && *pRef != '\0' ) {
+        if ( *pRef != '.' ) {
+            digits[digitCount++] = *pRef;
         }
-        p++;
+        pRef++;
     }
     digits[digitCount] = '\0';
-    int exponent = (*p == 'e') ? std::atoi(p + 1) : 0;
+    int exponent = (*pRef == 'e') ? std::atoi(pRef + 1) : 0;
     while ( digitCount > 1 && digits[digitCount - 1] == '0' ) {
         digits[--digitCount] = '\0';
     }
@@ -128,27 +131,30 @@ java::String Double::toString(double value)
 
 int Integer::parseInt(const java::String& text)
 {
-    const char* start = text.c_str();
-    if ( *start == '\0' ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    if ( *startRef == '\0' ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
     }
-    const char* p = start;
-    if ( *p == '+' || *p == '-' ) {
-        p++;
+    /// BORROW: `startRef`; valid in this function; never deleted here.
+    const char* pRef = startRef;
+    if ( *pRef == '+' || *pRef == '-' ) {
+        pRef++;
     }
-    if ( *p == '\0' ) {
+    if ( *pRef == '\0' ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
     }
-    for ( const char* q = p; *q != '\0'; q++ ) {
-        if ( *q < '0' || *q > '9' ) {
+    /// BORROW: `pRef`; valid in this function; never deleted here.
+    for ( const char* qRef = pRef; *qRef != '\0'; qRef++ ) {
+        if ( *qRef < '0' || *qRef > '9' ) {
             throw NumberFormatException(
                 java::String("For input string: \"") + text + "\"");
         }
     }
     errno = 0;
-    long long value = std::strtoll(start, nullptr, 10);
+    long long value = std::strtoll(startRef, nullptr, 10);
     if ( errno != 0 || value < MIN_VALUE || value > MAX_VALUE ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
@@ -158,23 +164,26 @@ int Integer::parseInt(const java::String& text)
 
 long long Long::parseLong(const java::String& text)
 {
-    const char* start = text.c_str();
-    const char* p = start;
-    if ( *p == '+' || *p == '-' ) {
-        p++;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    /// BORROW: `startRef`; valid in this function; never deleted here.
+    const char* pRef = startRef;
+    if ( *pRef == '+' || *pRef == '-' ) {
+        pRef++;
     }
-    if ( *p == '\0' ) {
+    if ( *pRef == '\0' ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");
     }
-    for ( const char* q = p; *q != '\0'; q++ ) {
-        if ( *q < '0' || *q > '9' ) {
+    /// BORROW: `pRef`; valid in this function; never deleted here.
+    for ( const char* qRef = pRef; *qRef != '\0'; qRef++ ) {
+        if ( *qRef < '0' || *qRef > '9' ) {
             throw NumberFormatException(
                 java::String("For input string: \"") + text + "\"");
         }
     }
     errno = 0;
-    long long value = std::strtoll(start, nullptr, 10);
+    long long value = std::strtoll(startRef, nullptr, 10);
     if ( errno != 0 ) {
         throw NumberFormatException(
             java::String("For input string: \"") + text + "\"");

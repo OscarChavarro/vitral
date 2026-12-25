@@ -33,9 +33,11 @@ class IndirectIlluminationModelUtil {
     /** @return the bit of `value` in a set of schemes */
     static int bit(IndirectIlluminationModel value);
     /** Short name used by command lines and GLSL modules: "constantAmbient" */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *name(IndirectIlluminationModel value);
-    /** Inverse of `name`; false when the name is unknown */
-    static bool fromName(const char *name, IndirectIlluminationModel &outValue);
+    /** Inverse of `nameRef`; false when the name is unknown */
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static bool fromName(const char *nameRef, IndirectIlluminationModel &outValue);
 };
 
 #endif

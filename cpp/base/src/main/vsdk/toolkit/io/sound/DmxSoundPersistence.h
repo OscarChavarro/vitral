@@ -25,6 +25,7 @@ class DmxSoundPersistence
     The sound of a lump, owned by the caller, or null when DMX does not play it: another format, more samples
     than the lump has, or SHORTEST samples or less. Throws java::IOException when the lump can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *importSound(PersistenceElement &in, int length);
 };
 

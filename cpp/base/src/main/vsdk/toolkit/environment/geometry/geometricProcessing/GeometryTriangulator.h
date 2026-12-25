@@ -6,7 +6,8 @@ class TriangleMeshGroup;
 
 class GeometryTriangulator {
 public:
-    static bool exportToTriangleMeshGroup(Geometry* geometry, TriangleMeshGroup& outGroup);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static bool exportToTriangleMeshGroup(Geometry* geometryRef, TriangleMeshGroup& outGroup);
 };
 
 #endif

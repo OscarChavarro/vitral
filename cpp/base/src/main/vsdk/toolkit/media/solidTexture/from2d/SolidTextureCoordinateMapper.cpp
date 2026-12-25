@@ -6,15 +6,15 @@
 #include "vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapper.h"
 bool
 SolidTextureCoordinateMapper::cylindricalImageMap(
-    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *image, double *u, double *v) const
+    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *imageRef, double *uRef, double *vRef) const
 {
     double len;
     double theta;
 
-    if ((image->getOnceFlag()) && ((y < 0.0) || (y > 1.0))) {
+    if ((imageRef->getOnceFlag()) && ((y < 0.0) || (y > 1.0))) {
         return false;
     }
-    *v = std::fmod(y * image->getYSize(), image->getYSize());
+    *vRef = std::fmod(y * imageRef->getYSize(), imageRef->getYSize());
 
     len = java::Math::sqrt(x * x + y * y + z * z);
     if (len == 0.0) {
@@ -41,18 +41,18 @@ SolidTextureCoordinateMapper::cylindricalImageMap(
     }
     theta /= 2.0 * java::Math::PI;
 
-    *u = (theta * image->getXSize());
+    *uRef = (theta * imageRef->getXSize());
     return true;
 }
 
 bool
 SolidTextureCoordinateMapper::torusImageMap(
-    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *image, double *u, double *v) const
+    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *imageRef, double *uRef, double *vRef) const
 {
     double len;
     double phi;
     double theta;
-    const double r0 = image->getImageGradient().x();
+    const double r0 = imageRef->getImageGradient().x();
 
     len = java::Math::sqrt(x * x + z * z);
     if (len == 0.0) {
@@ -82,14 +82,14 @@ SolidTextureCoordinateMapper::torusImageMap(
 
     theta /= 2.0 * java::Math::PI;
     phi /= 2.0 * java::Math::PI;
-    *u = (-theta * image->getXSize());
-    *v = (phi * image->getYSize());
+    *uRef = (-theta * imageRef->getXSize());
+    *vRef = (phi * imageRef->getYSize());
     return true;
 }
 
 bool
 SolidTextureCoordinateMapper::sphericalImageMap(
-    double x, double y, double z, const RGBAImageHDRUncompressed *image, double *u, double *v) const
+    double x, double y, double z, const RGBAImageHDRUncompressed *imageRef, double *uRef, double *vRef) const
 {
     double len;
     double phi;
@@ -123,99 +123,99 @@ SolidTextureCoordinateMapper::sphericalImageMap(
         }
         theta /= 2.0 * java::Math::PI;
     }
-    *u = (theta * image->getXSize());
-    *v = (phi * image->getYSize());
+    *uRef = (theta * imageRef->getXSize());
+    *vRef = (phi * imageRef->getYSize());
     return true;
 }
 
 bool
 SolidTextureCoordinateMapper::planarImageMap(
-    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *image, double *u, double *v) const
+    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *imageRef, double *uRef, double *vRef) const
 {
-    if (image->getImageGradient().x() != 0.0) {
-        if ((image->getOnceFlag()) && ((x < 0.0) || (x > 1.0))) {
+    if (imageRef->getImageGradient().x() != 0.0) {
+        if ((imageRef->getOnceFlag()) && ((x < 0.0) || (x > 1.0))) {
             return false;
         }
-        if (image->getImageGradient().x() > 0) {
-            *u = std::fmod(x * image->getXSize(), image->getXSize());
+        if (imageRef->getImageGradient().x() > 0) {
+            *uRef = std::fmod(x * imageRef->getXSize(), imageRef->getXSize());
         } else {
-            *v = std::fmod(x * image->getYSize(), image->getYSize());
+            *vRef = std::fmod(x * imageRef->getYSize(), imageRef->getYSize());
         }
     }
-    if (image->getImageGradient().y() != 0.0) {
-        if ((image->getOnceFlag()) && ((y < 0.0) || (y > 1.0))) {
+    if (imageRef->getImageGradient().y() != 0.0) {
+        if ((imageRef->getOnceFlag()) && ((y < 0.0) || (y > 1.0))) {
             return false;
         }
-        if (image->getImageGradient().y() > 0) {
-            *u = std::fmod(y * image->getXSize(), image->getXSize());
+        if (imageRef->getImageGradient().y() > 0) {
+            *uRef = std::fmod(y * imageRef->getXSize(), imageRef->getXSize());
         } else {
-            *v = std::fmod(y * image->getYSize(), image->getYSize());
+            *vRef = std::fmod(y * imageRef->getYSize(), imageRef->getYSize());
         }
     }
-    if (image->getImageGradient().z() != 0.0) {
-        if ((image->getOnceFlag()) && ((z < 0.0) || (z > 1.0))) {
+    if (imageRef->getImageGradient().z() != 0.0) {
+        if ((imageRef->getOnceFlag()) && ((z < 0.0) || (z > 1.0))) {
             return false;
         }
-        if (image->getImageGradient().z() > 0) {
-            *u = std::fmod(z * image->getXSize(), image->getXSize());
+        if (imageRef->getImageGradient().z() > 0) {
+            *uRef = std::fmod(z * imageRef->getXSize(), imageRef->getXSize());
         } else {
-            *v = std::fmod(z * image->getYSize(), image->getYSize());
+            *vRef = std::fmod(z * imageRef->getYSize(), imageRef->getYSize());
         }
     }
     return true;
 }
 
 bool
-SolidTextureCoordinateMapper::map(double x, double y, double z, const ControlledRGBAImageHDRUncompressed *image,
-    double *xCoordinate, double *yCoordinate, double smallTolerance) const
+SolidTextureCoordinateMapper::map(double x, double y, double z, const ControlledRGBAImageHDRUncompressed *imageRef,
+    double *xCoordinateRef, double *yCoordinateRef, double smallTolerance) const
 {
-    switch (image->getMapType()) {
+    switch (imageRef->getMapType()) {
     case ImageToSolidTextureProjectionMethods::PLANAR_MAP:
-        if (!planarImageMap(x, y, z, image, xCoordinate, yCoordinate)) {
+        if (!planarImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef)) {
             return true;
         }
         break;
     case ImageToSolidTextureProjectionMethods::SPHERICAL_MAP:
-        if (!sphericalImageMap(x, y, z, image, xCoordinate, yCoordinate)) {
+        if (!sphericalImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef)) {
             return true;
         }
         break;
     case ImageToSolidTextureProjectionMethods::CYLINDRICAL_MAP:
-        if (!cylindricalImageMap(x, y, z, image, xCoordinate, yCoordinate)) {
+        if (!cylindricalImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef)) {
             return true;
         }
         break;
     case ImageToSolidTextureProjectionMethods::TORUS_MAP:
-        if (!torusImageMap(x, y, z, image, xCoordinate, yCoordinate)) {
+        if (!torusImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef)) {
             return true;
         }
         break;
     default:
-        if (!planarImageMap(x, y, z, image, xCoordinate, yCoordinate)) {
+        if (!planarImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef)) {
             return true;
         }
         break;
     }
 
-    *yCoordinate += smallTolerance;
-    *xCoordinate += smallTolerance;
-    *yCoordinate = (double)image->getYSize() - *yCoordinate;
+    *yCoordinateRef += smallTolerance;
+    *xCoordinateRef += smallTolerance;
+    *yCoordinateRef = (double)imageRef->getYSize() - *yCoordinateRef;
 
-    if (*xCoordinate < 0.0) {
-        *xCoordinate += (double)image->getXSize();
-    } else if (*xCoordinate >= (double)image->getXSize()) {
-        *xCoordinate -= (double)image->getXSize();
+    if (*xCoordinateRef < 0.0) {
+        *xCoordinateRef += (double)imageRef->getXSize();
+    } else if (*xCoordinateRef >= (double)imageRef->getXSize()) {
+        *xCoordinateRef -= (double)imageRef->getXSize();
     }
 
-    if (*yCoordinate < 0.0) {
-        *yCoordinate += (double)image->getYSize();
-    } else if (*yCoordinate >= (double)image->getYSize()) {
-        *yCoordinate -= (double)image->getYSize();
+    if (*yCoordinateRef < 0.0) {
+        *yCoordinateRef += (double)imageRef->getYSize();
+    } else if (*yCoordinateRef >= (double)imageRef->getYSize()) {
+        *yCoordinateRef -= (double)imageRef->getYSize();
     }
 
-    if ((*xCoordinate >= (double)image->getXSize()) ||
-        (*yCoordinate >= (double)image->getYSize()) || (*xCoordinate < 0.0) ||
-        (*yCoordinate < 0.0)) {
+    if ((*xCoordinateRef >= (double)imageRef->getXSize()) ||
+        (*yCoordinateRef >= (double)imageRef->getYSize()) || (*xCoordinateRef < 0.0) ||
+        (*yCoordinateRef < 0.0)) {
         Logger::reportMessage("MapTextureFixture", Logger::FATAL_ERROR, "", "\nPicture index out of range\n");
     }
 

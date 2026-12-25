@@ -32,16 +32,17 @@
 /** Filter of the edges around a vertex: only the constrained ones are part of the clusters. */
 template <class Tr>
 class _IsEdgeConstrained {
-  const Tr* triangulation;
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+  const Tr* triangulationRef;
 public:
   typedef typename Tr::EdgeCirculator EdgeCirculator;
 
-  _IsEdgeConstrained(const Tr& triangulation) : triangulation(&triangulation)
+  _IsEdgeConstrained(const Tr& triangulation) : triangulationRef(&triangulation)
   {}
 
   bool operator()(const EdgeCirculator& ec) const
   {
-    return triangulation->isConstrained(*ec);
+    return triangulationRef->isConstrained(*ec);
   }
 };
 

@@ -8,7 +8,9 @@ class ShaftPlane {
     double constantCoefficient;
 
   public:
+    /// BORROW (return): array `normal`; never deleted by the caller.
     const double *getNormal() const { return normal; }
+    /// BORROW (return): array `normal`; never deleted by the caller.
     double *getNormal() { return normal; }
     double getConstantCoefficient() const { return constantCoefficient; }
     void setConstantCoefficient(double value) { constantCoefficient = value; }

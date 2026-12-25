@@ -59,7 +59,8 @@ class Faure {
     int getMaximumSeed() const;
 
     /** Writes the getDimension() coordinates of point seed + getSkip() + 1 into x */
-    void getPoint(int seed, double x[]) const;
+    /// BORROW: `xRef`: valid during the call; never deleted here.
+    void getPoint(int seed, double xRef[]) const;
 };
 
 #endif

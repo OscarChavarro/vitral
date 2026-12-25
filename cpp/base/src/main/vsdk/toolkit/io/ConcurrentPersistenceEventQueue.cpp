@@ -15,9 +15,9 @@ ConcurrentPersistenceEventQueue::accept(const PersistenceEvent &event)
 }
 
 bool
-ConcurrentPersistenceEventQueue::poll(PersistenceEvent *event)
+ConcurrentPersistenceEventQueue::poll(PersistenceEvent *eventRef)
 {
-    return queue.poll(event);
+    return queue.poll(eventRef);
 }
 
 bool
@@ -27,15 +27,15 @@ ConcurrentPersistenceEventQueue::isEmpty() const
 }
 
 int
-ConcurrentPersistenceEventQueue::drainAsNdjson(java::String *lines)
+ConcurrentPersistenceEventQueue::drainAsNdjson(java::String *linesRef)
 {
     PersistenceEvent event;
     int count = 0;
 
     while ( queue.poll(&event) ) {
-        if ( lines != nullptr ) {
-            *lines += event.toJson();
-            *lines += '\n';
+        if ( linesRef != nullptr ) {
+            *linesRef += event.toJson();
+            *linesRef += '\n';
         }
         count++;
     }

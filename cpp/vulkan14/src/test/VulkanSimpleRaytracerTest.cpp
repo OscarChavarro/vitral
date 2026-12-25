@@ -84,9 +84,9 @@ class VulkanSimpleRaytracerTest : public ::testing::Test {
                 RGBPixel b;
                 image.getPixelRgb(x, y, &a);
                 expectedImage.getPixelRgb(x, y, &b);
-                const int red = static_cast<unsigned char>(a.r) - static_cast<unsigned char>(b.r);
-                const int green = static_cast<unsigned char>(a.g) - static_cast<unsigned char>(b.g);
-                const int blue = static_cast<unsigned char>(a.b) - static_cast<unsigned char>(b.b);
+                const int red = static_cast<unsigned char>(a.getR()) - static_cast<unsigned char>(b.getR());
+                const int green = static_cast<unsigned char>(a.getG()) - static_cast<unsigned char>(b.getG());
+                const int blue = static_cast<unsigned char>(a.getB()) - static_cast<unsigned char>(b.getB());
                 count += std::abs(red) > 8 || std::abs(green) > 8 || std::abs(blue) > 8 ? 1 : 0;
             }
         }

@@ -31,16 +31,18 @@ template<class Sample>
 void
 PolygonVisibilityBuffer<Sample>::clear() {
     const RasterRectangle2D &viewport = getViewport();
-    RasterDepthValue *const depth = context.getDepthBuffer();
+    /// BORROW: result of `PolygonRasterContext::getDepthBuffer`; valid in this function; never
+    /// deleted here.
+    RasterDepthValue *const depthRef = context.getDepthBuffer();
     for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
         const int firstSample = y * getWidth() + viewport.getMinX();
         const int endSample = firstSample + getViewportWidth();
         for ( int i = firstSample; i < endSample; i++ ) {
             samples[i] = background;
         }
-        if ( depth != nullptr ) {
+        if ( depthRef != nullptr ) {
             for ( int i = firstSample; i < endSample; i++ ) {
-                depth[i] = PolygonScanConverter::MAXIMUM_DEPTH;
+                depthRef[i] = PolygonScanConverter::MAXIMUM_DEPTH;
             }
         }
     }
@@ -48,15 +50,17 @@ PolygonVisibilityBuffer<Sample>::clear() {
 
 template<class Sample>
 void
-PolygonVisibilityBuffer<Sample>::drawPolygon(int numberOfVertices, const Vector3Dd *vertices, Sample value) {
-    const ScreenPolygon polygon = context.projectPolygon(numberOfVertices, vertices);
+PolygonVisibilityBuffer<Sample>::drawPolygon(int numberOfVertices, const Vector3Dd *verticesRef, Sample value) {
+    const ScreenPolygon polygon = context.projectPolygon(numberOfVertices, verticesRef);
     if ( polygon.getNumberOfVertices() == 0 ) {
         return;
     }
 
-    RasterDepthValue *const depth = context.getDepthBuffer();
-    if ( depth != nullptr ) {
-        PolygonScanConverter::scanZ(samples, depth, getWidth(), value, &polygon, &getViewport());
+    /// BORROW: result of `PolygonRasterContext::getDepthBuffer`; valid in this function; never
+    /// deleted here.
+    RasterDepthValue *const depthRef = context.getDepthBuffer();
+    if ( depthRef != nullptr ) {
+        PolygonScanConverter::scanZ(samples, depthRef, getWidth(), value, &polygon, &getViewport());
     } else {
         PolygonScanConverter::scanFlat(samples, getWidth(), value, &polygon, &getViewport());
     }

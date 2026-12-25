@@ -19,12 +19,16 @@ public:
     Document();
     virtual ~Document() {}
 
+    /// OWN (return): new node without parent; the caller deletes it or gives it to `appendChild`.
     Element* createElement(const java::String& tagName);
+    /// OWN (return): new node without parent; the caller deletes it or gives it to `appendChild`.
     Node* createTextNode(const java::String& data);
 
     /**
     @return the root element, or null for an empty document
     */
+    /// BORROW (return): node owned by this document, or null; valid while it lives; never deleted
+    /// by the caller.
     Element* getDocumentElement() const;
 
     /**

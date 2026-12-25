@@ -75,12 +75,13 @@ public:
     virtual ~TriangleArrayBuilder() {}
 
     /**
-    @param minmax bounding box as given by `Geometry::getMinMax()`, or null
+    @param minmaxRef bounding box as given by `Geometry::getMinMax()`, or null
     (it is not deleted)
     @return the longest side of the box (1 if there is no box), to be used as
     the characteristic size of a mesh
     */
-    static double characteristicSize(const double* minmax);
+    /// BORROW: `minmaxRef`: valid during the call; never deleted here.
+    static double characteristicSize(const double* minmaxRef);
 
     /**
     Adds one triangle; vertices are given counterclockwise seen from the side

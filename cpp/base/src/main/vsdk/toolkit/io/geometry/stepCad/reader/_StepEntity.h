@@ -26,6 +26,7 @@ This is an internal collaborator of `StepReader`.
 */
 class _StepEntity {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const COMPLEX_NAME;
 
 private:
@@ -81,9 +82,10 @@ public:
     {
         long int i;
         for ( i = 0; i < keysInInsertionOrder.size(); i++ ) {
-            _StepEntity** e = map.get(keysInInsertionOrder.get(i));
-            if ( e != nullptr ) {
-                delete *e;
+            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+            _StepEntity** eRef = map.get(keysInInsertionOrder.get(i));
+            if ( eRef != nullptr ) {
+                delete *eRef;
             }
         }
     }
@@ -93,11 +95,14 @@ public:
     one, which keeps its place in the iteration order.
     @param entity entity to store, owned by the map from now on
     */
+    /// OWN: `entity`: ownership passes to this map; deleted in the destructor, or in `put` when
+    /// replaced.
     void put(int id, _StepEntity* entity)
     {
-        _StepEntity** previous = map.get(id);
-        if ( previous != nullptr ) {
-            delete *previous;
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        _StepEntity** previousRef = map.get(id);
+        if ( previousRef != nullptr ) {
+            delete *previousRef;
         }
         else {
             keysInInsertionOrder.add(id);
@@ -108,10 +113,13 @@ public:
     /**
     @return the entity with the given id, or null
     */
+    /// BORROW (return): entity owned by this map, or null; valid while the map lives; never deleted
+    /// by the caller.
     _StepEntity* get(int id) const
     {
-        const _StepEntity* const* e = map.get(id);
-        return e != nullptr ? const_cast<_StepEntity*>(*e) : nullptr;
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        const _StepEntity* const* eRef = map.get(id);
+        return eRef != nullptr ? const_cast<_StepEntity*>(*eRef) : nullptr;
     }
 
     long int size() const
@@ -128,6 +136,7 @@ public:
     }
 
 private:
+    /// OWN: elements deleted in the destructor, or in `put` when replaced.
     java::HashMap<int, _StepEntity*> map;
     java::ArrayList<int> keysInInsertionOrder;
 

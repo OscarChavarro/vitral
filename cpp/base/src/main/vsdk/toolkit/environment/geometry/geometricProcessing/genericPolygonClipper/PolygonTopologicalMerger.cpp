@@ -26,12 +26,13 @@ static bool areCollinear(const Vertex2D& a, const Vertex2D& b, const Vertex2D& c
     return std::fabs(cross) <= epsilon;
 }
 
-static java::ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contour, double epsilon)
+/// BORROW: `contourRef`: valid during the call; never deleted here.
+static java::ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contourRef, double epsilon)
 {
     java::ArrayList<Vertex2D> withoutDuplicates;
     java::ArrayList<Vertex2D> simplified;
-    for (long int i = 0; i < contour->getVertices().size(); ++i) {
-        Vertex2D v = contour->getVertices().get(i);
+    for (long int i = 0; i < contourRef->getVertices().size(); ++i) {
+        Vertex2D v = contourRef->getVertices().get(i);
         if (withoutDuplicates.size() == 0 ||
             !samePoint(withoutDuplicates.get(withoutDuplicates.size() - 1), v, epsilon)) {
             withoutDuplicates.add(copyVertex(v));
@@ -72,21 +73,27 @@ static bool areEquivalentContours(const java::ArrayList<Vertex2D>& a, const java
     return false;
 }
 
-struct PointKey {
+class PointKey {
+private:
     long long quantizedX;
     long long quantizedY;
+
+public:
     explicit PointKey(const Vertex2D& p, double epsilon)
         : quantizedX(static_cast<long long>(std::llround(p.getX() / epsilon))),
           quantizedY(static_cast<long long>(std::llround(p.getY() / epsilon))) {}
     bool operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+
+    long long getQuantizedX() const { return quantizedX; }
+    long long getQuantizedY() const { return quantizedY; }
 };
 
 static int compareKeys(const PointKey& a, const PointKey& b)
 {
-    if (a.quantizedX < b.quantizedX) return -1;
-    if (a.quantizedX > b.quantizedX) return 1;
-    if (a.quantizedY < b.quantizedY) return -1;
-    if (a.quantizedY > b.quantizedY) return 1;
+    if (a.getQuantizedX() < b.getQuantizedX()) return -1;
+    if (a.getQuantizedX() > b.getQuantizedX()) return 1;
+    if (a.getQuantizedY() < b.getQuantizedY()) return -1;
+    if (a.getQuantizedY() > b.getQuantizedY()) return 1;
     return 0;
 }
 
@@ -104,14 +111,15 @@ static void addOutgoingIndex(
     java::HashMap<PointKey, java::ArrayList<int> >& outgoing,
     const PointKey& key, int index)
 {
-    java::ArrayList<int>* values = outgoing.get(key);
-    if (values == 0) {
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    java::ArrayList<int>* valuesRef = outgoing.get(key);
+    if (valuesRef == 0) {
         java::ArrayList<int> newValues;
         newValues.add(index);
         outgoing.put(key, newValues);
         return;
     }
-    values->add(index);
+    valuesRef->add(index);
 }
 
 /**
@@ -119,29 +127,44 @@ Cells of the ends of an edge, the same for both directions. It only has the
 cells and not the points: a hash map uses all the bytes of its keys, and the
 same point can come with different rounding errors.
 */
-struct EdgeKey {
+class EdgeKey {
+private:
     PointKey startKey;
     PointKey endKey;
+
+public:
     EdgeKey(const PointKey& a, const PointKey& b)
         : startKey(compareKeys(a, b) <= 0 ? a : b), endKey(compareKeys(a, b) <= 0 ? b : a) {}
     bool operator==(const EdgeKey& o) const { return startKey == o.startKey && endKey == o.endKey; }
 };
 
-struct Segment2D {
+class Segment2D {
+private:
     Vertex2D start;
     Vertex2D end;
+
+public:
     // Only used by ArrayList
     Segment2D() : start(), end() {}
     Segment2D(const Vertex2D& startIn, const Vertex2D& endIn) : start(startIn), end(endIn) {}
+
+    const Vertex2D& getStart() const { return start; }
+    const Vertex2D& getEnd() const { return end; }
 };
 
-struct SplitPoint {
+class SplitPoint {
+private:
     double segmentParameter;
     Vertex2D point;
+
+public:
     // Only used by ArrayList
     SplitPoint() : segmentParameter(0.0), point() {}
     SplitPoint(double segmentParameterIn, const Vertex2D& pointIn) : segmentParameter(segmentParameterIn), point(pointIn) {}
     bool operator<(const SplitPoint& o) const { return segmentParameter < o.segmentParameter; }
+
+    double getSegmentParameter() const { return segmentParameter; }
+    const Vertex2D& getPoint() const { return point; }
 };
 
 static void sortSplitPoints(java::ArrayList<SplitPoint>& values)
@@ -157,26 +180,32 @@ static void sortSplitPoints(java::ArrayList<SplitPoint>& values)
     }
 }
 
-struct DirectedEdge {
+class DirectedEdge {
+private:
     Vertex2D start;
     Vertex2D end;
+
+public:
     // Only used by ArrayList
     DirectedEdge() : start(), end() {}
     DirectedEdge(const Vertex2D& s, const Vertex2D& e) : start(s), end(e) {}
+
+    const Vertex2D& getStart() const { return start; }
+    const Vertex2D& getEnd() const { return end; }
 };
 
 static double parameterOnSegment(const Segment2D& seg, const Vertex2D& p, double epsilon)
 {
-    double dx = seg.end.getX() - seg.start.getX();
-    double dy = seg.end.getY() - seg.start.getY();
+    double dx = seg.getEnd().getX() - seg.getStart().getX();
+    double dy = seg.getEnd().getY() - seg.getStart().getY();
     double len2 = dx * dx + dy * dy;
     if (len2 <= epsilon * epsilon) return -1.0;
-    double t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
+    double t = ((p.getX() - seg.getStart().getX()) * dx + (p.getY() - seg.getStart().getY()) * dy) / len2;
     if (t < -epsilon || t > 1.0 + epsilon) return -1.0;
     if (t < 0.0) t = 0.0;
     else if (t > 1.0) t = 1.0;
-    double projx = seg.start.getX() + t * dx;
-    double projy = seg.start.getY() + t * dy;
+    double projx = seg.getStart().getX() + t * dx;
+    double projy = seg.getStart().getY() + t * dy;
     double dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
     if (dist2 > epsilon * epsilon) return -1.0;
     return t;
@@ -195,46 +224,57 @@ static java::ArrayList<SplitPoint> dedupSplitPoints(const java::ArrayList<SplitP
     for (size_t i = 0; i < static_cast<size_t>(in.size()); ++i) {
         const SplitPoint& cur = in.get(i);
         if (out.size() == 0
-            || std::fabs(out.get(out.size() - 1).segmentParameter - cur.segmentParameter) > epsilon
-            || !samePoint(out.get(out.size() - 1).point, cur.point, epsilon)) {
+            || std::fabs(out.get(out.size() - 1).getSegmentParameter() - cur.getSegmentParameter()) > epsilon
+            || !samePoint(out.get(out.size() - 1).getPoint(), cur.getPoint(), epsilon)) {
             out.add(cur);
         }
     }
     return out;
 }
 
-struct MergerVertexIndex {
+class MergerVertexIndex {
+private:
     double x;
     double y;
     long order;
+
+public:
+    double getX() const { return x; }
+    void setX(double value) { x = value; }
+    double getY() const { return y; }
+    void setY(double value) { y = value; }
+    long getOrder() const { return order; }
+    void setOrder(long value) { order = value; }
 };
 
-static void sortMergerVertices(MergerVertexIndex* values, MergerVertexIndex* scratch, long begin, long end)
+/// BORROW: `valuesRef`, `scratchRef`: valid during the call; never deleted here.
+static void sortMergerVertices(MergerVertexIndex* valuesRef, MergerVertexIndex* scratchRef, long begin, long end)
 {
     if (end - begin < 2) return;
     const long middle = begin + (end - begin) / 2;
-    sortMergerVertices(values, scratch, begin, middle);
-    sortMergerVertices(values, scratch, middle, end);
+    sortMergerVertices(valuesRef, scratchRef, begin, middle);
+    sortMergerVertices(valuesRef, scratchRef, middle, end);
     long a = begin, b = middle;
     for (long i = begin; i < end; ++i) {
-        if (b == end || (a < middle && values[a].x <= values[b].x)) scratch[i] = values[a++];
-        else scratch[i] = values[b++];
+        if (b == end || (a < middle && valuesRef[a].getX() <= valuesRef[b].getX())) scratchRef[i] = valuesRef[a++];
+        else scratchRef[i] = valuesRef[b++];
     }
-    for (long i = begin; i < end; ++i) values[i] = scratch[i];
+    for (long i = begin; i < end; ++i) valuesRef[i] = scratchRef[i];
 }
 
-static void sortMergerOrders(long* values, long* scratch, long begin, long end)
+/// BORROW: `valuesRef`, `scratchRef`: valid during the call; never deleted here.
+static void sortMergerOrders(long* valuesRef, long* scratchRef, long begin, long end)
 {
     if (end - begin < 2) return;
     const long middle = begin + (end - begin) / 2;
-    sortMergerOrders(values, scratch, begin, middle);
-    sortMergerOrders(values, scratch, middle, end);
+    sortMergerOrders(valuesRef, scratchRef, begin, middle);
+    sortMergerOrders(valuesRef, scratchRef, middle, end);
     long a = begin, b = middle;
     for (long i = begin; i < end; ++i) {
-        if (b == end || (a < middle && values[a] <= values[b])) scratch[i] = values[a++];
-        else scratch[i] = values[b++];
+        if (b == end || (a < middle && valuesRef[a] <= valuesRef[b])) scratchRef[i] = valuesRef[a++];
+        else scratchRef[i] = valuesRef[b++];
     }
-    for (long i = begin; i < end; ++i) values[i] = scratch[i];
+    for (long i = begin; i < end; ++i) valuesRef[i] = scratchRef[i];
 }
 
 /**
@@ -247,63 +287,68 @@ static void splitAndAccumulateSegments(
 {
     java::HashMap<EdgeKey, int> positions;
     const long vertexCount = 2 * segments.size();
+    /// OWN: deleted in this function.
     MergerVertexIndex* vertices = new MergerVertexIndex[vertexCount];
+    /// OWN: deleted in this function.
     MergerVertexIndex* scratch = new MergerVertexIndex[vertexCount];
+    /// OWN: deleted in this function.
     long* candidates = new long[vertexCount];
+    /// OWN: deleted in this function.
     long* candidateScratch = new long[vertexCount];
     for (long i = 0; i < vertexCount; ++i) {
-        const Vertex2D& p = i % 2 == 0 ? segments.get(i / 2).start : segments.get(i / 2).end;
-        vertices[i].x = p.getX();
-        vertices[i].y = p.getY();
-        vertices[i].order = i;
+        const Vertex2D& p = i % 2 == 0 ? segments.get(i / 2).getStart() : segments.get(i / 2).getEnd();
+        vertices[i].setX(p.getX());
+        vertices[i].setY(p.getY());
+        vertices[i].setOrder(i);
     }
     sortMergerVertices(vertices, scratch, 0, vertexCount);
     for (size_t i = 0; i < static_cast<size_t>(segments.size()); ++i) {
         const Segment2D& seg = segments.get(i);
         java::ArrayList<SplitPoint> splitPoints;
-        splitPoints.add(SplitPoint(0.0, seg.start));
-        splitPoints.add(SplitPoint(1.0, seg.end));
-        const double minX = (seg.start.getX() < seg.end.getX() ? seg.start.getX() : seg.end.getX()) - epsilon;
-        const double maxX = (seg.start.getX() > seg.end.getX() ? seg.start.getX() : seg.end.getX()) + epsilon;
-        const double minY = (seg.start.getY() < seg.end.getY() ? seg.start.getY() : seg.end.getY()) - epsilon;
-        const double maxY = (seg.start.getY() > seg.end.getY() ? seg.start.getY() : seg.end.getY()) + epsilon;
+        splitPoints.add(SplitPoint(0.0, seg.getStart()));
+        splitPoints.add(SplitPoint(1.0, seg.getEnd()));
+        const double minX = (seg.getStart().getX() < seg.getEnd().getX() ? seg.getStart().getX() : seg.getEnd().getX()) - epsilon;
+        const double maxX = (seg.getStart().getX() > seg.getEnd().getX() ? seg.getStart().getX() : seg.getEnd().getX()) + epsilon;
+        const double minY = (seg.getStart().getY() < seg.getEnd().getY() ? seg.getStart().getY() : seg.getEnd().getY()) - epsilon;
+        const double maxY = (seg.getStart().getY() > seg.getEnd().getY() ? seg.getStart().getY() : seg.getEnd().getY()) + epsilon;
         long low = 0, high = vertexCount;
         while (low < high) {
             const long middle = low + (high - low) / 2;
-            if (vertices[middle].x < minX) low = middle + 1;
+            if (vertices[middle].getX() < minX) low = middle + 1;
             else high = middle;
         }
         long candidateCount = 0;
-        for (long j = low; j < vertexCount && vertices[j].x <= maxX; ++j) {
-            if (vertices[j].y >= minY && vertices[j].y <= maxY) candidates[candidateCount++] = vertices[j].order;
+        for (long j = low; j < vertexCount && vertices[j].getX() <= maxX; ++j) {
+            if (vertices[j].getY() >= minY && vertices[j].getY() <= maxY) candidates[candidateCount++] = vertices[j].getOrder();
         }
         // Keep the original order for equal split parameters and coordinates.
         sortMergerOrders(candidates, candidateScratch, 0, candidateCount);
         for (long j = 0; j < candidateCount; ++j) {
             const long order = candidates[j];
             const Segment2D& source = segments.get(order / 2);
-            maybeAddPointOnSegment(seg, order % 2 == 0 ? source.start : source.end, epsilon, splitPoints);
+            maybeAddPointOnSegment(seg, order % 2 == 0 ? source.getStart() : source.getEnd(), epsilon, splitPoints);
         }
         sortSplitPoints(splitPoints);
         java::ArrayList<SplitPoint> dedup = dedupSplitPoints(splitPoints, epsilon);
         for (size_t j = 0; j + 1 < static_cast<size_t>(dedup.size()); ++j) {
-            const Vertex2D& p0 = dedup.get(j).point;
-            const Vertex2D& p1 = dedup.get(j + 1).point;
+            const Vertex2D& p0 = dedup.get(j).getPoint();
+            const Vertex2D& p1 = dedup.get(j + 1).getPoint();
             if (samePoint(p0, p1, epsilon)) continue;
             const PointKey key0(p0, epsilon);
             const PointKey key1(p1, epsilon);
             const EdgeKey key(key0, key1);
-            const int *position = positions.get(key);
-            if (position == 0) {
+            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+            const int *positionRef = positions.get(key);
+            if (positionRef == 0) {
                 positions.put(key, (int)edges.size());
                 edges.add(DirectedEdge(p0, p1));
                 balances.add(1);
             }
-            else if (samePoint(edges.get(*position).start, p0, epsilon)) {
-                balances.get(*position) += 1;
+            else if (samePoint(edges.get(*positionRef).getStart(), p0, epsilon)) {
+                balances.get(*positionRef) += 1;
             }
             else {
-                balances.get(*position) -= 1;
+                balances.get(*positionRef) -= 1;
             }
         }
     }
@@ -323,8 +368,8 @@ static int chooseNextEdge(
         int idx = candidates.get(i);
         if (containsIndex(used, idx)) continue;
         const DirectedEdge& e = edges.get(idx);
-        double dx = e.end.getX() - e.start.getX();
-        double dy = e.end.getY() - e.start.getY();
+        double dx = e.getEnd().getX() - e.getStart().getX();
+        double dy = e.getEnd().getY() - e.getStart().getY();
         double cross = prevDx * dy - prevDy * dx;
         double dot = prevDx * dx + prevDy * dy;
         double angle = std::atan2(cross, dot);
@@ -344,10 +389,10 @@ static java::ArrayList<Vertex2D> traceLoop(
 {
     java::ArrayList<Vertex2D> loop;
     const DirectedEdge& startEdge = edges.get(startEdgeIndex);
-    Vertex2D start = startEdge.start;
-    Vertex2D current = startEdge.end;
-    double prevDx = startEdge.end.getX() - startEdge.start.getX();
-    double prevDy = startEdge.end.getY() - startEdge.start.getY();
+    Vertex2D start = startEdge.getStart();
+    Vertex2D current = startEdge.getEnd();
+    double prevDx = startEdge.getEnd().getX() - startEdge.getStart().getX();
+    double prevDy = startEdge.getEnd().getY() - startEdge.getStart().getY();
     int guard = static_cast<int>(edges.size()) * 2 + 4;
 
     used.add(startEdgeIndex);
@@ -357,16 +402,17 @@ static java::ArrayList<Vertex2D> traceLoop(
     while (!samePoint(current, start, epsilon) && guard > 0) {
         PointKey key(current, epsilon);
         int nextEdge = -1;
-        const java::ArrayList<int>* candidates = outgoing.get(key);
-        if (candidates != 0) {
-            nextEdge = chooseNextEdge(edges, *candidates, used, prevDx, prevDy);
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        const java::ArrayList<int>* candidatesRef = outgoing.get(key);
+        if (candidatesRef != 0) {
+            nextEdge = chooseNextEdge(edges, *candidatesRef, used, prevDx, prevDy);
         }
         if (nextEdge < 0) break;
         used.add(nextEdge);
         const DirectedEdge& e = edges.get(nextEdge);
-        prevDx = e.end.getX() - e.start.getX();
-        prevDy = e.end.getY() - e.start.getY();
-        current = e.end;
+        prevDx = e.getEnd().getX() - e.getStart().getX();
+        prevDy = e.getEnd().getY() - e.getStart().getY();
+        current = e.getEnd();
         if (!samePoint(current, start, epsilon)) {
             loop.add(copyVertex(current));
         }
@@ -385,7 +431,7 @@ static java::ArrayList< java::ArrayList<Vertex2D> > extractLoopsFromBoundaryEdge
     java::ArrayList<int> used;
     java::ArrayList< java::ArrayList<Vertex2D> > loops;
     for (size_t i = 0; i < static_cast<size_t>(edges.size()); ++i) {
-        PointKey key(edges.get(i).start, epsilon);
+        PointKey key(edges.get(i).getStart(), epsilon);
         addOutgoingIndex(outgoing, key, static_cast<int>(i));
     }
     for (size_t i = 0; i < static_cast<size_t>(edges.size()); ++i) {
@@ -419,24 +465,25 @@ static java::ArrayList< java::ArrayList<Vertex2D> > weldInternalEdges(
     for (long int i = 0; i < edges.size(); ++i) {
         const DirectedEdge& edge = edges.get(i);
         if (balances.get(i) > 0) boundaryEdges.add(edge);
-        else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.end, edge.start));
+        else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.getEnd(), edge.getStart()));
     }
     if (boundaryEdges.size() == 0) return java::ArrayList< java::ArrayList<Vertex2D> >();
     return extractLoopsFromBoundaryEdges(boundaryEdges, epsilon);
 }
 
-void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon) { mergeInPlace(polygon, 1E-9); }
+void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygonRef) { mergeInPlace(polygonRef, 1E-9); }
 
-void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
+void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygonRef, double epsilon)
 {
-    if (polygon == 0) return;
+    if (polygonRef == 0) return;
     java::ArrayList< java::ArrayList<Vertex2D> > canonicalContours;
     java::HashMap<long long, java::ArrayList<int> > contourBins;
     java::ArrayList<int> unindexedContours;
 
-    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
-        _Polygon2DContour* contour = polygon->getLoops().get(i);
-        java::ArrayList<Vertex2D> normalized = normalizeContour(contour, epsilon);
+    for (long int i = 0; i < polygonRef->getLoops().size(); ++i) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = polygonRef->getLoops().get(i);
+        java::ArrayList<Vertex2D> normalized = normalizeContour(contourRef, epsilon);
         if (normalized.size() < 3) continue;
 
         double minX = normalized.get(0).getX();
@@ -451,10 +498,11 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
         bool duplicate = false;
         if (indexed) {
             for (int offset = -2; offset <= 2 && !duplicate; ++offset) {
-                const java::ArrayList<int>* indices = contourBins.get(bin + offset);
-                if (!indices) continue;
-                for (long j = 0; j < indices->size(); ++j) {
-                    if (areEquivalentContours(canonicalContours.get(indices->get(j)), normalized, epsilon)) {
+                /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+                const java::ArrayList<int>* indicesRef = contourBins.get(bin + offset);
+                if (!indicesRef) continue;
+                for (long j = 0; j < indicesRef->size(); ++j) {
+                    if (areEquivalentContours(canonicalContours.get(indicesRef->get(j)), normalized, epsilon)) {
                         duplicate = true;
                         break;
                     }
@@ -473,8 +521,9 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
             const int index = static_cast<int>(canonicalContours.size());
             canonicalContours.add(normalized);
             if (indexed) {
-                java::ArrayList<int>* indices = contourBins.get(bin);
-                if (indices) indices->add(index);
+                /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+                java::ArrayList<int>* indicesRef = contourBins.get(bin);
+                if (indicesRef) indicesRef->add(index);
                 else {
                     java::ArrayList<int> values;
                     values.add(index);
@@ -487,19 +536,19 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
 
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
-    for (long int i = 0; i < polygon->getLoops().size(); ++i) {
-        delete polygon->getLoops().get(i);
+    for (long int i = 0; i < polygonRef->getLoops().size(); ++i) {
+        delete polygonRef->getLoops().get(i);
     }
-    polygon->getLoops().clear();
+    polygonRef->getLoops().clear();
 
     for (size_t i = 0; i < static_cast<size_t>(canonicalContours.size()); ++i) {
-        polygon->nextLoop();
+        polygonRef->nextLoop();
         const java::ArrayList<Vertex2D>& contour = canonicalContours.get(i);
         for (size_t j = 0; j < static_cast<size_t>(contour.size()); ++j) {
             const Vertex2D& v = contour.get(j);
-            polygon->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
+            polygonRef->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
         }
     }
 
-    if (polygon->getLoops().size() == 0) polygon->nextLoop();
+    if (polygonRef->getLoops().size() == 0) polygonRef->nextLoop();
 }

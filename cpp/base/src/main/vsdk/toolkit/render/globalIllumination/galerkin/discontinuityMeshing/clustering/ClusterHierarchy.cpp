@@ -8,10 +8,13 @@ ClusterNode *ClusterHierarchy::buildFaces(int first, int last, const java::Array
     if ( first > last ) return nullptr;
     if ( first == last ) return faces.get(first) != nullptr ? new ClusterNode(faces.get(first)) : nullptr;
     const int middle = first + (last - first) / 2;
+    /// OWN: new subtree; ownership passes to the parent node or to the caller.
     ClusterNode *left = buildFaces(first, middle, faces);
+    /// OWN: new subtree; ownership passes to the parent node or to the caller.
     ClusterNode *right = buildFaces(middle + 1, last, faces);
     if ( left == nullptr ) return right;
     if ( right == nullptr ) return left;
+    /// OWN: returned to the caller.
     ClusterNode *node = new ClusterNode();
     node->addChild(left);
     node->addChild(right);
@@ -19,17 +22,19 @@ ClusterNode *ClusterHierarchy::buildFaces(int first, int last, const java::Array
 }
 
 ClusterNode *ClusterHierarchy::buildGeometry(
-    const GalerkinGeometryTable *geometries, int node, const java::ArrayList<PatchMesh *> &faces)
+    const GalerkinGeometryTable *geometriesRef, int node, const java::ArrayList<PatchMesh *> &faces)
 {
-    if ( geometries == nullptr || node < 0 || geometries->getFirstFace(node) > geometries->getLastFace(node) ) {
+    if ( geometriesRef == nullptr || node < 0 || geometriesRef->getFirstFace(node) > geometriesRef->getLastFace(node) ) {
         return nullptr;
     }
-    if ( !geometries->isAggregate(node) ) {
-        return buildFaces(geometries->getFirstFace(node), geometries->getLastFace(node), faces);
+    if ( !geometriesRef->isAggregate(node) ) {
+        return buildFaces(geometriesRef->getFirstFace(node), geometriesRef->getLastFace(node), faces);
     }
+    /// OWN: deleted in this function, returned to the caller.
     ClusterNode *cluster = new ClusterNode();
-    for ( int i = 0; i < geometries->getNumberOfItems(node); i++ ) {
-        ClusterNode *child = buildGeometry(geometries, geometries->getItem(node, i), faces);
+    for ( int i = 0; i < geometriesRef->getNumberOfItems(node); i++ ) {
+        /// OWN: handed to list `children`.
+        ClusterNode *child = buildGeometry(geometriesRef, geometriesRef->getItem(node, i), faces);
         if ( child != nullptr ) cluster->addChild(child);
     }
     if ( cluster->getNumberOfChildren() == 0 ) {
@@ -39,18 +44,18 @@ ClusterNode *ClusterHierarchy::buildGeometry(
     return cluster;
 }
 
-void ClusterHierarchy::assignIds(ClusterNode *node) {
-    node->setId(numberOfClusters++);
-    if ( node->getMesh() != nullptr ) {
-        patchNodes.set(node->getFirstFace(), node);
-        node->getMesh()->setClusterNode(node);
+void ClusterHierarchy::assignIds(ClusterNode *nodeRef) {
+    nodeRef->setId(numberOfClusters++);
+    if ( nodeRef->getMesh() != nullptr ) {
+        patchNodes.set(nodeRef->getFirstFace(), nodeRef);
+        nodeRef->getMesh()->setClusterNode(nodeRef);
     }
-    for ( int i = 0; i < node->getNumberOfChildren(); i++ ) assignIds(node->getChild(i));
+    for ( int i = 0; i < nodeRef->getNumberOfChildren(); i++ ) assignIds(nodeRef->getChild(i));
 }
 
 ClusterHierarchy::ClusterHierarchy(
-    const GalerkinGeometryTable *geometries, int rootNode, const java::ArrayList<PatchMesh *> &faces):
-    root(buildGeometry(geometries, rootNode, faces)), numberOfClusters(0), patchNodes()
+    const GalerkinGeometryTable *geometriesRef, int rootNode, const java::ArrayList<PatchMesh *> &faces):
+    root(buildGeometry(geometriesRef, rootNode, faces)), numberOfClusters(0), patchNodes()
 {
     for ( int i = 0; i < faces.size(); i++ ) patchNodes.add(nullptr);
     if ( root != nullptr ) {

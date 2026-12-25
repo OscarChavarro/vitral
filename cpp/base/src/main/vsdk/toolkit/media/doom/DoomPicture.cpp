@@ -32,16 +32,17 @@ bool DoomPicture::hasTransparency() const
 /**
 The bytes of each color of the palette, 256 * 3 (getColorAt gives a copy)
 */
-void DoomPicture::paletteBytes(const RGBColorPalette &palette, unsigned char *rgb)
+void DoomPicture::paletteBytes(const RGBColorPalette &palette, unsigned char *rgbRef)
 {
     for (int i = 0; i < palette.size() && i < 256; i++)
     {
+        /// OWN: deleted in this function.
         const ColorRgb *color = palette.getColorAt(i);
         if (color != nullptr)
         {
-            rgb[i * 3] = static_cast<unsigned char>(color->r() * 255.0 + 0.5);
-            rgb[i * 3 + 1] = static_cast<unsigned char>(color->g() * 255.0 + 0.5);
-            rgb[i * 3 + 2] = static_cast<unsigned char>(color->b() * 255.0 + 0.5);
+            rgbRef[i * 3] = static_cast<unsigned char>(color->r() * 255.0 + 0.5);
+            rgbRef[i * 3 + 1] = static_cast<unsigned char>(color->g() * 255.0 + 0.5);
+            rgbRef[i * 3 + 2] = static_cast<unsigned char>(color->b() * 255.0 + 0.5);
         }
         delete color;
     }
@@ -51,6 +52,7 @@ RGBImageUncompressed *DoomPicture::exportToRgbImage(const RGBColorPalette &palet
 {
     unsigned char rgb[256 * 3] = {};
     paletteBytes(palette, rgb);
+    /// OWN: returned to the caller.
     RGBImageUncompressed *image = new RGBImageUncompressed();
     image->init(width, height);
     for (int y = 0; y < height; y++)
@@ -74,6 +76,7 @@ RGBAImageUncompressed *DoomPicture::exportToRgbaImage(const RGBColorPalette &pal
 {
     unsigned char rgb[256 * 3] = {};
     paletteBytes(palette, rgb);
+    /// OWN: returned to the caller.
     RGBAImageUncompressed *image = new RGBAImageUncompressed();
     image->init(width, height);
     for (int y = 0; y < height; y++)

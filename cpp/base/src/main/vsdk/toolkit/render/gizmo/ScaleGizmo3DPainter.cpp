@@ -16,12 +16,13 @@ constexpr double ScaleGizmo3DPainter::HANDLE_OPACITY;
 constexpr double ScaleGizmo3DPainter::CONTOUR_DEPTH_BIAS;
 
 namespace {
-java::ArrayList<Vector3Dd> asList(const Vector3Dd* vertices, int count)
+/// BORROW: `verticesRef`: valid during the call; never deleted here.
+java::ArrayList<Vector3Dd> asList(const Vector3Dd* verticesRef, int count)
 {
     java::ArrayList<Vector3Dd> list;
 
     for ( int i = 0; i < count; i++ ) {
-        list.add(vertices[i]);
+        list.add(verticesRef[i]);
     }
     return list;
 }
@@ -31,58 +32,62 @@ ScaleGizmo3DPainter::ScaleGizmo3DPainter()
 {
 }
 
-void ScaleGizmo3DPainter::paint(GizmoPrimitiveSink* out, ScaleGizmo* gizmo)
+void ScaleGizmo3DPainter::paint(GizmoPrimitiveSink* outRef, ScaleGizmo* gizmoRef)
 {
-    if ( out == nullptr || gizmo == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr ) {
         return;
     }
-    java::ArrayList<SimpleBody*>& elements = gizmo->getElements();
+    java::ArrayList<SimpleBody*>& elements = gizmoRef->getElements();
 
     for ( long i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements.get(i);
-        Geometry* g = element->getGeometry();
-        Matrix4x4d local = GizmoSolidTessellator::localTransform(element);
-        Cone* cone = dynamic_cast<Cone*>(g);
-        Box* box = dynamic_cast<Box*>(g);
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = elementRef->getGeometry();
+        Matrix4x4d local = GizmoSolidTessellator::localTransform(elementRef);
+        /// BORROW: `gRef`; valid in this function; never deleted here.
+        Cone* coneRef = dynamic_cast<Cone*>(gRef);
+        /// BORROW: `gRef`; valid in this function; never deleted here.
+        Box* boxRef = dynamic_cast<Box*>(gRef);
 
-        if ( cone != nullptr ) {
-            out->addStrip(GizmoSolidTessellator::buildShaftStrip(local,
-                cone->getBottomRadius(), cone->getTopRadius(),
-                cone->getHeight()),
-                element->getMaterial()->getDiffuse(), 1.0);
+        if ( coneRef != nullptr ) {
+            outRef->addStrip(GizmoSolidTessellator::buildShaftStrip(local,
+                coneRef->getBottomRadius(), coneRef->getTopRadius(),
+                coneRef->getHeight()),
+                elementRef->getMaterial()->getDiffuse(), 1.0);
         }
-        else if ( box != nullptr ) {
+        else if ( boxRef != nullptr ) {
             Vector3Dd faces[GizmoSolidTessellator::BOX_NUMBER_OF_FACES][4];
-            GizmoSolidTessellator::buildBoxFaceStrips(local, box->getSize(),
+            GizmoSolidTessellator::buildBoxFaceStrips(local, boxRef->getSize(),
                                                       faces);
             for ( int f = 0; f < GizmoSolidTessellator::BOX_NUMBER_OF_FACES;
                   f++ ) {
-                out->addStrip(asList(faces[f], 4),
-                    element->getMaterial()->getDiffuse(), 1.0);
+                outRef->addStrip(asList(faces[f], 4),
+                    elementRef->getMaterial()->getDiffuse(), 1.0);
             }
         }
     }
 
     java::ArrayList<ScaleGizmo::ContourSegment> segments =
-        gizmo->buildContourSegments();
+        gizmoRef->buildContourSegments();
     for ( long i = 0; i < segments.size(); i++ ) {
         const ScaleGizmo::ContourSegment& segment = segments.get(i);
-        out->addSegment(segment.start(), segment.end(), segment.color(),
-            gizmo->getLineWidth(), CONTOUR_DEPTH_BIAS);
+        outRef->addSegment(segment.start(), segment.end(), segment.color(),
+            gizmoRef->getLineWidth(), CONTOUR_DEPTH_BIAS);
     }
 
     //- Interior of the handle selected, translucent over everything ------
     for ( int i = 0; i < ScaleGizmo::BAND_GROUPS_COUNT; i++ ) {
         int group = ScaleGizmo::BAND_GROUPS[i];
-        if ( gizmo->isBandHighlighted(group) ) {
+        if ( gizmoRef->isBandHighlighted(group) ) {
             Vector3Dd quad[4];
-            gizmo->buildBandQuad(group, quad);
-            out->addStrip(asList(quad, 4),
+            gizmoRef->buildBandQuad(group, quad);
+            outRef->addStrip(asList(quad, 4),
                 ScaleGizmo::HANDLE_FILL_COLOR, HANDLE_OPACITY);
         }
     }
-    if ( gizmo->isUniformHighlighted() ) {
-        out->addTriangles(gizmo->buildUniformTriangles(),
+    if ( gizmoRef->isUniformHighlighted() ) {
+        outRef->addTriangles(gizmoRef->buildUniformTriangles(),
             ScaleGizmo::HANDLE_FILL_COLOR, HANDLE_OPACITY);
     }
 }

@@ -30,14 +30,16 @@ class BinnedSahSpatialIndex final : public SpatialIndex {
     the caller; the box of an unbounded primitive is ignored
     @param inUnboundedPrimitives ids of the primitives without a box
     @param maximumLeafSize as in `BinnedSahHierarchy::build`
-    @param inArrayAllocator allocator of the arrays of the hierarchy, or
+    @param inArrayAllocatorRef allocator of the arrays of the hierarchy, or
     nullptr for the heap (Java: a second constructor)
     */
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
     BinnedSahSpatialIndex(
         const java::ArrayList<double> &boxes,
         const java::ArrayList<int> &inUnboundedPrimitives,
         int maximumLeafSize = BinnedSahHierarchy::DEFAULT_MAXIMUM_LEAF_SIZE,
-        ArrayAllocator *inArrayAllocator = nullptr);
+        ArrayAllocator *inArrayAllocatorRef = nullptr);
     ~BinnedSahSpatialIndex() final;
 
     int getNumberOfPrimitives() const final;

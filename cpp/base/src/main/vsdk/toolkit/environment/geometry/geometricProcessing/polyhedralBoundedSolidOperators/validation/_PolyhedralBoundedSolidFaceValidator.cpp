@@ -13,10 +13,12 @@
 
 namespace {
 
-struct FaceSegment {
+class FaceSegment {
+private:
     Vector3Dd start;
     Vector3Dd end;
 
+public:
     // Only used by ArrayList
     FaceSegment() {}
     FaceSegment(const Vector3Dd& start, const Vector3Dd& end)
@@ -29,6 +31,9 @@ struct FaceSegment {
             end.subtract(other.start).length() <= tolerance ||
             end.subtract(other.end).length() <= tolerance;
     }
+
+    const Vector3Dd& getStart() const { return start; }
+    const Vector3Dd& getEnd() const { return end; }
 };
 
 double clamp(double value, double min, double max)
@@ -42,25 +47,32 @@ double clamp(double value, double min, double max)
     return value;
 }
 
-java::ArrayList<FaceSegment> collectFaceSegments(_PolyhedralBoundedSolidFace* face)
+/// BORROW: `faceRef`: valid during the call; never deleted here.
+java::ArrayList<FaceSegment> collectFaceSegments(_PolyhedralBoundedSolidFace* faceRef)
 {
     java::ArrayList<FaceSegment> segments;
-    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
-        if ( he == nullptr ) {
+    for ( long i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: `nextRef`, result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`;
+        /// valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getBoundaryStartHalfEdge();
+        if ( heRef == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* start = he;
+        /// BORROW: `heRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = heRef;
         do {
-            _PolyhedralBoundedSolidHalfEdge* next = he->next();
-            if ( next == nullptr ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+            if ( nextRef == nullptr ) {
                 break;
             }
-            segments.add(FaceSegment(he->getStartingVertex()->getPosition(),
-                next->getStartingVertex()->getPosition()));
-            he = next;
-        } while ( he != start );
+            segments.add(FaceSegment(heRef->getStartingVertex()->getPosition(),
+                nextRef->getStartingVertex()->getPosition()));
+            heRef = nextRef;
+        } while ( heRef != startRef );
     }
     return segments;
 }
@@ -117,56 +129,62 @@ double segmentDistance(const Vector3Dd& p1, const Vector3Dd& q1,
 }
 
 bool _PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext =
-        PolyhedralBoundedSolidNumericPolicy::forFace(face);
+        PolyhedralBoundedSolidNumericPolicy::forFace(faceRef);
     java::ArrayList<Vector3Dd> points;
     if ( !PolyhedralBoundedSolidGeometricValidator::extractPointsFromFace(
-             face, points) ||
+             faceRef, points) ||
          !PolyhedralBoundedSolidGeometricValidator
              ::validateFacePointsAreCoplanar(points, numericContext) ) {
         return true;
     }
-    if ( faceArea(face) <= numericContext.bigEpsilon() *
+    if ( faceArea(faceRef) <= numericContext.bigEpsilon() *
          numericContext.bigEpsilon() ) {
         return true;
     }
-    return hasCloseNonAdjacentEdges(face, numericContext);
+    return hasCloseNonAdjacentEdges(faceRef, numericContext);
 }
 
 double _PolyhedralBoundedSolidFaceValidator::faceArea(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
     double area = 0.0;
-    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = loop->getBoundaryStartHalfEdge();
-        if ( he == nullptr ) {
+    for ( long i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: `nextRef`, result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`;
+        /// valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getBoundaryStartHalfEdge();
+        if ( heRef == nullptr ) {
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge* start = he;
+        /// BORROW: `heRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = heRef;
         Vector3Dd vectorArea;
         do {
-            _PolyhedralBoundedSolidHalfEdge* next = he->next();
-            if ( next == nullptr ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+            if ( nextRef == nullptr ) {
                 break;
             }
             vectorArea = vectorArea.add(
-                he->getStartingVertex()->getPosition().crossProduct(
-                    next->getStartingVertex()->getPosition()));
-            he = next;
-        } while ( he != start );
+                heRef->getStartingVertex()->getPosition().crossProduct(
+                    nextRef->getStartingVertex()->getPosition()));
+            heRef = nextRef;
+        } while ( heRef != startRef );
         area += 0.5 * vectorArea.length();
     }
     return area;
 }
 
 bool _PolyhedralBoundedSolidFaceValidator::hasCloseNonAdjacentEdges(
-    _PolyhedralBoundedSolidFace* face,
+    _PolyhedralBoundedSolidFace* faceRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext)
 {
-    java::ArrayList<FaceSegment> segments = collectFaceSegments(face);
+    java::ArrayList<FaceSegment> segments = collectFaceSegments(faceRef);
     double tolerance = java::Math::max(numericContext.bigEpsilon() * 10.0,
         numericContext.modelScale() * 1.0e-5);
     for ( size_t i = 0; i < static_cast<size_t>(segments.size()); i++ ) {
@@ -176,7 +194,7 @@ bool _PolyhedralBoundedSolidFaceValidator::hasCloseNonAdjacentEdges(
             if ( a.sharesEndpointWith(b, numericContext.bigEpsilon()) ) {
                 continue;
             }
-            if ( segmentDistance(a.start, a.end, b.start, b.end) <=
+            if ( segmentDistance(a.getStart(), a.getEnd(), b.getStart(), b.getEnd()) <=
                  tolerance ) {
                 return true;
             }

@@ -20,7 +20,7 @@ long GuiViewerCommandFilePoller::getConsumedBytes() const
     return consumedBytes;
 }
 
-int GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue* queue)
+int GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue* queueRef)
 {
     if ( !file.isFile() ) {
         return 0;
@@ -77,9 +77,10 @@ int GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue* queue)
         if ( text.isEmpty() ) {
             continue;
         }
+        /// OWN: deleted in this function.
         GuiViewerCommand* command = GuiViewerCommand::fromJson(text);
         if ( command != nullptr ) {
-            queue->push(*command);
+            queueRef->push(*command);
             delete command;
             pushed++;
         }

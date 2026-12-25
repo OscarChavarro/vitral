@@ -97,16 +97,16 @@ void OpenGL4LabelCanvas::drawString(const java::String& text, int x, int y)
                 continue;
             }
             label->getPixelRgba(column, row, &source);
-            if ( source.a == 0 ) {
+            if ( source.getA() == 0 ) {
                 continue;
             }
             image->getPixelRgba(screenColumn, screenRow, &target);
             // Source over destination, with non premultiplied colors
-            double a = (unsigned char)source.a / 255.0;
-            double da = (unsigned char)target.a / 255.0;
+            double a = (unsigned char)source.getA() / 255.0;
+            double da = (unsigned char)target.getA() / 255.0;
             double outA = a + da * (1.0 - a);
-            const char s[3] = { source.r, source.g, source.b };
-            const char d[3] = { target.r, target.g, target.b };
+            const char s[3] = { source.getR(), source.getG(), source.getB() };
+            const char d[3] = { target.getR(), target.getG(), target.getB() };
             char result[3];
             for ( int c = 0; c < 3; c++ ) {
                 double value = ((unsigned char)s[c] * a +

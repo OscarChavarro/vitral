@@ -19,6 +19,7 @@ _SetOperationContext::~_SetOperationContext()
 _SetOperationCurveRay* _SetOperationContext::newRay(const Vector3Dd& position,
     const Vector3Dd& direction)
 {
+    /// OWN: handed to list `ownedRays`, returned to the caller.
     _SetOperationCurveRay* ray = new _SetOperationCurveRay(position,
         direction);
 

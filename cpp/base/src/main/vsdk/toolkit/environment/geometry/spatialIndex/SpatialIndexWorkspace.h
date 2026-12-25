@@ -18,6 +18,7 @@ class SpatialIndexWorkspace {
   private:
     long int nodeVisits;
     long int primitiveTests;
+    /// OWN: deleted in `SpatialIndexWorkspace::~SpatialIndexWorkspace`.
     unsigned int *lastQueryByPrimitive;
     int numberOfPrimitives;
     unsigned int queryCount;

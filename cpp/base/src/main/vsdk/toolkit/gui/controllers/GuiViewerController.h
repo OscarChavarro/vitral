@@ -49,10 +49,11 @@ public:
     virtual void unselectAllElements();
 
     /**
-    @param listener where the viewer sends the requests of the user, or null
+    @param listenerRef where the viewer sends the requests of the user, or null
     for none (not owned). A viewer that sends no requests ignores it.
     */
-    virtual void setGuiViewerListener(GuiViewerListener* listener);
+    /// BORROW: `listenerRef`: valid during the call; never deleted here.
+    virtual void setGuiViewerListener(GuiViewerListener* listenerRef);
 };
 
 #endif

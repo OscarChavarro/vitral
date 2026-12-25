@@ -48,11 +48,18 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     short pixelDepth;
     short imageDescriptor;
 
-    const char* open(const java::File& srcFile, char* message, int messageSize);
-    static bool readByte(java::InputStream& dis, int* value);
-    static bool readShortLE(java::InputStream& dis, int* value);
+    /// BORROW: `messageRef`: buffer of the caller for the text of the problem; it may be the
+    /// returned value; never deleted here.
+    /// BORROW (return): null when it was read, else a string constant or the given buffer; never
+    /// deleted by the caller.
+    const char* open(const java::File& srcFile, char* messageRef, int messageSize);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool readByte(java::InputStream& dis, int* valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool readShortLE(java::InputStream& dis, int* valueRef);
     int bytesPerPixel() const;
-    static bool readPixel(java::InputStream& dis, unsigned char* pixel,
+    /// BORROW: `pixelRef`: valid during the call; never deleted here.
+    static bool readPixel(java::InputStream& dis, unsigned char* pixelRef,
                           int length);
     bool readUncompressed(java::InputStream& dis);
     bool readRunLength(java::InputStream& dis);
@@ -107,6 +114,7 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     @return the image, owned by the caller, or null if the file is not a
     targa image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* importRGB(const java::File& inFileFd);
 
     /**
@@ -114,6 +122,7 @@ class ImagePersistenceTarga : public FilePersistenceElement {
     @return the image, owned by the caller, or null if the file is not a
     targa image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* importRGBA(const java::File& inFileFd);
 
     const java::ArrayList<unsigned char> &getPixels() const { return pixels; }

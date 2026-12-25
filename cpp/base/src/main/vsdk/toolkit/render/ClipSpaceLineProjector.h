@@ -27,18 +27,20 @@ private:
 
 public:
     /**
-    @param camera camera whose view is projected; its viewport size must be
+    @param cameraRef camera whose view is projected; its viewport size must be
     already updated (it gives the aspect ratio)
     */
-    explicit ClipSpaceLineProjector(const Camera* camera);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    explicit ClipSpaceLineProjector(const Camera* cameraRef);
 
     /**
     Projects a segment given in world coordinates.
-    @param out buffer receiving the projected segment, if any part of it is
+    @param outRef buffer receiving the projected segment, if any part of it is
     inside the view volume
     @return true if a segment was added
     */
-    bool addSegment(Calligraphic2DBuffer* out, const Vector3Dd& p0,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    bool addSegment(Calligraphic2DBuffer* outRef, const Vector3Dd& p0,
                     const Vector3Dd& p1) const;
 
     /**
@@ -46,14 +48,16 @@ public:
     @param transform transformation from object to world coordinates
     @return true if a segment was added
     */
-    bool addSegment(Calligraphic2DBuffer* out, const Matrix4x4d& transform,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    bool addSegment(Calligraphic2DBuffer* outRef, const Matrix4x4d& transform,
                     const Vector3Dd& p0, const Vector3Dd& p1) const;
 
     /**
     Projects a point, given in world coordinates, as a degenerate segment.
     @return true if the point was added
     */
-    bool addPoint(Calligraphic2DBuffer* out, const Vector3Dd& p) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    bool addPoint(Calligraphic2DBuffer* outRef, const Vector3Dd& p) const;
 };
 
 #endif

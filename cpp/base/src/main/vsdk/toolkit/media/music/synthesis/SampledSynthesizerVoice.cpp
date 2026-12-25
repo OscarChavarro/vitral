@@ -21,7 +21,7 @@ double amplitudeOf(double decibels)
 } // namespace
 
 SampledSynthesizerVoice::SampledSynthesizerVoice()
-    : region(nullptr), envelope(), sampleRate(1.0), active(false), endsWithKey(true), pan(GeneralMidi::CENTERED_PAN),
+    : regionRef(nullptr), envelope(), sampleRate(1.0), active(false), endsWithKey(true), pan(GeneralMidi::CENTERED_PAN),
       audible(true), transposition(0.0), bend(0.0), position(0.0), time(0.0), loss(0.0), gain(0.0)
 {
 }
@@ -33,7 +33,7 @@ void SampledSynthesizerVoice::setSampleRate(double value)
 
 void SampledSynthesizerVoice::start(const SampledRegion &inRegion, double pitch, double inBend, bool percussion)
 {
-    region = &inRegion;
+    regionRef = &inRegion;
     envelope.start(inRegion.getEnvelope());
     active = true;
     endsWithKey = SampledVoiceMonitor::endsWithKey(inRegion, percussion);
@@ -70,7 +70,7 @@ void SampledSynthesizerVoice::setLoss(double decibels)
 
 void SampledSynthesizerVoice::setPlace(int inPan, bool inAudible)
 {
-    const double balance = region == nullptr ? 0.0 : region->getBalance();
+    const double balance = regionRef == nullptr ? 0.0 : regionRef->getBalance();
     const double place = inPan + balance * GeneralMidi::CENTERED_PAN;
     pan = java::Math::max(0.0, java::Math::min(static_cast<double>(GeneralMidi::LAST_VALUE), place));
     audible = inAudible;
@@ -78,9 +78,9 @@ void SampledSynthesizerVoice::setPlace(int inPan, bool inAudible)
 
 double SampledSynthesizerVoice::neighbourAt(int frame) const
 {
-    const java::ArrayList<short> &samples = region->getSamples();
+    const java::ArrayList<short> &samples = regionRef->getSamples();
     const int place = java::Math::max(0, frame);
-    return place < samples.size() ? samples.get(place) : region->getPlayedSample(place);
+    return place < samples.size() ? samples.get(place) : regionRef->getPlayedSample(place);
 }
 
 double SampledSynthesizerVoice::sampleAt(double place) const
@@ -100,26 +100,26 @@ double SampledSynthesizerVoice::sampleAt(double place) const
            here;
 }
 
-void SampledSynthesizerVoice::addTo(double *leftSide, double *rightSide, int samples, double left, double right)
+void SampledSynthesizerVoice::addTo(double *leftSideRef, double *rightSideRef, int samples, double left, double right)
 {
     const double seconds = samples / sampleRate;
     envelope.advance(seconds);
     active = active && !envelope.isEnded();
-    const SampledOscillation &tremolo = region->getTremolo();
-    const SampledOscillation &vibrato = region->getVibrato();
+    const SampledOscillation &tremolo = regionRef->getTremolo();
+    const SampledOscillation &vibrato = regionRef->getVibrato();
     double nextGain = active ? amplitudeOf(envelope.getLoss() + loss) / FULL_SCALE : 0.0;
     if (!tremolo.isStill())
     {
         nextGain *= 1.0 - 0.5 * tremolo.getDepth() * (1.0 + tremolo.valueAt(time));
     }
     const double moved = vibrato.isStill() ? 0.0 : vibrato.getDepth() * vibrato.valueAt(time);
-    const double step = region->getSampleRate() / sampleRate *
+    const double step = regionRef->getSampleRate() / sampleRate *
                         java::Math::pow(2.0, (transposition + bend + moved) / KEYS_OF_OCTAVE);
     const double gainStep = (nextGain - gain) / samples;
-    const double loopStart = region->getLoopStart();
-    const double loopLength = region->getLoopLength();
-    const double turn = region->isLoopedBothWays() ? loopStart + 0.5 * loopLength : loopStart + loopLength;
-    const double end = loopLength > 0.0 ? loopStart + loopLength : static_cast<double>(region->getSamples().size());
+    const double loopStart = regionRef->getLoopStart();
+    const double loopLength = regionRef->getLoopLength();
+    const double turn = regionRef->isLoopedBothWays() ? loopStart + 0.5 * loopLength : loopStart + loopLength;
+    const double end = loopLength > 0.0 ? loopStart + loopLength : static_cast<double>(regionRef->getSamples().size());
 
     for (int i = 0; i < samples; i++)
     {
@@ -135,8 +135,8 @@ void SampledSynthesizerVoice::addTo(double *leftSide, double *rightSide, int sam
         const double place = position >= turn && loopLength > 0.0 ? 2.0 * turn - position : position;
         gain += gainStep;
         const double sample = sampleAt(place) * gain;
-        leftSide[i] += sample * left;
-        rightSide[i] += sample * right;
+        leftSideRef[i] += sample * left;
+        rightSideRef[i] += sample * right;
         position += step;
     }
     gain = nextGain;

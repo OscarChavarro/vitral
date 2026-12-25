@@ -13,14 +13,19 @@ bump map and the shadows. T (or t) also toggles the texture.
 */
 class RendererConfigurationController : public Controller {
 private:
-    RendererConfiguration* qualitySelection;
+    /// BORROW: configuration of the caller, may be null; must outlive this controller; never
+    /// deleted here.
+    RendererConfiguration* qualitySelectionRef;
 
 public:
     RendererConfigurationController();
-    explicit RendererConfigurationController(RendererConfiguration* qualitySelection);
+    /// BORROW: `qualitySelectionRef`: kept in attribute `qualitySelectionRef` (see its owner);
+    /// never deleted here.
+    explicit RendererConfigurationController(RendererConfiguration* qualitySelectionRef);
     virtual ~RendererConfigurationController() {}
 
-    void setRendererConfiguration(RendererConfiguration* q);
+    /// BORROW: `qRef`: kept in attribute `qualitySelectionRef` (see its owner); never deleted here.
+    void setRendererConfiguration(RendererConfiguration* qRef);
 
     bool processKeyPressedEvent(const KeyEvent& keyEvent);
     bool processKeyReleasedEvent(const KeyEvent& keyEvent);

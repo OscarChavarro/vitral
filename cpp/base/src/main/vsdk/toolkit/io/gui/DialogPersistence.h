@@ -25,10 +25,11 @@ C++ port note: the source is read with the emulation of Jackson's
 class DialogPersistence {
 public:
     /**
-    @param source stream with the JSON dialog definitions, read to its end
-    @param widget GUI context receiving the dialogs (it owns them)
+    @param sourceRef stream with the JSON dialog definitions, read to its end
+    @param widgetRef GUI context receiving the dialogs (it owns them)
     */
-    static void importDialogs(java::InputStream* source, Widget* widget);
+    /// BORROW: `sourceRef`, `widgetRef`: valid during the call; never deleted here.
+    static void importDialogs(java::InputStream* sourceRef, Widget* widgetRef);
 
 private:
     DialogPersistence();

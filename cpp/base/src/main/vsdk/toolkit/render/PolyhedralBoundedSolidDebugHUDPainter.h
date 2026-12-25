@@ -35,20 +35,21 @@ public:
     of the projections of its vertices inside the view volume. Nothing is
     added for an index out of the faces of the solid, or a face with no
     vertex inside the view volume.
-    @param out list receiving the label, in pixels of the viewport from its
+    @param outRef list receiving the label, in pixels of the viewport from its
     upper left corner
-    @param solid solid the face belongs to
+    @param solidRef solid the face belongs to
     @param faceIndex index of the face in the list of faces of the solid
-    @param camera camera that views the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the label, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call; never deleted here.
     static void paintSelectedFaceLabel(
-        Gizmo2DDrawList* out,
-        PolyhedralBoundedSolid* solid,
+        Gizmo2DDrawList* outRef,
+        PolyhedralBoundedSolid* solidRef,
         int faceIndex,
-        Camera* camera,
+        Camera* cameraRef,
         int viewportWidth,
         int viewportHeight,
         int fontSize);
@@ -59,18 +60,19 @@ public:
     share one label with their ids, `VERTEX_LABEL_OFFSET` pixels to the right
     and below the projection of the first one of them, and only the vertices
     not hidden by the solid are listed.
-    @param out list receiving the labels, in pixels of the viewport from its
+    @param outRef list receiving the labels, in pixels of the viewport from its
     upper left corner
-    @param solid the solid
-    @param camera camera that views the solid
+    @param solidRef the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the labels, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call; never deleted here.
     static void paintDebugVertexLabels(
-        Gizmo2DDrawList* out,
-        PolyhedralBoundedSolid* solid,
-        Camera* camera,
+        Gizmo2DDrawList* outRef,
+        PolyhedralBoundedSolid* solidRef,
+        Camera* cameraRef,
         int viewportWidth,
         int viewportHeight,
         int fontSize);

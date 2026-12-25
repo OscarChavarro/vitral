@@ -20,11 +20,11 @@ const ColorRgb TEXT_COLOR(0.0, 0.0, 0.0);
 
 }
 
-void DoomBspTreePainter::paintTree(Gizmo2DDrawList* out,
+void DoomBspTreePainter::paintTree(Gizmo2DDrawList* outRef,
                                    const DoomBspTreeLayout& layout,
-                                   const ColorRgb* const* selections,
+                                   const ColorRgb* const* selectionsRef,
                                    int numberOfSelections,
-                                   const ColorRgb* const* leafSelections,
+                                   const ColorRgb* const* leafSelectionsRef,
                                    int numberOfLeafSelections, double centerX,
                                    double centerY, double scale,
                                    double viewWidth, double viewHeight)
@@ -39,53 +39,53 @@ void DoomBspTreePainter::paintTree(Gizmo2DDrawList* out,
         const double y1 = view.y(layout.getY(box) - layout.getHeight(box) / 2.0);
         if ( view.sees(java::Math::min(x0, x1), java::Math::min(y0, y1),
                        java::Math::max(x0, x1), java::Math::max(y0, y1)) ) {
-            out->addOverlayLine(x0, y0, x1, y1, ARC_COLOR, 1.0);
+            outRef->addOverlayLine(x0, y0, x1, y1, ARC_COLOR, 1.0);
         }
     }
     for ( int box = 0; box < layout.getNumberOfBoxes(); box++ ) {
-        paintBox(out, layout, box, layout.isLeaf(box) ?
-            selectionOf(layout, box, leafSelections, numberOfLeafSelections) :
-            selectionOf(layout, box, selections, numberOfSelections), view);
+        paintBox(outRef, layout, box, layout.isLeaf(box) ?
+            selectionOf(layout, box, leafSelectionsRef, numberOfLeafSelections) :
+            selectionOf(layout, box, selectionsRef, numberOfSelections), view);
     }
 }
 
 void DoomBspTreePainter::toDrawing(double pixelX, double pixelY,
                                    double centerX, double centerY,
                                    double scale, double viewWidth,
-                                   double viewHeight, double outPoint[2])
+                                   double viewHeight, double outPointRef[2])
 {
-    outPoint[0] = centerX + (pixelX - viewWidth / 2.0) / scale;
-    outPoint[1] = centerY + (pixelY - viewHeight / 2.0) / scale;
+    outPointRef[0] = centerX + (pixelX - viewWidth / 2.0) / scale;
+    outPointRef[1] = centerY + (pixelY - viewHeight / 2.0) / scale;
 }
 
 const ColorRgb* DoomBspTreePainter::selectionOf(
-    const DoomBspTreeLayout& layout, int box, const ColorRgb* const* selections,
+    const DoomBspTreeLayout& layout, int box, const ColorRgb* const* selectionsRef,
     int numberOfSelections)
 {
-    if ( selections == nullptr ||
+    if ( selectionsRef == nullptr ||
          layout.getElement(box) >= numberOfSelections ) {
         return nullptr;
     }
-    return selections[layout.getElement(box)];
+    return selectionsRef[layout.getElement(box)];
 }
 
-void DoomBspTreePainter::paintBox(Gizmo2DDrawList* out,
+void DoomBspTreePainter::paintBox(Gizmo2DDrawList* outRef,
                                   const DoomBspTreeLayout& layout, int box,
-                                  const ColorRgb* selection, const View& view)
+                                  const ColorRgb* selectionRef, const View& view)
 {
     const double width = layout.getWidth(box) * view.getScale();
     const double height = layout.getHeight(box) * view.getScale();
     const double left = view.x(layout.getX(box)) - width / 2.0;
     const double top = view.y(layout.getY(box)) - height / 2.0;
-    const double border = selection == nullptr ? 1.0 : SELECTION_WIDTH;
+    const double border = selectionRef == nullptr ? 1.0 : SELECTION_WIDTH;
     if ( !view.sees(left - border, top - border, left + width + border,
                     top + height + border) ) {
         return;
     }
-    out->addOverlayRectangle(left - border, top - border,
+    outRef->addOverlayRectangle(left - border, top - border,
         width + 2.0 * border, height + 2.0 * border,
-        selection == nullptr ? FRAME_COLOR : *selection);
-    out->addOverlayRectangle(left, top, width, height, layout.getColor(box));
+        selectionRef == nullptr ? FRAME_COLOR : *selectionRef);
+    outRef->addOverlayRectangle(left, top, width, height, layout.getColor(box));
     const int fontSize = static_cast<int>(java::Math::round(
         (layout.isLeaf(box) ? LEAF_FONT_SIZE : NODE_FONT_SIZE) *
         view.getScale()));
@@ -94,7 +94,7 @@ void DoomBspTreePainter::paintBox(Gizmo2DDrawList* out,
             layout.isLeaf(box) ?
                 layout.getElement(box) | DoomBspNode::LEAF_FLAG :
                 layout.getElement(box));
-        out->addOverlayLabel(left + width / 2.0, top + height / 2.0, text,
+        outRef->addOverlayLabel(left + width / 2.0, top + height / 2.0, text,
             TEXT_COLOR, fontSize, Gizmo2DDrawList::Alignment::CENTER);
     }
 }

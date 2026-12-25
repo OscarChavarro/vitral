@@ -12,21 +12,25 @@ class _TriangulationTrapezoidQueryNode {
     int segmentIndex;
     Vector2Dd splitPoint;
     int trapezoidIndex;
-    _TriangulationTrapezoidQueryNode *parent;
-    _TriangulationTrapezoidQueryNode *leftChild;
-    _TriangulationTrapezoidQueryNode *rightChild;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *parentRef;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *leftChildRef;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *rightChildRef;
 
   public:
 
     _TriangulationTrapezoidQueryNode()
         : queryNodeType(0), segmentIndex(0), splitPoint(), trapezoidIndex(0),
-          parent(nullptr), leftChild(nullptr), rightChild(nullptr) {}
+          parentRef(nullptr), leftChildRef(nullptr), rightChildRef(nullptr) {}
 
     /**
     A vertex of T(S) belongs to several trapezoids: the one that is found is the
     one where the segment to the other point starts.
     */
-    int locateEndpoint(Vector2Dd *queryPoint, Vector2Dd *otherPoint);
+    /// BORROW: `queryPointRef`, `otherPointRef`: valid during the call; never deleted here.
+    int locateEndpoint(Vector2Dd *queryPointRef, Vector2Dd *otherPointRef);
 
     int getQueryNodeType() const { return queryNodeType; }
     void setQueryNodeType(int value) { queryNodeType = value; }
@@ -37,12 +41,24 @@ class _TriangulationTrapezoidQueryNode {
     void setSplitPoint(const Vector2Dd &value) { splitPoint = value; }
     int getTrapezoidIndex() const { return trapezoidIndex; }
     void setTrapezoidIndex(int value) { trapezoidIndex = value; }
-    _TriangulationTrapezoidQueryNode *getParent() const { return parent; }
-    void setParent(_TriangulationTrapezoidQueryNode *value) { parent = value; }
-    _TriangulationTrapezoidQueryNode *getLeftChild() const { return leftChild; }
-    void setLeftChild(_TriangulationTrapezoidQueryNode *value) { leftChild = value; }
-    _TriangulationTrapezoidQueryNode *getRightChild() const { return rightChild; }
-    void setRightChild(_TriangulationTrapezoidQueryNode *value) { rightChild = value; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getParent() const { return parentRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setParent(_TriangulationTrapezoidQueryNode *valueRef) { parentRef = valueRef; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getLeftChild() const { return leftChildRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setLeftChild(_TriangulationTrapezoidQueryNode *valueRef) { leftChildRef = valueRef; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getRightChild() const { return rightChildRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setRightChild(_TriangulationTrapezoidQueryNode *valueRef) { rightChildRef = valueRef; }
 };
 
 #endif

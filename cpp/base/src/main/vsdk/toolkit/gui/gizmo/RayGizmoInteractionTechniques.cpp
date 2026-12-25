@@ -9,27 +9,27 @@
 const double RayGizmoInteractionTechniques::ORIGIN_STEP = 0.1;
 const double RayGizmoInteractionTechniques::ANGLE_STEP_DEGREES = 5.0;
 
-RayGizmoInteractionTechniques::RayGizmoInteractionTechniques(RayGizmo* gizmo)
-    : gizmo(gizmo), active(false), origin(0, 0, 0),
+RayGizmoInteractionTechniques::RayGizmoInteractionTechniques(RayGizmo* gizmoRef)
+    : gizmoRef(gizmoRef), active(false), origin(0, 0, 0),
       yawInDegrees(0.0), pitchInDegrees(0.0)
 {
     Ray ray = currentRay();
     origin = ray.getOrigin();
     updateAnglesFromDirection(ray.getDirection());
-    active = gizmo != 0 && gizmo->isVisible();
+    active = gizmoRef != 0 && gizmoRef->isVisible();
     updateInputGizmo();
 }
 
 RayGizmoInteractionTechniques::RayGizmoInteractionTechniques(
-    RayGizmo* gizmo, int activationKey1)
-    : RayGizmoInteractionTechniques(gizmo)
+    RayGizmo* gizmoRef, int activationKey1)
+    : RayGizmoInteractionTechniques(gizmoRef)
 {
     activationKeys.add(activationKey1);
 }
 
 RayGizmoInteractionTechniques::RayGizmoInteractionTechniques(
-    RayGizmo* gizmo, int activationKey1, int activationKey2)
-    : RayGizmoInteractionTechniques(gizmo)
+    RayGizmo* gizmoRef, int activationKey1, int activationKey2)
+    : RayGizmoInteractionTechniques(gizmoRef)
 {
     activationKeys.add(activationKey1);
     activationKeys.add(activationKey2);
@@ -47,11 +47,11 @@ bool RayGizmoInteractionTechniques::isActive() const
 void RayGizmoInteractionTechniques::setActive(bool active)
 {
     this->active = active;
-    if ( gizmo == 0 ) {
+    if ( gizmoRef == 0 ) {
         return;
     }
-    gizmo->setVisible(active);
-    gizmo->setDisableAfterElapsedSeconds(
+    gizmoRef->setVisible(active);
+    gizmoRef->setDisableAfterElapsedSeconds(
         active ? INFINITY : RayGizmo::DEFAULT_DISABLE_TIME);
     if ( active ) {
         applyRay();
@@ -60,15 +60,15 @@ void RayGizmoInteractionTechniques::setActive(bool active)
 
 InputGizmo* RayGizmoInteractionTechniques::getInputGizmo()
 {
-    return gizmo != 0 ? gizmo->getInputGizmo() : 0;
+    return gizmoRef != 0 ? gizmoRef->getInputGizmo() : 0;
 }
 
 bool RayGizmoInteractionTechniques::processKeyPressedEvent(const KeyEvent& event)
 {
-    if ( gizmo == 0 ) {
+    if ( gizmoRef == 0 ) {
         return false;
     }
-    active = gizmo->isVisible();
+    active = gizmoRef->isVisible();
     if ( isActivationKey(event) || event.getKeycode() == KeyEvent::KEY_NUM5 ) {
         setActive(!active);
         return true;
@@ -93,15 +93,15 @@ bool RayGizmoInteractionTechniques::processKeyPressedEvent(const KeyEvent& event
     return false;
 }
 
-void RayGizmoInteractionTechniques::setRay(const Ray* ray)
+void RayGizmoInteractionTechniques::setRay(const Ray* rayRef)
 {
-    if ( ray == 0 || gizmo == 0 ) {
+    if ( rayRef == 0 || gizmoRef == 0 ) {
         return;
     }
-    origin = ray->getOrigin();
-    updateAnglesFromDirection(ray->getDirection());
+    origin = rayRef->getOrigin();
+    updateAnglesFromDirection(rayRef->getDirection());
     updateInputGizmo();
-    gizmo->setRay(*ray, 0.0);
+    gizmoRef->setRay(*rayRef, 0.0);
 }
 
 bool RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& event)
@@ -140,10 +140,10 @@ bool RayGizmoInteractionTechniques::processNumericPadCommand(const KeyEvent& eve
         clampPitch();
         return true;
       case KeyEvent::KEY_NUM9:
-        gizmo->setMaxNumOfReflections(gizmo->getMaxNumOfReflections() + 1);
+        gizmoRef->setMaxNumOfReflections(gizmoRef->getMaxNumOfReflections() + 1);
         return true;
       case KeyEvent::KEY_NUM3:
-        gizmo->setMaxNumOfReflections(gizmo->getMaxNumOfReflections() - 1);
+        gizmoRef->setMaxNumOfReflections(gizmoRef->getMaxNumOfReflections() - 1);
         return true;
       default:
         return false;
@@ -162,15 +162,15 @@ bool RayGizmoInteractionTechniques::isActivationKey(const KeyEvent& event) const
 
 Ray RayGizmoInteractionTechniques::currentRay() const
 {
-    return gizmo != 0 ?
-        Ray(gizmo->getPosition(), gizmo->getDirection()) :
+    return gizmoRef != 0 ?
+        Ray(gizmoRef->getPosition(), gizmoRef->getDirection()) :
         Ray(Vector3Dd(0, 0, 0), Vector3Dd(0, 0, 1));
 }
 
 void RayGizmoInteractionTechniques::applyRay()
 {
     updateInputGizmo();
-    gizmo->setRay(Ray(origin, direction()), 0.0);
+    gizmoRef->setRay(Ray(origin, direction()), 0.0);
 }
 
 void RayGizmoInteractionTechniques::applyInputGizmoValues()
@@ -185,16 +185,18 @@ void RayGizmoInteractionTechniques::applyInputGizmoValues()
 
 void RayGizmoInteractionTechniques::updateInputGizmo()
 {
-    InputGizmo* input = getInputGizmo();
+    /// BORROW: result of `RayGizmoInteractionTechniques::getInputGizmo`; valid in this function;
+    /// never deleted here.
+    InputGizmo* inputRef = getInputGizmo();
 
-    if ( input == 0 ) {
+    if ( inputRef == 0 ) {
         return;
     }
-    input->setValue(0, origin.x());
-    input->setValue(1, origin.y());
-    input->setValue(2, origin.z());
-    input->setValue(3, yawInDegrees);
-    input->setValue(4, pitchInDegrees);
+    inputRef->setValue(0, origin.x());
+    inputRef->setValue(1, origin.y());
+    inputRef->setValue(2, origin.z());
+    inputRef->setValue(3, yawInDegrees);
+    inputRef->setValue(4, pitchInDegrees);
 }
 
 void RayGizmoInteractionTechniques::updateAnglesFromDirection(

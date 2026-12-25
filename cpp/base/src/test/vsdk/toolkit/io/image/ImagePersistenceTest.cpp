@@ -134,9 +134,9 @@ TEST(ImagePersistenceTest, ExportPngToStreamMatchesExportToFileAndReadsBack) {
         for ( int x = 0; x < 5; x++ ) {
             image.getPixelRgb(x, y, &expected);
             imported->getPixelRgb(x, y, &actual);
-            EXPECT_EQ(expected.r, actual.r) << "pixel " << x << ", " << y;
-            EXPECT_EQ(expected.g, actual.g) << "pixel " << x << ", " << y;
-            EXPECT_EQ(expected.b, actual.b) << "pixel " << x << ", " << y;
+            EXPECT_EQ(expected.getR(), actual.getR()) << "pixel " << x << ", " << y;
+            EXPECT_EQ(expected.getG(), actual.getG()) << "pixel " << x << ", " << y;
+            EXPECT_EQ(expected.getB(), actual.getB()) << "pixel " << x << ", " << y;
         }
     }
     delete imported;
@@ -170,16 +170,16 @@ TEST(ImagePersistenceTest, ImportRGBAReadsPngPixelsAsOpaque)
     imported->getPixelRgba(0, 0, &pixel);
 
     // Assert
-    EXPECT_EQ(255, (unsigned char)pixel.r);
-    EXPECT_EQ(0, (unsigned char)pixel.g);
-    EXPECT_EQ(255, (unsigned char)pixel.a);
+    EXPECT_EQ(255, (unsigned char)pixel.getR());
+    EXPECT_EQ(0, (unsigned char)pixel.getG());
+    EXPECT_EQ(255, (unsigned char)pixel.getA());
 
     // Action
     imported->getPixelRgba(2, 1, &pixel);
 
     // Assert
-    EXPECT_EQ(200, (unsigned char)pixel.b);
-    EXPECT_EQ(255, (unsigned char)pixel.a);
+    EXPECT_EQ(200, (unsigned char)pixel.getB());
+    EXPECT_EQ(255, (unsigned char)pixel.getA());
     delete imported;
 }
 
@@ -201,8 +201,8 @@ std::vector<unsigned char> textBytes(const char *text) {
 
 std::string rgbOf(RGBImageUncompressed *image, int x, int y) {
     RGBPixel *p = image->getPixelRgb(x, y);
-    const std::string text = std::to_string(p->r & 0xff) + " " +
-        std::to_string(p->g & 0xff) + " " + std::to_string(p->b & 0xff);
+    const std::string text = std::to_string(p->getR() & 0xff) + " " +
+        std::to_string(p->getG() & 0xff) + " " + std::to_string(p->getB() & 0xff);
     delete p;
     return text;
 }
@@ -210,8 +210,8 @@ std::string rgbOf(RGBImageUncompressed *image, int x, int y) {
 std::string rgbaOf(RGBAImageUncompressed *image, int x, int y) {
     RGBAPixel p;
     image->getPixelRgba(x, y, &p);
-    return std::to_string(p.r & 0xff) + " " + std::to_string(p.g & 0xff) + " " +
-        std::to_string(p.b & 0xff) + " " + std::to_string(p.a & 0xff);
+    return std::to_string(p.getR() & 0xff) + " " + std::to_string(p.getG() & 0xff) + " " +
+        std::to_string(p.getB() & 0xff) + " " + std::to_string(p.getA() & 0xff);
 }
 
 std::vector<unsigned char> concatenated(std::vector<unsigned char> first,
@@ -391,7 +391,10 @@ TEST(ImagePersistenceTest, given_ddsFiles_when_importing_then_keepsTheirCompress
     EXPECT_EQ(4, compressed->getYSize());
     const int dxt5 = RGBAImageCompressed::COMPRESSION_DXT5;
     EXPECT_EQ(dxt5, compressed->getCompressionFormat());
-    EXPECT_EQ(7, compressed->getRawImage()[0]);
+    /// OWN: deleted in this test.
+    char *raw = compressed->getRawImage();
+    EXPECT_EQ(7, raw[0]);
+    delete[] raw;
     delete image;
     std::remove(path.c_str());
 }
@@ -438,8 +441,8 @@ unsigned int rgbHash(RGBImageUncompressed *image) {
     for ( int y = 0; y < image->getYSize(); y++ ) {
         for ( int x = 0; x < image->getXSize(); x++ ) {
             image->getPixelRgb(x, y, &pixel);
-            unsigned char bytes[3] = {static_cast<unsigned char>(pixel.r), static_cast<unsigned char>(pixel.g),
-                                      static_cast<unsigned char>(pixel.b)};
+            unsigned char bytes[3] = {static_cast<unsigned char>(pixel.getR()), static_cast<unsigned char>(pixel.getG()),
+                                      static_cast<unsigned char>(pixel.getB())};
             for ( unsigned char byte : bytes ) {
                 hash = (hash ^ byte) * 16777619u;
             }
@@ -1005,9 +1008,9 @@ TEST(ImagePersistenceTest, given_anImage_when_exportingJpeg_then_itsQualityGoesF
     for ( int x = 0; x < 32; x++ ) {
         image.getPixelRgb(x, 9, &expected);
         imported->getPixelRgb(x, 9, &actual);
-        EXPECT_NEAR(expected.r & 0xff, actual.r & 0xff, 6) << "pixel " << x;
-        EXPECT_NEAR(expected.g & 0xff, actual.g & 0xff, 6) << "pixel " << x;
-        EXPECT_NEAR(expected.b & 0xff, actual.b & 0xff, 6) << "pixel " << x;
+        EXPECT_NEAR(expected.getR() & 0xff, actual.getR() & 0xff, 6) << "pixel " << x;
+        EXPECT_NEAR(expected.getG() & 0xff, actual.getG() & 0xff, 6) << "pixel " << x;
+        EXPECT_NEAR(expected.getB() & 0xff, actual.getB() & 0xff, 6) << "pixel " << x;
     }
     delete imported;
 }

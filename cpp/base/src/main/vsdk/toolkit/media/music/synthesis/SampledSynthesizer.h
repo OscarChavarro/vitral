@@ -33,7 +33,8 @@ class SampledSynthesizer : public MidiSynthesizer
     double leftSide[BLOCK];
     double rightSide[BLOCK];
 
-    void renderBlock(short *samples, int firstFrame, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void renderBlock(short *samplesRef, int firstFrame, int frames);
 
     static short toSample(double value);
 
@@ -49,7 +50,8 @@ class SampledSynthesizer : public MidiSynthesizer
 
     void processEvent(const MidiEvent &event) override;
 
-    void render(short *samples, int firstFrame, int frames) override;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void render(short *samplesRef, int firstFrame, int frames) override;
 };
 
 #endif

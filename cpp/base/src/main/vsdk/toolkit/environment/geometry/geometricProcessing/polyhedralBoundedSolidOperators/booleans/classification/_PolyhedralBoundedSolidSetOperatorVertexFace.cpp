@@ -5,7 +5,7 @@
 
 java::String _PolyhedralBoundedSolidSetOperatorVertexFace::toString() const
 {
-    java::String msg = "{" + java::String(v->toString().c_str()) + " / " +
-        f->toString().c_str() + "}";
+    java::String msg = "{" + java::String(vRef->toString().c_str()) + " / " +
+        fRef->toString().c_str() + "}";
     return java::String(msg.c_str());
 }

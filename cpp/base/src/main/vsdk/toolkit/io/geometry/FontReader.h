@@ -28,6 +28,7 @@ public:
     @return a new curve with the glyph outline, owned by the caller, or null
     if something goes wrong
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual ParametricCurve* extractGlyph(const java::String& fontFile,
         const java::String& characterAndItsContext) = 0;
 };

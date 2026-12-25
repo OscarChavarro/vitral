@@ -87,10 +87,17 @@ class SimpleMaterial : public Entity, public Material {
 
     java::String toString() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Material *copy() const override;
-    Material *translate(Vector3Dd *vector) override;
-    Material *rotate(Vector3Dd *vector) override;
-    Material *scale(Vector3Dd *vector) override;
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *translate(Vector3Dd *vectorRef) override;
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *rotate(Vector3Dd *vectorRef) override;
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    /// BORROW (return): this object; never deleted by the caller.
+    Material *scale(Vector3Dd *vectorRef) override;
 };
 
 #endif

@@ -53,14 +53,17 @@ public:
     };
 
 private:
-    TranslateGizmo* gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique; never deleted here.
+    TranslateGizmo* gizmoRef;
 
     Vector3Dd lastDeltaPosition;
     bool active;
 
     // State of the gesture in course (drag confined to a viewport)
     bool cursorWrapEnabled;
-    Viewport* dragViewport;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag; never deleted
+    /// here.
+    Viewport* dragViewportRef;
     int dragSelection;
     bool wrappingSuspended;
     int wrapOffsetX;
@@ -76,17 +79,21 @@ private:
 
     void endGesture();
     bool checkWarpArrival(int x, int y);
-    bool toVirtualEvent(const MouseEvent& e, MouseEvent* outVirtual);
+    /// BORROW: `outVirtualRef`: valid during the call; never deleted here.
+    bool toVirtualEvent(const MouseEvent& e, MouseEvent* outVirtualRef);
     int calculateSelection(int x, int y);
-    bool calculateInteractionPoint(const MouseEvent& e, Vector3Dd* outPoint);
+    /// BORROW: `outPointRef`: valid during the call; never deleted here.
+    bool calculateInteractionPoint(const MouseEvent& e, Vector3Dd* outPointRef);
 
 public:
     /**
-    @param gizmo gizmo manipulated by this technique (not owned)
+    @param gizmoRef gizmo manipulated by this technique (not owned)
     */
-    explicit TranslateGizmoInteractionTechnique(TranslateGizmo* gizmo);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    explicit TranslateGizmoInteractionTechnique(TranslateGizmo* gizmoRef);
     virtual ~TranslateGizmoInteractionTechnique() {}
 
+    /// BORROW (return): attribute `gizmoRef`; never deleted by the caller.
     TranslateGizmo* getGizmo() const;
 
     /**
@@ -106,6 +113,7 @@ public:
     @return the viewport where the gesture in course started, or null if
     there is no gesture in course
     */
+    /// BORROW (return): attribute `dragViewportRef`; never deleted by the caller.
     Viewport* getDragViewport() const;
 
     /**
@@ -121,11 +129,12 @@ public:
     The caller should place the cursor as requested after processing each
     dragged event, and events already in course will be ignored by the
     technique until the cursor arrives.
-    @param outWarp the pending request to place the cursor, if any
+    @param outWarpRef the pending request to place the cursor, if any
     @return true if there was a pending request; it is discarded after being
     returned (the Java version returns null when there is none)
     */
-    bool consumeCursorWarp(CursorWarp* outWarp);
+    /// BORROW: `outWarpRef`: valid during the call; never deleted here.
+    bool consumeCursorWarp(CursorWarp* outWarpRef);
 
     bool processMouseEvent(const MouseEvent& mouseEvent);
     bool processKeyPressedEvent(const KeyEvent& keyEvent);
@@ -137,7 +146,9 @@ public:
     is going to move the gizmo).
     @return false (a press never changes the gizmo)
     */
-    bool processMousePressedEvent(const MouseEvent& e, Viewport* viewport);
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner); never deleted
+    /// here.
+    bool processMousePressedEvent(const MouseEvent& e, Viewport* viewportRef);
 
     /**
     Processes the press of a mouse button, without confining the gesture to

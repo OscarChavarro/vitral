@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/gui/window/DummyVideoDriver.h"
 #include "vsdk/toolkit/gui/window/VideoDriver.h"
 
-VideoDriver *VideoDriver::create(const java::String &driverName, const char *nativeName,
+VideoDriver *VideoDriver::create(const java::String &driverName, const char *nativeNameRef,
                                  VideoDriver *(*createNative)())
 {
     if (driverName.isEmpty())
@@ -23,8 +23,9 @@ VideoDriver *VideoDriver::create(const java::String &driverName, const char *nat
         {
             end = driverName.length();
         }
-        if (driverName.substring(start, end).equalsIgnoreCase(nativeName))
+        if (driverName.substring(start, end).equalsIgnoreCase(nativeNameRef))
         {
+            /// OWN: new driver, or null; returned to the caller, who deletes it.
             VideoDriver *driver = createNative();
             if (driver != nullptr)
             {

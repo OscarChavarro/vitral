@@ -34,23 +34,24 @@ appendClassContents(char escape, java::StringBuilder &out)
 
 /**
 Translates a Java expression to POSIX extended syntax.
-@param javaRegex expression in Java syntax
+@param javaRegexRef expression in Java syntax
 @param out POSIX expression
 @param posixGroupOfJavaGroup receives the POSIX group of each Java
 capturing group (index 0 is the whole match)
 */
+/// BORROW: `javaRegexRef`: valid during the call; never deleted here.
 static void
-translate(const char *javaRegex, java::StringBuilder &out,
+translate(const char *javaRegexRef, java::StringBuilder &out,
           java::ArrayList<int> &posixGroupOfJavaGroup)
 {
     int posixGroups = 0;
     posixGroupOfJavaGroup.clear();
     posixGroupOfJavaGroup.add(0);
 
-    for ( int i = 0; javaRegex[i] != '\0'; i++ ) {
-        char c = javaRegex[i];
-        if ( c == '\\' && javaRegex[i + 1] != '\0' ) {
-            char next = javaRegex[++i];
+    for ( int i = 0; javaRegexRef[i] != '\0'; i++ ) {
+        char c = javaRegexRef[i];
+        if ( c == '\\' && javaRegexRef[i + 1] != '\0' ) {
+            char next = javaRegexRef[++i];
             java::StringBuilder contents;
             if ( appendClassContents(next, contents) ) {
                 out.append("[").append(contents.toString()).append("]");
@@ -77,17 +78,17 @@ translate(const char *javaRegex, java::StringBuilder &out,
             // Bracket expression: POSIX takes backslashes literally
             out.append('[');
             i++;
-            if ( javaRegex[i] == '^' ) {
+            if ( javaRegexRef[i] == '^' ) {
                 out.append('^');
                 i++;
             }
             bool first = true;
-            for ( ; javaRegex[i] != '\0' && (first || javaRegex[i] != ']');
+            for ( ; javaRegexRef[i] != '\0' && (first || javaRegexRef[i] != ']');
                   i++ ) {
                 first = false;
-                char member = javaRegex[i];
-                if ( member == '\\' && javaRegex[i + 1] != '\0' ) {
-                    char next = javaRegex[++i];
+                char member = javaRegexRef[i];
+                if ( member == '\\' && javaRegexRef[i + 1] != '\0' ) {
+                    char next = javaRegexRef[++i];
                     if ( !appendClassContents(next, out) ) {
                         if ( next == 'n' ) {
                             out.append('\n');
@@ -107,7 +108,7 @@ translate(const char *javaRegex, java::StringBuilder &out,
                     out.append(member);
                 }
             }
-            if ( javaRegex[i] == '\0' ) {
+            if ( javaRegexRef[i] == '\0' ) {
                 // Without its end: `regcomp` rejects it, as Java does
                 break;
             }
@@ -115,7 +116,7 @@ translate(const char *javaRegex, java::StringBuilder &out,
         }
         else if ( c == '(' ) {
             posixGroups++;
-            if ( javaRegex[i + 1] == '?' && javaRegex[i + 2] == ':' ) {
+            if ( javaRegexRef[i + 1] == '?' && javaRegexRef[i + 2] == ':' ) {
                 i += 2;
             }
             else {
@@ -132,11 +133,11 @@ translate(const char *javaRegex, java::StringBuilder &out,
 
 //= _CompiledExpression ====================================================
 
-_CompiledExpression::_CompiledExpression(const char *javaRegex) :
+_CompiledExpression::_CompiledExpression(const char *javaRegexRef) :
     references(1), expression(), posixGroupOfJavaGroup()
 {
     java::StringBuilder posixRegex;
-    translate(javaRegex, posixRegex, posixGroupOfJavaGroup);
+    translate(javaRegexRef, posixRegex, posixGroupOfJavaGroup);
     int status = regcomp(&expression, posixRegex.toString().c_str(),
                          REG_EXTENDED);
     if ( status != 0 ) {
@@ -171,23 +172,23 @@ _CompiledExpression::release()
 
 Pattern::Pattern(const java::String &regex) :
     patternText(regex),
-    expression(new _CompiledExpression(regex.c_str()))
+    expressionRef(new _CompiledExpression(regex.c_str()))
 {
 }
 
 Pattern::Pattern(const Pattern &other) :
-    patternText(other.patternText), expression(other.expression)
+    patternText(other.patternText), expressionRef(other.expressionRef)
 {
-    expression->retain();
+    expressionRef->retain();
 }
 
 Pattern &
 Pattern::operator=(const Pattern &other)
 {
-    if ( expression != other.expression ) {
-        other.expression->retain();
-        expression->release();
-        expression = other.expression;
+    if ( expressionRef != other.expressionRef ) {
+        other.expressionRef->retain();
+        expressionRef->release();
+        expressionRef = other.expressionRef;
     }
     patternText = other.patternText;
     return *this;
@@ -195,7 +196,7 @@ Pattern::operator=(const Pattern &other)
 
 Pattern::~Pattern()
 {
-    expression->release();
+    expressionRef->release();
 }
 
 Pattern
@@ -207,18 +208,21 @@ Pattern::compile(const java::String &regex)
 java::String
 Pattern::quote(const java::String &text)
 {
-    static const char *special = "\\^$.|?*+()[]{}";
+    /// BORROW: string constant; valid in this function; never deleted here.
+    static const char *specialRef = "\\^$.|?*+()[]{}";
     java::StringBuilder quoted;
-    const char *source = text.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = text.c_str();
 
-    for ( int i = 0; source[i] != '\0'; i++ ) {
-        for ( const char *s = special; *s != '\0'; s++ ) {
-            if ( *s == source[i] ) {
+    for ( int i = 0; sourceRef[i] != '\0'; i++ ) {
+        /// BORROW: `specialRef`; valid in this function; never deleted here.
+        for ( const char *sRef = specialRef; *sRef != '\0'; sRef++ ) {
+            if ( *sRef == sourceRef[i] ) {
                 quoted.append('\\');
                 break;
             }
         }
-        quoted.append(source[i]);
+        quoted.append(sourceRef[i]);
     }
     return quoted.toString();
 }
@@ -229,12 +233,14 @@ Pattern::matcher(const java::String &input) const
     // A matcher over the compiled expression of this pattern
     class PatternMatcher : public Matcher {
       public:
-        PatternMatcher(_CompiledExpression *compiled, const java::String &text) :
-            Matcher(compiled, text)
+        /// SHARED: `compiledRef`: expression counted by its references; the matcher takes one and
+        /// releases it in the destructor.
+        PatternMatcher(_CompiledExpression *compiledRef, const java::String &text) :
+            Matcher(compiledRef, text)
         {
         }
     };
-    return PatternMatcher(expression, input);
+    return PatternMatcher(expressionRef, input);
 }
 
 const java::String &
@@ -245,34 +251,34 @@ Pattern::pattern() const
 
 //= Matcher ===============================================================
 
-Matcher::Matcher(_CompiledExpression *expression,
+Matcher::Matcher(_CompiledExpression *expressionRef,
                  const java::String &input) :
-    expression(expression), input(input), match(), searchFrom(0),
+    expressionRef(expressionRef), input(input), match(), searchFrom(0),
     matched(false)
 {
-    expression->retain();
+    expressionRef->retain();
     regmatch_t empty;
     empty.rm_so = -1;
     empty.rm_eo = -1;
-    for ( size_t i = 0; i < expression->getExpression().re_nsub + 1; i++ ) {
+    for ( size_t i = 0; i < expressionRef->getExpression().re_nsub + 1; i++ ) {
         match.add(empty);
     }
 }
 
 Matcher::Matcher(const Matcher &other) :
-    expression(other.expression), input(other.input), match(other.match),
+    expressionRef(other.expressionRef), input(other.input), match(other.match),
     searchFrom(other.searchFrom), matched(other.matched)
 {
-    expression->retain();
+    expressionRef->retain();
 }
 
 Matcher &
 Matcher::operator=(const Matcher &other)
 {
-    if ( expression != other.expression ) {
-        other.expression->retain();
-        expression->release();
-        expression = other.expression;
+    if ( expressionRef != other.expressionRef ) {
+        other.expressionRef->retain();
+        expressionRef->release();
+        expressionRef = other.expressionRef;
     }
     input = other.input;
     match = other.match;
@@ -283,7 +289,7 @@ Matcher::operator=(const Matcher &other)
 
 Matcher::~Matcher()
 {
-    expression->release();
+    expressionRef->release();
 }
 
 bool
@@ -294,7 +300,7 @@ Matcher::find()
         return false;
     }
     int flags = searchFrom > 0 ? REG_NOTBOL : 0;
-    matched = regexec(&expression->getExpression(), input.c_str() + searchFrom,
+    matched = regexec(&expressionRef->getExpression(), input.c_str() + searchFrom,
                       (size_t)match.size(), match.isEmpty() ? nullptr : &match.get(0), flags) == 0;
     if ( !matched ) {
         searchFrom = (size_t)input.length() + 1;
@@ -318,7 +324,7 @@ bool
 Matcher::matches()
 {
     searchFrom = (size_t)input.length() + 1;
-    matched = regexec(&expression->getExpression(), input.c_str(), match.size(),
+    matched = regexec(&expressionRef->getExpression(), input.c_str(), match.size(),
                       match.isEmpty() ? nullptr : &match.get(0), 0) == 0 &&
         match.get(0).rm_so == 0 && match.get(0).rm_eo == (regoff_t)input.length();
     return matched;
@@ -333,7 +339,7 @@ Matcher::group(int group) const
     if ( group < 0 || group > groupCount() ) {
         throw java::IndexOutOfBoundsException(java::String("No group ") + java::String::valueOf(group));
     }
-    const regmatch_t &part = match.get(expression->getPosixGroupOfJavaGroup().get(group));
+    const regmatch_t &part = match.get(expressionRef->getPosixGroupOfJavaGroup().get(group));
     if ( part.rm_so < 0 ) {
         return java::String("");
     }
@@ -349,7 +355,7 @@ Matcher::group() const
 int
 Matcher::groupCount() const
 {
-    return ((int)(expression->getPosixGroupOfJavaGroup().size())) - 1;
+    return ((int)(expressionRef->getPosixGroupOfJavaGroup().size())) - 1;
 }
 
 int

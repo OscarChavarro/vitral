@@ -8,15 +8,15 @@ namespace java {
 
 bool
 FileChannel::isOpen() const {
-    return stream != nullptr;
+    return streamRef != nullptr;
 }
 
 long
 FileChannel::position() {
-    if ( stream == nullptr ) {
+    if ( streamRef == nullptr ) {
         throw IOException("Stream Closed");
     }
-    const long here = std::ftell(stream);
+    const long here = std::ftell(streamRef);
     if ( here < 0 ) {
         throw IOException("Illegal seek");
     }
@@ -28,10 +28,10 @@ FileChannel::position(long newPosition) {
     if ( newPosition < 0 ) {
         throw IllegalArgumentException("Negative position");
     }
-    if ( stream == nullptr ) {
+    if ( streamRef == nullptr ) {
         throw IOException("Stream Closed");
     }
-    if ( std::fseek(stream, newPosition, SEEK_SET) != 0 ) {
+    if ( std::fseek(streamRef, newPosition, SEEK_SET) != 0 ) {
         throw IOException("Illegal seek");
     }
     return this;
@@ -40,11 +40,11 @@ FileChannel::position(long newPosition) {
 long
 FileChannel::size() {
     const long here = position();
-    if ( std::fseek(stream, 0, SEEK_END) != 0 ) {
+    if ( std::fseek(streamRef, 0, SEEK_END) != 0 ) {
         throw IOException("Illegal seek");
     }
-    const long end = std::ftell(stream);
-    std::fseek(stream, here, SEEK_SET);
+    const long end = std::ftell(streamRef);
+    std::fseek(streamRef, here, SEEK_SET);
     if ( end < 0 ) {
         throw IOException("Illegal seek");
     }

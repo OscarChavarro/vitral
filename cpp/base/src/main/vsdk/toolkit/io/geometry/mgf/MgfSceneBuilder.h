@@ -33,7 +33,8 @@ class MgfSceneBuilder {
     // the first selection. The builder copies what it keeps of the definition,
     // and reports what it finds wrong in it to warnings (the reader's, at the
     // position of the face that uses the material)
-    virtual int defineMaterial(const MgfMaterialDefinition *definition, MgfWarningReporter *warnings) = 0;
+    /// BORROW: `definitionRef`, `warningsRef`: valid during the call; never deleted here.
+    virtual int defineMaterial(const MgfMaterialDefinition *definitionRef, MgfWarningReporter *warningsRef) = 0;
     virtual void selectMaterial(int materialHandle) = 0;
 
     // A surface is a run of faces with one material
@@ -53,13 +54,15 @@ class MgfSceneBuilder {
     virtual void endScene() = 0;
 
     // A vertex at a transformed point, with an optional transformed normal
-    virtual int addVertex(const Vector3Dd &point, const Vector3Dd *normal) = 0;
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
+    virtual int addVertex(const Vector3Dd &point, const Vector3Dd *normalRef) = 0;
     // The back face twin of a vertex, for two-sided materials: created once
     // per vertex, at the first call
     virtual void addBackVertex(int vertexHandle) = 0;
     // A triangle or a quadrilateral; reversed when the current transform
     // mirrors. withBackFace adds the twin face over the back vertices
-    virtual void addFace(int numberOfVertices, const int *vertexHandles, bool reversed, bool withBackFace) = 0;
+    /// BORROW: `vertexHandlesRef`: valid during the call; never deleted here.
+    virtual void addFace(int numberOfVertices, const int *vertexHandlesRef, bool reversed, bool withBackFace) = 0;
 };
 
 inline

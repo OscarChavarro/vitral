@@ -16,7 +16,8 @@ class ProgressMonitorPainter {
 private:
     ProgressMonitorPainter();
 
-    static void addRectangle(GizmoPrimitiveSink* out, double x0, double y0,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addRectangle(GizmoPrimitiveSink* outRef, double x0, double y0,
                              double xSize, double ySize, double border,
                              const ColorRgb& color);
 
@@ -29,14 +30,15 @@ public:
 
     /**
     Adds the three rectangles of the bar, in that order, over the plane z = 0.
-    @param out sink receiving the polygons
-    @param monitor monitor whose percent is presented
+    @param outRef sink receiving the polygons
+    @param monitorRef monitor whose percent is presented
     @param x0 left of the area of the bar
     @param y0 bottom of the area of the bar
     @param xSize width of the area of the bar
     @param ySize height of the area of the bar
     */
-    static void paint(GizmoPrimitiveSink* out, ProgressMonitor* monitor,
+    /// BORROW: `outRef`, `monitorRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, ProgressMonitor* monitorRef,
                       double x0, double y0, double xSize, double ySize);
 };
 

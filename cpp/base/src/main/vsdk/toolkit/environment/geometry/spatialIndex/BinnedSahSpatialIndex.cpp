@@ -9,14 +9,14 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const java::ArrayList<double> &boxes,
     const java::ArrayList<int> &inUnboundedPrimitives,
     const int maximumLeafSize,
-    ArrayAllocator *inArrayAllocator) :
+    ArrayAllocator *inArrayAllocatorRef) :
     hierarchy(),
     unboundedPrimitives(),
     unbounded(),
     numberOfPrimitives(static_cast<int>(boxes.size() / 6))
 {
-    if ( inArrayAllocator != nullptr ) {
-        hierarchy.setArrayAllocator(inArrayAllocator);
+    if ( inArrayAllocatorRef != nullptr ) {
+        hierarchy.setArrayAllocator(inArrayAllocatorRef);
     }
     for ( int i = 0; i < numberOfPrimitives; i++ ) {
         unbounded.add(0);

@@ -33,38 +33,46 @@ not.
 */
 class ParametricCurvePersistence {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const rootName;
 
     /**
-    @param nodeRoot a `ParametricCurve` element
+    @param nodeRootRef a `ParametricCurve` element
     @return a new curve with the points of the element, owned by the caller
     @throws XmlException if the node is not a curve, or an attribute or a
     vector is malformed
     */
+    /// BORROW: `nodeRootRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static ParametricCurve* nodeToParametricCurve(
-        const org::w3c::dom::Node* nodeRoot);
+        const org::w3c::dom::Node* nodeRootRef);
 
     /**
-    @param curve curve to write
-    @param document document that creates the nodes
+    @param curveRef curve to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricCurve` element, not yet in the document
     */
-    static org::w3c::dom::Element* toElement(ParametricCurve* curve,
-                                            org::w3c::dom::Document* document);
+    /// BORROW: `curveRef`, `documentRef`: valid during the call; never deleted here.
+    /// OWN (return): new element without parent; the caller deletes it or appends it to a node.
+    static org::w3c::dom::Element* toElement(ParametricCurve* curveRef,
+                                            org::w3c::dom::Document* documentRef);
 
     /** True when the node is an element with the name. */
-    static bool isElement(const org::w3c::dom::Node* node,
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    static bool isElement(const org::w3c::dom::Node* nodeRef,
                           const java::String& name);
 
     /** The child elements of the element with the name, in order. */
+    /// BORROW: `parentRef`: valid during the call; never deleted here.
     static java::ArrayList<org::w3c::dom::Element*> childElements(
-        const org::w3c::dom::Element* parent, const java::String& name);
+        const org::w3c::dom::Element* parentRef, const java::String& name);
 
     /**
     The value of an attribute of the element as an integer.
     @throws XmlException if it is not an integer
     */
-    static int integerAttribute(const org::w3c::dom::Element* element,
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static int integerAttribute(const org::w3c::dom::Element* elementRef,
                                 const java::String& name);
 };
 

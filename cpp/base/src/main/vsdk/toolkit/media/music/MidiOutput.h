@@ -23,6 +23,7 @@ class MidiOutput
     /**
     What plays a sequence in this output, silent yet; it is owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual MidiEngine *createEngine(const MidiSequence &sequence) = 0;
 };
 

@@ -14,6 +14,7 @@ C++ port note: it owns its player.
 class MidiAccompaniment
 {
   private:
+    /// OWN: deleted in `MidiAccompaniment::~MidiAccompaniment`.
     MidiPlayer *player;
     /// Whether it goes with the other one, though nothing could play it
     bool going;
@@ -25,6 +26,7 @@ class MidiAccompaniment
     /**
     The player is of this accompaniment, which disposes it
     */
+    /// OWN: `inPlayer`: ownership passes to this object; deleted in the destructor.
     explicit MidiAccompaniment(MidiPlayer *inPlayer);
     ~MidiAccompaniment();
 

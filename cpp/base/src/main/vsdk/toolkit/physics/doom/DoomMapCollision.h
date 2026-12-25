@@ -83,7 +83,8 @@ class DoomMapCollision
     P_CheckPosition, adding to touched (when it is not null) the walls that
     the box touches and do not stop it
     */
-    DoomPlacement place(fixed_t x, fixed_t y, fixed_t radius, java::ArrayList<int> *touched) const;
+    /// BORROW: `touchedRef`: valid during the call; never deleted here.
+    DoomPlacement place(fixed_t x, fixed_t y, fixed_t radius, java::ArrayList<int> *touchedRef) const;
     /**
     P_PathTraverse: the walls that a trace crosses, with the fractions of
     the trace where it crosses them
@@ -104,7 +105,8 @@ class DoomMapCollision
     P_HitSlideLine: the move along the wall
     */
     void slideAlong(const DoomBody &body, const DoomWall &wall, fixed_t &moveX, fixed_t &moveY) const;
-    void stairStep(DoomBody &body, DoomWallCrossings *crossings) const;
+    /// BORROW: `crossingsRef`: valid during the call; never deleted here.
+    void stairStep(DoomBody &body, DoomWallCrossings *crossingsRef) const;
 
   public:
     /**
@@ -130,12 +132,14 @@ class DoomMapCollision
     Moves the body to a position when it fits there; false when it stays.
     The crossings, when they are not null, hear of the walls crossed
     */
-    bool tryMove(DoomBody &body, fixed_t x, fixed_t y, DoomWallCrossings *crossings = nullptr) const;
+    /// BORROW: `crossingsRef`: valid during the call; never deleted here.
+    bool tryMove(DoomBody &body, fixed_t x, fixed_t y, DoomWallCrossings *crossingsRef = nullptr) const;
     /**
     Moves the body along the walls that stop its momentum, and changes its
     momentum to the one along them
     */
-    void slideMove(DoomBody &body, DoomWallCrossings *crossings = nullptr) const;
+    /// BORROW: `crossingsRef`: valid during the call; never deleted here.
+    void slideMove(DoomBody &body, DoomWallCrossings *crossingsRef = nullptr) const;
     /**
     P_ThingHeightClip, after a floor or a ceiling moved: the floor and the
     ceiling where the body is, with the body on its floor when it stood on

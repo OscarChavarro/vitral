@@ -54,16 +54,16 @@ Output scanline by sampling polygon at Y = y + 0.5
 */
 template<class Sample>
 void
-PolygonScanConverter::scanlineZ(Sample *samples, RasterDepthValue *depth, int stride, Sample value, int y,
-                                double lSx, double lSz, double rSx, double rSz, const RasterRectangle2D *win) {
+PolygonScanConverter::scanlineZ(Sample *samplesRef, RasterDepthValue *depthRef, int stride, Sample value, int y,
+                                double lSx, double lSz, double rSx, double rSz, const RasterRectangle2D *winRef) {
     int lx = static_cast<int>(java::Math::ceil(lSx - 0.5));
-    if ( lx < win->getMinX() ) {
-        lx = win->getMinX();
+    if ( lx < winRef->getMinX() ) {
+        lx = winRef->getMinX();
     }
 
     int rx = static_cast<int>(java::Math::floor(rSx - 0.5));
-    if ( rx > win->getMaxX() ) {
-        rx = win->getMaxX();
+    if ( rx > winRef->getMaxX() ) {
+        rx = winRef->getMaxX();
     }
     if ( lx > rx ) {
         return;
@@ -88,9 +88,9 @@ PolygonScanConverter::scanlineZ(Sample *samples, RasterDepthValue *depth, int st
     for ( int x = lx; x <= rx; x++ ) {
         // Scan in x, generating pixels
         const RasterDepthValue z = PolygonScanConverter::depthValue(zf);
-        if ( z <= depth[pixelIndex] ) {
-            samples[pixelIndex] = value;
-            depth[pixelIndex] = z;
+        if ( z <= depthRef[pixelIndex] ) {
+            samplesRef[pixelIndex] = value;
+            depthRef[pixelIndex] = z;
         }
         pixelIndex++;
         zf += dzf;
@@ -119,23 +119,23 @@ sx = x + 0.5 and sy = y + 0.5, since sampling is done at pixel centers.
 */
 template<class Sample>
 void
-PolygonScanConverter::scanZ(Sample *samples, RasterDepthValue *depth, int stride, Sample value, const ScreenPolygon *p,  const RasterRectangle2D *window)
+PolygonScanConverter::scanZ(Sample *samplesRef, RasterDepthValue *depthRef, int stride, Sample value, const ScreenPolygon *pRef,  const RasterRectangle2D *windowRef)
 {
     int i;
 
     double yMin = java::Double::MAX_VALUE;
     int top = -1;
-    for ( i = 0; i < p->getNumberOfVertices(); i++ ) {
+    for ( i = 0; i < pRef->getNumberOfVertices(); i++ ) {
         // Find top vertex (y positions down)
-        if ( p->getVertex(i).getSy() < yMin ) {
-            yMin = p->getVertex(i).getSy();
+        if ( pRef->getVertex(i).getSy() < yMin ) {
+            yMin = pRef->getVertex(i).getSy();
             top = i;
         }
     }
 
     int li = top; // Left and right vertex indices
     int ri = top;
-    int rem = p->getNumberOfVertices(); // Number of vertices remaining
+    int rem = pRef->getNumberOfVertices(); // Number of vertices remaining
     int y = static_cast<int>(java::Math::ceil(yMin - 0.5)); // Current scan line
     int ly = y - 1; // Lower end of left & right edges
     int ry = y - 1;
@@ -157,31 +157,31 @@ PolygonScanConverter::scanZ(Sample *samples, RasterDepthValue *depth, int stride
             rem--;
             i = li - 1; // Step ccw down left side
             if ( i < 0 ) {
-                i = p->getNumberOfVertices() - 1;
+                i = pRef->getNumberOfVertices() - 1;
             }
-            PolygonScanConverter::incrementalizeYZ(p->getVertex(li), p->getVertex(i), y, lSx, dlSx, lSz, dlSz);
-            ly = static_cast<int>(java::Math::floor(p->getVertex(i).getSy() + 0.5));
+            PolygonScanConverter::incrementalizeYZ(pRef->getVertex(li), pRef->getVertex(i), y, lSx, dlSx, lSz, dlSz);
+            ly = static_cast<int>(java::Math::floor(pRef->getVertex(i).getSy() + 0.5));
             li = i;
         }
         while ( ry <= y && rem > 0 ) {
             // Advance right edge?
             rem--;
             i = ri + 1; // Step cw down right edge
-            if ( i >= p->getNumberOfVertices() ) {
+            if ( i >= pRef->getNumberOfVertices() ) {
                 i = 0;
             }
-            PolygonScanConverter::incrementalizeYZ(p->getVertex(ri), p->getVertex(i), y, rSx, drSx, rSz, drSz);
-            ry = static_cast<int>(java::Math::floor(p->getVertex(i).getSy() + 0.5));
+            PolygonScanConverter::incrementalizeYZ(pRef->getVertex(ri), pRef->getVertex(i), y, rSx, drSx, rSz, drSz);
+            ry = static_cast<int>(java::Math::floor(pRef->getVertex(i).getSy() + 0.5));
             ri = i;
         }
 
         while ( y < ly && y < ry ) {
             // Do scan lines till end of l or r edge
-            if ( y >= window->getMinY() && y <= window->getMaxY() ) {
+            if ( y >= windowRef->getMinY() && y <= windowRef->getMaxY() ) {
                 if ( lSx <= rSx ) {
-                    PolygonScanConverter::scanlineZ(samples, depth, stride, value, y, lSx, lSz, rSx, rSz, window);
+                    PolygonScanConverter::scanlineZ(samplesRef, depthRef, stride, value, y, lSx, lSz, rSx, rSz, windowRef);
                 } else {
-                    PolygonScanConverter::scanlineZ(samples, depth, stride, value, y, rSx, rSz, lSx, lSz, window);
+                    PolygonScanConverter::scanlineZ(samplesRef, depthRef, stride, value, y, rSx, rSz, lSx, lSz, windowRef);
                 }
             }
             y++;

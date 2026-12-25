@@ -38,16 +38,18 @@ class MessageDigest {
     virtual void
     engineUpdate(unsigned char input) = 0;
 
+    /// BORROW: `inputRef`: valid during the call; never deleted here.
     virtual void
-    engineUpdate(const unsigned char *input, int offset, int length) = 0;
+    engineUpdate(const unsigned char *inputRef, int offset, int length) = 0;
 
     /**
     Writes the hash and resets the digest.
     @return the number of bytes written
     @throws DigestException if `length` is shorter than the hash
     */
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
     virtual int
-    engineDigest(unsigned char *output, int offset, int length) = 0;
+    engineDigest(unsigned char *outputRef, int offset, int length) = 0;
 
     virtual void
     engineReset() = 0;
@@ -58,6 +60,7 @@ class MessageDigest {
     @return a new digest, that the caller owns
     @throws NoSuchAlgorithmException if no algorithm has that name
     */
+    /// OWN (return): new object; the caller deletes it.
     static MessageDigest *
     getInstance(const String &algorithm);
 
@@ -79,24 +82,26 @@ class MessageDigest {
     update(unsigned char input);
 
     /**
-    Adds the bytes from `offset` to `offset + length - 1` of `input`.
-    @throws IllegalArgumentException if `input` is null
+    Adds the bytes from `offset` to `offset + length - 1` of `inputRef`.
+    @throws IllegalArgumentException if `inputRef` is null
     @throws IndexOutOfBoundsException if `offset` or `length` is negative
     */
+    /// BORROW: `inputRef`: valid during the call; never deleted here.
     void
-    update(const unsigned char *input, int offset, int length);
+    update(const unsigned char *inputRef, int offset, int length);
 
     /**
-    Writes the hash of the bytes given since the last reset in `output`, from
+    Writes the hash of the bytes given since the last reset in `outputRef`, from
     `offset`, and resets the digest.
-    @param length the space for the hash in `output`
+    @param length the space for the hash in `outputRef`
     @return the length of the hash
-    @throws IllegalArgumentException if `output` is null, or `offset` or
+    @throws IllegalArgumentException if `outputRef` is null, or `offset` or
     `length` is negative
     @throws DigestException if `length` is shorter than the hash
     */
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
     int
-    digest(unsigned char *output, int offset, int length);
+    digest(unsigned char *outputRef, int offset, int length);
 
     /**
     Discards the bytes given since the last reset.

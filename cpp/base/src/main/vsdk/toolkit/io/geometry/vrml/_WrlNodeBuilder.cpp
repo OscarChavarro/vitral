@@ -2,8 +2,8 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlBuiltInNodeTypes.h"
 #include "vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.h"
 
-_WrlNodeBuilder::_WrlNodeBuilder(const char *typeName, bool inOmittingDefaults):
-    type(WrlBuiltInNodeTypes::find(typeName)),
+_WrlNodeBuilder::_WrlNodeBuilder(const char *typeNameRef, bool inOmittingDefaults):
+    typeRef(WrlBuiltInNodeTypes::find(typeNameRef)),
     defName(),
     fields(),
     omittingDefaults(inOmittingDefaults)
@@ -17,16 +17,18 @@ _WrlNodeBuilder::setDefName(const java::String &name)
 }
 
 const WrlFieldDeclaration *
-_WrlNodeBuilder::declarationOf(const char *field) const
+_WrlNodeBuilder::declarationOf(const char *fieldRef) const
 {
-    return type == nullptr ? nullptr : type->findDeclaration(field);
+    return typeRef == nullptr ? nullptr : typeRef->findDeclaration(fieldRef);
 }
 
 void
-_WrlNodeBuilder::addValue(const char *field, const WrlFieldValue &value)
+_WrlNodeBuilder::addValue(const char *fieldRef, const WrlFieldValue &value)
 {
-    const WrlFieldDeclaration *declaration = declarationOf(field);
-    if ( declaration == nullptr ) {
+    /// BORROW: result of `_WrlNodeBuilder::declarationOf`; valid in this function; never deleted
+    /// here.
+    const WrlFieldDeclaration *declarationRef = declarationOf(fieldRef);
+    if ( declarationRef == nullptr ) {
         return;
     }
     WrlFieldValue typed;
@@ -35,100 +37,101 @@ _WrlNodeBuilder::addValue(const char *field, const WrlFieldValue &value)
         for ( int i = 0; i < value.getNodeCount(); i++ ) {
             nodes.add(value.getNode(i));
         }
-        typed = WrlFieldValue::ofNodes(declaration->getType(), nodes);
+        typed = WrlFieldValue::ofNodes(declarationRef->getType(), nodes);
     } else if ( value.getStringCount() > 0 ) {
         java::ArrayList<java::String> strings;
         for ( int i = 0; i < value.getStringCount(); i++ ) {
             strings.add(value.getString(i));
         }
-        typed = WrlFieldValue::ofStrings(declaration->getType(), strings);
+        typed = WrlFieldValue::ofStrings(declarationRef->getType(), strings);
     } else {
         java::ArrayList<double> numbers;
         for ( int i = 0; i < value.getNumberCount(); i++ ) {
             numbers.add(value.getNumber(i));
         }
-        typed = WrlFieldValue::ofNumbers(declaration->getType(), numbers);
+        typed = WrlFieldValue::ofNumbers(declarationRef->getType(), numbers);
     }
-    if ( omittingDefaults && declaration->hasValue() && declaration->getValue().equals(typed) ) {
+    if ( omittingDefaults && declarationRef->hasValue() && declarationRef->getValue().equals(typed) ) {
         return;
     }
-    fields.add(WrlNodeField(java::String(field), typed));
+    fields.add(WrlNodeField(java::String(fieldRef), typed));
 }
 
 void
-_WrlNodeBuilder::addBoolean(const char *field, bool value)
+_WrlNodeBuilder::addBoolean(const char *fieldRef, bool value)
 {
-    addValue(field, WrlFieldValue::ofBoolean(value));
+    addValue(fieldRef, WrlFieldValue::ofBoolean(value));
 }
 
 void
-_WrlNodeBuilder::addNumber(const char *field, double value)
+_WrlNodeBuilder::addNumber(const char *fieldRef, double value)
 {
-    addValue(field, WrlFieldValue::ofNumber(WRL_SFFLOAT, value));
+    addValue(fieldRef, WrlFieldValue::ofNumber(WRL_SFFLOAT, value));
 }
 
 void
-_WrlNodeBuilder::addNumbers(const char *field, const java::ArrayList<double> &numbers)
+_WrlNodeBuilder::addNumbers(const char *fieldRef, const java::ArrayList<double> &numbers)
 {
-    addValue(field, WrlFieldValue::ofNumbers(WRL_MFFLOAT, numbers));
+    addValue(fieldRef, WrlFieldValue::ofNumbers(WRL_MFFLOAT, numbers));
 }
 
 void
-_WrlNodeBuilder::addVector(const char *field, const Vector3Dd &value)
+_WrlNodeBuilder::addVector(const char *fieldRef, const Vector3Dd &value)
 {
     java::ArrayList<double> numbers;
     numbers.add(value.x());
     numbers.add(value.y());
     numbers.add(value.z());
-    addNumbers(field, numbers);
+    addNumbers(fieldRef, numbers);
 }
 
 void
-_WrlNodeBuilder::addRotation(const char *field, const Vector3Dd &axis, double angle)
+_WrlNodeBuilder::addRotation(const char *fieldRef, const Vector3Dd &axis, double angle)
 {
     java::ArrayList<double> numbers;
     numbers.add(axis.x());
     numbers.add(axis.y());
     numbers.add(axis.z());
     numbers.add(angle);
-    addNumbers(field, numbers);
+    addNumbers(fieldRef, numbers);
 }
 
 void
-_WrlNodeBuilder::addString(const char *field, const java::String &value)
+_WrlNodeBuilder::addString(const char *fieldRef, const java::String &value)
 {
-    addValue(field, WrlFieldValue::ofString(value));
+    addValue(fieldRef, WrlFieldValue::ofString(value));
 }
 
 void
-_WrlNodeBuilder::addStrings(const char *field, const java::ArrayList<java::String> &values)
+_WrlNodeBuilder::addStrings(const char *fieldRef, const java::ArrayList<java::String> &values)
 {
-    addValue(field, WrlFieldValue::ofStrings(WRL_MFSTRING, values));
+    addValue(fieldRef, WrlFieldValue::ofStrings(WRL_MFSTRING, values));
 }
 
 void
-_WrlNodeBuilder::addNode(const char *field, const WrlNode *node)
+_WrlNodeBuilder::addNode(const char *fieldRef, const WrlNode *nodeRef)
 {
-    if ( node != nullptr ) {
+    if ( nodeRef != nullptr ) {
         java::ArrayList<const WrlNode *> nodes;
-        nodes.add(node);
-        addValue(field, WrlFieldValue::ofNodes(WRL_SFNODE, nodes));
+        nodes.add(nodeRef);
+        addValue(fieldRef, WrlFieldValue::ofNodes(WRL_SFNODE, nodes));
     }
 }
 
 void
-_WrlNodeBuilder::addNodes(const char *field, const java::ArrayList<const WrlNode *> &nodes)
+_WrlNodeBuilder::addNodes(const char *fieldRef, const java::ArrayList<const WrlNode *> &nodes)
 {
     if ( nodes.size() > 0 ) {
-        addValue(field, WrlFieldValue::ofNodes(WRL_MFNODE, nodes));
+        addValue(fieldRef, WrlFieldValue::ofNodes(WRL_MFNODE, nodes));
     }
 }
 
 const WrlNode *
-_WrlNodeBuilder::build(java::ArrayList<WrlNode *> *owner) const
+_WrlNodeBuilder::build(java::ArrayList<WrlNode *> *ownerRef) const
 {
-    WrlNode *node = new WrlNode(type, defName, fields, java::ArrayList<WrlFieldDeclaration>(),
+    /// OWN: handed to list `owner`, returned to the caller.
+    WrlNode *node = new WrlNode(typeRef, defName, fields, java::ArrayList<WrlFieldDeclaration>(),
         java::ArrayList<WrlStatement>(), 0);
-    owner->add(node);
+    ownerRef->add(node);
     return node;
 }

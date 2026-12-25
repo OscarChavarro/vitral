@@ -3,8 +3,8 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.h"
-PrimitiveCountShapeDescriptor::PrimitiveCountShapeDescriptor(const java::String* label) :
-    ShapeDescriptor(label) {
+PrimitiveCountShapeDescriptor::PrimitiveCountShapeDescriptor(const java::String* labelRef) :
+    ShapeDescriptor(labelRef) {
     featureVector = new double[numberOfElements];
     for (int i = 0; i < numberOfElements; i++) {
         featureVector[i] = 0.0;
@@ -29,6 +29,7 @@ double* PrimitiveCountShapeDescriptor::getFeatureVector() const {
     if (featureVector == nullptr) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     double* copy = new double[numberOfElements];
     for (int i = 0; i < numberOfElements; i++) {
         copy[i] = featureVector[i];
@@ -36,12 +37,12 @@ double* PrimitiveCountShapeDescriptor::getFeatureVector() const {
     return copy;
 }
 
-void PrimitiveCountShapeDescriptor::setFeatureVector(double* vector) {
-    if (vector == nullptr) {
+void PrimitiveCountShapeDescriptor::setFeatureVector(double* vectorRef) {
+    if (vectorRef == nullptr) {
         return;
     }
     for (int i = 0; i < numberOfElements; i++) {
-        featureVector[i] = vector[i];
+        featureVector[i] = vectorRef[i];
     }
 }
 
@@ -55,6 +56,7 @@ java::String* PrimitiveCountShapeDescriptor::toString() const {
         offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset, "  - %s\n", formatted.c_str());
     }
 
+    /// OWN: returned to the caller.
     java::String* result = new java::String(fullBuffer);
     return result;
 }

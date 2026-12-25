@@ -10,25 +10,30 @@ value is the `value` of the chosen `CommandLineChoice`.
 */
 class ChoiceOption : public CommandLineOption {
   private:
-    const CommandLineChoice *choices;
+    /// BORROW: static table of the program; must outlive this option; never deleted here.
+    const CommandLineChoice *choicesRef;
     int choiceCount;
     int defaultValue;
     int value;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
     /**
-    @param choices table of `choiceCount` choices, which must outlive the
+    @param choicesRef table of `choiceCount` choices, which must outlive the
     option (a static table)
     @param defaultValue the `value` of one of the choices
     */
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    /// BORROW: `choicesRef`: kept in attribute `choicesRef` (see its owner); never deleted here.
     ChoiceOption(
-        const char *name,
-        const char *valueName,
-        const char *description,
-        const CommandLineChoice *choices,
+        const char *nameRef,
+        const char *valueNameRef,
+        const char *descriptionRef,
+        const CommandLineChoice *choicesRef,
         int choiceCount,
         int defaultValue);
 
@@ -40,6 +45,8 @@ class ChoiceOption : public CommandLineOption {
     /**
     @return the name of the choice with the given value, or nullptr
     */
+    /// BORROW (return): string constant of the table of choices, or null; never deleted by the
+    /// caller.
     const char *getChoiceName(int choiceValue) const;
 
     /**

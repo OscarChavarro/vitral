@@ -16,6 +16,7 @@ class LookUpTableTrigonometric
 {
   private:
     // Re-use data, is just PI/2 phase shift.
+    /// BORROW: place inside the static table `finesine`; never deleted.
     static const fixed_t *const finecosine;
 
   public:
@@ -37,6 +38,7 @@ class LookUpTableTrigonometric
     */
     static int slopeDiv(unsigned int num, unsigned int den);
 
+    /// BORROW (return): place inside a static table; never deleted by the caller.
     static const fixed_t *getFinecosine();
 
     static fixed_t finecosineUpToFineangles(unsigned int an);

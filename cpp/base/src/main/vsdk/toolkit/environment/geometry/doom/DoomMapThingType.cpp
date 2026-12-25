@@ -2,10 +2,24 @@
 
 namespace {
 
-struct DoomMapThingTypeFields {
-    const char* name;
+class DoomMapThingTypeFields {
+private:
+    /// BORROW: string constant; never deleted.
+    const char* nameRef;
     int doomEdNum;
     DoomMapThingCategory category;
+
+public:
+    /// BORROW: `nameRef`: kept in attribute `nameRef`; string constant, never deleted.
+    constexpr DoomMapThingTypeFields(const char* nameRef, int doomEdNum, DoomMapThingCategory category)
+        : nameRef(nameRef), doomEdNum(doomEdNum), category(category)
+    {
+    }
+
+    /// BORROW (return): the attribute `nameRef`; never deleted by the caller.
+    const char* getNameRef() const { return nameRef; }
+    int getDoomEdNum() const { return doomEdNum; }
+    DoomMapThingCategory getCategory() const { return category; }
 };
 
 const DoomMapThingTypeFields FIELDS[DoomMapThingTypeUtil::COUNT] = {
@@ -268,18 +282,18 @@ const int DoomMapThingTypeUtil::COUNT;
 
 int DoomMapThingTypeUtil::getDoomEdNum(DoomMapThingType type)
 {
-    return FIELDS[static_cast<int>(type)].doomEdNum;
+    return FIELDS[static_cast<int>(type)].getDoomEdNum();
 }
 
 DoomMapThingCategory DoomMapThingTypeUtil::getCategory(DoomMapThingType type)
 {
-    return FIELDS[static_cast<int>(type)].category;
+    return FIELDS[static_cast<int>(type)].getCategory();
 }
 
 DoomMapThingType DoomMapThingTypeUtil::of(int doomEdNum)
 {
     for ( int i = 0; i < COUNT; i++ ) {
-        if ( FIELDS[i].doomEdNum == doomEdNum && VALUES[i] != DoomMapThingType::UNKNOWN ) {
+        if ( FIELDS[i].getDoomEdNum() == doomEdNum && VALUES[i] != DoomMapThingType::UNKNOWN ) {
             return VALUES[i];
         }
     }
@@ -293,5 +307,5 @@ const DoomMapThingType* DoomMapThingTypeUtil::values()
 
 const char* DoomMapThingTypeUtil::name(DoomMapThingType type)
 {
-    return FIELDS[static_cast<int>(type)].name;
+    return FIELDS[static_cast<int>(type)].getNameRef();
 }

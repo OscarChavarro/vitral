@@ -12,32 +12,40 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 namespace {
+/// BORROW: string constant; never deleted.
 const char* const CLASS_NAME = "_PolyhedralBoundedSolidTopologicalValidator";
 }
 
 bool _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
     long int i;
     long int j;
     long int k;
-    _PolyhedralBoundedSolidEdge* e;
-    _PolyhedralBoundedSolidHalfEdge* h1;
-    _PolyhedralBoundedSolidHalfEdge* h2;
-    _PolyhedralBoundedSolidFace* f;
-    _PolyhedralBoundedSolidLoop* l;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidEdge* eRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidEdge::getRightHalf`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* h1Ref;
+    /// BORROW: result of `_PolyhedralBoundedSolidEdge::getLeftHalf`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* h2Ref;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
 
-    for ( i = 0; i < solid->getEdgesList().size(); i++ ) {
-        e = solid->getEdgesList().get(i);
-        h1 = e->getRightHalf();
-        h2 = e->getLeftHalf();
-        if ( h1 == 0 || h2 == 0 ) {
+    for ( i = 0; i < solidRef->getEdgesList().size(); i++ ) {
+        eRef = solidRef->getEdgesList().get(i);
+        h1Ref = eRef->getRightHalf();
+        h2Ref = eRef->getLeftHalf();
+        if ( h1Ref == 0 || h2Ref == 0 ) {
             Logger::reportMessage(CLASS_NAME, Logger::WARNING,
                 "validateTopologicalIntegrity", "Edge with null halfedge!");
             return false;
         }
-        if ( h1->getParentLoop()->getParentFace()->getParentSolid() !=
-             h2->getParentLoop()->getParentFace()->getParentSolid() ) {
+        if ( h1Ref->getParentLoop()->getParentFace()->getParentSolid() !=
+             h2Ref->getParentLoop()->getParentFace()->getParentSolid() ) {
             Logger::reportMessage(CLASS_NAME, Logger::WARNING,
                 "validateTopologicalIntegrity",
                 "Edge belonging to two different solids!");
@@ -45,38 +53,42 @@ bool _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(
         }
     }
 
-    java::ArrayList<int> edgeCount = java::Collections::nCopies<int>(solid->getEdgesList().size(), 0);
+    java::ArrayList<int> edgeCount = java::Collections::nCopies<int>(solidRef->getEdgesList().size(), 0);
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        f = solid->getPolygonsList().get(i);
-        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* he;
-            _PolyhedralBoundedSolidHalfEdge* heStart;
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        fRef = solidRef->getPolygonsList().get(i);
+        for ( j = 0; j < fRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+            /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef;
+            /// BORROW: `heRef`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heStartRef;
 
-            l = f->getBoundariesList().get(j);
-            he = l->getBoundaryStartHalfEdge();
-            if ( he == 0 ) {
+            lRef = fRef->getBoundariesList().get(j);
+            heRef = lRef->getBoundaryStartHalfEdge();
+            if ( heRef == 0 ) {
                 Logger::reportMessage(CLASS_NAME, Logger::WARNING,
                     "validateTopologicalIntegrity",
                     java::String("Loop without starting halfedge\n") +
-                    "Offending solid:\n" + solid->toString());
+                    "Offending solid:\n" + solidRef->toString());
                 return false;
             }
-            heStart = he;
+            heStartRef = heRef;
             do {
-                he = he->next();
-                if ( he == 0 ) {
+                heRef = heRef->next();
+                if ( heRef == 0 ) {
                     Logger::reportMessage(CLASS_NAME, Logger::WARNING,
                         "validateTopologicalIntegrity", "Not closed loop!");
                     return false;
                 }
                 for ( k = 0; k < (long int)edgeCount.size(); k++ ) {
-                    if ( he->getParentEdge() == solid->getEdgesList().get(k) ) {
+                    if ( heRef->getParentEdge() == solidRef->getEdgesList().get(k) ) {
                         edgeCount.get(k)++;
                         break;
                     }
                 }
-            } while ( he != heStart );
+            } while ( heRef != heStartRef );
         }
     }
 
@@ -101,34 +113,37 @@ Back-pointer invariants of the half-edge structure ([MANT1988] Sec.
   loop, that is the loop's edge-less half-edge).
 Validation never repairs them: see
 `PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences`.
-@return true when all hold; violations are appended to `msg`.
+@return true when all hold; violations are appended to `msgRef`.
 */
 bool _PolyhedralBoundedSolidTopologicalValidator::validateBackPointers(
-    PolyhedralBoundedSolid* solid,
-    java::String* msg)
+    PolyhedralBoundedSolid* solidRef,
+    java::String* msgRef)
 {
     bool ok = true;
     int i;
     int j;
     int k;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
-            if ( loop->getBoundaryStartHalfEdge() == 0 ||
-                 !loop->getHalfEdgesList().contains(
-                     loop->getBoundaryStartHalfEdge()) ) {
-                *msg += java::String("  - Face [") +
-                    java::String::valueOf(face->getId()) +
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(j);
+            if ( loopRef->getBoundaryStartHalfEdge() == 0 ||
+                 !loopRef->getHalfEdgesList().contains(
+                     loopRef->getBoundaryStartHalfEdge()) ) {
+                *msgRef += java::String("  - Face [") +
+                    java::String::valueOf(faceRef->getId()) +
                     "] has a loop whose start half-edge is not" +
                     " a member of the loop.\n";
                 ok = false;
             }
-            for ( k = 0; k < loop->getHalfEdgesList().size(); k++ ) {
-                if ( loop->getHalfEdgesList().get(k)->getParentLoop() != loop ) {
-                    *msg += java::String("  - Face [") +
-                        java::String::valueOf(face->getId()) +
+            for ( k = 0; k < loopRef->getHalfEdgesList().size(); k++ ) {
+                if ( loopRef->getHalfEdgesList().get(k)->getParentLoop() != loopRef ) {
+                    *msgRef += java::String("  - Face [") +
+                        java::String::valueOf(faceRef->getId()) +
                         "] has a half-edge whose parent loop" +
                         " is another loop.\n";
                     ok = false;
@@ -138,26 +153,29 @@ bool _PolyhedralBoundedSolidTopologicalValidator::validateBackPointers(
         }
     }
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = v->getEmanatingHalfEdge();
-        if ( he == 0 ) {
-            *msg += java::String("  - Vertex [") +
-                java::String::valueOf(v->getId()) +
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = solidRef->getVerticesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = vRef->getEmanatingHalfEdge();
+        if ( heRef == 0 ) {
+            *msgRef += java::String("  - Vertex [") +
+                java::String::valueOf(vRef->getId()) +
                 "] has no emanating half-edge.\n";
             ok = false;
         }
-        else if ( he->getStartingVertex() != v ) {
-            *msg += java::String("  - Vertex [") +
-                java::String::valueOf(v->getId()) +
+        else if ( heRef->getStartingVertex() != vRef ) {
+            *msgRef += java::String("  - Vertex [") +
+                java::String::valueOf(vRef->getId()) +
                 "] emanating half-edge starts at another" +
                 " vertex.\n";
             ok = false;
         }
-        else if ( he->getParentLoop() == 0 ||
-                  !he->getParentLoop()->getHalfEdgesList().contains(he) ) {
-            *msg += java::String("  - Vertex [") +
-                java::String::valueOf(v->getId()) +
+        else if ( heRef->getParentLoop() == 0 ||
+                  !heRef->getParentLoop()->getHalfEdgesList().contains(heRef) ) {
+            *msgRef += java::String("  - Vertex [") +
+                java::String::valueOf(vRef->getId()) +
                 "] emanating half-edge is not a member of its" +
                 " loop.\n";
             ok = false;

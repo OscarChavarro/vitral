@@ -1,11 +1,11 @@
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 
-WidgetMenuItem::WidgetMenuItem(Widget* c)
+WidgetMenuItem::WidgetMenuItem(Widget* cRef)
     : name(""), hasName(false), commandName(""), hasCommandName(false),
       isSeparatorFlag(false), isGrayedFlag(false), isCheckableFlag(false),
       isCheckedFlag(false), mnemonic(0), accelerator("")
 {
-    context = c;
+    contextRef = cRef;
 }
 
 bool WidgetMenuItem::isSeparator() const

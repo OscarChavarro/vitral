@@ -33,6 +33,8 @@ public:
     /**
     @return the local name for element and attribute nodes, null otherwise
     */
+    /// BORROW (return): name kept by this node, or null; valid while it lives; never deleted by the
+    /// caller.
     const java::String* getLocalName() const;
 
     /**
@@ -41,7 +43,10 @@ public:
     const java::String& getNodeValue() const;
     void setNodeValue(const java::String& nodeValue);
 
+    /// ARENA (return): node of the same document tree, which owns this one, or null; never deleted
+    /// by the caller.
     Node* getParentNode() const;
+    /// BORROW (return): child owned by this node, or null; never deleted by the caller.
     Node* getFirstChild() const;
     NodeList getChildNodes() const;
 
@@ -50,11 +55,16 @@ public:
     @param child node to append; it must not have a parent
     @return the appended child
     */
+    /// OWN: `child`: ownership passes to this node; deleted in the destructor or in
+    /// `setTextContent`.
+    /// BORROW (return): the given child, now owned by this node; never deleted by the caller.
     Node* appendChild(Node* child);
 
     /**
     @return attributes of element nodes, null for other node types
     */
+    /// BORROW (return): map owned by this node, or null; valid while it lives; never deleted by the
+    /// caller.
     const NamedNodeMap* getAttributes() const;
 
     /**
@@ -69,17 +79,23 @@ public:
     void setTextContent(const java::String& textContent);
 
 protected:
+    /// OWN: elements deleted in `Node::~Node`.
     java::ArrayList<Node*> attributes;
 
     /** Adds an attribute node owned by this node (and sets its parent) */
+    /// OWN: `attribute`: ownership passes to this node; deleted in the destructor.
     void addAttribute(Node* attribute);
 
 private:
     short nodeType;
     java::String nodeName;
     java::String nodeValue;
-    Node* parentNode;
+    /// ARENA: node of the same document tree, which owns this one as child or attribute; null for a
+    /// node without parent.
+    Node* parentNodeRef;
+    /// OWN: elements deleted in `Node::setTextContent`, `Node::~Node`.
     java::ArrayList<Node*> children;
+    /// OWN: deleted in `Node::~Node`.
     NamedNodeMap* attributeMap;
 
     Node(const Node& other);

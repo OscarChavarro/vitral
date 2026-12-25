@@ -70,15 +70,15 @@ bool DoomLineBlockGridPainter::isOneSided(const DoomMap& map, int line)
         map.getLineSector(line, 1) == DoomMap::NO_SECTOR;
 }
 
-void DoomLineBlockGridPainter::paintGrid(Gizmo3DDrawList* out,
+void DoomLineBlockGridPainter::paintGrid(Gizmo3DDrawList* outRef,
                                          const DoomLineBlockGrid& grid,
-                                         double height, const Camera* camera)
+                                         double height, const Camera* cameraRef)
 {
     if ( grid.getBlockCount() <= 0 ) {
         return;
     }
-    const CameraRaySampler view(*camera);
-    const double near = camera->getNearPlaneDistance();
+    const CameraRaySampler view(*cameraRef);
+    const double near = cameraRef->getNearPlaneDistance();
     const Bounds2Di bounds = grid.getBounds();
     const double left = bounds.getMinimum().x();
     const double bottom = bounds.getMinimum().y();
@@ -96,24 +96,24 @@ void DoomLineBlockGridPainter::paintGrid(Gizmo3DDrawList* out,
         DoomBspNodePainter::addBand(&triangles, Vector2Dd(left, y),
             Vector2Dd(right, y), height, GRID_WIDTH, false, view, near);
     }
-    addAll(out, &triangles, GRAY, 1.0);
+    addAll(outRef, &triangles, GRAY, 1.0);
 
     addFrame(&triangles, bounds, height, BORDER_WIDTH, view, near);
     const Vector2Dd origin(left, bottom);
     const double half = ORIGIN_SIZE / 2.0 *
         DoomBspNodePainter::unitsPerPixel(origin, height, view, near);
     addSquare(&triangles, origin, half, height);
-    addAll(out, &triangles, WHITE, 1.0);
+    addAll(outRef, &triangles, WHITE, 1.0);
 }
 
-void DoomLineBlockGridPainter::paintBlocks(Gizmo3DDrawList* out,
+void DoomLineBlockGridPainter::paintBlocks(Gizmo3DDrawList* outRef,
                                            const DoomLineBlockGrid& grid,
                                            const java::ArrayList<int>& blocks,
                                            double height,
-                                           const Camera* camera)
+                                           const Camera* cameraRef)
 {
-    const CameraRaySampler view(*camera);
-    const double near = camera->getNearPlaneDistance();
+    const CameraRaySampler view(*cameraRef);
+    const double near = cameraRef->getNearPlaneDistance();
     java::ArrayList<Vector3Dd> triangles;
     for ( int i = 0; i < blocks.size(); i++ ) {
         const Bounds2Di bounds = grid.getBlockBounds(blocks.get(i));
@@ -125,22 +125,22 @@ void DoomLineBlockGridPainter::paintBlocks(Gizmo3DDrawList* out,
             Vector2Dd(maximum.x(), minimum.y()), maximum,
             Vector2Dd(minimum.x(), maximum.y()));
     }
-    addAll(out, &triangles, CYAN, BLOCK_VEIL_OPACITY);
+    addAll(outRef, &triangles, CYAN, BLOCK_VEIL_OPACITY);
     for ( int i = 0; i < blocks.size(); i++ ) {
         addFrame(&triangles, grid.getBlockBounds(blocks.get(i)), height,
             BLOCK_FRAME_WIDTH, view, near);
     }
-    addAll(out, &triangles, CYAN, 1.0);
+    addAll(outRef, &triangles, CYAN, 1.0);
 }
 
-void DoomLineBlockGridPainter::paintLines(Gizmo3DDrawList* out,
+void DoomLineBlockGridPainter::paintLines(Gizmo3DDrawList* outRef,
                                           const DoomMap& map,
                                           const java::ArrayList<int>& lines,
                                           int selectedLine, double width,
-                                          double height, const Camera* camera)
+                                          double height, const Camera* cameraRef)
 {
-    const CameraRaySampler view(*camera);
-    const double near = camera->getNearPlaneDistance();
+    const CameraRaySampler view(*cameraRef);
+    const double near = cameraRef->getNearPlaneDistance();
     java::ArrayList<Vector3Dd> triangles;
     for ( int pass = 0; pass < 2; pass++ ) {
         for ( int i = 0; i < lines.size(); i++ ) {
@@ -150,33 +150,33 @@ void DoomLineBlockGridPainter::paintLines(Gizmo3DDrawList* out,
                 addLine(&triangles, map, line, height, width, view, near);
             }
         }
-        addAll(out, &triangles, pass == 0 ? YELLOW : RED, 1.0);
+        addAll(outRef, &triangles, pass == 0 ? YELLOW : RED, 1.0);
     }
     if ( selectedLine >= 0 && selectedLine < map.getLines().size() ) {
         addLine(&triangles, map, selectedLine, height, width, view, near);
-        addAll(out, &triangles, WHITE, 1.0);
+        addAll(outRef, &triangles, WHITE, 1.0);
     }
 }
 
-void DoomLineBlockGridPainter::paintLabels(Gizmo2DDrawList* out,
+void DoomLineBlockGridPainter::paintLabels(Gizmo2DDrawList* outRef,
                                            const DoomLineBlockGrid& grid,
                                            const DoomMap& map,
                                            const java::ArrayList<int>& blocks,
                                            const java::ArrayList<int>& lines,
                                            int selectedLine, double height,
-                                           Camera* camera)
+                                           Camera* cameraRef)
 {
     if ( grid.getBlockCount() <= 0 ) {
         return;
     }
     const Vector2Di origin = grid.getOrigin();
-    addLabel(out, origin.x(), origin.y(), height, camera,
+    addLabel(outRef, origin.x(), origin.y(), height, cameraRef,
         java::String("origin (") + java::String::valueOf(origin.x()) + ", " +
             java::String::valueOf(origin.y()) + ")", WHITE);
     for ( int i = 0; i < blocks.size(); i++ ) {
         const Bounds2Di bounds = grid.getBlockBounds(blocks.get(i));
-        addLabel(out, bounds.getMinimum().x(), bounds.getMinimum().y(), height,
-            camera, java::String("block ") + java::String::valueOf(blocks.get(i)),
+        addLabel(outRef, bounds.getMinimum().x(), bounds.getMinimum().y(), height,
+            cameraRef, java::String("block ") + java::String::valueOf(blocks.get(i)),
             CYAN);
     }
     for ( int i = 0; i < lines.size(); i++ ) {
@@ -189,12 +189,12 @@ void DoomLineBlockGridPainter::paintLabels(Gizmo2DDrawList* out,
         const Vector2Di& end = map.getVertices().get(l.getEndVertex());
         const ColorRgb& color = line == selectedLine ? WHITE :
             (isOneSided(map, line) ? RED : YELLOW);
-        addLabel(out, (start.x() + end.x()) / 2.0, (start.y() + end.y()) / 2.0,
-            height, camera, java::String::valueOf(line), color);
+        addLabel(outRef, (start.x() + end.x()) / 2.0, (start.y() + end.y()) / 2.0,
+            height, cameraRef, java::String::valueOf(line), color);
     }
 }
 
-void DoomLineBlockGridPainter::paintHud(Gizmo2DDrawList* out,
+void DoomLineBlockGridPainter::paintHud(Gizmo2DDrawList* outRef,
                                         const DoomLineBlockGrid& grid,
                                         const DoomMap& map, int block,
                                         int list, int word)
@@ -203,7 +203,7 @@ void DoomLineBlockGridPainter::paintHud(Gizmo2DDrawList* out,
     java::ArrayList<ColorRgb> colors;
     addHudRows(&rows, &colors, grid, map, block, list, word);
     for ( int i = 0; i < rows.size(); i++ ) {
-        out->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
+        outRef->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
             DoomBspLeafPainter::HUD_TOP +
                 (i + 1) * DoomBspLeafPainter::HUD_ROW_HEIGHT,
             rows.get(i), colors.get(i), DoomBspLeafPainter::HUD_FONT_SIZE,
@@ -221,32 +221,32 @@ java::ArrayList<java::String> DoomLineBlockGridPainter::getHudRows(
     return rows;
 }
 
-void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rows,
-                                          java::ArrayList<ColorRgb>* colors,
+void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rowsRef,
+                                          java::ArrayList<ColorRgb>* colorsRef,
                                           const DoomLineBlockGrid& grid,
                                           const DoomMap& map, int block,
                                           int list, int word)
 {
     if ( !grid.hasHeader() ) {
-        addRow(rows, colors,
+        addRow(rowsRef, colorsRef,
             java::String("Block map: no header, the lump is too short"), GRAY);
         return;
     }
     if ( block < 0 && list < 0 ) {
         const Bounds2Di bounds = grid.getBounds();
-        addRow(rows, colors, java::String("Block map: ") +
+        addRow(rowsRef, colorsRef, java::String("Block map: ") +
             java::String::valueOf(grid.getColumns()) + " x " +
             java::String::valueOf(grid.getRows()) + " blocks of " +
             java::String::valueOf(DoomLineBlockGrid::BLOCK_SIZE) + " x " +
             java::String::valueOf(DoomLineBlockGrid::BLOCK_SIZE), WHITE);
-        addRow(rows, colors, java::String("from ") +
+        addRow(rowsRef, colorsRef, java::String("from ") +
             pointName(bounds.getMinimum()) + " to " +
             pointName(bounds.getMaximum()) + ", " +
             java::String::valueOf(
                 static_cast<int>(grid.getListStarts().size())) + " lists",
             WHITE);
-        addRow(rows, colors, java::String("yellow: two sided lines"), YELLOW);
-        addRow(rows, colors,
+        addRow(rowsRef, colorsRef, java::String("yellow: two sided lines"), YELLOW);
+        addRow(rowsRef, colorsRef,
             java::String("red: one sided lines, which stop every body"), RED);
         return;
     }
@@ -255,7 +255,7 @@ void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rows,
     const int shown = list >= 0 ? list : (block < grid.getBlockCount() ?
         grid.getListIndexOf(grid.getListOffsetOf(block)) : -1);
     if ( list >= 0 ) {
-        addRow(rows, colors, java::String("List ") +
+        addRow(rowsRef, colorsRef, java::String("List ") +
             java::String::valueOf(list) + ": " +
             (blocks.isEmpty() ? java::String("no block points to it") :
                 java::String(blocks.size() == 1 ? "block " : "blocks ") +
@@ -264,7 +264,7 @@ void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rows,
     for ( int i = 0; i < blocks.size() && i < 2; i++ ) {
         const int b = blocks.get(i);
         const Bounds2Di bounds = grid.getBlockBounds(b);
-        addRow(rows, colors, java::String("Block ") + java::String::valueOf(b) +
+        addRow(rowsRef, colorsRef, java::String("Block ") + java::String::valueOf(b) +
             ": column " + java::String::valueOf(grid.getColumnOf(b)) +
             ", row " + java::String::valueOf(grid.getRowOf(b)) + ", " +
             pointName(bounds.getMinimum()) + " to " +
@@ -272,23 +272,23 @@ void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rows,
             java::String::valueOf(grid.getListOffsetOf(b)), CYAN);
     }
     if ( blocks.size() > 2 ) {
-        addRow(rows, colors, java::String("and ") +
+        addRow(rowsRef, colorsRef, java::String("and ") +
             java::String::valueOf(static_cast<int>(blocks.size()) - 2) +
             " blocks more", CYAN);
     }
     if ( shown < 0 ) {
-        addRow(rows, colors, java::String("the offset is out of the lists"),
+        addRow(rowsRef, colorsRef, java::String("the offset is out of the lists"),
             GRAY);
         return;
     }
     if ( list < 0 ) {
-        addRow(rows, colors, java::String("list ") +
+        addRow(rowsRef, colorsRef, java::String("list ") +
             java::String::valueOf(shown), WHITE);
     }
     const java::ArrayList<int> words =
         grid.getListWords(grid.getListStarts().get(shown));
     if ( !words.isEmpty() && words.get(0) == DoomLineBlockGrid::LIST_START ) {
-        addRow(rows, colors,
+        addRow(rowsRef, colorsRef,
             java::String("head 0: the engine checks the line 0 too"), GRAY);
     }
     const java::ArrayList<int> lines = grid.getLinesOf(blocks);
@@ -304,12 +304,12 @@ void DoomLineBlockGridPainter::addHudRows(java::ArrayList<java::String>* rows,
         }
     }
     if ( lines.isEmpty() ) {
-        addRow(rows, colors, java::String("no lines"), GRAY);
+        addRow(rowsRef, colorsRef, java::String("no lines"), GRAY);
     }
-    addNumberRows(rows, colors, java::String("one sided: "), oneSided, RED);
-    addNumberRows(rows, colors, java::String("two sided: "), twoSided, YELLOW);
+    addNumberRows(rowsRef, colorsRef, java::String("one sided: "), oneSided, RED);
+    addNumberRows(rowsRef, colorsRef, java::String("two sided: "), twoSided, YELLOW);
     if ( list >= 0 && word >= 0 ) {
-        addRow(rows, colors, wordName(grid, list, word), WHITE);
+        addRow(rowsRef, colorsRef, wordName(grid, list, word), WHITE);
     }
 }
 
@@ -331,14 +331,14 @@ java::String DoomLineBlockGridPainter::wordName(const DoomLineBlockGrid& grid,
 }
 
 void DoomLineBlockGridPainter::addNumberRows(
-    java::ArrayList<java::String>* rows, java::ArrayList<ColorRgb>* colors,
+    java::ArrayList<java::String>* rowsRef, java::ArrayList<ColorRgb>* colorsRef,
     const java::String& title, const java::ArrayList<int>& numbers,
     const ColorRgb& color)
 {
     const int count = static_cast<int>(numbers.size());
     for ( int first = 0; first < count; first += NUMBERS_PER_ROW ) {
         const int last = java::Math::min(count, first + NUMBERS_PER_ROW);
-        addRow(rows, colors, (first == 0 ? title : java::String()) +
+        addRow(rowsRef, colorsRef, (first == 0 ? title : java::String()) +
             DoomLineBlockGridPainter::numbers(numbers, first, last), color);
     }
 }
@@ -360,39 +360,39 @@ java::String DoomLineBlockGridPainter::pointName(const Vector2Di& point)
         java::String::valueOf(point.y()) + ")";
 }
 
-void DoomLineBlockGridPainter::addRow(java::ArrayList<java::String>* rows,
-                                      java::ArrayList<ColorRgb>* colors,
+void DoomLineBlockGridPainter::addRow(java::ArrayList<java::String>* rowsRef,
+                                      java::ArrayList<ColorRgb>* colorsRef,
                                       const java::String& row,
                                       const ColorRgb& color)
 {
-    rows->add(row);
-    colors->add(color);
+    rowsRef->add(row);
+    colorsRef->add(color);
 }
 
-void DoomLineBlockGridPainter::addLabel(Gizmo2DDrawList* out, double x,
+void DoomLineBlockGridPainter::addLabel(Gizmo2DDrawList* outRef, double x,
                                         double y, double height,
-                                        Camera* camera,
+                                        Camera* cameraRef,
                                         const java::String& text,
                                         const ColorRgb& color)
 {
     Vector3Dd point;
-    if ( camera->projectPoint(Vector3Dd(x, y, height), &point) ) {
-        out->addOverlayLabel(point.x() + LABEL_GAP, point.y() - LABEL_GAP,
+    if ( cameraRef->projectPoint(Vector3Dd(x, y, height), &point) ) {
+        outRef->addOverlayLabel(point.x() + LABEL_GAP, point.y() - LABEL_GAP,
             text, color, FONT_SIZE, Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
 }
 
-void DoomLineBlockGridPainter::addAll(Gizmo3DDrawList* out,
-                                      java::ArrayList<Vector3Dd>* triangles,
+void DoomLineBlockGridPainter::addAll(Gizmo3DDrawList* outRef,
+                                      java::ArrayList<Vector3Dd>* trianglesRef,
                                       const ColorRgb& color, double opacity)
 {
-    if ( !triangles->isEmpty() ) {
-        out->addTriangles(*triangles, color, opacity);
+    if ( !trianglesRef->isEmpty() ) {
+        outRef->addTriangles(*trianglesRef, color, opacity);
     }
-    triangles->clear();
+    trianglesRef->clear();
 }
 
-void DoomLineBlockGridPainter::addLine(java::ArrayList<Vector3Dd>* triangles,
+void DoomLineBlockGridPainter::addLine(java::ArrayList<Vector3Dd>* trianglesRef,
                                        const DoomMap& map, int line,
                                        double height, double width,
                                        const CameraRaySampler& view,
@@ -401,11 +401,11 @@ void DoomLineBlockGridPainter::addLine(java::ArrayList<Vector3Dd>* triangles,
     const DoomLine& l = map.getLines().get(line);
     const Vector2Di& start = map.getVertices().get(l.getStartVertex());
     const Vector2Di& end = map.getVertices().get(l.getEndVertex());
-    DoomBspNodePainter::addBand(triangles, Vector2Dd(start.x(), start.y()),
+    DoomBspNodePainter::addBand(trianglesRef, Vector2Dd(start.x(), start.y()),
         Vector2Dd(end.x(), end.y()), height, width, true, view, near);
 }
 
-void DoomLineBlockGridPainter::addFrame(java::ArrayList<Vector3Dd>* triangles,
+void DoomLineBlockGridPainter::addFrame(java::ArrayList<Vector3Dd>* trianglesRef,
                                         const Bounds2Di& bounds, double height,
                                         double width,
                                         const CameraRaySampler& view,
@@ -418,16 +418,16 @@ void DoomLineBlockGridPainter::addFrame(java::ArrayList<Vector3Dd>* triangles,
         Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y())
     };
     for ( int i = 0; i < 4; i++ ) {
-        DoomBspNodePainter::addBand(triangles, corners[i],
+        DoomBspNodePainter::addBand(trianglesRef, corners[i],
             corners[(i + 1) % 4], height, width, true, view, near);
     }
 }
 
-void DoomLineBlockGridPainter::addSquare(java::ArrayList<Vector3Dd>* triangles,
+void DoomLineBlockGridPainter::addSquare(java::ArrayList<Vector3Dd>* trianglesRef,
                                          const Vector2Dd& center, double half,
                                          double height)
 {
-    addQuadrilateral(triangles, height,
+    addQuadrilateral(trianglesRef, height,
         Vector2Dd(center.x() - half, center.y() - half),
         Vector2Dd(center.x() + half, center.y() - half),
         Vector2Dd(center.x() + half, center.y() + half),
@@ -435,13 +435,13 @@ void DoomLineBlockGridPainter::addSquare(java::ArrayList<Vector3Dd>* triangles,
 }
 
 void DoomLineBlockGridPainter::addQuadrilateral(
-    java::ArrayList<Vector3Dd>* triangles, double height, const Vector2Dd& a,
+    java::ArrayList<Vector3Dd>* trianglesRef, double height, const Vector2Dd& a,
     const Vector2Dd& b, const Vector2Dd& c, const Vector2Dd& d)
 {
-    triangles->add(Vector3Dd(a.x(), a.y(), height));
-    triangles->add(Vector3Dd(b.x(), b.y(), height));
-    triangles->add(Vector3Dd(c.x(), c.y(), height));
-    triangles->add(Vector3Dd(a.x(), a.y(), height));
-    triangles->add(Vector3Dd(c.x(), c.y(), height));
-    triangles->add(Vector3Dd(d.x(), d.y(), height));
+    trianglesRef->add(Vector3Dd(a.x(), a.y(), height));
+    trianglesRef->add(Vector3Dd(b.x(), b.y(), height));
+    trianglesRef->add(Vector3Dd(c.x(), c.y(), height));
+    trianglesRef->add(Vector3Dd(a.x(), a.y(), height));
+    trianglesRef->add(Vector3Dd(c.x(), c.y(), height));
+    trianglesRef->add(Vector3Dd(d.x(), d.y(), height));
 }

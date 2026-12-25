@@ -8,11 +8,13 @@ class Texture {
     int width;
     int height;
     int channels;
+    /// OWN: deleted in `Texture::~Texture`.
     unsigned char *data; // First bytes correspond to bottom-left pixel (as in OpenGL)
 
   public:
     Texture();
-    Texture(int inWidth, int inHeight, int inChannels, const unsigned char *inData);
+    /// BORROW: `inDataRef`: valid during the call; never deleted here.
+    Texture(int inWidth, int inHeight, int inChannels, const unsigned char *inDataRef);
     ~Texture();
 
     Texture(const Texture &) = delete;
@@ -21,6 +23,7 @@ class Texture {
     int getWidth() const;
     int getHeight() const;
     int getChannels() const;
+    /// BORROW (return): attribute `data`; never deleted by the caller.
     const unsigned char *getData() const;
 
     ColorRgb evaluateColor(double u, double v) const;

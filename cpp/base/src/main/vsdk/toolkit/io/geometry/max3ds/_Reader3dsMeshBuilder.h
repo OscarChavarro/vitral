@@ -23,12 +23,14 @@ belong to the scene.
 class _Reader3dsMeshBuilder {
 public:
     /**
-    Reads the mesh of the chunk into `outMesh`.
-    @param outProblem why the mesh is not consistent, for `FORMAT_ERROR`
+    Reads the mesh of the chunk into `outMeshRef`.
+    @param outProblemRef why the mesh is not consistent, for `FORMAT_ERROR`
     */
+    /// BORROW: `materialsRef`, `outMeshRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int read(const _Reader3dsChunk& meshChunk,
-                    _Reader3dsMaterialLibrary* materials, TriangleMesh* outMesh,
-                    java::String* outProblem);
+                    _Reader3dsMaterialLibrary* materialsRef, TriangleMesh* outMeshRef,
+                    java::String* outProblemRef);
 
 private:
     java::ArrayList<double> positions;
@@ -38,20 +40,27 @@ private:
 
     _Reader3dsMeshBuilder();
 
+    /// BORROW: `outPositionsRef`: valid during the call; never deleted here.
     static int readVertices(const _Reader3dsChunk& chunk,
-                            java::ArrayList<double>* outPositions);
+                            java::ArrayList<double>* outPositionsRef);
+    /// BORROW: `outUvsRef`: valid during the call; never deleted here.
     static int readTexCoords(const _Reader3dsChunk& chunk,
-                             java::ArrayList<double>* outUvs);
+                             java::ArrayList<double>* outUvsRef);
     int readTriangleList(const _Reader3dsChunk& chunk);
     int readFaces(const _Reader3dsChunk& chunk);
-    int build(_Reader3dsMaterialLibrary* materials, TriangleMesh* mesh,
-              java::String* outProblem);
+    /// BORROW: `materialsRef`, `meshRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    int build(_Reader3dsMaterialLibrary* materialsRef, TriangleMesh* meshRef,
+              java::String* outProblemRef);
     int mappedTriangles() const;
-    static void setTriangles(TriangleMesh* mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static void setTriangles(TriangleMesh* meshRef,
                              const java::ArrayList<int>& indexes);
-    int setTrianglesByMaterial(TriangleMesh* mesh,
-                               _Reader3dsMaterialLibrary* materials,
-                               java::String* outProblem);
+    /// BORROW: `meshRef`, `materialsRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    int setTrianglesByMaterial(TriangleMesh* meshRef,
+                               _Reader3dsMaterialLibrary* materialsRef,
+                               java::String* outProblemRef);
 };
 
 #endif

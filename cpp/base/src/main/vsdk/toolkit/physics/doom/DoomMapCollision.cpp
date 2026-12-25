@@ -186,7 +186,7 @@ DoomPlacement DoomMapCollision::checkPosition(fixed_t x, fixed_t y, fixed_t radi
     return place(x, y, radius, nullptr);
 }
 
-DoomPlacement DoomMapCollision::place(fixed_t x, fixed_t y, fixed_t radius, java::ArrayList<int> *touched) const
+DoomPlacement DoomMapCollision::place(fixed_t x, fixed_t y, fixed_t radius, java::ArrayList<int> *touchedRef) const
 {
     const Bounds2Di box(Vector2Di(x - radius, y - radius), Vector2Di(x + radius, y + radius));
     const int sector = sectorAt(x, y);
@@ -201,9 +201,9 @@ DoomPlacement DoomMapCollision::place(fixed_t x, fixed_t y, fixed_t radius, java
             {
                 return DoomPlacement(false, floorZ, ceilingZ, dropOffZ);
             }
-            if (touched != nullptr && touches(walls.get(i), box))
+            if (touchedRef != nullptr && touches(walls.get(i), box))
             {
-                touched->add(static_cast<int>(i));
+                touchedRef->add(static_cast<int>(i));
             }
         }
         return DoomPlacement(true, floorZ, ceilingZ, dropOffZ);
@@ -234,9 +234,9 @@ DoomPlacement DoomMapCollision::place(fixed_t x, fixed_t y, fixed_t radius, java
                 {
                     return DoomPlacement(false, floorZ, ceilingZ, dropOffZ);
                 }
-                if (touched != nullptr && touches(walls.get(wall), box))
+                if (touchedRef != nullptr && touches(walls.get(wall), box))
                 {
-                    touched->add(wall);
+                    touchedRef->add(wall);
                 }
             }
         }
@@ -244,10 +244,10 @@ DoomPlacement DoomMapCollision::place(fixed_t x, fixed_t y, fixed_t radius, java
     return DoomPlacement(true, floorZ, ceilingZ, dropOffZ);
 }
 
-bool DoomMapCollision::tryMove(DoomBody &body, fixed_t x, fixed_t y, DoomWallCrossings *crossings) const
+bool DoomMapCollision::tryMove(DoomBody &body, fixed_t x, fixed_t y, DoomWallCrossings *crossingsRef) const
 {
     java::ArrayList<int> touched;
-    const DoomPlacement placement = place(x, y, body.getRadius(), crossings == nullptr ? nullptr : &touched);
+    const DoomPlacement placement = place(x, y, body.getRadius(), crossingsRef == nullptr ? nullptr : &touched);
     if (!placement.isFree())
     {
         return false;
@@ -288,7 +288,7 @@ bool DoomMapCollision::tryMove(DoomBody &body, fixed_t x, fixed_t y, DoomWallCro
                                                                 line.getDirectionX(), line.getDirectionY());
         if (side != oldSide)
         {
-            crossings->crossWall(touched.get(i), oldSide);
+            crossingsRef->crossWall(touched.get(i), oldSide);
         }
     }
     return true;
@@ -585,15 +585,15 @@ void DoomMapCollision::slideAlong(const DoomBody &body, const DoomWall &wall, fi
     moveY = FixedPoint::fixedMul(newLength, LookUpTableTrigonometric::finesine[lineAngle]);
 }
 
-void DoomMapCollision::stairStep(DoomBody &body, DoomWallCrossings *crossings) const
+void DoomMapCollision::stairStep(DoomBody &body, DoomWallCrossings *crossingsRef) const
 {
-    if (!tryMove(body, body.getX(), body.getY() + body.getMomentumY(), crossings))
+    if (!tryMove(body, body.getX(), body.getY() + body.getMomentumY(), crossingsRef))
     {
-        tryMove(body, body.getX() + body.getMomentumX(), body.getY(), crossings);
+        tryMove(body, body.getX() + body.getMomentumX(), body.getY(), crossingsRef);
     }
 }
 
-void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) const
+void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossingsRef) const
 {
     // Three tries at most, then the moves along the axes
     for (int hitCount = 1; hitCount < 3; hitCount++)
@@ -614,7 +614,7 @@ void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) c
         traceSlide(body, leadX, trailY, leadX + momentumX, trailY + momentumY, bestFraction, bestWall);
         if (bestFraction == FixedPointDefs::FRACUNIT + 1)
         {
-            stairStep(body, crossings);
+            stairStep(body, crossingsRef);
             return;
         }
 
@@ -624,9 +624,9 @@ void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) c
         {
             const fixed_t newX = FixedPoint::fixedMul(momentumX, bestFraction);
             const fixed_t newY = FixedPoint::fixedMul(momentumY, bestFraction);
-            if (!tryMove(body, body.getX() + newX, body.getY() + newY, crossings))
+            if (!tryMove(body, body.getX() + newX, body.getY() + newY, crossingsRef))
             {
-                stairStep(body, crossings);
+                stairStep(body, crossingsRef);
                 return;
             }
         }
@@ -645,10 +645,10 @@ void DoomMapCollision::slideMove(DoomBody &body, DoomWallCrossings *crossings) c
         fixed_t moveY = FixedPoint::fixedMul(momentumY, bestFraction);
         slideAlong(body, walls.get(bestWall), moveX, moveY);
         body.setMomentum(moveX, moveY);
-        if (tryMove(body, body.getX() + moveX, body.getY() + moveY, crossings))
+        if (tryMove(body, body.getX() + moveX, body.getY() + moveY, crossingsRef))
         {
             return;
         }
     }
-    stairStep(body, crossings);
+    stairStep(body, crossingsRef);
 }

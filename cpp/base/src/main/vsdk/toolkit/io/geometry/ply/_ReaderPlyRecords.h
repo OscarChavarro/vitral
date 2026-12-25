@@ -14,6 +14,7 @@ record is a run of scalars of the types of the header.
 class _ReaderPlyRecords {
   public:
     /** A new reader of the records, owned by the caller. */
+    /// OWN (return): new object; the caller deletes it.
     static _ReaderPlyRecords* of(const _ReaderPlyHeader& header, java::InputStream& input);
 
     virtual ~_ReaderPlyRecords();

@@ -32,37 +32,50 @@ public:
 
     virtual int getSizeInBytes() const override;
     /** Also moves the pixels the image holds to the new allocator */
-    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocator) override;
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image; never
+    /// deleted here.
+    virtual void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef) override;
 
     virtual bool init(int width, int height) override;
 
     virtual bool initNoFill(int width, int height) override;
 
     void putPixel(int x, int y, char r, char g, char b);
-    void putPixel(int x, int y, const RGBPixel* p);
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    void putPixel(int x, int y, const RGBPixel* pRef);
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p) override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef) override;
 
+    /// OWN (return): new object; the caller deletes it.
     RGBPixel* getPixel(int x, int y) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const override;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const override;
 
     virtual int getXSize() const override;
 
     virtual int getYSize() const override;
 
+    /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
 
     // The pixels themselves (no copy), in the order of `getRawImage`: to read
     // or modify the image without copying it. Null if not initialized.
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
     char* getRawImageDirectBuffer();
 
-    void setRawImage(int xSize, int ySize, char* data);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    void setRawImage(int xSize, int ySize, char* dataRef);
 
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* clone() const;
 
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* cloneToRgba() const;
 
     virtual void dispose() override;

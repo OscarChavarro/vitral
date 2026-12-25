@@ -25,9 +25,9 @@
 #include "vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.h"
 #include "vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.h"
 
-_WrlGeometryNodeExporter::_WrlGeometryNodeExporter(bool inOmittingDefaults, java::ArrayList<WrlNode *> *inNodes):
+_WrlGeometryNodeExporter::_WrlGeometryNodeExporter(bool inOmittingDefaults, java::ArrayList<WrlNode *> *inNodesRef):
     omittingDefaults(inOmittingDefaults),
-    nodes(inNodes)
+    nodesRef(inNodesRef)
 {
 }
 
@@ -95,14 +95,14 @@ _WrlGeometryNodeExporter::mapped(const java::ArrayList<Vector3Dd> &points, const
 //= Nodes =====================================================================
 
 const WrlNode *
-_WrlGeometryNodeExporter::valuesNode(const char *type, const char *field, const java::ArrayList<double> &values)
+_WrlGeometryNodeExporter::valuesNode(const char *typeRef, const char *fieldRef, const java::ArrayList<double> &values)
 {
     if ( values.size() == 0 ) {
         return nullptr;
     }
-    _WrlNodeBuilder builder(type, omittingDefaults);
-    builder.addNumbers(field, values);
-    return builder.build(nodes);
+    _WrlNodeBuilder builder(typeRef, omittingDefaults);
+    builder.addNumbers(fieldRef, values);
+    return builder.build(nodesRef);
 }
 
 const WrlNode *
@@ -126,7 +126,7 @@ _WrlGeometryNodeExporter::faceSetNode(
     builder.addBoolean("convex", convex);
     builder.addBoolean("solid", solid);
     builder.addNumber("creaseAngle", creaseAngle);
-    return builder.build(nodes);
+    return builder.build(nodesRef);
 }
 
 const WrlNode *
@@ -142,7 +142,7 @@ _WrlGeometryNodeExporter::lineSetNode(
     builder.addNumbers("coordIndex", indexesOf(polylines));
     builder.addNode("color", valuesNode("Color", "color", numbersOf(colors)));
     builder.addBoolean("colorPerVertex", colorPerVertex);
-    return builder.build(nodes);
+    return builder.build(nodesRef);
 }
 
 const WrlNode *
@@ -152,12 +152,12 @@ _WrlGeometryNodeExporter::pointSetNode(const java::ArrayList<Vector3Dd> &points,
     _WrlNodeBuilder builder("PointSet", omittingDefaults);
     builder.addNode("coord", valuesNode("Coordinate", "point", numbersOf(points)));
     builder.addNode("color", valuesNode("Color", "color", numbersOf(colors)));
-    return builder.build(nodes);
+    return builder.build(nodesRef);
 }
 
 /// TriangleMesh, QuadMesh or PolygonMesh; nullptr for any other geometry
 const WrlNode *
-_WrlGeometryNodeExporter::meshNode(Geometry *geometry)
+_WrlGeometryNodeExporter::meshNode(Geometry *geometryRef)
 {
     java::ArrayList<double> points;
     java::ArrayList<java::ArrayList<int> > faces;
@@ -167,15 +167,18 @@ _WrlGeometryNodeExporter::meshNode(Geometry *geometry)
     bool convex = true;
     bool solid = true;
     double creaseAngle = 0.0;
-    TriangleMesh *triangles = dynamic_cast<TriangleMesh *>(geometry);
-    QuadMesh *quads = dynamic_cast<QuadMesh *>(geometry);
-    PolygonMesh *polygons = dynamic_cast<PolygonMesh *>(geometry);
-    if ( triangles != nullptr || quads != nullptr ) {
-        int vertexCount = triangles != nullptr ? triangles->getNumVertices() : quads->getNumVertices();
-        int corners = triangles != nullptr ? 3 : 4;
-        const java::ArrayList<int> &indexes = triangles != nullptr ? triangles->getTriangleIndexesView() :
-            quads->getQuadIndices();
-        points = triangles != nullptr ? triangles->getVertexPositionsView() : quads->getVertexPositions();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    TriangleMesh *trianglesRef = dynamic_cast<TriangleMesh *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    QuadMesh *quadsRef = dynamic_cast<QuadMesh *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PolygonMesh *polygonsRef = dynamic_cast<PolygonMesh *>(geometryRef);
+    if ( trianglesRef != nullptr || quadsRef != nullptr ) {
+        int vertexCount = trianglesRef != nullptr ? trianglesRef->getNumVertices() : quadsRef->getNumVertices();
+        int corners = trianglesRef != nullptr ? 3 : 4;
+        const java::ArrayList<int> &indexes = trianglesRef != nullptr ? trianglesRef->getTriangleIndexesView() :
+            quadsRef->getQuadIndices();
+        points = trianglesRef != nullptr ? trianglesRef->getVertexPositionsView() : quadsRef->getVertexPositions();
         for ( long i = 0; i + corners <= indexes.size(); i += corners ) {
             java::ArrayList<int> face;
             for ( int k = 0; k < corners; k++ ) {
@@ -183,12 +186,12 @@ _WrlGeometryNodeExporter::meshNode(Geometry *geometry)
             }
             faces.add(face);
         }
-        java::ArrayList<double> &vertexNormals = triangles != nullptr ? triangles->getVertexNormals() :
-            quads->getVertexNormals();
-        java::ArrayList<double> &vertexColors = triangles != nullptr ? triangles->getVertexColors() :
-            quads->getVertexColors();
-        java::ArrayList<double> &vertexUvs = triangles != nullptr ? triangles->getVertexUvs() :
-            quads->getVertexUvs();
+        java::ArrayList<double> &vertexNormals = trianglesRef != nullptr ? trianglesRef->getVertexNormals() :
+            quadsRef->getVertexNormals();
+        java::ArrayList<double> &vertexColors = trianglesRef != nullptr ? trianglesRef->getVertexColors() :
+            quadsRef->getVertexColors();
+        java::ArrayList<double> &vertexUvs = trianglesRef != nullptr ? trianglesRef->getVertexUvs() :
+            quadsRef->getVertexUvs();
         if ( vertexNormals.size() == 3L * vertexCount ) {
             normals = vertexNormals;
         }
@@ -198,36 +201,36 @@ _WrlGeometryNodeExporter::meshNode(Geometry *geometry)
         if ( vertexUvs.size() == 2L * vertexCount ) {
             uvs = vertexUvs;
         }
-    } else if ( polygons != nullptr ) {
-        for ( int v = 0; v < polygons->getVertexCount(); v++ ) {
-            Vector3Dd p = polygons->getPosition(v);
+    } else if ( polygonsRef != nullptr ) {
+        for ( int v = 0; v < polygonsRef->getVertexCount(); v++ ) {
+            Vector3Dd p = polygonsRef->getPosition(v);
             points.add(p.x());
             points.add(p.y());
             points.add(p.z());
-            if ( polygons->hasNormals() ) {
-                Vector3Dd n = polygons->getNormal(v);
+            if ( polygonsRef->hasNormals() ) {
+                Vector3Dd n = polygonsRef->getNormal(v);
                 normals.add(n.x());
                 normals.add(n.y());
                 normals.add(n.z());
             }
-            if ( polygons->hasColors() ) {
-                ColorRgb c = polygons->getColor(v);
+            if ( polygonsRef->hasColors() ) {
+                ColorRgb c = polygonsRef->getColor(v);
                 colors.add(c.r());
                 colors.add(c.g());
                 colors.add(c.b());
             }
-            if ( polygons->hasUvs() ) {
-                Vector2Dd t = polygons->getUv(v);
+            if ( polygonsRef->hasUvs() ) {
+                Vector2Dd t = polygonsRef->getUv(v);
                 uvs.add(t.x());
                 uvs.add(t.y());
             }
         }
-        for ( int f = 0; f < polygons->getFaceCount(); f++ ) {
-            faces.add(polygons->getFace(f));
+        for ( int f = 0; f < polygonsRef->getFaceCount(); f++ ) {
+            faces.add(polygonsRef->getFace(f));
         }
-        convex = polygons->isConvex();
-        solid = polygons->isSolid();
-        creaseAngle = polygons->getCreaseAngle();
+        convex = polygonsRef->isConvex();
+        solid = polygonsRef->isSolid();
+        creaseAngle = polygonsRef->getCreaseAngle();
     } else {
         return nullptr;
     }
@@ -235,60 +238,62 @@ _WrlGeometryNodeExporter::meshNode(Geometry *geometry)
 }
 
 const WrlNode *
-_WrlGeometryNodeExporter::elevationGridNode(Geometry *geometry)
+_WrlGeometryNodeExporter::elevationGridNode(Geometry *geometryRef)
 {
-    ElevationGridSurface *grid = dynamic_cast<ElevationGridSurface *>(geometry);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    ElevationGridSurface *gridRef = dynamic_cast<ElevationGridSurface *>(geometryRef);
     _WrlNodeBuilder builder("ElevationGrid", omittingDefaults);
-    builder.addNode("color", valuesNode("Color", "color", numbersOf(grid->getColors())));
-    builder.addNode("normal", valuesNode("Normal", "vector", numbersOf(grid->getNormals())));
-    builder.addNode("texCoord", valuesNode("TextureCoordinate", "point", numbersOf(grid->getTextureCoordinates())));
-    builder.addNumbers("height", grid->getHeights());
-    builder.addBoolean("ccw", grid->isCcw());
-    builder.addBoolean("colorPerVertex", grid->isColorPerVertex());
-    builder.addNumber("creaseAngle", grid->getCreaseAngle());
-    builder.addBoolean("normalPerVertex", grid->isNormalPerVertex());
-    builder.addBoolean("solid", grid->isSolid());
-    builder.addValue("xDimension", WrlFieldValue::ofNumber(WRL_SFINT32, grid->getXDimension()));
-    builder.addNumber("xSpacing", grid->getXSpacing());
-    builder.addValue("zDimension", WrlFieldValue::ofNumber(WRL_SFINT32, grid->getZDimension()));
-    builder.addNumber("zSpacing", grid->getZSpacing());
-    return builder.build(nodes);
+    builder.addNode("color", valuesNode("Color", "color", numbersOf(gridRef->getColors())));
+    builder.addNode("normal", valuesNode("Normal", "vector", numbersOf(gridRef->getNormals())));
+    builder.addNode("texCoord", valuesNode("TextureCoordinate", "point", numbersOf(gridRef->getTextureCoordinates())));
+    builder.addNumbers("height", gridRef->getHeights());
+    builder.addBoolean("ccw", gridRef->isCcw());
+    builder.addBoolean("colorPerVertex", gridRef->isColorPerVertex());
+    builder.addNumber("creaseAngle", gridRef->getCreaseAngle());
+    builder.addBoolean("normalPerVertex", gridRef->isNormalPerVertex());
+    builder.addBoolean("solid", gridRef->isSolid());
+    builder.addValue("xDimension", WrlFieldValue::ofNumber(WRL_SFINT32, gridRef->getXDimension()));
+    builder.addNumber("xSpacing", gridRef->getXSpacing());
+    builder.addValue("zDimension", WrlFieldValue::ofNumber(WRL_SFINT32, gridRef->getZDimension()));
+    builder.addNumber("zSpacing", gridRef->getZSpacing());
+    return builder.build(nodesRef);
 }
 
 const WrlNode *
-_WrlGeometryNodeExporter::extrusionNode(Geometry *geometry)
+_WrlGeometryNodeExporter::extrusionNode(Geometry *geometryRef)
 {
-    ExtrusionSurface *extrusion = dynamic_cast<ExtrusionSurface *>(geometry);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    ExtrusionSurface *extrusionRef = dynamic_cast<ExtrusionSurface *>(geometryRef);
     java::ArrayList<double> orientation;
-    for ( long i = 0; i < extrusion->getOrientationAxes().size(); i++ ) {
-        const Vector3Dd &axis = extrusion->getOrientationAxes().get(i);
+    for ( long i = 0; i < extrusionRef->getOrientationAxes().size(); i++ ) {
+        const Vector3Dd &axis = extrusionRef->getOrientationAxes().get(i);
         orientation.add(axis.x());
         orientation.add(axis.y());
         orientation.add(axis.z());
-        orientation.add(extrusion->getOrientationAngles().get(i));
+        orientation.add(extrusionRef->getOrientationAngles().get(i));
     }
     _WrlNodeBuilder builder("Extrusion", omittingDefaults);
-    builder.addBoolean("beginCap", extrusion->hasBeginCap());
-    builder.addBoolean("ccw", extrusion->isCcw());
-    builder.addBoolean("convex", extrusion->isConvex());
-    builder.addNumber("creaseAngle", extrusion->getCreaseAngle());
-    builder.addNumbers("crossSection", numbersOf(extrusion->getCrossSection()));
-    builder.addBoolean("endCap", extrusion->hasEndCap());
+    builder.addBoolean("beginCap", extrusionRef->hasBeginCap());
+    builder.addBoolean("ccw", extrusionRef->isCcw());
+    builder.addBoolean("convex", extrusionRef->isConvex());
+    builder.addNumber("creaseAngle", extrusionRef->getCreaseAngle());
+    builder.addNumbers("crossSection", numbersOf(extrusionRef->getCrossSection()));
+    builder.addBoolean("endCap", extrusionRef->hasEndCap());
     builder.addNumbers("orientation", orientation);
-    builder.addNumbers("scale", numbersOf(extrusion->getScales()));
-    builder.addBoolean("solid", extrusion->isSolid());
-    builder.addNumbers("spine", numbersOf(extrusion->getSpine()));
-    return builder.build(nodes);
+    builder.addNumbers("scale", numbersOf(extrusionRef->getScales()));
+    builder.addBoolean("solid", extrusionRef->isSolid());
+    builder.addNumbers("spine", numbersOf(extrusionRef->getSpine()));
+    return builder.build(nodesRef);
 }
 
 /// The polygons of the geometry through the map, without attributes; a reflection reverses them
 const WrlNode *
-_WrlGeometryNodeExporter::polygonsNode(Geometry *geometry, const Matrix4x4d &map)
+_WrlGeometryNodeExporter::polygonsNode(Geometry *geometryRef, const Matrix4x4d &map)
 {
     java::ArrayList<Vector3Dd> points;
     java::ArrayList<java::ArrayList<int> > faces;
     bool closed = false;
-    if ( !polygonsOf(geometry, &points, &faces, &closed) ) {
+    if ( !polygonsOf(geometryRef, &points, &faces, &closed) ) {
         return nullptr;
     }
     bool reversed = map.determinant() < 0.0;
@@ -312,85 +317,96 @@ _WrlGeometryNodeExporter::polygonsNode(Geometry *geometry, const Matrix4x4d &map
 /**
 The polygons of a geometry, counterclockwise seen from outside: those of
 a mesh, else of its boundary representation, else its triangles.
-@param closed true for the boundary of a volume
+@param closedRef true for the boundary of a volume
 @return false when it has none
 */
 bool
-_WrlGeometryNodeExporter::polygonsOf(Geometry *geometry, java::ArrayList<Vector3Dd> *points,
-    java::ArrayList<java::ArrayList<int> > *faces, bool *closed)
+_WrlGeometryNodeExporter::polygonsOf(Geometry *geometryRef, java::ArrayList<Vector3Dd> *pointsRef,
+    java::ArrayList<java::ArrayList<int> > *facesRef, bool *closedRef)
 {
-    TriangleMesh *triangles = dynamic_cast<TriangleMesh *>(geometry);
-    QuadMesh *quads = dynamic_cast<QuadMesh *>(geometry);
-    PolygonMesh *polygons = dynamic_cast<PolygonMesh *>(geometry);
-    PolygonalSurface *surface = dynamic_cast<PolygonalSurface *>(geometry);
-    Volume *volume = dynamic_cast<Volume *>(geometry);
-    *closed = volume != nullptr;
-    if ( triangles != nullptr || quads != nullptr ) {
-        const java::ArrayList<double> &positions = triangles != nullptr ? triangles->getVertexPositionsView() :
-            quads->getVertexPositions();
-        int corners = triangles != nullptr ? 3 : 4;
-        const java::ArrayList<int> &indexes = triangles != nullptr ? triangles->getTriangleIndexesView() :
-            quads->getQuadIndices();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    TriangleMesh *trianglesRef = dynamic_cast<TriangleMesh *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    QuadMesh *quadsRef = dynamic_cast<QuadMesh *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PolygonMesh *polygonsRef = dynamic_cast<PolygonMesh *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PolygonalSurface *surfaceRef = dynamic_cast<PolygonalSurface *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    Volume *volumeRef = dynamic_cast<Volume *>(geometryRef);
+    *closedRef = volumeRef != nullptr;
+    if ( trianglesRef != nullptr || quadsRef != nullptr ) {
+        const java::ArrayList<double> &positions = trianglesRef != nullptr ? trianglesRef->getVertexPositionsView() :
+            quadsRef->getVertexPositions();
+        int corners = trianglesRef != nullptr ? 3 : 4;
+        const java::ArrayList<int> &indexes = trianglesRef != nullptr ? trianglesRef->getTriangleIndexesView() :
+            quadsRef->getQuadIndices();
         for ( long i = 0; i + 2 < positions.size(); i += 3 ) {
-            points->add(Vector3Dd(positions.get(i), positions.get(i + 1), positions.get(i + 2)));
+            pointsRef->add(Vector3Dd(positions.get(i), positions.get(i + 1), positions.get(i + 2)));
         }
         for ( long i = 0; i + corners <= indexes.size(); i += corners ) {
             java::ArrayList<int> face;
             for ( int k = 0; k < corners; k++ ) {
                 face.add(indexes.get(i + k));
             }
-            faces->add(face);
+            facesRef->add(face);
         }
-    } else if ( polygons != nullptr ) {
-        for ( int v = 0; v < polygons->getVertexCount(); v++ ) {
-            points->add(polygons->getPosition(v));
+    } else if ( polygonsRef != nullptr ) {
+        for ( int v = 0; v < polygonsRef->getVertexCount(); v++ ) {
+            pointsRef->add(polygonsRef->getPosition(v));
         }
-        for ( int f = 0; f < polygons->getFaceCount(); f++ ) {
-            faces->add(polygons->getFace(f));
+        for ( int f = 0; f < polygonsRef->getFaceCount(); f++ ) {
+            facesRef->add(polygonsRef->getFace(f));
         }
-    } else if ( surface != nullptr || volume != nullptr ) {
-        PolyhedralBoundedSolid *solid = surface != nullptr ? surface->exportToPolyhedralBoundedSolid() :
-            volume->exportToPolyhedralBoundedSolid();
-        if ( solid != nullptr ) {
-            addBrepPolygons(solid, points, faces);
-        }
-        if ( solid != geometry ) {
+    } else if ( surfaceRef != nullptr || volumeRef != nullptr ) {
+        /// BORROW: parameter `geometryRef`, null for other geometries; never deleted here.
+        PolyhedralBoundedSolid *brepRef = dynamic_cast<PolyhedralBoundedSolid *>(geometryRef);
+        if ( brepRef != nullptr ) {
+            addBrepPolygons(brepRef, pointsRef, facesRef);
+        } else {
+            /// OWN: deleted in this function; may be null.
+            PolyhedralBoundedSolid *solid = surfaceRef != nullptr ? surfaceRef->exportToPolyhedralBoundedSolid() :
+                volumeRef->exportToPolyhedralBoundedSolid();
+            if ( solid != nullptr ) {
+                addBrepPolygons(solid, pointsRef, facesRef);
+            }
             delete solid;
         }
     } else {
         TriangleMeshGroup group;
-        if ( GeometryTriangulator::exportToTriangleMeshGroup(geometry, group) ) {
+        if ( GeometryTriangulator::exportToTriangleMeshGroup(geometryRef, group) ) {
             for ( long m = 0; m < group.getMeshes().size(); m++ ) {
                 java::ArrayList<java::ArrayList<int> > meshFaces;
                 java::ArrayList<Vector3Dd> meshPoints;
                 bool meshClosed = false;
                 polygonsOf(&group.getMeshes().get(m), &meshPoints, &meshFaces, &meshClosed);
-                int offset = (int)points->size();
-                points->addAll(meshPoints);
+                int offset = (int)pointsRef->size();
+                pointsRef->addAll(meshPoints);
                 for ( long f = 0; f < meshFaces.size(); f++ ) {
                     java::ArrayList<int> face;
                     for ( long k = 0; k < meshFaces.get(f).size(); k++ ) {
                         face.add(offset + meshFaces.get(f).get(k));
                     }
-                    faces->add(face);
+                    facesRef->add(face);
                 }
             }
         }
     }
-    return faces->size() > 0;
+    return facesRef->size() > 0;
 }
 
 int
-_WrlGeometryNodeExporter::indexOf(const _PolyhedralBoundedSolidVertex *vertex, java::ArrayList<Vector3Dd> *points,
-    java::HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexes)
+_WrlGeometryNodeExporter::indexOf(const _PolyhedralBoundedSolidVertex *vertexRef, java::ArrayList<Vector3Dd> *pointsRef,
+    java::HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexesRef)
 {
-    const int *known = indexes->get(vertex);
-    if ( known != nullptr ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const int *knownRef = indexesRef->get(vertexRef);
+    if ( knownRef != nullptr ) {
+        return *knownRef;
     }
-    int index = (int)points->size();
-    points->add(vertex->getPosition());
-    indexes->put(vertex, index);
+    int index = (int)pointsRef->size();
+    pointsRef->add(vertexRef->getPosition());
+    indexesRef->put(vertexRef, index);
     return index;
 }
 
@@ -400,162 +416,182 @@ its plane, since an IndexedFaceSet has no holes. Faces without area (the
 wires and points of curves) are left out.
 */
 void
-_WrlGeometryNodeExporter::addBrepPolygons(PolyhedralBoundedSolid *solid, java::ArrayList<Vector3Dd> *points,
-    java::ArrayList<java::ArrayList<int> > *faces)
+_WrlGeometryNodeExporter::addBrepPolygons(PolyhedralBoundedSolid *solidRef, java::ArrayList<Vector3Dd> *pointsRef,
+    java::ArrayList<java::ArrayList<int> > *facesRef)
 {
     java::HashMap<const _PolyhedralBoundedSolidVertex *, int> indexes;
-    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace *face = solid->getPolygonsList().get(i);
-        if ( face->getBoundariesList().size() == 0 || !face->hasContainingPlane() ) {
+    for ( long i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace *faceRef = solidRef->getPolygonsList().get(i);
+        if ( faceRef->getBoundariesList().size() == 0 || !faceRef->hasContainingPlane() ) {
             continue;
         }
-        if ( face->getBoundariesList().size() > 1 ) {
-            addTriangulatedFace(face, points, faces, &indexes);
+        if ( faceRef->getBoundariesList().size() > 1 ) {
+            addTriangulatedFace(faceRef, pointsRef, facesRef, &indexes);
             continue;
         }
-        _PolyhedralBoundedSolidHalfEdge *start = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge *current = start;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge *startRef = faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge *currentRef = startRef;
         java::ArrayList<int> polygon;
         do {
-            if ( current == nullptr || current->getStartingVertex() == nullptr ) {
+            if ( currentRef == nullptr || currentRef->getStartingVertex() == nullptr ) {
                 polygon.clear();
                 break;
             }
-            polygon.add(indexOf(current->getStartingVertex(), points, &indexes));
-            current = current->next();
-        } while ( current != start );
+            polygon.add(indexOf(currentRef->getStartingVertex(), pointsRef, &indexes));
+            currentRef = currentRef->next();
+        } while ( currentRef != startRef );
         if ( polygon.size() >= 3 ) {
-            faces->add(polygon);
+            facesRef->add(polygon);
         }
     }
 }
 
 void
-_WrlGeometryNodeExporter::addTriangulatedFace(_PolyhedralBoundedSolidFace *face, java::ArrayList<Vector3Dd> *points,
-    java::ArrayList<java::ArrayList<int> > *faces,
-    java::HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexes)
+_WrlGeometryNodeExporter::addTriangulatedFace(_PolyhedralBoundedSolidFace *faceRef, java::ArrayList<Vector3Dd> *pointsRef,
+    java::ArrayList<java::ArrayList<int> > *facesRef,
+    java::HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexesRef)
 {
     // A basis of the plane with u x v = n, so that counterclockwise triangles in (u, v) face outside
-    Vector3Dd n = face->getContainingPlane()->getNormal().normalized();
+    Vector3Dd n = faceRef->containingPlaneNormal().normalized();
     Vector3Dd reference = std::fabs(n.x()) <= std::fabs(n.y()) && std::fabs(n.x()) <= std::fabs(n.z()) ?
         Vector3Dd(1, 0, 0) : (std::fabs(n.y()) <= std::fabs(n.z()) ? Vector3Dd(0, 1, 0) : Vector3Dd(0, 0, 1));
     Vector3Dd u = reference.crossProduct(n).normalized();
     Vector3Dd v = n.crossProduct(u);
-    Vector3Dd origin = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
+    Vector3Dd origin = faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
 
     Polygon2D polygon;
     java::ArrayList<int> ids;
-    for ( long l = 0; l < face->getBoundariesList().size(); l++ ) {
+    for ( long l = 0; l < faceRef->getBoundariesList().size(); l++ ) {
         if ( l > 0 ) {
             polygon.nextLoop();
         }
-        _PolyhedralBoundedSolidHalfEdge *start = face->getBoundariesList().get(l)->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge *current = start;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge *startRef = faceRef->getBoundariesList().get(l)->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge *currentRef = startRef;
         do {
-            if ( current == nullptr || current->getStartingVertex() == nullptr ) {
+            if ( currentRef == nullptr || currentRef->getStartingVertex() == nullptr ) {
                 return;
             }
-            Vector3Dd d = current->getStartingVertex()->getPosition().subtract(origin);
+            Vector3Dd d = currentRef->getStartingVertex()->getPosition().subtract(origin);
             polygon.addVertex(d.dotProduct(u), d.dotProduct(v));
-            ids.add(indexOf(current->getStartingVertex(), points, indexes));
-            current = current->next();
-        } while ( current != start );
+            ids.add(indexOf(currentRef->getStartingVertex(), pointsRef, indexesRef));
+            currentRef = currentRef->next();
+        } while ( currentRef != startRef );
     }
     MonotoneDecompositionTriangulator triangulator;
     PolygonTriangulation triangulation = triangulator.triangulate(polygon);
     for ( long k = triangulation.getInputVertexCount(); k < triangulation.getVertexCount(); k++ ) {
         const Vector2Dd &added = triangulation.getVertex(k);
-        ids.add((int)points->size());
-        points->add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
+        ids.add((int)pointsRef->size());
+        pointsRef->add(origin.add(u.multiply(added.x())).add(v.multiply(added.y())));
     }
     for ( long t = 0; t < triangulation.getTriangleCount(); t++ ) {
         java::ArrayList<int> triangle;
         for ( int corner = 0; corner < 3; corner++ ) {
             triangle.add(ids.get(triangulation.getTriangleVertexIndex(t, corner)));
         }
-        faces->add(triangle);
+        facesRef->add(triangle);
     }
 }
 
 //= Geometry ==================================================================
 
 const WrlNode *
-_WrlGeometryNodeExporter::exportGeometry(Geometry *geometry, Matrix4x4d *local,
-    java::ArrayList<java::String> *losses)
+_WrlGeometryNodeExporter::exportGeometry(Geometry *geometryRef, Matrix4x4d *localRef,
+    java::ArrayList<java::String> *lossesRef)
 {
-    *local = Matrix4x4d();
-    Sphere *sphere = dynamic_cast<Sphere *>(geometry);
-    Box *box = dynamic_cast<Box *>(geometry);
-    Cone *cone = dynamic_cast<Cone *>(geometry);
-    if ( sphere != nullptr ) {
+    *localRef = Matrix4x4d();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    Sphere *sphereRef = dynamic_cast<Sphere *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    Box *boxRef = dynamic_cast<Box *>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    Cone *coneRef = dynamic_cast<Cone *>(geometryRef);
+    if ( sphereRef != nullptr ) {
         // As WrlSceneImporter: poles from Z to Y, meridians from +X to -Z
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
+        *localRef = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
             .multiply(Matrix4x4d().axisRotation(M_PI / 2.0, Vector3Dd(0, 0, 1)));
         _WrlNodeBuilder builder("Sphere", omittingDefaults);
-        builder.addNumber("radius", sphere->getRadius());
-        return builder.build(nodes);
+        builder.addNumber("radius", sphereRef->getRadius());
+        return builder.build(nodesRef);
     }
-    if ( box != nullptr ) {
+    if ( boxRef != nullptr ) {
         // A VRML Box is centred on the origin
-        *local = Matrix4x4d().translation(box->getCenter().multiply(-1.0));
+        *localRef = Matrix4x4d().translation(boxRef->getCenter().multiply(-1.0));
         _WrlNodeBuilder builder("Box", omittingDefaults);
-        builder.addVector("size", box->getSize());
-        return builder.build(nodes);
+        builder.addVector("size", boxRef->getSize());
+        return builder.build(nodesRef);
     }
-    bool cylinder = cone != nullptr && cone->getBottomRadius() > 0.0 &&
-        cone->getTopRadius() == cone->getBottomRadius();
-    bool pointed = cone != nullptr && cone->getBottomRadius() > 0.0 && cone->getTopRadius() == 0.0;
+    bool cylinder = coneRef != nullptr && coneRef->getBottomRadius() > 0.0 &&
+        coneRef->getTopRadius() == coneRef->getBottomRadius();
+    bool pointed = coneRef != nullptr && coneRef->getBottomRadius() > 0.0 && coneRef->getTopRadius() == 0.0;
     if ( cylinder || pointed ) {
         // As WrlSceneImporter: VITRAL's Cone stands on z = 0 along +Z, VRML's is centred along +Y
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
-            .multiply(Matrix4x4d().translation(0, 0, -cone->getHeight() / 2.0));
+        *localRef = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
+            .multiply(Matrix4x4d().translation(0, 0, -coneRef->getHeight() / 2.0));
         _WrlNodeBuilder builder(cylinder ? "Cylinder" : "Cone", omittingDefaults);
-        builder.addNumber(cylinder ? "radius" : "bottomRadius", cone->getBottomRadius());
-        builder.addNumber("height", cone->getHeight());
-        builder.addBoolean("side", cone->hasSide());
-        builder.addBoolean("bottom", cone->hasBottom());
+        builder.addNumber(cylinder ? "radius" : "bottomRadius", coneRef->getBottomRadius());
+        builder.addNumber("height", coneRef->getHeight());
+        builder.addBoolean("side", coneRef->hasSide());
+        builder.addBoolean("bottom", coneRef->hasBottom());
         if ( cylinder ) {
-            builder.addBoolean("top", cone->hasTop());
+            builder.addBoolean("top", coneRef->hasTop());
         }
-        return builder.build(nodes);
+        return builder.build(nodesRef);
     }
-    const WrlNode *mesh = meshNode(geometry);
-    if ( mesh != nullptr ) {
-        return mesh;
+    /// BORROW: result of `_WrlGeometryNodeExporter::meshNode`; valid in this function; never
+    /// deleted here.
+    const WrlNode *meshRef = meshNode(geometryRef);
+    if ( meshRef != nullptr ) {
+        return meshRef;
     }
-    if ( dynamic_cast<ElevationGridSurface *>(geometry) != nullptr ) {
-        return elevationGridNode(geometry);
+    if ( dynamic_cast<ElevationGridSurface *>(geometryRef) != nullptr ) {
+        return elevationGridNode(geometryRef);
     }
-    if ( dynamic_cast<ExtrusionSurface *>(geometry) != nullptr ) {
-        return extrusionNode(geometry);
+    if ( dynamic_cast<ExtrusionSurface *>(geometryRef) != nullptr ) {
+        return extrusionNode(geometryRef);
     }
-    PolylineSet *lines = dynamic_cast<PolylineSet *>(geometry);
-    if ( lines != nullptr ) {
-        return lineSetNode(lines->getPoints(), lines->getPolylines(), lines->getColors(), lines->isColorPerVertex());
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PolylineSet *linesRef = dynamic_cast<PolylineSet *>(geometryRef);
+    if ( linesRef != nullptr ) {
+        return lineSetNode(linesRef->getPoints(), linesRef->getPolylines(), linesRef->getColors(), linesRef->isColorPerVertex());
     }
-    PointCloud *cloud = dynamic_cast<PointCloud *>(geometry);
-    if ( cloud != nullptr ) {
-        return pointSetNode(cloud->getPoints(), cloud->getColors());
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PointCloud *cloudRef = dynamic_cast<PointCloud *>(geometryRef);
+    if ( cloudRef != nullptr ) {
+        return pointSetNode(cloudRef->getPoints(), cloudRef->getColors());
     }
-    const WrlNode *polygons = polygonsNode(geometry, Matrix4x4d());
-    losses->add(polygons != nullptr ?
-        java::String(cone != nullptr ? "a truncated Cone" : "a geometry with no VRML node") +
+    /// BORROW: result of `_WrlGeometryNodeExporter::polygonsNode`; valid in this function; never
+    /// deleted here.
+    const WrlNode *polygonsRef = polygonsNode(geometryRef, Matrix4x4d());
+    lossesRef->add(polygonsRef != nullptr ?
+        java::String(coneRef != nullptr ? "a truncated Cone" : "a geometry with no VRML node") +
             " is written as an IndexedFaceSet of its polygons" :
         java::String("a geometry with no VRML node and no polygons is left out"));
-    return polygons;
+    return polygonsRef;
 }
 
 const WrlNode *
-_WrlGeometryNodeExporter::exportPlaced(Geometry *geometry, const Matrix4x4d &placement)
+_WrlGeometryNodeExporter::exportPlaced(Geometry *geometryRef, const Matrix4x4d &placement)
 {
-    PolylineSet *lines = dynamic_cast<PolylineSet *>(geometry);
-    if ( lines != nullptr ) {
-        return lineSetNode(mapped(lines->getPoints(), placement), lines->getPolylines(), lines->getColors(),
-            lines->isColorPerVertex());
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PolylineSet *linesRef = dynamic_cast<PolylineSet *>(geometryRef);
+    if ( linesRef != nullptr ) {
+        return lineSetNode(mapped(linesRef->getPoints(), placement), linesRef->getPolylines(), linesRef->getColors(),
+            linesRef->isColorPerVertex());
     }
-    PointCloud *cloud = dynamic_cast<PointCloud *>(geometry);
-    if ( cloud != nullptr ) {
-        return pointSetNode(mapped(cloud->getPoints(), placement), cloud->getColors());
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    PointCloud *cloudRef = dynamic_cast<PointCloud *>(geometryRef);
+    if ( cloudRef != nullptr ) {
+        return pointSetNode(mapped(cloudRef->getPoints(), placement), cloudRef->getColors());
     }
-    return polygonsNode(geometry, placement);
+    return polygonsNode(geometryRef, placement);
 }

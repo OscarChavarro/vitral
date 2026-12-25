@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "java/lang/Math.h"
+#include "vsdk/toolkit/media/image/Image.h"
 _AnimationInfo::_AnimationInfo() : start(0), end(0) {}
 _AnimationInfo::_AnimationInfo(const _AnimationInfo& ai) : name(ai.name), start(ai.start), end(ai.end) {}
 
@@ -16,6 +17,19 @@ Md2Mesh::Md2Mesh()
       offsetTriangles(0), offsetFrames(0), offsetGlCommands(0), offsetEnd(0),
       frameTimeSeg(0.25f), elapsedTimeSeg(0.0f), currentAnimationInd(0), maxAnimationInd(0)
 {
+}
+
+Md2Mesh::~Md2Mesh()
+{
+    deleteSkins();
+}
+
+void Md2Mesh::deleteSkins()
+{
+    for (long int i = 0; i < skins.size(); i++) {
+        delete skins.get(i);
+    }
+    skins.clear();
 }
 
 short Md2Mesh::getMaxAnimationInd() const { return maxAnimationInd; }
@@ -31,43 +45,44 @@ void Md2Mesh::setFrameTimeSeg(float f) { frameTimeSeg = f; }
 float Md2Mesh::getElapsedTimeSeg() const { return elapsedTimeSeg; }
 void Md2Mesh::setElapsedTimeSeg(float e) { elapsedTimeSeg = e; }
 
-void Md2Mesh::returnStartEndAnim(short inIndex, short outStartEnd[2])
+void Md2Mesh::returnStartEndAnim(short inIndex, short outStartEndRef[2])
 {
     if (frameNames.size() == 0) {
-        outStartEnd[0] = 0;
-        outStartEnd[1] = 0;
+        outStartEndRef[0] = 0;
+        outStartEndRef[1] = 0;
         return;
     }
     if (aniInfos.size() == 0) {
         fillAniInfo();
     }
     if (inIndex < 0 || inIndex >= (short)aniInfos.size()) {
-        outStartEnd[0] = 0;
-        outStartEnd[1] = 0;
+        outStartEndRef[0] = 0;
+        outStartEndRef[1] = 0;
         return;
     }
-    outStartEnd[0] = aniInfos.get(inIndex).getStart();
-    outStartEnd[1] = aniInfos.get(inIndex).getEnd();
+    outStartEndRef[0] = aniInfos.get(inIndex).getStart();
+    outStartEndRef[1] = aniInfos.get(inIndex).getEnd();
 }
 
-void Md2Mesh::returnStartEndAnim(const java::String& inNameAnim, short outStartEnd[2])
+void Md2Mesh::returnStartEndAnim(const java::String& inNameAnim, short outStartEndRef[2])
 {
     if (frameNames.size() == 0) {
-        outStartEnd[0] = 0;
-        outStartEnd[1] = 0;
+        outStartEndRef[0] = 0;
+        outStartEndRef[1] = 0;
         return;
     }
     if (aniInfos.size() == 0) {
         fillAniInfo();
     }
-    _AnimationInfo* ai = getAniInfo(inNameAnim);
-    if (ai != 0) {
-        outStartEnd[0] = ai->getStart();
-        outStartEnd[1] = ai->getEnd();
+    /// BORROW: result of `Md2Mesh::getAniInfo`; valid in this function; never deleted here.
+    _AnimationInfo* aiRef = getAniInfo(inNameAnim);
+    if (aiRef != 0) {
+        outStartEndRef[0] = aiRef->getStart();
+        outStartEndRef[1] = aiRef->getEnd();
     }
     else {
-        outStartEnd[0] = 0;
-        outStartEnd[1] = 0;
+        outStartEndRef[0] = 0;
+        outStartEndRef[1] = 0;
     }
 }
 
@@ -316,6 +331,7 @@ TriangleMesh* Md2Mesh::exportToTriangleMesh(int frame)
         return nullptr;
     }
     const java::ArrayList<float>& vertices = frameVertices.get(frame);
+    /// OWN: returned to the caller.
     TriangleMesh* mesh = new TriangleMesh();
     int count = java::Math::min(numTriangles, (int)(triangles.size() / 2));
     int i;

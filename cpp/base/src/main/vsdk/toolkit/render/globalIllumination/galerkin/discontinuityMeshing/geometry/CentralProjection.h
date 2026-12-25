@@ -15,12 +15,13 @@ Stateless.
 class CentralProjection {
   public:
     /** Keeps the part of the convex polygon where n . p + c >= minimumDistance */
+    /// BORROW: `clippedRef`: valid during the call; never deleted here.
     static void clipByPlane(
         const java::ArrayList<Vector3Dd> &polygon,
         const Vector3Dd &normal,
         double constant,
         double minimumDistance,
-        java::ArrayList<Vector3Dd> *clipped);
+        java::ArrayList<Vector3Dd> *clippedRef);
 
     /**
     The point where the line from center through point meets the plane;

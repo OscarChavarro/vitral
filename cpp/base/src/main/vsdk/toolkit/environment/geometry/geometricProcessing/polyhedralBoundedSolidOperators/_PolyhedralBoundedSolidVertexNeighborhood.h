@@ -37,7 +37,7 @@ private:
 
 public:
     /**
-    Classifies the neighbourhood of `vtx` against `plane`. The loop turns
+    Classifies the neighbourhood of `vtxRef` against `plane`. The loop turns
     with mirror(he).next(), so the sector of `he` (its face, between
     he.previous() and he) lies between the entry of the previous half-edge
     and the entry of `he`: an entry for the far end of each edge, preceded
@@ -47,18 +47,22 @@ public:
     half-turn, as the book requires. Edge entries that lie on the plane are
     tagged INPLANE_EDGE.
     */
+    /// BORROW: `vtxRef`: valid during the call; never deleted here.
     template <class T>
-    static java::ArrayList<T> classify(_PolyhedralBoundedSolidVertex* vtx,
+    static java::ArrayList<T> classify(_PolyhedralBoundedSolidVertex* vtxRef,
         const InfinitePlane& plane)
     {
         java::ArrayList<T> neighbors;
-        _PolyhedralBoundedSolidHalfEdge* he = vtx->getEmanatingHalfEdge();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+        /// `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = vtxRef->getEmanatingHalfEdge();
 
         do {
-            if ( isReflexSector(he) ) {
-                Vector3Dd bisect = inwardReflexBisector(he);
+            if ( isReflexSector(heRef) ) {
+                Vector3Dd bisect = inwardReflexBisector(heRef);
                 T c;
-                c.setSector(he);
+                c.setSector(heRef);
                 c.setClassification(compareToZero(plane.pointDistance(bisect)));
                 c.setWide(true);
                 c.setPosition(Vector3Dd(bisect));
@@ -66,9 +70,9 @@ public:
                     _PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE);
                 neighbors.add(c);
             }
-            Vector3Dd far = he->next()->getStartingVertex()->getPosition();
+            Vector3Dd far = heRef->next()->getStartingVertex()->getPosition();
             T c;
-            c.setSector(he);
+            c.setSector(heRef);
             c.setClassification(compareToZero(plane.pointDistance(far)));
             c.setWide(false);
             c.setPosition(Vector3Dd(far));
@@ -76,8 +80,8 @@ public:
                 ? _PolyhedralBoundedSolidSectorClassification::INPLANE_EDGE
                 : _PolyhedralBoundedSolidSectorClassification::UNDEFINED);
             neighbors.add(c);
-            he = he->mirrorHalfEdge()->next();
-        } while ( he != vtx->getEmanatingHalfEdge() );
+            heRef = heRef->mirrorHalfEdge()->next();
+        } while ( heRef != vtxRef->getEmanatingHalfEdge() );
 
         return neighbors;
     }
@@ -92,7 +96,8 @@ public:
     spurious entry. The test compares the sine of the angle, so it does not
     depend on the size of the model.
     */
-    static bool isReflexSector(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static bool isReflexSector(_PolyhedralBoundedSolidHalfEdge* heRef);
 
     /**
     A point on the bisector of the reflex face corner at
@@ -102,7 +107,8 @@ public:
     the local size of the model. For a reflex corner the sum of the two
     unit edge directions points out of the face, so it is negated.
     */
-    static Vector3Dd inwardReflexBisector(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static Vector3Dd inwardReflexBisector(_PolyhedralBoundedSolidHalfEdge* heRef);
 };
 
 #endif

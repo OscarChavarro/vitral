@@ -12,9 +12,9 @@
 bool SubdividedBezierPatch::HitList::add(double depth, const Vector3Dd& point, const Vector3Dd& normal)
 {
     if (used + count >= maximum) return false;
-    depths[count] = depth;
-    points[count] = point;
-    normals[count] = normal;
+    depthsRef[count] = depth;
+    pointsRef[count] = point;
+    normalsRef[count] = normal;
     count++;
     return true;
 }
@@ -199,25 +199,25 @@ Vector3Dd SubdividedBezierPatch::evaluateNormal(double u, double v) const
     return uVec.crossProduct(vVec);
 }
 
-void SubdividedBezierPatch::sphereAround(int count, const Vector3Dd* points, Vector3Dd& center,
+void SubdividedBezierPatch::sphereAround(int count, const Vector3Dd* pointsRef, Vector3Dd& center,
     double& radiusSquared)
 {
     double xc = 0;
     double yc = 0;
     double zc = 0;
     for (int i = 0; i < count; i++) {
-        xc += points[i].x();
-        yc += points[i].y();
-        zc += points[i].z();
+        xc += pointsRef[i].x();
+        yc += pointsRef[i].y();
+        zc += pointsRef[i].z();
     }
     xc /= (double)count;
     yc /= (double)count;
     zc /= (double)count;
     double r0 = 0.0;
     for (int i = 0; i < count; i++) {
-        const double x0 = points[i].x() - xc;
-        const double y0 = points[i].y() - yc;
-        const double z0 = points[i].z() - zc;
+        const double x0 = pointsRef[i].x() - xc;
+        const double y0 = pointsRef[i].y() - yc;
+        const double z0 = pointsRef[i].z() - zc;
         const double r1 = x0 * x0 + y0 * y0 + z0 * z0;
         if (r1 > r0) {
             r0 = r1;
@@ -429,7 +429,7 @@ bool SubdividedBezierPatch::isFlatEnough(const Vector3Dd (&net)[4][4]) const
 // count in its dominant projection.
 bool SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const Vector3Dd& direction,
     double minimumDepth, bool orientNormal, const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3,
-    const Vector3Dd& n, double d, const Vector3Dd* n1, const Vector3Dd* n2, const Vector3Dd* n3,
+    const Vector3Dd& n, double d, const Vector3Dd* n1Ref, const Vector3Dd* n2Ref, const Vector3Dd* n3Ref,
     double& depth, Vector3Dd& point, Vector3Dd& normal) const
 {
     double s = direction.dotProduct(n);
@@ -531,7 +531,7 @@ bool SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const Vec
     tempV1 = ip.subtract(v1);
     s = tempV1.dotProduct(perp);
     if (s < DEGENERACY_EPSILON) {
-        normal = *n1;
+        normal = *n1Ref;
         if (orientNormal && normal.dotProduct(n) < 0) normal = normal.multiply(-1.0);
         return true;
     }
@@ -550,8 +550,8 @@ bool SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const Vec
     } else {
         t = (tempV1.z() / s + v1.z() - v2.z()) / tempV1.z();
     }
-    tempV1 = n2->subtract(*n1).multiply(s).add(*n1);
-    tempV2 = n3->subtract(*n1).multiply(s).add(*n1);
+    tempV1 = n2Ref->subtract(*n1Ref).multiply(s).add(*n1Ref);
+    tempV2 = n3Ref->subtract(*n1Ref).multiply(s).add(*n1Ref);
     normal = tempV2.subtract(tempV1).multiply(t).add(tempV1).normalizedFast();
     if (orientNormal) {
         // The interpolation can divide by zero; then use the triangle normal.
@@ -891,32 +891,32 @@ void SubdividedBezierPatch::walkTree(const Vector3Dd& origin, const Vector3Dd& d
 }
 
 int SubdividedBezierPatch::intersect(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-    Vector3Dd* normals) const
+    double minimumDepth, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+    Vector3Dd* normalsRef) const
 {
-    return intersectWith(origin, direction, minimumDepth, false, alreadyUsed, maximumHits, depths,
-        points, normals);
+    return intersectWith(origin, direction, minimumDepth, false, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
 int SubdividedBezierPatch::intersectOriented(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-    Vector3Dd* normals) const
+    double minimumDepth, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+    Vector3Dd* normalsRef) const
 {
-    return intersectWith(origin, direction, minimumDepth, true, alreadyUsed, maximumHits, depths,
-        points, normals);
+    return intersectWith(origin, direction, minimumDepth, true, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
 int SubdividedBezierPatch::intersectWith(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, bool orient, int alreadyUsed, int maximumHits, double* depths,
-    Vector3Dd* points, Vector3Dd* normals) const
+    double minimumDepth, bool orient, int alreadyUsed, int maximumHits, double* depthsRef,
+    Vector3Dd* pointsRef, Vector3Dd* normalsRef) const
 {
     HitList hits;
     hits.used = alreadyUsed;
     hits.maximum = maximumHits;
     hits.count = 0;
-    hits.depths = depths;
-    hits.points = points;
-    hits.normals = normals;
+    hits.depthsRef = depthsRef;
+    hits.pointsRef = pointsRef;
+    hits.normalsRef = normalsRef;
     hits.orientNormals = orient;
     switch (subdivision) {
     case BezierPatchSubdivision::UniformGrid:
@@ -936,7 +936,7 @@ int SubdividedBezierPatch::intersectWith(const Vector3Dd& origin, const Vector3D
 }
 
 RayFirstHitStatus SubdividedBezierPatch::collectHits(const Ray& ray, const RayCrossingQuery& query,
-    int& count, double* depths, Vector3Dd* normals) const
+    int& count, double* depthsRef, Vector3Dd* normalsRef) const
 {
     count = 0;
     const Vector3Dd& o = ray.getOrigin();
@@ -950,21 +950,21 @@ RayFirstHitStatus SubdividedBezierPatch::collectHits(const Ray& ray, const RayCr
     if (!(query.getMinT() >= 0) || query.getMinimumChordSquared() != 0 ||
         query.getMinimumExteriorApproach() != java::Double::NEGATIVE_INFINITY) return RayFirstHitStatus::Unsupported;
     Vector3Dd points[MAXIMUM_HITS];
-    const int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depths, points, normals);
+    const int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depthsRef, points, normalsRef);
     // A full budget may have hidden further hits.
     if (found >= MAXIMUM_HITS) return RayFirstHitStatus::Indeterminate;
     for (int i = 0; i < found; i++) {
-        if (!java::Double::isFinite(depths[i])) return RayFirstHitStatus::Indeterminate;
+        if (!java::Double::isFinite(depthsRef[i])) return RayFirstHitStatus::Indeterminate;
     }
     count = found;
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus SubdividedBezierPatch::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double depths[MAXIMUM_HITS];
     Vector3Dd normals[MAXIMUM_HITS];
     int count = 0;
@@ -975,19 +975,19 @@ RayFirstHitStatus SubdividedBezierPatch::queryFirstHit(const Ray& ray, const Ray
         if (depths[i] <= query.getMaxT() && (best < 0 || depths[i] < depths[best])) best = i;
     }
     if (best < 0) return RayFirstHitStatus::Miss;
-    if (boundary) *boundary = RayBoundary(depths[best], this, false, best);
-    if (hit) {
-        hit->setHitDistance(depths[best]);
-        if (hit->shouldStoreRay()) hit->setRay(ray.withT(depths[best]));
-        if (hit->needsAnySurfaceData()) {
-            hit->beginDetailEvaluation();
-            if (hit->needsPoint()) {
-                hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
-                hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (boundaryRef) *boundaryRef = RayBoundary(depths[best], this, false, best);
+    if (hitRef) {
+        hitRef->setHitDistance(depths[best]);
+        if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(depths[best]));
+        if (hitRef->needsAnySurfaceData()) {
+            hitRef->beginDetailEvaluation();
+            if (hitRef->needsPoint()) {
+                hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
+                hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
             }
-            if (hit->needsNormal()) {
-                hit->setNormal(normals[best]);
-                hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            if (hitRef->needsNormal()) {
+                hitRef->setNormal(normals[best]);
+                hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
             }
         }
     }
@@ -995,10 +995,10 @@ RayFirstHitStatus SubdividedBezierPatch::queryFirstHit(const Ray& ray, const Ray
 }
 
 RayFirstHitStatus SubdividedBezierPatch::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()) ||
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()) ||
         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= MAXIMUM_HITS)
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
@@ -1010,16 +1010,16 @@ RayFirstHitStatus SubdividedBezierPatch::querySurfaceDetail(const Ray& ray, cons
     if (status != RayFirstHitStatus::Hit) return status;
     const int index = (int)boundary.getSurfaceIndex();
     if (index >= count || depths[index] != boundary.getT()) return RayFirstHitStatus::Indeterminate;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    hit->beginDetailEvaluation();
-    if (hit->needsPoint()) {
-        hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    hitRef->beginDetailEvaluation();
+    if (hitRef->needsPoint()) {
+        hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if (hit->needsNormal()) {
-        hit->setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if (hitRef->needsNormal()) {
+        hitRef->setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -1070,21 +1070,21 @@ void SubdividedBezierPatch::getBounds(GeometryBounds& result) const
     if (!result.setFinite(low, high)) result.setIndeterminate();
 }
 
-bool SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+bool SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(POVRAY_MINIMUM_DEPTH, java::Double::POSITIVE_INFINITY), hit) ==
+    return queryFirstHit(ray, RayCrossingQuery(POVRAY_MINIMUM_DEPTH, java::Double::POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus::Hit;
 }
 
-void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
-    if (hit->needsPoint()) {
-        hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
+    if (hitRef->needsPoint()) {
+        hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if (!hit->needsNormal()) return;
+    if (!hitRef->needsNormal()) return;
     double depths[MAXIMUM_HITS];
     Vector3Dd normals[MAXIMUM_HITS];
     int count = 0;
@@ -1096,8 +1096,8 @@ void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit*
         if (best < 0 || java::Math::abs(depths[i] - t) < java::Math::abs(depths[best] - t)) best = i;
     }
     if (best >= 0 && java::Math::abs(depths[best] - t) <= 1.0e-6*(1.0 + java::Math::abs(t))) {
-        hit->setNormal(normals[best]);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+        hitRef->setNormal(normals[best]);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }
 

@@ -20,18 +20,18 @@
 constexpr double PolyhedralBoundedSolidShading::VERTEX_KEY_QUANTIZATION;
 
 bool PolyhedralBoundedSolidShading::isShadedFace(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    return face != nullptr &&
-        !_PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate(face) &&
-        face->hasContainingPlane();
+    return faceRef != nullptr &&
+        !_PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate(faceRef) &&
+        faceRef->hasContainingPlane();
 }
 
 Vector3Dd PolyhedralBoundedSolidShading::calculateFaceNormal(
-    _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidFace* faceRef)
 {
     // C++ port note: the plane of `getContainingPlane` is owned by the caller
-    return face->containingPlaneNormal().normalized();
+    return faceRef->containingPlaneNormal().normalized();
 }
 
 /** Java's `Math.round`: the closest integer, halves rounded up */
@@ -52,62 +52,72 @@ java::String PolyhedralBoundedSolidShading::vertexKey(double x, double y,
 
 PolyhedralBoundedSolidShading::VertexNormals
 PolyhedralBoundedSolidShading::buildSmoothedVertexNormals(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
     VertexNormals incidentNormals;
 
-    if ( solid == nullptr ) {
+    if ( solidRef == nullptr ) {
         return incidentNormals;
     }
-    for ( long i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        if ( !isShadedFace(face) ) {
+    for ( long i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        if ( !isShadedFace(faceRef) ) {
             continue;
         }
-        Vector3Dd faceNormal = face->containingPlaneNormal();
+        Vector3Dd faceNormal = faceRef->containingPlaneNormal();
         if ( faceNormal.length() <= VSDK::EPSILON ) {
             continue;
         }
         faceNormal = faceNormal.normalized();
 
-        for ( long j = 0; j < face->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(j);
-            if ( loop == nullptr || loop->getBoundaryStartHalfEdge() == nullptr ) {
+        for ( long j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(j);
+            if ( loopRef == nullptr || loopRef->getBoundaryStartHalfEdge() == nullptr ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* start =
-                loop->getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge* he = start;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in
+            /// this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* startRef =
+                loopRef->getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+            /// function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
             do {
-                if ( he->getStartingVertex() != nullptr ) {
-                    const Vector3Dd& p = he->getStartingVertex()->getPosition();
+                if ( heRef->getStartingVertex() != nullptr ) {
+                    const Vector3Dd& p = heRef->getStartingVertex()->getPosition();
                     java::String key = vertexKey(p.x(), p.y(), p.z());
-                    java::ArrayList<Vector3Dd>* current =
+                    /// BORROW: result of `HashMap::get`; valid in this function; never deleted
+                    /// here.
+                    java::ArrayList<Vector3Dd>* currentRef =
                         incidentNormals.get(key);
-                    if ( current == nullptr ) {
+                    if ( currentRef == nullptr ) {
                         incidentNormals.put(key,
                             java::ArrayList<Vector3Dd>());
-                        current = incidentNormals.get(key);
+                        currentRef = incidentNormals.get(key);
                     }
-                    current->add(faceNormal);
+                    currentRef->add(faceNormal);
                 }
-                he = he->next();
-            } while ( he != nullptr && he != start );
+                heRef = heRef->next();
+            } while ( heRef != nullptr && heRef != startRef );
         }
     }
     return incidentNormals;
 }
 
 Vector3Dd PolyhedralBoundedSolidShading::resolveVertexNormal(
-    const VertexNormals* vertexNormals, double x, double y, double z,
+    const VertexNormals* vertexNormalsRef, double x, double y, double z,
     const Vector3Dd& fallback, double smoothingThresholdDegrees)
 {
-    if ( vertexNormals == nullptr || vertexNormals->isEmpty() ) {
+    if ( vertexNormalsRef == nullptr || vertexNormalsRef->isEmpty() ) {
         return fallback;
     }
-    const java::ArrayList<Vector3Dd>* incidentNormals =
-        vertexNormals->get(vertexKey(x, y, z));
-    if ( incidentNormals == nullptr || incidentNormals->isEmpty() ) {
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const java::ArrayList<Vector3Dd>* incidentNormalsRef =
+        vertexNormalsRef->get(vertexKey(x, y, z));
+    if ( incidentNormalsRef == nullptr || incidentNormalsRef->isEmpty() ) {
         return fallback;
     }
     double clampedThreshold = java::Math::max(0.0,
@@ -117,8 +127,8 @@ Vector3Dd PolyhedralBoundedSolidShading::resolveVertexNormal(
     Vector3Dd sum(0, 0, 0);
     int count = 0;
 
-    for ( long i = 0; i < incidentNormals->size(); i++ ) {
-        const Vector3Dd& candidate = incidentNormals->get(i);
+    for ( long i = 0; i < incidentNormalsRef->size(); i++ ) {
+        const Vector3Dd& candidate = incidentNormalsRef->get(i);
         if ( candidate.length() <= VSDK::EPSILON ) {
             continue;
         }
@@ -158,8 +168,8 @@ PolyhedralBoundedSolidShading::buildFlatShadedTriangles(
     const java::ArrayList<float>& positions,
     const java::ArrayList<float>& normals, const Matrix4x4d& modelMatrix,
     const Matrix4x4d& modelMatrixInverseTranspose,
-    const SimpleMaterial& material, const java::ArrayList<Light*>* lights,
-    const Vector3Dd* cameraPosition)
+    const SimpleMaterial& material, const java::ArrayList<Light*>* lightsRef,
+    const Vector3Dd* cameraPositionRef)
 {
     java::ArrayList<float> outPositions;
     java::ArrayList<float> outColors;
@@ -190,7 +200,7 @@ PolyhedralBoundedSolidShading::buildFlatShadedTriangles(
         Vector3Dd normalGlobal = Vector3Dd(normalGlobal4.x(),
             normalGlobal4.y(), normalGlobal4.z()).normalized();
         ColorRgb color = evaluateFlatColor(centroidGlobal, normalGlobal,
-            material, lights, cameraPosition);
+            material, lightsRef, cameraPositionRef);
         const Vector3Dd corners[3] = { p0, p1, p2 };
 
         for ( int k = 0; k < 3; k++ ) {
@@ -207,12 +217,12 @@ PolyhedralBoundedSolidShading::buildFlatShadedTriangles(
 
 ColorRgb PolyhedralBoundedSolidShading::evaluateFlatColor(
     const Vector3Dd& pointGlobal, const Vector3Dd& normalGlobal,
-    const SimpleMaterial& material, const java::ArrayList<Light*>* lights,
-    const Vector3Dd* cameraPosition)
+    const SimpleMaterial& material, const java::ArrayList<Light*>* lightsRef,
+    const Vector3Dd* cameraPositionRef)
 {
     Vector3Dd normal = normalGlobal;
-    Vector3Dd viewDir = cameraPosition != nullptr
-        ? cameraPosition->subtract(pointGlobal)
+    Vector3Dd viewDir = cameraPositionRef != nullptr
+        ? cameraPositionRef->subtract(pointGlobal)
         : Vector3Dd(0, 0, 1);
     if ( viewDir.length() > VSDK::EPSILON ) {
         viewDir = viewDir.normalized();
@@ -228,10 +238,11 @@ ColorRgb PolyhedralBoundedSolidShading::evaluateFlatColor(
     double g = ambient.g();
     double b = ambient.b();
 
-    if ( lights != nullptr ) {
-        for ( long i = 0; i < lights->size(); i++ ) {
-            Light* light = lights->get(i);
-            Vector3Dd lightDir = light->getPosition().subtract(pointGlobal);
+    if ( lightsRef != nullptr ) {
+        for ( long i = 0; i < lightsRef->size(); i++ ) {
+            /// BORROW: element of `lightsRef`; valid in this function; never deleted here.
+            Light* lightRef = lightsRef->get(i);
+            Vector3Dd lightDir = lightRef->getPosition().subtract(pointGlobal);
             if ( lightDir.length() <= VSDK::EPSILON ) {
                 continue;
             }
@@ -246,7 +257,7 @@ ColorRgb PolyhedralBoundedSolidShading::evaluateFlatColor(
                     .dotProduct(viewDir), 0.0),
                     material.getPhongExponent());
             }
-            ColorRgb lightColor = light->getEmission();
+            ColorRgb lightColor = lightRef->getEmission();
             r += lightColor.r() * diffuse.r() * ndotl +
                 lightColor.r() * specular.r() * spec;
             g += lightColor.g() * diffuse.g() * ndotl +

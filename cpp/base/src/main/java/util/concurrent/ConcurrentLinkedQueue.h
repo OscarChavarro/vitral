@@ -34,15 +34,16 @@ public:
         return true;
     }
 
-    bool poll(T* out)
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    bool poll(T* outRef)
     {
-        if ( out == 0 ) return false;
+        if ( outRef == 0 ) return false;
         pthread_mutex_lock(&mutex_);
         if ( data_.isEmpty() ) {
             pthread_mutex_unlock(&mutex_);
             return false;
         }
-        *out = data_.peekFirst();
+        *outRef = data_.peekFirst();
         data_.removeFirst();
         pthread_mutex_unlock(&mutex_);
         return true;

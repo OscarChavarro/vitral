@@ -2,11 +2,32 @@
 
 namespace {
 
-struct DoomPictureAnimationRangeFields {
-    const char* name;
+class DoomPictureAnimationRangeFields {
+private:
+    /// BORROW: string constant; never deleted.
+    const char* nameRef;
     bool flat;
-    const char* firstName;
-    const char* lastName;
+    /// BORROW: string constant; never deleted.
+    const char* firstNameRef;
+    /// BORROW: string constant; never deleted.
+    const char* lastNameRef;
+
+public:
+    /// BORROW: `nameRef`: kept in attribute `nameRef`; string constant, never deleted.
+    /// BORROW: `firstNameRef`: kept in attribute `firstNameRef`; string constant, never deleted.
+    /// BORROW: `lastNameRef`: kept in attribute `lastNameRef`; string constant, never deleted.
+    constexpr DoomPictureAnimationRangeFields(const char* nameRef, bool flat, const char* firstNameRef, const char* lastNameRef)
+        : nameRef(nameRef), flat(flat), firstNameRef(firstNameRef), lastNameRef(lastNameRef)
+    {
+    }
+
+    /// BORROW (return): the attribute `nameRef`; never deleted by the caller.
+    const char* getNameRef() const { return nameRef; }
+    bool isFlat() const { return flat; }
+    /// BORROW (return): the attribute `firstNameRef`; never deleted by the caller.
+    const char* getFirstNameRef() const { return firstNameRef; }
+    /// BORROW (return): the attribute `lastNameRef`; never deleted by the caller.
+    const char* getLastNameRef() const { return lastNameRef; }
 };
 
 const DoomPictureAnimationRangeFields FIELDS[DoomPictureAnimationRangeUtil::COUNT] = {
@@ -66,17 +87,17 @@ constexpr int DoomPictureAnimationRangeUtil::COUNT;
 
 bool DoomPictureAnimationRangeUtil::isFlat(DoomPictureAnimationRange range)
 {
-    return FIELDS[static_cast<int>(range)].flat;
+    return FIELDS[static_cast<int>(range)].isFlat();
 }
 
 const char* DoomPictureAnimationRangeUtil::getFirstName(DoomPictureAnimationRange range)
 {
-    return FIELDS[static_cast<int>(range)].firstName;
+    return FIELDS[static_cast<int>(range)].getFirstNameRef();
 }
 
 const char* DoomPictureAnimationRangeUtil::getLastName(DoomPictureAnimationRange range)
 {
-    return FIELDS[static_cast<int>(range)].lastName;
+    return FIELDS[static_cast<int>(range)].getLastNameRef();
 }
 
 const DoomPictureAnimationRange* DoomPictureAnimationRangeUtil::values()
@@ -86,5 +107,5 @@ const DoomPictureAnimationRange* DoomPictureAnimationRangeUtil::values()
 
 const char* DoomPictureAnimationRangeUtil::name(DoomPictureAnimationRange range)
 {
-    return FIELDS[static_cast<int>(range)].name;
+    return FIELDS[static_cast<int>(range)].getNameRef();
 }

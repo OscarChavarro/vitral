@@ -443,6 +443,7 @@ WrlBuiltInNodeTypes::WrlBuiltInNodeTypes():
         text.append('\n');
     }
     java::String table = text.toString();
+    /// OWN: deleted in this function, handed to `sourceRef`.
     FilePersistenceElement *source = FilePersistenceElement::ofBytes(
         reinterpret_cast<const unsigned char *>(table.c_str()), table.length());
     java::ArrayList<WrlDiagnostic> diagnostics;

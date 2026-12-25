@@ -4,30 +4,30 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 static int pbs_half_edge_current_id = 1;
 
-_PolyhedralBoundedSolidHalfEdge::_PolyhedralBoundedSolidHalfEdge(_PolyhedralBoundedSolidVertex* v, _PolyhedralBoundedSolidLoop* inParentLoop)
-    : listOwner(nullptr), listIndex(-1), parentLoop(inParentLoop), parentEdge(0), startingVertex(v), id(pbs_half_edge_current_id++)
+_PolyhedralBoundedSolidHalfEdge::_PolyhedralBoundedSolidHalfEdge(_PolyhedralBoundedSolidVertex* vRef, _PolyhedralBoundedSolidLoop* inParentLoopRef)
+    : listOwnerRef(nullptr), listIndex(-1), parentLoopRef(inParentLoopRef), parentEdgeRef(0), startingVertexRef(vRef), id(pbs_half_edge_current_id++)
 {
 }
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::previous()
 {
-    return (parentLoop != 0) ? parentLoop->getHalfEdgesList().previousOf(this) : 0;
+    return (parentLoopRef != 0) ? parentLoopRef->getHalfEdgesList().previousOf(this) : 0;
 }
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::next()
 {
-    return (parentLoop != 0) ? parentLoop->getHalfEdgesList().nextOf(this) : 0;
+    return (parentLoopRef != 0) ? parentLoopRef->getHalfEdgesList().nextOf(this) : 0;
 }
 
 _PolyhedralBoundedSolidHalfEdge* _PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge()
 {
-    if ( parentEdge == 0 ) return 0;
-    if ( this == parentEdge->getRightHalf() ) return parentEdge->getLeftHalf();
-    return parentEdge->getRightHalf();
+    if ( parentEdgeRef == 0 ) return 0;
+    if ( this == parentEdgeRef->getRightHalf() ) return parentEdgeRef->getLeftHalf();
+    return parentEdgeRef->getRightHalf();
 }
 
-bool _PolyhedralBoundedSolidHalfEdge::vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge* other, double tolerance)
+bool _PolyhedralBoundedSolidHalfEdge::vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge* otherRef, double tolerance)
 {
-    if ( other == 0 || startingVertex == 0 || other->startingVertex == 0 ) return false;
-    return startingVertex->getPosition().subtract(other->startingVertex->getPosition()).length() <= tolerance;
+    if ( otherRef == 0 || startingVertexRef == 0 || otherRef->startingVertexRef == 0 ) return false;
+    return startingVertexRef->getPosition().subtract(otherRef->startingVertexRef->getPosition()).length() <= tolerance;
 }

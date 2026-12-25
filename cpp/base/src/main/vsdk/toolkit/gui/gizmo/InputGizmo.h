@@ -211,10 +211,11 @@ public:
 
     /**
     @param text text typed in a box
-    @param outValue the number it represents, when valid
+    @param outValueRef the number it represents, when valid
     @return true if the text is a valid (finite) number
     */
-    static bool parse(const java::String& text, double* outValue);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static bool parse(const java::String& text, double* outValueRef);
 };
 
 #endif

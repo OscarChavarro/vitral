@@ -4,8 +4,8 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptor.h"
-FourierShapeDescriptor::FourierShapeDescriptor(const java::String* label) :
-    ShapeDescriptor(label) {
+FourierShapeDescriptor::FourierShapeDescriptor(const java::String* labelRef) :
+    ShapeDescriptor(labelRef) {
     featureVector = new double[numberOfElements * numberOfHarmonics];
     for (int i = 0; i < numberOfElements * numberOfHarmonics; i++) {
         featureVector[i] = 0.0;
@@ -31,6 +31,7 @@ double* FourierShapeDescriptor::getFeatureVector() const {
     if (featureVector == nullptr) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     double* copy = new double[numberOfElements * numberOfHarmonics];
     for (int i = 0; i < numberOfElements * numberOfHarmonics; i++) {
         copy[i] = featureVector[i];
@@ -38,12 +39,12 @@ double* FourierShapeDescriptor::getFeatureVector() const {
     return copy;
 }
 
-void FourierShapeDescriptor::setFeatureVector(double* vector) {
-    if (vector == nullptr) {
+void FourierShapeDescriptor::setFeatureVector(double* vectorRef) {
+    if (vectorRef == nullptr) {
         return;
     }
     for (int i = 0; i < numberOfElements * numberOfHarmonics; i++) {
-        featureVector[i] = vector[i];
+        featureVector[i] = vectorRef[i];
     }
 }
 
@@ -58,6 +59,7 @@ java::String* FourierShapeDescriptor::toString() const {
         offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset, "  - %s\n", formatted.c_str());
     }
 
+    /// OWN: returned to the caller.
     java::String* result = new java::String(fullBuffer);
     return result;
 }

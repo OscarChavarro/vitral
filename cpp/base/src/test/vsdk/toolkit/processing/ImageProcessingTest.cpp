@@ -32,9 +32,9 @@ static void expectConstantAfterResize(int width, int height, int newWidth, int n
     for ( y = 0; y < newHeight; y++ ) {
         for ( x = 0; x < newWidth; x++ ) {
             output.getPixelRgb(x, y, &pixel);
-            EXPECT_EQ((int)(unsigned char)pixel.r, 100);
-            EXPECT_EQ((int)(unsigned char)pixel.g, 37);
-            EXPECT_EQ((int)(unsigned char)pixel.b, 255);
+            EXPECT_EQ((int)(unsigned char)pixel.getR(), 100);
+            EXPECT_EQ((int)(unsigned char)pixel.getG(), 37);
+            EXPECT_EQ((int)(unsigned char)pixel.getB(), 255);
         }
     }
 }
@@ -230,9 +230,9 @@ TEST_F(ImageProcessingTest, given_doubleSize_when_resize_then_pixelsAreInterpola
     for ( int y = 0; y < 5; y++ ) {
         for ( int x = 0; x < 7; x++ ) {
             const RGBPixel pixel = take(output.getPixel(x, y));
-            EXPECT_NEAR((double)(pixel.r & 0xFF), 5.0 * x, 1.0);
-            EXPECT_NEAR((double)(pixel.g & 0xFF), 10.0 * y, 1.0);
-            EXPECT_NEAR((double)(pixel.b & 0xFF), 200.0, 1.0);
+            EXPECT_NEAR((double)(pixel.getR() & 0xFF), 5.0 * x, 1.0);
+            EXPECT_NEAR((double)(pixel.getG() & 0xFF), 10.0 * y, 1.0);
+            EXPECT_NEAR((double)(pixel.getB() & 0xFF), 200.0, 1.0);
         }
     }
 }
@@ -281,9 +281,9 @@ TEST_F(ImageProcessingTest, given_gamma_when_gammaCorrection_then_levelsFollowTh
             const double expectedInverse = 255 * std::pow((255 - i) / 255.0, 1 / gamma);
             const RGBPixel color = take(colors.getPixel(i % 16, i / 16));
             EXPECT_NEAR((double)(unsigned char)levels.getPixel(i % 16, i / 16), expected, 1.0);
-            EXPECT_NEAR((double)(color.r & 0xFF), expected, 1.0);
-            EXPECT_NEAR((double)(color.g & 0xFF), expectedInverse, 1.0);
-            EXPECT_EQ(color.b, (char)255);
+            EXPECT_NEAR((double)(color.getR() & 0xFF), expected, 1.0);
+            EXPECT_NEAR((double)(color.getG() & 0xFF), expectedInverse, 1.0);
+            EXPECT_EQ(color.getB(), (char)255);
         }
     }
 }

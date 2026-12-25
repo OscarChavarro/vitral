@@ -33,11 +33,14 @@ seen in, with origin at its upper left corner.
 */
 class ScaleGizmoInteractionTechnique {
 private:
-    ScaleGizmo* gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique; never deleted here.
+    ScaleGizmo* gizmoRef;
     bool active;
 
     // State of the gesture in course (drag of a handle)
-    Viewport* dragViewport;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag; never deleted
+    /// here.
+    Viewport* dragViewportRef;
     int dragGroup;
     bool hasDragStartScale;
     Vector3Dd dragStartScale;
@@ -50,11 +53,13 @@ private:
 
 public:
     /**
-    @param gizmo gizmo manipulated by this technique (not owned)
+    @param gizmoRef gizmo manipulated by this technique (not owned)
     */
-    explicit ScaleGizmoInteractionTechnique(ScaleGizmo* gizmo);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    explicit ScaleGizmoInteractionTechnique(ScaleGizmo* gizmoRef);
     virtual ~ScaleGizmoInteractionTechnique() {}
 
+    /// BORROW (return): attribute `gizmoRef`; never deleted by the caller.
     ScaleGizmo* getGizmo() const;
     bool isActive() const;
 
@@ -62,6 +67,7 @@ public:
     @return the viewport where the gesture in course started, or null if
     there is no gesture in course, or it was started without a viewport
     */
+    /// BORROW (return): attribute `dragViewportRef`; never deleted by the caller.
     Viewport* getDragViewport() const;
     bool isInputGizmoKey(const KeyEvent& keyEvent);
 
@@ -78,7 +84,9 @@ public:
     given viewport if a handle of the gizmo is selected.
     @return false (a press never changes the gizmo)
     */
-    bool processMousePressedEvent(const MouseEvent& e, Viewport* viewport);
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner); never deleted
+    /// here.
+    bool processMousePressedEvent(const MouseEvent& e, Viewport* viewportRef);
 
     /**
     Processes the press of a mouse button, without confining the gesture to

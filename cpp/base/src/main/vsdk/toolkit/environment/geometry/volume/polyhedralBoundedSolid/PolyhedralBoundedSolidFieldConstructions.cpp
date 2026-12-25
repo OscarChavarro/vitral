@@ -74,9 +74,11 @@ private:
                     }
                     double largestDifference = 0;
                     for ( int n = 0; n < 14; n++ ) {
-                        const int* offset = TETRAHEDRA_NEIGHBORS[n];
-                        double w = original.get(nodeIndex(i + offset[0],
-                            j + offset[1], k + offset[2]));
+                        /// BORROW: element of `TETRAHEDRA_NEIGHBORS`; valid in this function; never
+                        /// deleted here.
+                        const int* offsetRef = TETRAHEDRA_NEIGHBORS[n];
+                        double w = original.get(nodeIndex(i + offsetRef[0],
+                            j + offsetRef[1], k + offsetRef[2]));
                         if ( java::Double::isFinite(w) ) {
                             largestDifference = java::Math::max(largestDifference,
                                 java::Math::abs(w - v));
@@ -128,9 +130,10 @@ private:
     {
         long key = ((long)java::Math::min(inside, outside)) * values.size() +
             java::Math::max(inside, outside);
-        int* index = edgeVertices.get(key);
-        if ( index != nullptr ) {
-            return *index;
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        int* indexRef = edgeVertices.get(key);
+        if ( indexRef != nullptr ) {
+            return *indexRef;
         }
         double a = values.get(inside);
         double b = values.get(outside);
@@ -222,11 +225,12 @@ private:
         }
     }
 
-    Vector3Dd centroid(const int* nodes, int count) const
+    /// BORROW: `nodesRef`: valid during the call; never deleted here.
+    Vector3Dd centroid(const int* nodesRef, int count) const
     {
         Vector3Dd sum(0, 0, 0);
         for ( int i = 0; i < count; i++ ) {
-            sum = sum.add(nodePosition(nodes[i]));
+            sum = sum.add(nodePosition(nodesRef[i]));
         }
         return sum.multiply(1.0 / count);
     }
@@ -282,6 +286,7 @@ public:
         values = separateFromZero(inValues);
     }
 
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* build()
     {
         int corners[8];
@@ -294,10 +299,12 @@ public:
                             j + ((c >> 1) & 1), k + ((c >> 2) & 1));
                     }
                     for ( int t = 0; t < 6; t++ ) {
-                        const int* tetrahedron = TETRAHEDRA[t];
-                        polygonizeTetrahedron(corners[tetrahedron[0]],
-                            corners[tetrahedron[1]], corners[tetrahedron[2]],
-                            corners[tetrahedron[3]]);
+                        /// BORROW: element of `TETRAHEDRA`; valid in this function; never deleted
+                        /// here.
+                        const int* tetrahedronRef = TETRAHEDRA[t];
+                        polygonizeTetrahedron(corners[tetrahedronRef[0]],
+                            corners[tetrahedronRef[1]], corners[tetrahedronRef[2]],
+                            corners[tetrahedronRef[3]]);
                     }
                 }
             }

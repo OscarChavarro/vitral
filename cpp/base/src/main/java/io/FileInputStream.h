@@ -19,19 +19,25 @@ is not open reads as empty. Read errors throw `IOException`, as in Java.
 */
 class FileInputStream : public InputStream {
   private:
+    /// OWN: C stream opened by this object; closed with `fclose` in `close`, called by the
+    /// destructor.
     FILE *stream;
     _FileDescriptorImpl fd;
     _FileChannelImpl channel;
 
   public:
-    explicit FileInputStream(const char *fileName);
+    /// BORROW: `fileNameRef`: valid during the call; never deleted here.
+    explicit FileInputStream(const char *fileNameRef);
+    FileInputStream(const FileInputStream &) = delete;
+    FileInputStream &operator=(const FileInputStream &) = delete;
     ~FileInputStream() override;
 
     int
     read() override;
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length) override;
+    read(unsigned char *bufferRef, int offset, int length) override;
 
     void
     close() override;
@@ -57,6 +63,8 @@ class FileInputStream : public InputStream {
     The channel of this stream (owned by it), to know or change the position
     and to know the size of the file.
     */
+    /// BORROW (return): channel inside this object; valid while it lives; never deleted by the
+    /// caller.
     FileChannel *
     getChannel();
 };

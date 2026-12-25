@@ -3,8 +3,8 @@
 
 PersistenceLabel PersistenceLabel::NONE(nullptr, -1, "", "");
 
-PersistenceLabel::PersistenceLabel(PersistenceElement *owner, int id, const char *typeName, const char *name):
-    owner(owner), id(id), typeName(typeName == nullptr ? "" : typeName), name(name == nullptr ? "" : name)
+PersistenceLabel::PersistenceLabel(PersistenceElement *ownerRef, int id, const char *typeNameRef, const char *nameRef):
+    ownerRef(ownerRef), id(id), typeName(typeNameRef == nullptr ? "" : typeNameRef), name(nameRef == nullptr ? "" : nameRef)
 {
 }
 
@@ -43,7 +43,7 @@ PersistenceLabel::setText(const java::String &value)
 void
 PersistenceLabel::close()
 {
-    if ( owner != nullptr ) {
-        owner->endLabel(this);
+    if ( ownerRef != nullptr ) {
+        ownerRef->endLabel(this);
     }
 }

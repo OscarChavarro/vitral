@@ -4,8 +4,8 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 
-CameraControllerAquynza::CameraControllerAquynza(Camera* camera)
-    : camera(camera), oldMouseX(0), oldMouseY(0), deltaMovement(0.25)
+CameraControllerAquynza::CameraControllerAquynza(Camera* cameraRef)
+    : cameraRef(cameraRef), oldMouseX(0), oldMouseY(0), deltaMovement(0.25)
 {
 }
 
@@ -24,13 +24,13 @@ Turns the camera, in place, by the given changes of its Euler angles.
 */
 void CameraControllerAquynza::turn(double yawChange, double pitchChange, double rollChange)
 {
-    setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
-        turned(camera->getRotation(), yawChange, pitchChange, rollChange));
+    setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(),
+        turned(cameraRef->getRotation(), yawChange, pitchChange, rollChange));
 }
 
 bool CameraControllerAquynza::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    double angleStep = angleStepForFov(camera->getFov());
+    double angleStep = angleStepForFov(cameraRef->getFov());
 
     switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
@@ -53,30 +53,30 @@ bool CameraControllerAquynza::processKeyPressedEvent(const KeyEvent& keyEvent)
         return true;
 
       case KeyEvent::KEY_x:
-        translate(camera, -deltaMovement, 0, 0);
+        translate(cameraRef, -deltaMovement, 0, 0);
         return true;
       case KeyEvent::KEY_X:
-        translate(camera, deltaMovement, 0, 0);
+        translate(cameraRef, deltaMovement, 0, 0);
         return true;
       case KeyEvent::KEY_y:
-        translate(camera, 0, -deltaMovement, 0);
+        translate(cameraRef, 0, -deltaMovement, 0);
         return true;
       case KeyEvent::KEY_Y:
-        translate(camera, 0, deltaMovement, 0);
+        translate(cameraRef, 0, deltaMovement, 0);
         return true;
       case KeyEvent::KEY_z:
-        translate(camera, 0, 0, -deltaMovement);
+        translate(cameraRef, 0, 0, -deltaMovement);
         return true;
       case KeyEvent::KEY_Z:
-        translate(camera, 0, 0, deltaMovement);
+        translate(cameraRef, 0, 0, deltaMovement);
         return true;
 
       case KeyEvent::KEY_i:
-        fprintf(stdout, "%s\n", camera->toString().c_str());
+        fprintf(stdout, "%s\n", cameraRef->toString().c_str());
         return false;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+        return changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
     }
 }
 
@@ -114,7 +114,7 @@ horizontal change of the mouse, after turning it around its left axis by
 */
 void CameraControllerAquynza::turnWithDrag(int deltaX, int deltaY)
 {
-    Matrix4x4d R = camera->getRotation();
+    Matrix4x4d R = cameraRef->getRotation();
     Vector3Dd left = axis(R, 1);
     Vector3Dd up = axis(R, 2);
 
@@ -122,7 +122,7 @@ void CameraControllerAquynza::turnWithDrag(int deltaX, int deltaY)
         left.x(), left.y(), left.z()).multiply(R);
     R = Matrix4x4d().axisRotation(-0.01 * deltaX,
         up.x(), up.y(), up.z()).multiply(R);
-    setPose(camera, camera->getPosition(), camera->getFocusedPosition(), R);
+    setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(), R);
 }
 
 bool CameraControllerAquynza::processMouseDraggedEvent(const MouseEvent& e)
@@ -139,11 +139,11 @@ bool CameraControllerAquynza::processMouseDraggedEvent(const MouseEvent& e)
         return true;
     }
     if ( (modifiers & MouseEvent::BUTTON2_DOWN_MASK) != 0 ) {
-        moveWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+        moveWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
         return true;
     }
     if ( (modifiers & MouseEvent::BUTTON3_DOWN_MASK) != 0 ) {
-        advanceWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+        advanceWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
         return true;
     }
     return false;
@@ -151,16 +151,16 @@ bool CameraControllerAquynza::processMouseDraggedEvent(const MouseEvent& e)
 
 bool CameraControllerAquynza::processMouseWheelEvent(const MouseEvent& e)
 {
-    changeViewVolume(camera, e.getClicks());
+    changeViewVolume(cameraRef, e.getClicks());
     return e.getClicks() != 0;
 }
 
 Camera* CameraControllerAquynza::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
-void CameraControllerAquynza::setCamera(Camera* camera)
+void CameraControllerAquynza::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
 }

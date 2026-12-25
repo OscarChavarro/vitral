@@ -50,6 +50,7 @@ class VideoWindow
     static constexpr int POSITION_MASK = 0xFFFF0000;
     static constexpr int PERIODIC_POLL_INTERVAL_MS = 3000;
 
+    /// OWN: deleted in the destructor, or in the constructor when the driver cannot work.
     VideoDriver *driver;
     bool ready;
 
@@ -86,7 +87,9 @@ class VideoWindow
     WindowMouse mouse;
 
     WindowEventQueue queue;
-    WindowEventSource *eventSource;
+    /// BORROW: event source of the application, may be null; must live until it is replaced; never
+    /// deleted here.
+    WindowEventSource *eventSourceRef;
 
     static bool isPositionChosen(int position);
 
@@ -116,6 +119,8 @@ class VideoWindow
     bool needsPolling() const;
 
   public:
+    /// OWN: `inDriver`: ownership passes to this window; deleted in the destructor, or in the
+    /// constructor when it cannot work.
     explicit VideoWindow(VideoDriver *inDriver);
     ~VideoWindow();
     VideoWindow(const VideoWindow &) = delete;
@@ -130,22 +135,28 @@ class VideoWindow
     int getWindowDisplayIndex() const;
 
     // The window
-    bool createWindow(const char *inTitle, int inX, int inY, int inW, int inH, int createFlags);
+    /// BORROW: `inTitleRef`: valid during the call; never deleted here.
+    bool createWindow(const char *inTitleRef, int inX, int inY, int inW, int inH, int createFlags);
     void destroyWindow();
     bool isCreated() const;
-    void setWindowTitle(const char *inTitle);
-    void setWindowIcon(const unsigned int *argb, int iconWidth, int iconHeight);
+    /// BORROW: `inTitleRef`: valid during the call; never deleted here.
+    void setWindowTitle(const char *inTitleRef);
+    /// BORROW: `argbRef`: valid during the call; never deleted here.
+    void setWindowIcon(const unsigned int *argbRef, int iconWidth, int iconHeight);
     void setWindowMinimumSize(int inMinW, int inMinH);
     void setWindowSize(int inW, int inH);
     void getWindowSize(int &outW, int &outH) const;
     int getWindowFlags() const;
     bool setWindowFullscreen(int fullscreenFlags);
+    /// OWN (return): new surface, or null without a window; the caller deletes it.
     WindowSurface *createSurface();
 
     // The events
-    void setEventSource(WindowEventSource *source);
+    /// BORROW: `sourceRef`: kept in attribute `eventSourceRef` (see its owner); never deleted here.
+    void setEventSource(WindowEventSource *sourceRef);
     void pumpEvents();
-    bool pollEvent(WindowEvent *event);
+    /// BORROW: `eventRef`: output of the caller, may be null; valid during this call.
+    bool pollEvent(WindowEvent *eventRef);
     bool peekEvent(WindowEvent &event);
     bool waitEvent();
     bool pushEvent(const WindowEvent &event);
@@ -183,7 +194,8 @@ class VideoWindow
     void setKeyboardFocus(bool focused);
     bool hasKeyboardFocus() const;
     void sendKeyboardKey(bool pressed, int key);
-    void sendKeyboardText(const char *text);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    void sendKeyboardText(const char *textRef);
     bool isKeyPressed(int key) const;
     void setMouseFocus(bool focused);
     bool hasMouseFocus() const;
@@ -223,18 +235,18 @@ inline int VideoWindow::getWindowFlags() const
 A source of events besides the window (the joysticks), or nullptr. The source knows the window while it
 is the source of the window.
 */
-inline void VideoWindow::setEventSource(WindowEventSource *source)
+inline void VideoWindow::setEventSource(WindowEventSource *sourceRef)
 {
-    if (source != eventSource)
+    if (sourceRef != eventSourceRef)
     {
-        if (eventSource != nullptr)
+        if (eventSourceRef != nullptr)
         {
-            eventSource->setVideo(nullptr);
+            eventSourceRef->setVideo(nullptr);
         }
-        eventSource = source;
-        if (eventSource != nullptr)
+        eventSourceRef = sourceRef;
+        if (eventSourceRef != nullptr)
         {
-            eventSource->setVideo(this);
+            eventSourceRef->setVideo(this);
         }
     }
 }

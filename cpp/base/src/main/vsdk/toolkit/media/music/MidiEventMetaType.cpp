@@ -3,10 +3,20 @@
 namespace
 {
 
-struct MidiEventMetaTypeFields
+class MidiEventMetaTypeFields
 {
+private:
     MidiEventMetaType value;
     int number;
+
+public:
+    constexpr MidiEventMetaTypeFields(MidiEventMetaType value, int number)
+        : value(value), number(number)
+    {
+    }
+
+    MidiEventMetaType getValue() const { return value; }
+    int getNumber() const { return number; }
 };
 
 const MidiEventMetaTypeFields FIELDS[MidiEventMetaTypeUtil::COUNT] = {
@@ -20,16 +30,16 @@ constexpr int MidiEventMetaTypeUtil::COUNT;
 
 int MidiEventMetaTypeUtil::getNumber(MidiEventMetaType type)
 {
-    return FIELDS[static_cast<int>(type)].number;
+    return FIELDS[static_cast<int>(type)].getNumber();
 }
 
 MidiEventMetaType MidiEventMetaTypeUtil::ofNumber(int number)
 {
     for (int i = 0; i < COUNT; i++)
     {
-        if (FIELDS[i].number == number)
+        if (FIELDS[i].getNumber() == number)
         {
-            return FIELDS[i].value;
+            return FIELDS[i].getValue();
         }
     }
     return MidiEventMetaType::OTHER;

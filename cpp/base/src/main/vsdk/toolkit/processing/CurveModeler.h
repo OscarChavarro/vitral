@@ -22,6 +22,7 @@ public:
     Creates a 3D line from point (x1, y1, z1) to point (x2, y2, z2).
     @return a new curve, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static ParametricCurve* createLine(double x1, double y1, double z1,
                                        double x2, double y2, double z2);
 };

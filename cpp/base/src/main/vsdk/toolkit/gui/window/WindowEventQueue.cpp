@@ -21,6 +21,7 @@ bool WindowEventQueue::add(const WindowEvent &event)
     }
     if (count == capacity)
     {
+        /// OWN: handed to `events`.
         WindowEvent *bigger = new WindowEvent[capacity * 2];
         for (int i = 0; i < count; i++)
         {
@@ -66,19 +67,19 @@ copies the first one, and gives 1, or 0 when there is none; without, gives how
 many there are.  A sentinel only counts with includeSentinel, when it is the
 last one pending, and is skipped otherwise.
 */
-int WindowEventQueue::peep(WindowEvent *event, bool get, bool includeSentinel)
+int WindowEventQueue::peep(WindowEvent *eventRef, bool get, bool includeSentinel)
 {
     int used = 0;
     int i = 0;
 
-    while (i < count && (event == nullptr || used < 1))
+    while (i < count && (eventRef == nullptr || used < 1))
     {
         const int type = at(i).getType();
         bool removed = false;
 
-        if (event != nullptr)
+        if (eventRef != nullptr)
         {
-            *event = at(i);
+            *eventRef = at(i);
             if (get)
             {
                 removeAt(i);
@@ -163,6 +164,7 @@ void WindowEventQueue::updateForDeviceRemoval(int type, int deviceIndex)
         return;
     }
 
+    /// OWN: deleted in this function.
     int *devices = new int[found];
     int taken = 0;
     int i = 0;

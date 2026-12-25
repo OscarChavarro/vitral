@@ -160,6 +160,7 @@ private:
 
 public:
 
+    /// BORROW (return): element of `KEY_NAMES`, string constant; never deleted by the caller.
     static const char* getKeyName(int key);
     static char getKeyCharacter(int key);
 

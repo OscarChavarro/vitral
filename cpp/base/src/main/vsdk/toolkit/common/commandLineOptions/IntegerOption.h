@@ -16,10 +16,13 @@ class IntegerOption : public CommandLineOption {
     bool bounded;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    IntegerOption(const char *name, const char *valueName, const char *description, int defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    IntegerOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, int defaultValue);
 
     /**
     Values outside [minimum, maximum] are errors

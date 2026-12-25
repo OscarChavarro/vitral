@@ -23,11 +23,11 @@ double sliceSin(int i)
 }
 }
 
-Matrix4x4d GizmoSolidTessellator::localTransform(const SimpleBody* element)
+Matrix4x4d GizmoSolidTessellator::localTransform(const SimpleBody* elementRef)
 {
-    Vector3Dd position = element->getPosition();
+    Vector3Dd position = elementRef->getPosition();
 
-    return Matrix4x4d().translation(position).multiply(element->getRotation());
+    return Matrix4x4d().translation(position).multiply(elementRef->getRotation());
 }
 
 java::ArrayList<Vector3Dd> GizmoSolidTessellator::buildShaftStrip(
@@ -73,7 +73,7 @@ java::ArrayList<Vector3Dd> GizmoSolidTessellator::buildConeBaseFan(
 }
 
 void GizmoSolidTessellator::buildBoxFaceStrips(const Matrix4x4d& local,
-    const Vector3Dd& size, Vector3Dd outFaces[BOX_NUMBER_OF_FACES][4])
+    const Vector3Dd& size, Vector3Dd outFacesRef[BOX_NUMBER_OF_FACES][4])
 {
     double hx = size.x()/2;
     double hy = size.y()/2;
@@ -91,7 +91,7 @@ void GizmoSolidTessellator::buildBoxFaceStrips(const Matrix4x4d& local,
 
     for ( int face = 0; face < BOX_NUMBER_OF_FACES; face++ ) {
         for ( int corner = 0; corner < 4; corner++ ) {
-            outFaces[face][corner] = corners[BOX_FACES[face][corner]];
+            outFacesRef[face][corner] = corners[BOX_FACES[face][corner]];
         }
     }
 }

@@ -31,6 +31,7 @@ enum class DoomMapThingCategory {
 class DoomMapThingCategoryUtil {
 public:
     /** @return the name of the Java enum constant (i.e. "MONSTER") */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* name(DoomMapThingCategory category)
     {
         switch ( category ) {

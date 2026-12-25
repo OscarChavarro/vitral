@@ -23,14 +23,17 @@ public:
     @throws java::Exception (IllegalArgumentException, IllegalStateException)
     when the solid cannot be exported
     */
-    static void exportSolid(PolyhedralBoundedSolid* solid,
-                            java::OutputStream* outputStream);
+    /// BORROW: `solidRef`, `outputStreamRef`: valid during the call; never deleted here.
+    static void exportSolid(PolyhedralBoundedSolid* solidRef,
+                            java::OutputStream* outputStreamRef);
 
-    static void exportSolid(PolyhedralBoundedSolid* solid,
-                            java::OutputStream* outputStream,
+    /// BORROW: `solidRef`, `outputStreamRef`: valid during the call; never deleted here.
+    static void exportSolid(PolyhedralBoundedSolid* solidRef,
+                            java::OutputStream* outputStreamRef,
                             double scaleFactor);
 
 private:
+    /// BORROW: string constant; never deleted.
     static const char* const HEADER_LABEL;
     static const int STL_BINARY_HEADER_LENGTH = 80;
 

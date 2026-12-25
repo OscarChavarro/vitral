@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/media/sound/VirtualSoundDevice.h"
 
 VirtualSoundDevice::VirtualSoundDevice(SoundMixer &inMixer)
-    : mixer(inMixer), source(nullptr), sampleRate(0), framesPerPeriod(0), volume(SoundMixer::MAX_VOLUME)
+    : mixer(inMixer), sourceRef(nullptr), sampleRate(0), framesPerPeriod(0), volume(SoundMixer::MAX_VOLUME)
 {
 }
 
@@ -17,7 +17,7 @@ void VirtualSoundDevice::setVolume(int inVolume)
     mixer.unlock();
 }
 
-bool VirtualSoundDevice::open(int, int channels, int, SoundSource *inSource)
+bool VirtualSoundDevice::open(int, int channels, int, SoundSource *inSourceRef)
 {
     close();
     if (!mixer.isOpen() || channels != SoundMixer::STEREO)
@@ -26,23 +26,23 @@ bool VirtualSoundDevice::open(int, int channels, int, SoundSource *inSource)
     }
     sampleRate = mixer.getSampleRate();
     framesPerPeriod = mixer.getFramesPerPeriod();
-    source = inSource;
+    sourceRef = inSourceRef;
     mixer.addEffect(this);
     return true;
 }
 
 void VirtualSoundDevice::close()
 {
-    if (source != nullptr)
+    if (sourceRef != nullptr)
     {
         mixer.removeEffect(this);
-        source = nullptr;
+        sourceRef = nullptr;
     }
 }
 
 bool VirtualSoundDevice::isOpen() const
 {
-    return source != nullptr;
+    return sourceRef != nullptr;
 }
 
 int VirtualSoundDevice::getSampleRate() const
@@ -60,10 +60,10 @@ int VirtualSoundDevice::getFramesPerPeriod() const
     return framesPerPeriod;
 }
 
-void VirtualSoundDevice::fill(short *samples, int frames)
+void VirtualSoundDevice::fill(short *samplesRef, int frames)
 {
-    source->fill(samples, frames);
-    SoundMixer::scale(samples, frames * SoundMixer::STEREO, volume);
+    sourceRef->fill(samplesRef, frames);
+    SoundMixer::scale(samplesRef, frames * SoundMixer::STEREO, volume);
 }
 
 bool VirtualSoundDevice::isLive() const

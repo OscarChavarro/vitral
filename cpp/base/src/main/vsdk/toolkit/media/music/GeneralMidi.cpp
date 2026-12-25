@@ -4,9 +4,11 @@ namespace
 {
 
 constexpr int KEYS_OF_OCTAVE = 12;
+/// BORROW: string constants; never deleted.
 const char *const KEY_NAMES[] = {
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
 };
+/// BORROW: string constants; never deleted.
 const char *const PROGRAM_NAMES[] = {
     "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano",
     "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet", "Celesta", "Glockenspiel", "Music Box",
@@ -30,6 +32,7 @@ const char *const PROGRAM_NAMES[] = {
     "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal", "Guitar Fret Noise", "Breath Noise",
     "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot"
 };
+/// BORROW: string constants; never deleted.
 const char *const PERCUSSION_NAMES[] = {
     "Acoustic Bass Drum", "Bass Drum 1", "Side Stick", "Acoustic Snare", "Hand Clap", "Electric Snare",
     "Low Floor Tom", "Closed Hi-Hat", "High Floor Tom", "Pedal Hi-Hat", "Low Tom", "Open Hi-Hat",

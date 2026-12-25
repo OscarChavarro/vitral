@@ -29,9 +29,13 @@ class _ReaderObjMeshBuilder {
     /** Three corners for each triangle. */
     java::ArrayList<_ReaderObjVertex> corners;
     /** Null for a default material. */
+    /// OWN: elements created here; deleted in `releaseMaterials`, unless they passed to the caller
+    /// of `build`, which empties the list.
     java::ArrayList<SimpleMaterial*> materials;
     /** Pairs (first triangle, material) of each material selection. */
     java::ArrayList< java::ArrayList<int> > materialSelections;
+    /// BORROW: elements are textures of the OBJ read; owned at its end by the mesh group; never
+    /// deleted here.
     java::ArrayList<Image*> textures;
     /** The number of `usemap` of each texture, with 0 for no texture. */
     java::ArrayList<int> textureSelections;
@@ -50,7 +54,8 @@ class _ReaderObjMeshBuilder {
     void addPolygon(const java::ArrayList<_ReaderObjVertex>& polygon);
 
     /** Selects a copy of a material from the next triangle on; null for a default. */
-    void useMaterial(const SimpleMaterial* material);
+    /// BORROW: `materialRef`: valid during the call; never deleted here.
+    void useMaterial(const SimpleMaterial* materialRef);
 
     /**
     When the object selects no material, selects the first one of the library
@@ -59,11 +64,17 @@ class _ReaderObjMeshBuilder {
     void useFirstMaterialOf(const _ReaderObjMaterialLibrary& library);
 
     /** Maps a texture from the next triangle on; null for none. */
-    void useTexture(Image* texture);
+    /// BORROW: `textureRef`: texture of the OBJ read, or null; owned at its end by the mesh group;
+    /// never deleted here.
+    void useTexture(Image* textureRef);
+
+    /** Deletes the materials of an object whose mesh was not built */
+    void releaseMaterials();
 
     /**
     The mesh, with a vertex for each distinct corner, turned as the other
     readers turn their models: the y axis of the file becomes the z axis.
+    The materials of the mesh are of the caller from then on.
     */
     TriangleMesh build(const java::ArrayList<Vector3Dd>& positions,
                        const java::ArrayList<Vector3Dd>& normals,

@@ -20,10 +20,13 @@ public:
     void begin();
     bool add(const CsgPointWitness& owner);
     bool append(const CsgPointAttribution& other);
-    bool prepend(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of
+    /// `owners`; the expression must outlive them.
+    bool prepend(const CsgOperandView* operandRef);
     void reverseOrientation();
     bool isComplete() const;
     long int getCount() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgPointWitness* getOwner(long int index) const;
     CsgVersionStamp& getVersions();
     const CsgVersionStamp& getVersions() const;

@@ -12,7 +12,8 @@ class NativeMessageBox
     /**
     Shows the message with an OK button and waits until it is closed; false when it could not be shown
     */
-    static bool show(const char *title, const char *message);
+    /// BORROW: `titleRef`, `messageRef`: valid during the call; never deleted here.
+    static bool show(const char *titleRef, const char *messageRef);
 };
 
 #endif

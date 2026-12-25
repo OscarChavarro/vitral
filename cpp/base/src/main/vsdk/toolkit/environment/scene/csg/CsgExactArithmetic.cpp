@@ -19,20 +19,20 @@ bool CsgExactArithmetic::decompose(double value, unsigned long long& significand
     return true;
 }
 
-bool CsgExactArithmetic::addWord(unsigned long long* target, int index, unsigned long long word)
+bool CsgExactArithmetic::addWord(unsigned long long* targetRef, int index, unsigned long long word)
 {
     const unsigned long long mask=0xffffffffULL;
     while (word!=0) {
         if (index<0 || index>=140) return false;
-        const unsigned long long sum=target[index]+word;
-        target[index]=sum&mask;
+        const unsigned long long sum=targetRef[index]+word;
+        targetRef[index]=sum&mask;
         word=sum>>32;
         ++index;
     }
     return true;
 }
 
-bool CsgExactArithmetic::addProduct(unsigned long long* positive, unsigned long long* negative,
+bool CsgExactArithmetic::addProduct(unsigned long long* positiveRef, unsigned long long* negativeRef,
     double a, double b, bool negate)
 {
     unsigned long long x=0,y=0;
@@ -54,23 +54,25 @@ bool CsgExactArithmetic::addProduct(unsigned long long* positive, unsigned long 
     const int offset=ex+ey+2148;
     if (offset<0) return false;
     const int wordOffset=offset/32, shift=offset%32;
-    unsigned long long* target=((a<0)!=(b<0))!=negate ? negative : positive;
+    /// BORROW: parameter `positiveRef`, parameter `negativeRef`; valid in this function; never
+    /// deleted here.
+    unsigned long long* targetRef=((a<0)!=(b<0))!=negate ? negativeRef : positiveRef;
     for (int i=0;i<4;++i) {
         const unsigned long long shifted=product[i]<<shift;
-        if (!addWord(target,wordOffset+i,shifted&mask) ||
-            !addWord(target,wordOffset+i+1,shifted>>32)) return false;
+        if (!addWord(targetRef,wordOffset+i,shifted&mask) ||
+            !addWord(targetRef,wordOffset+i+1,shifted>>32)) return false;
     }
     return true;
 }
 
-bool CsgExactArithmetic::equalSumProducts(const double* a, const double* b,
-    const double* c, const double* d, int count)
+bool CsgExactArithmetic::equalSumProducts(const double* aRef, const double* bRef,
+    const double* cRef, const double* dRef, int count)
 {
-    if (!a || !b || !c || !d || count<=0 || !FloatingInterval::isSupportedEnvironment()) return false;
+    if (!aRef || !bRef || !cRef || !dRef || count<=0 || !FloatingInterval::isSupportedEnvironment()) return false;
     unsigned long long positive[140]={0}, negative[140]={0};
     for (int i=0;i<count;++i)
-        if (!addProduct(positive,negative,a[i],b[i],false) ||
-            !addProduct(positive,negative,c[i],d[i],true)) return false;
+        if (!addProduct(positive,negative,aRef[i],bRef[i],false) ||
+            !addProduct(positive,negative,cRef[i],dRef[i],true)) return false;
     for (int i=0;i<140;++i) if (positive[i]!=negative[i]) return false;
     return true;
 }

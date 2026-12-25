@@ -49,9 +49,11 @@ const WidgetDialogElement* WidgetDialogElement::findAction(
         return this;
     }
     for ( int i = 0; i < (int)children.size(); i++ ) {
-        const WidgetDialogElement* found = children.get(i).findAction(action);
-        if ( found != nullptr ) {
-            return found;
+        /// BORROW: result of `WidgetDialogElement::findAction`; valid in this function; never
+        /// deleted here.
+        const WidgetDialogElement* foundRef = children.get(i).findAction(action);
+        if ( foundRef != nullptr ) {
+            return foundRef;
         }
     }
     return nullptr;

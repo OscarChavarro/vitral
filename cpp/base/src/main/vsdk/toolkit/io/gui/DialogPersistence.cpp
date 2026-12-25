@@ -25,30 +25,34 @@ void invalid(const java::String& message)
 @return the text of a non blank string field, or an empty string (null in
 Java)
 */
-java::String optional(const JsonNode& node, const char* field)
+/// BORROW: `fieldRef`: valid during the call; never deleted here.
+java::String optional(const JsonNode& node, const char* fieldRef)
 {
-    const JsonNode* value = node.get(field);
-    if ( value == nullptr || !value->isString() ||
-         value->asText().trim().isEmpty() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* valueRef = node.get(fieldRef);
+    if ( valueRef == nullptr || !valueRef->isString() ||
+         valueRef->asText().trim().isEmpty() ) {
         return "";
     }
-    return value->asText();
+    return valueRef->asText();
 }
 
-java::String required(const JsonNode& node, const char* field,
+/// BORROW: `fieldRef`: valid during the call; never deleted here.
+java::String required(const JsonNode& node, const char* fieldRef,
                       const java::String& path)
 {
-    java::String value = optional(node, field);
+    java::String value = optional(node, fieldRef);
     if ( value.isEmpty() ) {
-        invalid(path + ": missing " + field);
+        invalid(path + ": missing " + fieldRef);
     }
     return value;
 }
 
-bool isOneOf(const java::String& kind, const char* const* kinds)
+/// BORROW: `kindsRef`: valid during the call; never deleted here.
+bool isOneOf(const java::String& kind, const char* const* kindsRef)
 {
-    for ( int i = 0; kinds[i] != nullptr; i++ ) {
-        if ( kind.equals(kinds[i]) ) {
+    for ( int i = 0; kindsRef[i] != nullptr; i++ ) {
+        if ( kind.equals(kindsRef[i]) ) {
             return true;
         }
     }
@@ -58,11 +62,14 @@ bool isOneOf(const java::String& kind, const char* const* kinds)
 WidgetDialogElement element(const JsonNode& node, const java::String& path,
                             java::TreeSet<java::String>& ids)
 {
+    /// BORROW: string constants; never deleted.
     static const char* const KINDS[] = { "column", "row", "textInput",
         "button", "tree", "action", "fileChooser", "fileFilter", "slider",
         "label", "checkbox", nullptr };
+    /// BORROW: string constants; never deleted.
     static const char* const BOUND_KINDS[] = { "textInput", "tree",
         "fileFilter", "slider", "label", "checkbox", nullptr };
+    /// BORROW: string constants; never deleted.
     static const char* const ACTION_KINDS[] = { "button", "action", nullptr };
 
     java::String kind = required(node, "kind", path);
@@ -98,10 +105,11 @@ WidgetDialogElement element(const JsonNode& node, const java::String& path,
 As `ObjectMapper.readTree`, but a source that is not JSON is an
 `IllegalArgumentException`, as the other errors of the definitions.
 */
-JsonNode readTree(java::InputStream* source)
+/// BORROW: `sourceRef`: valid during the call; never deleted here.
+JsonNode readTree(java::InputStream* sourceRef)
 {
     ObjectMapper json;
-    JsonNode root = json.readTree(source);
+    JsonNode root = json.readTree(sourceRef);
     if ( !json.getReadProblem().isEmpty() ) {
         invalid("dialogs.json: " + json.getReadProblem());
     }
@@ -110,10 +118,10 @@ JsonNode readTree(java::InputStream* source)
 
 }
 
-void DialogPersistence::importDialogs(java::InputStream* source,
-                                      Widget* widget)
+void DialogPersistence::importDialogs(java::InputStream* sourceRef,
+                                      Widget* widgetRef)
 {
-    JsonNode root = readTree(source);
+    JsonNode root = readTree(sourceRef);
     if ( root.path("schemaVersion").asInt(-1) != 1 ) {
         invalid("dialogs.json: unsupported schemaVersion");
     }
@@ -128,7 +136,7 @@ void DialogPersistence::importDialogs(java::InputStream* source,
         const JsonNode& node = *dialogs.get(i);
         java::String id = required(node, "id", path);
         if ( !ids.add(id) ||
-             widget->getDialogById(id.c_str()) != nullptr ) {
+             widgetRef->getDialogById(id.c_str()) != nullptr ) {
             invalid(path + ": duplicate dialog id " + id);
         }
         java::String titleKey = required(node, "titleKey", path);
@@ -146,6 +154,7 @@ void DialogPersistence::importDialogs(java::InputStream* source,
                 path + ".content[" + java::String::valueOf(j) + "]", elementIds));
         }
 
+        /// OWN: handed to list `dialogList`.
         WidgetDialog* dialog = new WidgetDialog();
         dialog->setId(id.c_str());
         dialog->setTitleKey(titleKey.c_str());
@@ -153,6 +162,6 @@ void DialogPersistence::importDialogs(java::InputStream* source,
         for ( long j = 0; j < elements.size(); j++ ) {
             dialog->addElement(elements.get(j));
         }
-        widget->addDialog(dialog);
+        widgetRef->addDialog(dialog);
     }
 }

@@ -6,8 +6,8 @@ FileReader::FileReader(const File &file):
 {
 }
 
-FileReader::FileReader(const char *path):
-    stream(path)
+FileReader::FileReader(const char *pathRef):
+    stream(pathRef)
 {
 }
 
@@ -20,8 +20,8 @@ FileReader::read() {
 }
 
 int
-FileReader::read(char *buffer, int offset, int length) {
-    return stream.read(reinterpret_cast<unsigned char *>(buffer), offset, length);
+FileReader::read(char *bufferRef, int offset, int length) {
+    return stream.read(reinterpret_cast<unsigned char *>(bufferRef), offset, length);
 }
 
 void

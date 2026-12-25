@@ -22,6 +22,8 @@ class WindowSurface
     The pixels of the next frame of width x height, which may be written once the system is done with the previous
     frames, or nullptr when the window is gone.  The rows have getPitch() bytes.
     */
+    /// BORROW (return): pixels owned by the surface, or null; valid until `endFrame`; never deleted
+    /// by the caller.
     virtual unsigned char *beginFrame(int width, int height) = 0;
 
     /**

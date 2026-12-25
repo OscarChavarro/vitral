@@ -55,6 +55,7 @@ sky and the horizontal length are found once for each column of the face; up and
 DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palette, int size)
     : faces()
 {
+    /// OWN: deleted in this function.
     RGBImageUncompressed *image = sky.isEmpty() ? nullptr : sky.exportToRgbImage(palette);
     const double pi = std::acos(-1.0);
     for (int face = 0; face < FACES; face++)
@@ -91,7 +92,7 @@ DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palett
                 r = r < 0 ? 0 : (r >= sky.getHeight() ? sky.getHeight() - 1 : r);
                 RGBPixel texel;
                 image->getPixelRgb(column, r, &texel);
-                faces[face]->putPixel(x, y, texel.r, texel.g, texel.b, static_cast<char>(255));
+                faces[face]->putPixel(x, y, texel.getR(), texel.getG(), texel.getB(), static_cast<char>(255));
             }
         }
     }

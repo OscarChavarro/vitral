@@ -554,7 +554,7 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay) const
 }
 
 bool
-Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
+Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const
 {
     if ( !hasValidParameters() ) {
         return false;
@@ -566,28 +566,28 @@ Prism::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
     if ( java::Double::isNaN(t) ) {
         return false;
     }
-    if ( outHit != nullptr ) {
-        if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
-            outHit->setRay(inOutRay.withT(t));
+    if ( outHitRef != nullptr ) {
+        if ( outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData() ) {
+            outHitRef->setRay(inOutRay.withT(t));
         }
         else {
-            outHit->setHitDistance(t);
+            outHitRef->setHitDistance(t);
         }
-        if ( outHit->needsAnySurfaceData() ) {
-            fillSurfaceData(inOutRay, t, surface, outHit);
+        if ( outHitRef->needsAnySurfaceData() ) {
+            fillSurfaceData(inOutRay, t, surface, outHitRef);
         }
     }
     return true;
 }
 
 void
-Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+Prism::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if ( outData == nullptr ) {
+    if ( outDataRef == nullptr ) {
         return;
     }
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-    fillSurfaceData(inRay, inT, surfaceAt(p), outData);
+    fillSurfaceData(inRay, inT, surfaceAt(p), outDataRef);
 }
 
 int
@@ -612,9 +612,9 @@ Prism::surfaceAt(const Vector3Dd& p) const
 
 void
 Prism::fillSurfaceData(const Ray& ray, double t, int surface,
-    RayHit* outData) const
+    RayHit* outDataRef) const
 {
-    outData->beginDetailEvaluation();
+    outDataRef->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
     Vector3Dd normal;
     Vector3Dd tangent;
@@ -649,22 +649,22 @@ Prism::fillSurfaceData(const Ray& ray, double t, int surface,
         v = height > 0 ? p.z() / height : 0;
     }
 
-    if ( outData->needsPoint() ) {
-        outData->setPoint(p);
-        outData->markDetailAvailable(RayHit::DETAIL_POINT);
+    if ( outDataRef->needsPoint() ) {
+        outDataRef->setPoint(p);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if ( outData->needsNormal() ) {
-        outData->setNormal(normal);
-        outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if ( outDataRef->needsNormal() ) {
+        outDataRef->setNormal(normal);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
-    if ( outData->needsTangent() ) {
-        outData->setTangent(tangent);
-        outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
+    if ( outDataRef->needsTangent() ) {
+        outDataRef->setTangent(tangent);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
-    if ( outData->needsTextureCoordinates() ) {
-        outData->setU(u);
-        outData->setV(v);
-        outData->markDetailAvailable(RayHit::DETAIL_UV);
+    if ( outDataRef->needsTextureCoordinates() ) {
+        outDataRef->setU(u);
+        outDataRef->setV(v);
+        outDataRef->markDetailAvailable(RayHit::DETAIL_UV);
     }
 }
 
@@ -745,13 +745,13 @@ Prism::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus
 Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if ( result != nullptr ) {
-        result->clear();
+    if ( resultRef != nullptr ) {
+        resultRef->clear();
     }
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary();
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary();
     }
     RayFirstHitStatus invalid;
     if ( validateQuery(ray, query, invalid) ) {
@@ -772,16 +772,16 @@ Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     if ( java::Double::isNaN(t) || t > query.getMaxT() ) {
         return RayFirstHitStatus::Miss;
     }
-    if ( boundary != nullptr ) {
-        *boundary = RayBoundary(t, this, false, surface);
+    if ( boundaryRef != nullptr ) {
+        *boundaryRef = RayBoundary(t, this, false, surface);
     }
-    if ( result != nullptr ) {
-        result->setHitDistance(t);
-        if ( result->shouldStoreRay() ) {
-            result->setRay(ray.withT(t));
+    if ( resultRef != nullptr ) {
+        resultRef->setHitDistance(t);
+        if ( resultRef->shouldStoreRay() ) {
+            resultRef->setRay(ray.withT(t));
         }
-        if ( result->needsAnySurfaceData() ) {
-            fillSurfaceData(ray, t, surface, result);
+        if ( resultRef->needsAnySurfaceData() ) {
+            fillSurfaceData(ray, t, surface, resultRef);
         }
     }
     return RayFirstHitStatus::Hit;
@@ -789,12 +789,12 @@ Prism::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus
 Prism::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if ( hit != nullptr ) {
-        hit->clear();
+    if ( hitRef != nullptr ) {
+        hitRef->clear();
     }
-    if ( hit == nullptr || boundary.getGeometry() != this ||
+    if ( hitRef == nullptr || boundary.getGeometry() != this ||
          !java::Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
@@ -807,17 +807,17 @@ Prism::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     if ( status != RayFirstHitStatus::Hit ) {
         return status;
     }
-    hit->setHitDistance(boundary.getT());
-    if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(boundary.getT()));
+    hitRef->setHitDistance(boundary.getT());
+    if ( hitRef->shouldStoreRay() ) {
+        hitRef->setRay(ray.withT(boundary.getT()));
     }
     int surface = boundary.getSurfaceIndex() >= SURFACE_BOTTOM &&
         boundary.getSurfaceIndex() < SURFACE_FIRST_WALL + base.size() ?
         (int)boundary.getSurfaceIndex() : (int)found.getSurfaceIndex();
-    fillSurfaceData(ray, boundary.getT(), surface, hit);
-    if ( boundary.isNormalReversed() && hit->needsNormal() &&
-         (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
-        hit->setNormal(hit->getNormal().multiply(-1));
+    fillSurfaceData(ray, boundary.getT(), surface, hitRef);
+    if ( boundary.isNormalReversed() && hitRef->needsNormal() &&
+         (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL) != 0 ) {
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     }
     return RayFirstHitStatus::Hit;
 }
@@ -938,6 +938,7 @@ Prism::getBounds(GeometryBounds& result) const
 double*
 Prism::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
 
     minmax[0] = minX;
@@ -960,6 +961,7 @@ Prism::exportToPolyhedralBoundedSolid()
 PolyhedralBoundedSolid*
 Prism::buildPolyhedralBoundedSolid()
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     int n = (int)base.size();
     int i;

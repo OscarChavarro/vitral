@@ -14,7 +14,8 @@ class _SocketOutputStream : public java::OutputStream {
 public:
     explicit _SocketOutputStream(int fd) : fd_(fd) {}
     void write(int value) override;
-    void write(const unsigned char* buffer, int offset, int length) override;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    void write(const unsigned char* bufferRef, int offset, int length) override;
     void flush() override {}
     void close() override;
 };

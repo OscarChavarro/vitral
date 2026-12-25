@@ -28,6 +28,7 @@ public:
     /**
     @return a new empty document, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static org::w3c::dom::Document* newDocument();
 
     /**
@@ -35,6 +36,7 @@ public:
     @return a new document owned by the caller, or null if the file could
     not be read or is not well formed
     */
+    /// OWN (return): new document, or null when it can not be read; the caller deletes it.
     static org::w3c::dom::Document* parse(const java::File& file);
 
     /**
@@ -42,6 +44,7 @@ public:
     @return a new document owned by the caller, or null if the text is not
     well formed
     */
+    /// OWN (return): new document, or null when it can not be read; the caller deletes it.
     static org::w3c::dom::Document* parseText(const java::String& text);
 };
 

@@ -75,10 +75,7 @@ SimpleMaterial matte()
 
 void putColor(RGBImageUncompressed& image, int x, int y, int r, int g, int b)
 {
-    RGBPixel p;
-    p.r = (char)r;
-    p.g = (char)g;
-    p.b = (char)b;
+    RGBPixel p((char)r, (char)g, (char)b);
     image.putPixelRgb(x, y, &p);
 }
 

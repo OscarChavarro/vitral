@@ -80,21 +80,23 @@ public:
   // This class is used to generate the Finite_*_iterators.
   class InfiniteTester
   {
-    const _Triangulation2 *triangulation;
+    /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
+    const _Triangulation2 *triangulationRef;
   public:
 
-    InfiniteTester(const _Triangulation2 *tr)
-    : triangulation(tr)
+    /// BORROW: `trRef`: kept in attribute `triangulationRef` (see its owner); never deleted here.
+    InfiniteTester(const _Triangulation2 *trRef)
+    : triangulationRef(trRef)
     {}
 
     bool operator()(const AllVerticesIterator & vit) const  {
-      return triangulation->isInfinite(vit);
+      return triangulationRef->isInfinite(vit);
     }
     bool operator()(const AllFacesIterator & fit ) const {
-      return triangulation->isInfinite(fit);
+      return triangulationRef->isInfinite(fit);
     }
     bool operator()(const AllEdgesIterator & eit) const {
-      return triangulation->isInfinite(eit);
+      return triangulationRef->isInfinite(eit);
     }
   };
 
@@ -968,12 +970,14 @@ sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
   // We are now in a degenerate case => we do a symbolic perturbation.
 
   // We sort the points lexicographically.
-  const Point * points[4] = {&p0, &p1, &p2, &p};
+  /// BORROW: the four points of the parameters; valid during the call.
+  const Point * pointsRef[4] = {&p0, &p1, &p2, &p};
   for (int i = 1; i < 4; ++i) {
-    for (int j = i; j > 0 && compareXy(*points[j], *points[j-1]) == SMALLER; --j) {
-      const Point * previous = points[j-1];
-      points[j-1] = points[j];
-      points[j] = previous;
+    for (int j = i; j > 0 && compareXy(*pointsRef[j], *pointsRef[j-1]) == SMALLER; --j) {
+      /// BORROW: element of `pointsRef`; valid in this function; never deleted here.
+      const Point * previousRef = pointsRef[j-1];
+      pointsRef[j-1] = pointsRef[j];
+      pointsRef[j] = previousRef;
     }
   }
 
@@ -982,15 +986,15 @@ sideOfOrientedCircle(const Point &p0, const Point &p1, const Point &p2,
   // 2 iterations are enough if p0p1p2 is positive: at most one of the
   // coefficients is null (section [DEVI2011].3.2)
   for (int i=3; i>0; --i) {
-    if (points[i] == &p)
+    if (pointsRef[i] == &p)
       return ON_NEGATIVE_SIDE; // since p0 p1 p2 are non collinear
     // and "conceptually" positively oriented
     _Orientation o;
-    if (points[i] == &p2 && (o = orientation(p0,p1,p)) != COLLINEAR )
+    if (pointsRef[i] == &p2 && (o = orientation(p0,p1,p)) != COLLINEAR )
       return _OrientedSide(o);
-    if (points[i] == &p1 && (o = orientation(p0,p,p2)) != COLLINEAR )
+    if (pointsRef[i] == &p1 && (o = orientation(p0,p,p2)) != COLLINEAR )
       return _OrientedSide(o);
-    if (points[i] == &p0 && (o = orientation(p,p1,p2)) != COLLINEAR )
+    if (pointsRef[i] == &p0 && (o = orientation(p,p1,p2)) != COLLINEAR )
       return _OrientedSide(o);
   }
   //no reason for such precondition and it invalidates fast removal in Delaunay

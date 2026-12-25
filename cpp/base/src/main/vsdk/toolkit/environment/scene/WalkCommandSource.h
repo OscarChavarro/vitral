@@ -22,6 +22,8 @@ class WalkCommandSource
     @return the command of the next tic, kept by the source, or nullptr when
     there are no more
     */
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source
+    /// lives; never deleted by the caller.
     virtual const WalkCommand *nextCommand() = 0;
 };
 

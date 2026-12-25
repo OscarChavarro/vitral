@@ -6,13 +6,15 @@
 #include "java/lang/Process.h"
 class PipeInputStream : public java::InputStream {
   private:
+    /// OWN: deleted in `close`, called by the destructor.
     java::Process *process;
 
     PipeInputStream(const PipeInputStream &);
     PipeInputStream &operator=(const PipeInputStream &);
 
   public:
-    explicit PipeInputStream(const char *command);
+    /// BORROW: `commandRef`: valid during the call; never deleted here.
+    explicit PipeInputStream(const char *commandRef);
     ~PipeInputStream() override;
 
     bool
@@ -21,8 +23,9 @@ class PipeInputStream : public java::InputStream {
     int
     read() override;
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length) override;
+    read(unsigned char *bufferRef, int offset, int length) override;
 
     void
     close() override;

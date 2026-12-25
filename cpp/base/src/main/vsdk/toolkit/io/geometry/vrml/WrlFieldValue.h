@@ -19,6 +19,7 @@ class WrlFieldValue {
     WrlFieldTypeId type;
     java::ArrayList<double> numbers;
     java::ArrayList<java::String> strings;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
     java::ArrayList<const WrlNode *> nodes;
 
   public:
@@ -45,6 +46,7 @@ class WrlFieldValue {
     int getStringCount() const;
     const java::String &getString(int index) const;
     int getNodeCount() const;
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`.
     const WrlNode *getNode(int index) const;
 
     /// The first number as a boolean (an SFBool), false when there is none

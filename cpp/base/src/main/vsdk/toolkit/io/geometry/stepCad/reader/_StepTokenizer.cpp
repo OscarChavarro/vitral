@@ -11,13 +11,13 @@
 
 const char* const _StepEntity::COMPLEX_NAME = "**COMPLEX**";
 
-void _StepTokenizer::parse(java::InputStream* in, _StepEntityMap& outEntities)
+void _StepTokenizer::parse(java::InputStream* inRef, _StepEntityMap& outEntities)
 {
     // Java: `byte[] bytes = in.readAllBytes()`
     java::ArrayList<char> bytes;
     unsigned char buffer[65536];
     int n;
-    while ( (n = in->read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
+    while ( (n = inRef->read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
         int i;
         for ( i = 0; i < n; i++ ) {
             bytes.add((char)buffer[i]);
@@ -43,11 +43,13 @@ C++ port note: `java::String::length` and `charAt` measure the text with
 `c_str()` and cut the ranges with this helper (Java: `substring`), keeping
 the 1.8 MB DATA sections of real STEP files linear.
 */
-java::String substringOf(const char* chars, int beginIndex, int endIndex)
+/// BORROW: `charsRef`: valid during the call; never deleted here.
+java::String substringOf(const char* charsRef, int beginIndex, int endIndex)
 {
     int n = endIndex - beginIndex;
+    /// OWN: deleted in this function.
     char* buffer = new char[n + 1];
-    std::memcpy(buffer, chars + beginIndex, n);
+    std::memcpy(buffer, charsRef + beginIndex, n);
     buffer[n] = '\0';
     java::String out(buffer);
     delete[] buffer;
@@ -87,6 +89,7 @@ void _StepTokenizer::parseDataSection(const java::String& section,
         if ( trimmed.isEmpty() ) {
             continue;
         }
+        /// OWN: handed to list `map`.
         _StepEntity* entity = parseEntityString(trimmed);
         if ( entity != nullptr ) {
             entities.put(entity->getId(), entity);
@@ -103,13 +106,14 @@ java::ArrayList<java::String> _StepTokenizer::splitEntities(
     const java::String& text)
 {
     java::ArrayList<java::String> entities;
-    const char* chars = text.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* charsRef = text.c_str();
     int len = text.length();
     int start = 0;
     int end;
-    for ( end = topLevelIndexOf(chars, len, start, ';'); end >= 0;
-          end = topLevelIndexOf(chars, len, start, ';') ) {
-        entities.add(substringOf(chars, start, end));
+    for ( end = topLevelIndexOf(charsRef, len, start, ';'); end >= 0;
+          end = topLevelIndexOf(charsRef, len, start, ';') ) {
+        entities.add(substringOf(charsRef, start, end));
         start = end + 1;
     }
     return entities;
@@ -123,17 +127,17 @@ opening parenthesis this finds its matching close. A quote inside a
 string literal is written twice (`''`).
 C++ port: takes the characters and their length (Java: the `String`).
 */
-int _StepTokenizer::topLevelIndexOf(const char* chars, int len, int from,
+int _StepTokenizer::topLevelIndexOf(const char* charsRef, int len, int from,
                                     char stop)
 {
     int depth = 0;
     bool inString = false;
     int i;
     for ( i = from; i < len; i++ ) {
-        char c = chars[i];
+        char c = charsRef[i];
         if ( inString ) {
             if ( c == '\'' ) {
-                if ( i + 1 < len && chars[i + 1] == '\'' ) {
+                if ( i + 1 < len && charsRef[i + 1] == '\'' ) {
                     i++;
                 }
                 else {
@@ -217,13 +221,14 @@ java::ArrayList<java::String> _StepTokenizer::splitTopLevelParams(
     const java::String& text)
 {
     java::ArrayList<java::String> params;
-    const char* chars = text.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* charsRef = text.c_str();
     int len = text.length();
     int start = 0;
     int end;
-    for ( end = topLevelIndexOf(chars, len, start, ','); end >= 0;
-          end = topLevelIndexOf(chars, len, start, ',') ) {
-        params.add(substringOf(chars, start, end).trim());
+    for ( end = topLevelIndexOf(charsRef, len, start, ','); end >= 0;
+          end = topLevelIndexOf(charsRef, len, start, ',') ) {
+        params.add(substringOf(charsRef, start, end).trim());
         start = end + 1;
     }
     java::String last = text.substring(start).trim();

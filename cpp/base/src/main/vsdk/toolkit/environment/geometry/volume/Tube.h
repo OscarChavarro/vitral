@@ -90,11 +90,12 @@ private:
     Calculates the parts of the line `origin + t * direction` (for every t)
     inside the tube, in increasing order. Empty intervals are discarded, so a
     line tangent to the tube has none.
-    @param out receives up to two intervals
+    @param outRef receives up to two intervals
     @return number of intervals
     */
+    /// BORROW: `outRef`: valid during the call; never deleted here.
     int computeInteriorIntervals(const Vector3Dd& origin,
-        const Vector3Dd& direction, Interval out[2]) const;
+        const Vector3Dd& direction, Interval outRef[2]) const;
 
     /**
     @return the parameter where the line crosses the washer (the plane z = 0
@@ -114,8 +115,9 @@ private:
     */
     int surfaceAt(const Vector3Dd& p, const Vector3Dd& rayDirection) const;
 
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void fillSurfaceData(const Ray& ray, double t, int surface,
-        RayHit* outData) const;
+        RayHit* outDataRef) const;
 
     /**
     C++ port: Java returns null when the query and the ray can be processed,
@@ -132,13 +134,15 @@ private:
     both loops, is extruded `height` units along +Z. A washer is just the
     lamina.
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nsides);
 
     /**
     @return the id of the face among `candidateFaceIds` that has both
     vertices on one of its loops, or 0 if there is none
     */
-    static int findFaceWithVertices(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static int findFaceWithVertices(PolyhedralBoundedSolid* solidRef,
         const java::ArrayList<int>& candidateFaceIds, int vertexId1,
         int vertexId2);
 
@@ -146,7 +150,8 @@ private:
     Splits both faces of a washer lamina into quadrilaterals (see
     `createWasherLamina`).
     */
-    static void splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static void splitWasherIntoQuadrilaterals(PolyhedralBoundedSolid* solidRef,
         int n);
 
 public:
@@ -166,6 +171,7 @@ public:
     */
     bool isWasher() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
 
     /**
@@ -177,23 +183,28 @@ public:
     */
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const override;
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
     */
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void doExtraInformation(const Ray& inRay, double inT,
-        RayHit* outData) const override;
+        RayHit* outDataRef) const override;
 
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = nullptr) const override;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const override;
+        const RayBoundary& boundary, RayHit* hitRef) const override;
 
     /**
     Classifies the ray against the interior of the tube, following the
@@ -222,12 +233,15 @@ public:
 
     /** Finite bounds: |x|,|y| <= externalRadius and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     /**
     @return a new boundary representation of the tube with the default
     divisions, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -235,6 +249,7 @@ public:
     approximating the circles (at least 3)
     @return the boundary representation of the tube, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions);
 
@@ -279,18 +294,20 @@ public:
     @return the lamina (owned by the caller); face 1 is the one facing +Z
     (it is the one to sweep)
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createWasherLamina(double ri, double re,
         double h, int n, bool withQuadrilaterals = false);
 
     /**
-    Splits face `faceId` of `solid`, a single loop polygon, into a fan of
+    Splits face `faceId` of `solidRef`, a single loop polygon, into a fan of
     triangles towards a new vertex at `center` (`smev` from the first vertex
     of the loop, then `mef` around it). The face keeps one of the triangles
     and the others get new face ids, in the order of the loop.
     @return the id of the new center vertex, or 0 if the face does not
     exist or is not a polygon of at least three vertices
     */
-    static int splitFaceIntoFan(PolyhedralBoundedSolid* solid, int faceId,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static int splitFaceIntoFan(PolyhedralBoundedSolid* solidRef, int faceId,
         const Vector3Dd& center);
 };
 

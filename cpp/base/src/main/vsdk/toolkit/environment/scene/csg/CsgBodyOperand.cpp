@@ -17,8 +17,9 @@ void CsgBodyOperand::getSolidBounds(GeometryBounds& result) const { body.getSoli
 
 bool CsgBodyOperand::isSameSolid(const CsgOperandView& other) const
 {
-    const CsgBodyOperand* bodyOperand=dynamic_cast<const CsgBodyOperand*>(&other);
-    return bodyOperand && CsgSolidEquivalence::same(body,bodyOperand->body);
+    /// BORROW: `other`; valid in this function; never deleted here.
+    const CsgBodyOperand* bodyOperandRef=dynamic_cast<const CsgBodyOperand*>(&other);
+    return bodyOperandRef && CsgSolidEquivalence::same(body,bodyOperandRef->body);
 }
 
 RaySolidQueryStatus CsgBodyOperand::classifyRay(const Ray& ray, const RayCrossingQuery& query,

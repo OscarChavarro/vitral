@@ -31,7 +31,8 @@ protected:
     Interval of the line of the ray inside volume `index`.
     @return false when the line misses it
     */
-    virtual bool pickInterval(int index, const Ray& ray, double* start, double* end) const = 0;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
+    virtual bool pickInterval(int index, const Ray& ray, double* startRef, double* endRef) const = 0;
 
     /** Outward normal of volume `index` at point `p` of its border. */
     virtual Vector3Dd pickNormal(int index, const Vector3Dd& p) const = 0;
@@ -39,16 +40,21 @@ protected:
     /** @return true when the geometry can be queried */
     virtual bool isPickable() const = 0;
 
-    RayFirstHitStatus queryPickFirstHit(const Geometry* owner, const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result, RayBoundary* boundary) const;
-    RayFirstHitStatus queryPickSurfaceDetail(const Geometry* owner, const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
-    RayCrossingSupport emitPickCrossings(const Geometry* owner, const Ray& ray,
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef` (see its owner); never deleted here.
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
+    RayFirstHitStatus queryPickFirstHit(const Geometry* ownerRef, const Ray& ray,
+        const RayCrossingQuery& query, RayHit* resultRef, RayBoundary* boundaryRef) const;
+    /// BORROW: `ownerRef`, `hitRef`: valid during the call; never deleted here.
+    RayFirstHitStatus queryPickSurfaceDetail(const Geometry* ownerRef, const Ray& ray,
+        const RayBoundary& boundary, RayHit* hitRef) const;
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef` (see its owner); never deleted here.
+    RayCrossingSupport emitPickCrossings(const Geometry* ownerRef, const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
 
 private:
     /** Point and normal of the hit at `t` on volume `index`. */
-    void fillDetail(int index, const Ray& ray, double t, bool normalReversed, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void fillDetail(int index, const Ray& ray, double t, bool normalReversed, RayHit* hitRef) const;
 };
 
 #endif

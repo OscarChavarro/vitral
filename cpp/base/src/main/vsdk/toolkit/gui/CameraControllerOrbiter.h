@@ -24,7 +24,8 @@ point is a value.
 */
 class CameraControllerOrbiter : public CameraController {
 public:
-    explicit CameraControllerOrbiter(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit CameraControllerOrbiter(Camera* cameraRef);
     virtual ~CameraControllerOrbiter() {}
 
     double getDeltaMovement() const;
@@ -42,11 +43,16 @@ public:
     bool processMouseDraggedEvent(const MouseEvent& e) override;
     bool processMouseWheelEvent(const MouseEvent& e) override;
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera* getCamera() override;
-    void setCamera(Camera* camera) override;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera* cameraRef) override;
 
 private:
-    Camera* camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera* cameraRef;
     int oldMouseX;
     int oldMouseY;
     double deltaMovement;

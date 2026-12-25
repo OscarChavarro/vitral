@@ -16,7 +16,7 @@ VideoWindow::VideoWindow(VideoDriver *inDriver)
       y(0), width(0), height(0), minWidth(0), minHeight(0), windowedX(0), windowedY(0), windowedWidth(0),
       windowedHeight(0), fullscreenModeWidth(0), fullscreenModeHeight(0), windowFlags(0), lastFullscreenFlags(0),
       displayIndex(0), fullscreenDisplay(-1), keyboardFocus(false), pressedKeys(), textInput(true), mouse(), queue(),
-      eventSource(nullptr)
+      eventSourceRef(nullptr)
 {
     if (driver == nullptr)
     {
@@ -98,7 +98,7 @@ POSITION_UNDEFINED or POSITION_CENTERED (plus the index of the display), and
 createFlags holds WINDOW_FULLSCREEN or WINDOW_FULLSCREEN_DESKTOP,
 WINDOW_BORDERLESS, WINDOW_RESIZABLE and WINDOW_ALLOW_HIGHDPI.
 */
-bool VideoWindow::createWindow(const char *inTitle, int inX, int inY, int inW, int inH, int createFlags)
+bool VideoWindow::createWindow(const char *inTitleRef, int inX, int inY, int inW, int inH, int createFlags)
 {
     if (!ready || created)
     {
@@ -185,9 +185,9 @@ bool VideoWindow::createWindow(const char *inTitle, int inX, int inY, int inW, i
         return false;
     }
     windowFlags &= ~WINDOW_MINIMIZED;
-    if (inTitle != nullptr)
+    if (inTitleRef != nullptr)
     {
-        setWindowTitle(inTitle);
+        setWindowTitle(inTitleRef);
     }
     finishWindowCreation(createFlags);
 
@@ -261,24 +261,24 @@ void VideoWindow::minimizeWindow()
 /**
 The title of the window, in UTF-8 (SDL_SetWindowTitle).
 */
-void VideoWindow::setWindowTitle(const char *inTitle)
+void VideoWindow::setWindowTitle(const char *inTitleRef)
 {
     if (!created)
     {
         return;
     }
-    title = inTitle != nullptr ? inTitle : "";
+    title = inTitleRef != nullptr ? inTitleRef : "";
     driver->setWindowTitle(*this, title.c_str());
 }
 
 /**
 The icon of the window: iconWidth x iconHeight pixels 0xAARRGGBB (SDL_SetWindowIcon with an ARGB8888 surface).
 */
-void VideoWindow::setWindowIcon(const unsigned int *argb, int iconWidth, int iconHeight)
+void VideoWindow::setWindowIcon(const unsigned int *argbRef, int iconWidth, int iconHeight)
 {
-    if (created && argb != nullptr)
+    if (created && argbRef != nullptr)
     {
-        driver->setWindowIcon(*this, argb, iconWidth, iconHeight);
+        driver->setWindowIcon(*this, argbRef, iconWidth, iconHeight);
     }
 }
 
@@ -798,15 +798,15 @@ void VideoWindow::sendKeyboardKey(bool pressed, int key)
 Text typed with the keyboard, in UTF-8 (SDL_SendKeyboardText): only the
 printable characters, when the text input is active.
 */
-void VideoWindow::sendKeyboardText(const char *text)
+void VideoWindow::sendKeyboardText(const char *textRef)
 {
-    if (static_cast<unsigned char>(*text) < ' ' || *text == 127)
+    if (static_cast<unsigned char>(*textRef) < ' ' || *textRef == 127)
     {
         return;
     }
     if (textInput)
     {
-        queue.add(WindowEvent::textInput(text));
+        queue.add(WindowEvent::textInput(textRef));
     }
 }
 
@@ -834,9 +834,9 @@ void VideoWindow::stopTextInput()
 void VideoWindow::pumpEventsInternal(bool pushSentinel)
 {
     driver->pumpEvents(*this);
-    if (eventSource != nullptr)
+    if (eventSourceRef != nullptr)
     {
-        eventSource->pump(*this);
+        eventSourceRef->pump(*this);
     }
     if (pushSentinel)
     {
@@ -846,7 +846,7 @@ void VideoWindow::pumpEventsInternal(bool pushSentinel)
 
 bool VideoWindow::needsPolling() const
 {
-    return eventSource != nullptr && eventSource->needsPolling();
+    return eventSourceRef != nullptr && eventSourceRef->needsPolling();
 }
 
 /**
@@ -854,19 +854,19 @@ Takes the next event (SDL_PollEvent): the events of the system are read once
 per cycle, which ends with false when the events of that reading are taken.
 Without an event, tells whether there is one.
 */
-bool VideoWindow::pollEvent(WindowEvent *event)
+bool VideoWindow::pollEvent(WindowEvent *eventRef)
 {
     if (queue.getSentinelsPending() == 0)
     {
         pumpEventsInternal(true);
     }
-    if (queue.peep(event, true, true) <= 0)
+    if (queue.peep(eventRef, true, true) <= 0)
     {
         return false;
     }
-    if (event != nullptr)
+    if (eventRef != nullptr)
     {
-        return event->getType() != WindowEventQueue::SENTINEL;
+        return eventRef->getType() != WindowEventQueue::SENTINEL;
     }
 
     // Need to peek the next event to check for sentinel
@@ -876,7 +876,7 @@ bool VideoWindow::pollEvent(WindowEvent *event)
 
 int VideoWindow::waitEventTimeoutDevice()
 {
-    const bool periodicPoll = eventSource != nullptr && eventSource->needsPeriodicPoll();
+    const bool periodicPoll = eventSourceRef != nullptr && eventSourceRef->needsPeriodicPoll();
 
     for (;;)
     {

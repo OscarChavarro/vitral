@@ -7,16 +7,16 @@
 namespace java {
 
 ByteBuffer
-ByteBuffer::wrap(unsigned char *array, int length)
+ByteBuffer::wrap(unsigned char *arrayRef, int length)
 {
     if ( length < 0 ) {
         throw IndexOutOfBoundsException();
     }
-    return ByteBuffer(array, length);
+    return ByteBuffer(arrayRef, length);
 }
 
 ByteBuffer &
-ByteBuffer::get(unsigned char *destination, int offset, int length)
+ByteBuffer::get(unsigned char *destinationRef, int offset, int length)
 {
     if ( offset < 0 || length < 0 ) {
         throw IndexOutOfBoundsException();
@@ -25,7 +25,7 @@ ByteBuffer::get(unsigned char *destination, int offset, int length)
         throw BufferUnderflowException();
     }
     if ( length > 0 ) {
-        std::memcpy(destination + offset, bytes + position(), static_cast<size_t>(length));
+        std::memcpy(destinationRef + offset, bytes + position(), static_cast<size_t>(length));
         position(position() + length);
     }
     return *this;

@@ -14,36 +14,54 @@ the exporters use it.
 */
 class _WrlNodeBuilder {
   private:
-    const WrlNodeType *type;
+    /// BORROW: built-in type of `WrlBuiltInNodeTypes`, or null; valid until the program ends.
+    const WrlNodeType *typeRef;
     java::String defName;
     java::ArrayList<WrlNodeField> fields;
     bool omittingDefaults;
 
-    const WrlFieldDeclaration *declarationOf(const char *field) const;
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    /// BORROW (return): declaration held by value in the built-in type; valid until the program
+    /// ends; null when not found.
+    const WrlFieldDeclaration *declarationOf(const char *fieldRef) const;
 
   public:
     /// @param typeName a built-in node type
-    _WrlNodeBuilder(const char *typeName, bool omittingDefaults);
+    /// BORROW: `typeNameRef`: valid during the call; never deleted here.
+    _WrlNodeBuilder(const char *typeNameRef, bool omittingDefaults);
 
     void setDefName(const java::String &name);
 
     /// The numbers, strings or nodes of the value, with the declared type of the field
-    void addValue(const char *field, const WrlFieldValue &value);
-    void addBoolean(const char *field, bool value);
-    void addNumber(const char *field, double value);
-    void addNumbers(const char *field, const java::ArrayList<double> &numbers);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addValue(const char *fieldRef, const WrlFieldValue &value);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addBoolean(const char *fieldRef, bool value);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addNumber(const char *fieldRef, double value);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addNumbers(const char *fieldRef, const java::ArrayList<double> &numbers);
     /// An SFVec3f or an SFColor
-    void addVector(const char *field, const Vector3Dd &value);
-    void addRotation(const char *field, const Vector3Dd &axis, double angle);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addVector(const char *fieldRef, const Vector3Dd &value);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addRotation(const char *fieldRef, const Vector3Dd &axis, double angle);
     /// An SFString, or an MFString with one string
-    void addString(const char *field, const java::String &value);
-    void addStrings(const char *field, const java::ArrayList<java::String> &values);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addString(const char *fieldRef, const java::String &value);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addStrings(const char *fieldRef, const java::ArrayList<java::String> &values);
     /// Nothing for a null node
-    void addNode(const char *field, const WrlNode *node);
-    void addNodes(const char *field, const java::ArrayList<const WrlNode *> &nodes);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    /// ARENA: `nodeRef`: node of the `nodes` list; deleted with the exported document; may be null.
+    void addNode(const char *fieldRef, const WrlNode *nodeRef);
+    /// BORROW: `fieldRef`: valid during the call; never deleted here.
+    void addNodes(const char *fieldRef, const java::ArrayList<const WrlNode *> &nodes);
 
     /// The node, added to the list that owns it
-    const WrlNode *build(java::ArrayList<WrlNode *> *owner) const;
+    /// BORROW: `ownerRef`: valid during the call; never deleted here.
+    /// ARENA (return): new node of the list given; deleted by the owner of that list.
+    const WrlNode *build(java::ArrayList<WrlNode *> *ownerRef) const;
 };
 
 #endif

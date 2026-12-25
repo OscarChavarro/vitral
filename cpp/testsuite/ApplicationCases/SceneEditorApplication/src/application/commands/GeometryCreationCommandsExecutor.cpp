@@ -422,8 +422,7 @@ void GeometryCreationCommandsExecutor::createParametricBiCubicPatch()
     ParametricCurve* contourHermiteLine;
     java::ArrayList<Vector3Dd> pointParameters;
 
-    // C++ port note: the contour curve is referenced by the patch for
-    // its whole life, and not deleted
+    // C++ port note: the patch owns the contour curve
     contourHermiteLine = new ParametricCurve();
     // Note that an HERMITE curve uses tangent vectors, BEZIER curves
     // uses control points (tangent vectors are control point minus

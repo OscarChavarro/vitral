@@ -14,6 +14,7 @@
 namespace
 {
 
+/// BORROW: string constant; never deleted.
 const char *const HEADER = "#OPL_II#";
 
 } // namespace
@@ -58,7 +59,10 @@ FmInstrumentBank *DmxInstrumentBankPersistence::importInstrumentBank(Persistence
     }
     long start = 0;
     check(in.position(&start));
-    PersistenceLabel *label = in.startLabel(BANK_TYPE, "instrumentBank");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(BANK_TYPE, "instrumentBank");
+    /// OWN: returned to the caller.
     FmInstrumentBank *bank = nullptr;
     try
     {
@@ -66,10 +70,10 @@ FmInstrumentBank *DmxInstrumentBankPersistence::importInstrumentBank(Persistence
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return bank;
 }
 
@@ -96,7 +100,9 @@ FmInstrumentBank *DmxInstrumentBankPersistence::importInstrumentBankFields(Persi
 java::ArrayList<java::String> DmxInstrumentBankPersistence::importNames(PersistenceElement &in)
 {
     java::ArrayList<java::String> names;
-    PersistenceLabel *namesLabel = in.startLabel(NAMES_TYPE, "names");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *namesLabelRef = in.startLabel(NAMES_TYPE, "names");
     try
     {
         for (int i = 0; i < INSTRUMENTS; i++)
@@ -108,10 +114,10 @@ java::ArrayList<java::String> DmxInstrumentBankPersistence::importNames(Persiste
     }
     catch (...)
     {
-        in.endLabel(namesLabel);
+        in.endLabel(namesLabelRef);
         throw;
     }
-    in.endLabel(namesLabel);
+    in.endLabel(namesLabelRef);
     return names;
 }
 
@@ -120,7 +126,9 @@ FmInstrumentBank *DmxInstrumentBankPersistence::importInstruments(PersistenceEle
 {
     java::ArrayList<FmInstrument> programs;
     java::ArrayList<FmInstrument> percussions;
-    PersistenceLabel *instrumentsLabel = in.startLabel(INSTRUMENTS_TYPE, "instruments");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *instrumentsLabelRef = in.startLabel(INSTRUMENTS_TYPE, "instruments");
     try
     {
         for (int i = 0; i < INSTRUMENTS; i++)
@@ -133,63 +141,73 @@ FmInstrumentBank *DmxInstrumentBankPersistence::importInstruments(PersistenceEle
     }
     catch (...)
     {
-        in.endLabel(instrumentsLabel);
+        in.endLabel(instrumentsLabelRef);
         throw;
     }
-    in.endLabel(instrumentsLabel);
+    in.endLabel(instrumentsLabelRef);
     return new FmInstrumentBank(programs, percussions, GeneralMidi::FIRST_PERCUSSION_KEY);
 }
 
 FmInstrument DmxInstrumentBankPersistence::importInstrument(PersistenceElement &in, const java::String &name,
                                                             int percussionKey)
 {
-    PersistenceLabel *instrumentLabel = in.startLabel(INSTRUMENT_TYPE, "instrument");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *instrumentLabelRef = in.startLabel(INSTRUMENT_TYPE, "instrument");
     try
     {
-        const FmInstrument instrument = importInstrumentFields(in, instrumentLabel, name, percussionKey);
-        in.endLabel(instrumentLabel);
+        const FmInstrument instrument = importInstrumentFields(in, instrumentLabelRef, name, percussionKey);
+        in.endLabel(instrumentLabelRef);
         return instrument;
     }
     catch (...)
     {
-        in.endLabel(instrumentLabel);
+        in.endLabel(instrumentLabelRef);
         throw;
     }
 }
 
 FmInstrument DmxInstrumentBankPersistence::importInstrumentFields(PersistenceElement &in,
-                                                                  PersistenceLabel *instrumentLabel,
+                                                                  PersistenceLabel *instrumentLabelRef,
                                                                   const java::String &name, int percussionKey)
 {
-    instrumentLabel->setText(percussionKey >= 0 ? name + ", percussion key " + java::String::valueOf(percussionKey)
+    instrumentLabelRef->setText(percussionKey >= 0 ? name + ", percussion key " + java::String::valueOf(percussionKey)
                                                 : name);
-    PersistenceLabel *flagsLabel = in.startLabel(FIELD_TYPE, "flags");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *flagsLabelRef = in.startLabel(FIELD_TYPE, "flags");
     int flags = 0;
     check(in.readUInt16LE(&flags));
-    flagsLabel->setText(describeFlags(flags));
-    in.endLabel(flagsLabel);
+    flagsLabelRef->setText(describeFlags(flags));
+    in.endLabel(flagsLabelRef);
     const bool noteFixed = (flags & FIXED_NOTE) != 0;
     const bool doubleVoice = (flags & DOUBLE_VOICE) != 0;
 
-    PersistenceLabel *fineTuningLabel = in.startLabel(FIELD_TYPE, "fineTuning");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *fineTuningLabelRef = in.startLabel(FIELD_TYPE, "fineTuning");
     int fineTuning = 0;
     check(in.readUInt8(&fineTuning));
     const double detune = (fineTuning - CENTERED_TUNING) / TUNING_STEPS;
     // As Java, which rounds the halves up
     const long cents = static_cast<long>(java::Math::floor(100.0 * detune + 0.5));
-    fineTuningLabel->setText(java::String::valueOf(fineTuning) + ": " + java::String::valueOf(cents) +
+    fineTuningLabelRef->setText(java::String::valueOf(fineTuning) + ": " + java::String::valueOf(cents) +
                              " cents in the second voice");
-    in.endLabel(fineTuningLabel);
+    in.endLabel(fineTuningLabelRef);
 
-    PersistenceLabel *fixedNoteLabel = in.startLabel(FIELD_TYPE, "fixedNote");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *fixedNoteLabelRef = in.startLabel(FIELD_TYPE, "fixedNote");
     int fixedNote = 0;
     check(in.readUInt8(&fixedNote));
-    fixedNoteLabel->setText(java::String::valueOf(fixedNote) +
+    fixedNoteLabelRef->setText(java::String::valueOf(fixedNote) +
                             (noteFixed ? ": " + GeneralMidi::getNoteName(fixedNote) : java::String(": not used")));
-    in.endLabel(fixedNoteLabel);
+    in.endLabel(fixedNoteLabelRef);
 
     java::ArrayList<FmVoice> voices;
-    PersistenceLabel *voicesLabel = in.startLabel(VOICES_TYPE, "voices");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *voicesLabelRef = in.startLabel(VOICES_TYPE, "voices");
     try
     {
         for (int i = 0; i < VOICES; i++)
@@ -200,10 +218,10 @@ FmInstrument DmxInstrumentBankPersistence::importInstrumentFields(PersistenceEle
     }
     catch (...)
     {
-        in.endLabel(voicesLabel);
+        in.endLabel(voicesLabelRef);
         throw;
     }
-    in.endLabel(voicesLabel);
+    in.endLabel(voicesLabelRef);
     int fixedKey = percussionKey >= 0 ? PERCUSSION_NOTE : FmInstrument::NO_FIXED_KEY;
     if (noteFixed)
     {
@@ -220,17 +238,19 @@ java::String DmxInstrumentBankPersistence::describeFlags(int flags)
 
 FmVoice DmxInstrumentBankPersistence::importVoice(PersistenceElement &in, bool fixedNote, bool played)
 {
-    PersistenceLabel *voiceLabel = in.startLabel(VOICE_TYPE, "voice");
-    voiceLabel->setText(played ? "played" : "not played");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *voiceLabelRef = in.startLabel(VOICE_TYPE, "voice");
+    voiceLabelRef->setText(played ? "played" : "not played");
     try
     {
         const FmVoice voice = importVoiceFields(in, fixedNote);
-        in.endLabel(voiceLabel);
+        in.endLabel(voiceLabelRef);
         return voice;
     }
     catch (...)
     {
-        in.endLabel(voiceLabel);
+        in.endLabel(voiceLabelRef);
         throw;
     }
 }
@@ -239,80 +259,98 @@ FmVoice DmxInstrumentBankPersistence::importVoiceFields(PersistenceElement &in, 
 {
     const FmOperator modulator = importOperator(in, "modulator", true);
 
-    PersistenceLabel *feedbackLabel = in.startLabel(REGISTER_TYPE, "feedback");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *feedbackLabelRef = in.startLabel(REGISTER_TYPE, "feedback");
     int feedback = 0;
     check(in.readUInt8(&feedback));
-    feedbackLabel->setText(OplRegisterText::withByte(feedback, OplRegisterText::describeConnection(feedback)));
-    in.endLabel(feedbackLabel);
+    feedbackLabelRef->setText(OplRegisterText::withByte(feedback, OplRegisterText::describeConnection(feedback)));
+    in.endLabel(feedbackLabelRef);
 
     const FmOperator carrier = importOperator(in, "carrier", false);
     int unused = 0;
     check(in.readUInt8(&unused));
 
-    PersistenceLabel *noteOffsetLabel = in.startLabel(FIELD_TYPE, "noteOffset");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *noteOffsetLabelRef = in.startLabel(FIELD_TYPE, "noteOffset");
     int noteOffset = 0;
     check(in.readInt16LE(&noteOffset));
-    noteOffsetLabel->setText(java::String::valueOf(noteOffset) +
+    noteOffsetLabelRef->setText(java::String::valueOf(noteOffset) +
                              (fixedNote ? ": not used, the note is fixed" : " semitones"));
-    in.endLabel(noteOffsetLabel);
+    in.endLabel(noteOffsetLabelRef);
     return OplRegisters::voiceOf(modulator, carrier, feedback, (fixedNote ? 0 : noteOffset) + OCTAVE_OF_DMX);
 }
 
-FmOperator DmxInstrumentBankPersistence::importOperator(PersistenceElement &in, const char *name, bool hasLevel)
+FmOperator DmxInstrumentBankPersistence::importOperator(PersistenceElement &in, const char *nameRef, bool hasLevel)
 {
-    PersistenceLabel *operatorLabel = in.startLabel(OPERATOR_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *operatorLabelRef = in.startLabel(OPERATOR_TYPE, nameRef);
     try
     {
         const FmOperator data = importOperatorFields(in, hasLevel);
-        in.endLabel(operatorLabel);
+        in.endLabel(operatorLabelRef);
         return data;
     }
     catch (...)
     {
-        in.endLabel(operatorLabel);
+        in.endLabel(operatorLabelRef);
         throw;
     }
 }
 
 FmOperator DmxInstrumentBankPersistence::importOperatorFields(PersistenceElement &in, bool hasLevel)
 {
-    PersistenceLabel *flagsLabel = in.startLabel(REGISTER_TYPE, "tremoloVibrato");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *flagsLabelRef = in.startLabel(REGISTER_TYPE, "tremoloVibrato");
     int tremoloVibrato = 0;
     check(in.readUInt8(&tremoloVibrato));
-    flagsLabel->setText(OplRegisterText::withByte(tremoloVibrato, OplRegisterText::describeFlags(tremoloVibrato)));
-    in.endLabel(flagsLabel);
+    flagsLabelRef->setText(OplRegisterText::withByte(tremoloVibrato, OplRegisterText::describeFlags(tremoloVibrato)));
+    in.endLabel(flagsLabelRef);
 
-    PersistenceLabel *attackLabel = in.startLabel(REGISTER_TYPE, "attackDecay");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *attackLabelRef = in.startLabel(REGISTER_TYPE, "attackDecay");
     int attackDecay = 0;
     check(in.readUInt8(&attackDecay));
-    attackLabel->setText(OplRegisterText::withByte(attackDecay, OplRegisterText::describeAttackAndDecay(attackDecay)));
-    in.endLabel(attackLabel);
+    attackLabelRef->setText(OplRegisterText::withByte(attackDecay, OplRegisterText::describeAttackAndDecay(attackDecay)));
+    in.endLabel(attackLabelRef);
 
-    PersistenceLabel *sustainLabel = in.startLabel(REGISTER_TYPE, "sustainRelease");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *sustainLabelRef = in.startLabel(REGISTER_TYPE, "sustainRelease");
     int sustainRelease = 0;
     check(in.readUInt8(&sustainRelease));
-    sustainLabel->setText(
+    sustainLabelRef->setText(
         OplRegisterText::withByte(sustainRelease, OplRegisterText::describeSustainAndRelease(sustainRelease)));
-    in.endLabel(sustainLabel);
+    in.endLabel(sustainLabelRef);
 
-    PersistenceLabel *waveformLabel = in.startLabel(REGISTER_TYPE, "waveform");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *waveformLabelRef = in.startLabel(REGISTER_TYPE, "waveform");
     int waveform = 0;
     check(in.readUInt8(&waveform));
-    waveformLabel->setText(OplRegisterText::withByte(waveform, OplRegisterText::describeWaveform(waveform)));
-    in.endLabel(waveformLabel);
+    waveformLabelRef->setText(OplRegisterText::withByte(waveform, OplRegisterText::describeWaveform(waveform)));
+    in.endLabel(waveformLabelRef);
 
-    PersistenceLabel *scaleLabel = in.startLabel(REGISTER_TYPE, "scale");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *scaleLabelRef = in.startLabel(REGISTER_TYPE, "scale");
     int scale = 0;
     check(in.readUInt8(&scale));
-    scaleLabel->setText(OplRegisterText::withByte(scale, OplRegisterText::describeScaling(scale)));
-    in.endLabel(scaleLabel);
+    scaleLabelRef->setText(OplRegisterText::withByte(scale, OplRegisterText::describeScaling(scale)));
+    in.endLabel(scaleLabelRef);
 
-    PersistenceLabel *levelLabel = in.startLabel(REGISTER_TYPE, "level");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *levelLabelRef = in.startLabel(REGISTER_TYPE, "level");
     int level = 0;
     check(in.readUInt8(&level));
-    levelLabel->setText(
+    levelLabelRef->setText(
         OplRegisterText::withByte(level, OplRegisterText::describeLevel(level) + (hasLevel ? "" : ", not used")));
-    in.endLabel(levelLabel);
+    in.endLabel(levelLabelRef);
     return OplRegisters::operatorOf(tremoloVibrato, (scale & SCALING_BITS) | (hasLevel ? level & ~SCALING_BITS : 0),
                                     attackDecay, sustainRelease, waveform);
 }

@@ -17,7 +17,8 @@ private:
     java::String accelerator;
 
 public:
-    explicit WidgetMenuItem(Widget* c);
+    /// BORROW: `cRef`: kept in attribute `contextRef` (see its owner); never deleted here.
+    explicit WidgetMenuItem(Widget* cRef);
     virtual ~WidgetMenuItem() {}
 
     bool isSeparator() const;

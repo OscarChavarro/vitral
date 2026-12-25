@@ -6,6 +6,7 @@
 RGBColorPalette*
 RGBColorPalettePersistence::importGimpPalette(java::Reader& source)
 {
+    /// OWN: returned to the caller.
     RGBColorPalette* p = new RGBColorPalette();
     p->init(0);
 
@@ -52,6 +53,7 @@ RGBColorPalettePersistence::importGimpPalette(java::Reader& source)
 RGBColorPalette*
 RGBColorPalettePersistence::importRawPalette(java::InputStream& source)
 {
+    /// OWN: returned to the caller.
     RGBColorPalette* p = new RGBColorPalette();
     p->init(0);
 

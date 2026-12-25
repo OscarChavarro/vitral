@@ -3,9 +3,9 @@
 #include "vsdk/toolkit/io/geometry/vrml/_WrlParser.h"
 
 WrlDocument *
-ReaderWrl::readDocument(PersistenceElement *source, java::ArrayList<WrlDiagnostic> *diagnostics)
+ReaderWrl::readDocument(PersistenceElement *sourceRef, java::ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    _WrlParser parser(source, diagnostics);
+    _WrlParser parser(sourceRef, diagnosticsRef);
     return parser.parseDocument();
 }
 

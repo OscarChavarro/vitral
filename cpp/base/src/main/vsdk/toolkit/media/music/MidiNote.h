@@ -23,7 +23,8 @@ class MidiNote
     int endTick;
     int eventIndex;
 
-    static void release(int *pressedBy, int at, java::ArrayList<int> &endTicks, int tick);
+    /// BORROW: `pressedByRef`: valid during the call; never deleted here.
+    static void release(int *pressedByRef, int at, java::ArrayList<int> &endTicks, int tick);
 
     static bool silencesItsChannel(const MidiEvent &event);
 

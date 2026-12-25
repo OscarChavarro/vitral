@@ -26,30 +26,36 @@ public:
         /// Empty row, only for `java::ArrayList` storage
         // Only used by ArrayList
         Row();
-        Row(const DialogTreeNode* node, int depth);
+        /// BORROW: `nodeRef`: kept in attribute `nodeRef` (see its owner); never deleted here.
+        Row(const DialogTreeNode* nodeRef, int depth);
 
+        /// BORROW (return): attribute `nodeRef`; never deleted by the caller.
         const DialogTreeNode* getNode() const;
         int getDepth() const;
 
     private:
-        const DialogTreeNode* node;
+        /// BORROW: node of the tree given to build the rows; valid while that tree lives and is not
+        /// changed.
+        const DialogTreeNode* nodeRef;
         int depth;
     };
 
     /**
-    @param root root of the tree (not shown), or null
-    @param expanded the expanded nodes, or null
+    @param rootRef root of the tree (not shown), or null
+    @param expandedRef the expanded nodes, or null
     @return the shown rows, in order
     */
+    /// BORROW: `rootRef`, `expandedRef`: valid during the call; never deleted here.
     static java::ArrayList<Row> flatten(
-        const DialogTreeNode* root,
-        const java::TreeSet<const DialogTreeNode*>* expanded);
+        const DialogTreeNode* rootRef,
+        const java::TreeSet<const DialogTreeNode*>* expandedRef);
 
 private:
     DialogTreeRows();
 
-    static void addRows(const DialogTreeNode* node, int depth,
-                        const java::TreeSet<const DialogTreeNode*>* expanded,
+    /// BORROW: `nodeRef`, `expandedRef`: valid during the call; never deleted here.
+    static void addRows(const DialogTreeNode* nodeRef, int depth,
+                        const java::TreeSet<const DialogTreeNode*>* expandedRef,
                         java::ArrayList<Row>& rows);
 };
 

@@ -45,8 +45,8 @@ int DoomSkyFacesTest::redOf(const DoomSkyFaces &faces, int face, int x, int y)
 {
     RGBAPixel pixel;
     faces.getFace(face)->getPixelRgba(x, y, &pixel);
-    EXPECT_EQ(255, static_cast<unsigned char>(pixel.a));
-    return static_cast<unsigned char>(pixel.r);
+    EXPECT_EQ(255, static_cast<unsigned char>(pixel.getA()));
+    return static_cast<unsigned char>(pixel.getR());
 }
 
 TEST_F(DoomSkyFacesTest, EachSideShowsItsQuarterOfTheTurnOverTheHorizon)

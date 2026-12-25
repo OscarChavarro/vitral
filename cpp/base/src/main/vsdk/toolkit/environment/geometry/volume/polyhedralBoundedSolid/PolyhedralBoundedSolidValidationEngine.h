@@ -18,7 +18,7 @@ public:
     Runs a lightweight validation pass aimed at intermediate models that still
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
-    @param solid solid to validate; its validation state is updated
+    @param solidRef solid to validate; its validation state is updated
     @param acceptingFacesWithoutArea true to accept faces whose area is
     below `PolyhedralBoundedSolidGeometricValidator::collapsedFaceAreaThreshold`
     without a containing plane: the faces of wires and of isolated vertices
@@ -28,43 +28,47 @@ public:
     operations, the splitter, the constructions and the STL and STEP files
     @return true when the solid is valid
     */
-    static bool validateIntermediate(PolyhedralBoundedSolid* solid, bool acceptingFacesWithoutArea);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool validateIntermediate(PolyhedralBoundedSolid* solidRef, bool acceptingFacesWithoutArea);
 
     /**
     Validates both operands of a boolean operation before the pipeline
     starts: validateIntermediate on each solid, no coincident vertices, and
     unique face and vertex ids. Returns true only when both solids pass all
-    checks; the reasons go to `msg`.
+    checks; the reasons go to `msgRef`.
 
     It only reads. Until plan-stage11 Phase C it welded the coincident
     vertices it found and validated again, so validating could change the
     operands. The set operator now prepares its own copies of the operands
     before calling this (see
     `PolyhedralBoundedSolidTopologyEditing::weldCoincidentVertices`).
-    @param solidA first operand
-    @param solidB second operand
-    @param msg receives failure details, can be null
+    @param solidARef first operand
+    @param solidBRef second operand
+    @param msgRef receives failure details, can be null
     @return true only when both solids pass all checks
     */
-    static bool validateBooleanInputs(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB, java::String* msg);
+    /// BORROW: `solidARef`, `solidBRef`, `msgRef`: valid during the call; never deleted here.
+    static bool validateBooleanInputs(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef, java::String* msgRef);
 
     /**
     Runs a stricter validation pass that additionally enforces the non-self-
     intersection expectations stated for valid boundary models in
     [MANT1988].15.2.
-    @param solid solid to validate; its validation state is updated
+    @param solidRef solid to validate; its validation state is updated
     @return true when the solid is valid
     */
-    static bool validateStrict(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool validateStrict(PolyhedralBoundedSolid* solidRef);
 
     /**
-    Runs strict validation and appends actionable failure detail to `msg`.
-    @param solid solid to validate; its validation state is updated
-    @param msg receives failure details, can be null
+    Runs strict validation and appends actionable failure detail to `msgRef`.
+    @param solidRef solid to validate; its validation state is updated
+    @param msgRef receives failure details, can be null
     @return true when the solid is valid
     */
-    static bool validateStrict(PolyhedralBoundedSolid* solid, java::String* msg);
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    static bool validateStrict(PolyhedralBoundedSolid* solidRef, java::String* msgRef);
 
     /**
     @return number of strict validation invocations, a diagnostic counter
@@ -81,19 +85,21 @@ public:
     tolerance: same cardinality of vertices, edges and faces, same bounding
     box and a pairwise vertex position coincidence. Used by setOp to detect
     the degenerate case `A op A_clone`.
-    @param a first operand
-    @param b second operand
+    @param aRef first operand
+    @param bRef second operand
     @param tolerance vertex coincidence epsilon
     @return true if the two solids are interchangeable as boolean operands
     */
-    static bool areGeometricallyIdentical(PolyhedralBoundedSolid* a,
-        PolyhedralBoundedSolid* b, double tolerance);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static bool areGeometricallyIdentical(PolyhedralBoundedSolid* aRef,
+        PolyhedralBoundedSolid* bRef, double tolerance);
 
 private:
     static java::AtomicLong strictValidationInvocationCount;
 
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
     static bool validateBooleanInput(const java::String& name,
-        PolyhedralBoundedSolid* solid, java::String* msg);
+        PolyhedralBoundedSolid* solidRef, java::String* msgRef);
     PolyhedralBoundedSolidValidationEngine();
 };
 

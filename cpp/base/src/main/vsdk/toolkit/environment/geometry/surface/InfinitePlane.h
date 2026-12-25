@@ -26,13 +26,16 @@ public:
     InfinitePlane(const Vector3Dd& p0, const Vector3Dd& p1, const Vector3Dd& p2);
 
     void clone(const InfinitePlane& other);
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override { return new InfinitePlane(*this); }
     void getBounds(GeometryBounds& result) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
-    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = nullptr) const override;
+        RayHit* resultRef, RayBoundary* boundaryRef = nullptr) const override;
 
     // Intersect a plane from its precomputed signed numerator and directional
     // denominator. The caller supplies the parallel and interval policies.
@@ -42,9 +45,12 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using HalfSpace::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inout_rayo) const;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionWithNegative(const Ray& inout_rayo);
 
     // Legacy predicates in unnormalized plane units (Java parity). The half-space
@@ -53,7 +59,9 @@ public:
     int doContainmentTestHalfSpace(const Vector3Dd& p, double distanceTolerance);
     int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     /**
@@ -72,6 +80,7 @@ public:
     @return a mesh (owned by the caller) of `tiles` x `tiles`
     quadrilaterals, or null if the plane is degenerated (zero normal)
     */
+    /// OWN (return): new object; the caller deletes it.
     QuadMesh* exportToQuadMesh(const Vector3Dd& near, double size, int tiles) const;
 
     // Raw coefficients preserve the equation scale; getNormal() is normalized.

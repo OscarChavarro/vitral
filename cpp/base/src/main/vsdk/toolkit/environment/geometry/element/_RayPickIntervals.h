@@ -32,8 +32,9 @@ public:
     Interval of the line of the ray inside the sphere.
     @return false when the line misses it
     */
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
     static bool sphere(const Ray& ray, const Vector3Dd& center, double radius,
-        double* start, double* end);
+        double* startRef, double* endRef);
 
     /**
     Interval of the line of the ray inside the capsule of the given radius
@@ -41,8 +42,9 @@ public:
     segment has no length).
     @return false when the line misses it
     */
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
     static bool capsule(const Ray& ray, const Vector3Dd& a, const Vector3Dd& b,
-        double radius, double* start, double* end);
+        double radius, double* startRef, double* endRef);
 
     /**
     @return `Hit` when the query can be answered, else why not

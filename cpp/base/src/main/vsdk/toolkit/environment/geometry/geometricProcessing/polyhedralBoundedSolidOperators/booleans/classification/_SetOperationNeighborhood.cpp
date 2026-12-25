@@ -19,18 +19,21 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 _SetOperationNeighborhood::_SetOperationNeighborhood(
-    _PolyhedralBoundedSolidVertex* vertex, FaceNormals& faceNormals)
-    : position(vertex->getPosition()), face(nullptr)
+    _PolyhedralBoundedSolidVertex* vertexRef, FaceNormals& faceNormals)
+    : position(vertexRef->getPosition()), faceRef(nullptr)
 {
-    _PolyhedralBoundedSolidHalfEdge* he = vertex->getEmanatingHalfEdge();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = vertexRef->getEmanatingHalfEdge();
     int i;
 
     do {
-        spokes.add(he);
-        spokeVectors.add(vectorOf(he));
-        normals.add(unitNormal(he->getParentLoop()->getParentFace(), faceNormals));
-        he = he->mirrorHalfEdge()->next();
-    } while ( he != vertex->getEmanatingHalfEdge() );
+        spokes.add(heRef);
+        spokeVectors.add(vectorOf(heRef));
+        normals.add(unitNormal(heRef->getParentLoop()->getParentFace(), faceNormals));
+        heRef = heRef->mirrorHalfEdge()->next();
+    } while ( heRef != vertexRef->getEmanatingHalfEdge() );
 
     for ( i = 0; i < spokes.size(); i++ ) {
         Vector3Dd own = onPlane(spokeVectors.get(i), normals.get(i));
@@ -42,11 +45,11 @@ _SetOperationNeighborhood::_SetOperationNeighborhood(
 }
 
 _SetOperationNeighborhood::_SetOperationNeighborhood(
-    _PolyhedralBoundedSolidFace* face, const Vector3Dd& position,
+    _PolyhedralBoundedSolidFace* faceRef, const Vector3Dd& position,
     FaceNormals& faceNormals)
-    : position(position), face(face)
+    : position(position), faceRef(faceRef)
 {
-    Vector3Dd normal = unitNormal(face, faceNormals);
+    Vector3Dd normal = unitNormal(faceRef, faceNormals);
     Vector3Dd axis(0, 1, 0);
 
     if ( std::fabs(normal.x()) < 0.7 ) {
@@ -58,29 +61,30 @@ _SetOperationNeighborhood::_SetOperationNeighborhood(
 }
 
 Vector3Dd _SetOperationNeighborhood::vectorOf(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    return he->next()->getStartingVertex()->getPosition().subtract(
-        he->getStartingVertex()->getPosition());
+    return heRef->next()->getStartingVertex()->getPosition().subtract(
+        heRef->getStartingVertex()->getPosition());
 }
 
 Vector3Dd _SetOperationNeighborhood::unitNormal(
-    _PolyhedralBoundedSolidFace* face, FaceNormals& faceNormals)
+    _PolyhedralBoundedSolidFace* faceRef, FaceNormals& faceNormals)
 {
-    const Vector3Dd* known = faceNormals.get(face);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const Vector3Dd* knownRef = faceNormals.get(faceRef);
 
-    if ( known != nullptr ) {
-        return *known;
+    if ( knownRef != nullptr ) {
+        return *knownRef;
     }
-    if ( !face->hasContainingPlane() ) {
+    if ( !faceRef->hasContainingPlane() ) {
         java::String message =
             java::String("Boolean operation found face ") +
-            java::String::valueOf(face->getId()) +
+            java::String::valueOf(faceRef->getId()) +
             " without a plane at a contact point";
         throw SolidOperationFailedException(message);
     }
-    Vector3Dd normal = face->containingPlaneNormal().normalized();
-    faceNormals.put(face, normal);
+    Vector3Dd normal = faceRef->containingPlaneNormal().normalized();
+    faceNormals.put(faceRef, normal);
     return normal;
 }
 
@@ -119,7 +123,7 @@ int _SetOperationNeighborhood::nextSector(int i) const
 _PolyhedralBoundedSolidFace* _SetOperationNeighborhood::faceOfSector(
     int i) const
 {
-    return face != nullptr ? face : spokes.get(i)->getParentLoop()->getParentFace();
+    return faceRef != nullptr ? faceRef : spokes.get(i)->getParentLoop()->getParentFace();
 }
 
 _PolyhedralBoundedSolidVertex* _SetOperationNeighborhood::spokeEnd(
@@ -144,7 +148,7 @@ bool _SetOperationNeighborhood::sectorContains(int sector,
 {
     double angle = angleInSector(sector, direction);
 
-    return face != nullptr || (angle > 0.0 && angle < angles.get(sector));
+    return faceRef != nullptr || (angle > 0.0 && angle < angles.get(sector));
 }
 
 Vector3Dd _SetOperationNeighborhood::directionInSector(int sector,
@@ -162,7 +166,7 @@ bool _SetOperationNeighborhood::pointsInside(const Vector3Dd& direction) const
     int i;
     int j;
 
-    if ( face != nullptr ) {
+    if ( faceRef != nullptr ) {
         return direction.dotProduct(normals.get(0)) < 0.0;
     }
     double bestMargin = -1.0;

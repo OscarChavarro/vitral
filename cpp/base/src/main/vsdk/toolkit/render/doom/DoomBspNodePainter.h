@@ -61,21 +61,25 @@ public:
 private:
     DoomBspNodePainter();
 
-    static ColorRgb orYellow(const ColorRgb* color);
+    /// BORROW: `colorRef`: valid during the call; never deleted here.
+    static ColorRgb orYellow(const ColorRgb* colorRef);
 
-    static void addFrameLabel(Gizmo2DDrawList* out, const Bounds2Di& bounds,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void addFrameLabel(Gizmo2DDrawList* outRef, const Bounds2Di& bounds,
                               const java::String& text, const ColorRgb& color,
-                              double height, Camera* camera);
+                              double height, Camera* cameraRef);
 
-    static void addAll(Gizmo3DDrawList* out,
-                       java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call; never deleted here.
+    static void addAll(Gizmo3DDrawList* outRef,
+                       java::ArrayList<Vector3Dd>* trianglesRef,
                        const ColorRgb& color);
 
     /**
     The four sides of a box, each one longer by half its width at both ends,
     so that the corners are closed
     */
-    static void addFrame(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addFrame(java::ArrayList<Vector3Dd>* trianglesRef,
                          const Bounds2Di& bounds, double height,
                          const CameraRaySampler& view, double near);
 
@@ -83,11 +87,13 @@ private:
     The shaft and the flat head of the arrow, which ends at the end of the
     direction
     */
-    static void addArrow(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addArrow(java::ArrayList<Vector3Dd>* trianglesRef,
                          const DoomBspNode& node, double height,
                          const CameraRaySampler& view, double near);
 
-    static void addQuadrilateral(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addQuadrilateral(java::ArrayList<Vector3Dd>* trianglesRef,
                                  double height, const Vector2Dd& a,
                                  const Vector2Dd& b, const Vector2Dd& c,
                                  const Vector2Dd& d);
@@ -98,40 +104,44 @@ public:
     /**
     Adds the frames, the partition line, the arrow and the square of a node,
     in that order.
-    @param out list that receives the triangles, in map units
-    @param partition the part of the partition line to draw, or nullptr for
+    @param outRef list that receives the triangles, in map units
+    @param partitionRef the part of the partition line to draw, or nullptr for
     none
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param rightColor the color of the frame of the right child, or nullptr
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param rightColorRef the color of the frame of the right child, or nullptr
     for yellow
-    @param leftColor the color of the frame of the left child, or nullptr for
+    @param leftColorRef the color of the frame of the left child, or nullptr for
     yellow
     */
-    static void paintNode(Gizmo3DDrawList* out, const DoomBspNode& node,
-                          const DoomBspPartitionLine* partition, double height,
-                          const Camera* camera, const ColorRgb* rightColor,
-                          const ColorRgb* leftColor);
+    /// BORROW: `outRef`, `partitionRef`, `cameraRef`, `rightColorRef`, `leftColorRef`: valid during
+    /// the call; never deleted here.
+    static void paintNode(Gizmo3DDrawList* outRef, const DoomBspNode& node,
+                          const DoomBspPartitionLine* partitionRef, double height,
+                          const Camera* cameraRef, const ColorRgb* rightColorRef,
+                          const ColorRgb* leftColorRef);
 
     /**
     Adds the number of the node beside its square and the words of its
     frames, or nothing for what is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from
+    @param outRef list that receives the labels, in pixels of the viewport from
     its upper left corner
     @param index the index of the node among the nodes of its map
     @param root whether the node is the root of the tree of its map
     (DoomBspTree)
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param rightColor the color of the word of the right child, or nullptr
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param rightColorRef the color of the word of the right child, or nullptr
     for yellow
-    @param leftColor the color of the word of the left child, or nullptr for
+    @param leftColorRef the color of the word of the left child, or nullptr for
     yellow
     */
-    static void paintLabels(Gizmo2DDrawList* out, int index, bool root,
+    /// BORROW: `outRef`, `cameraRef`, `rightColorRef`, `leftColorRef`: valid during the call; never
+    /// deleted here.
+    static void paintLabels(Gizmo2DDrawList* outRef, int index, bool root,
                             const DoomBspNode& node, double height,
-                            Camera* camera, const ColorRgb* rightColor,
-                            const ColorRgb* leftColor);
+                            Camera* cameraRef, const ColorRgb* rightColorRef,
+                            const ColorRgb* leftColorRef);
 
     /**
     The number of a node, with `(root)` after it for the root
@@ -151,7 +161,8 @@ public:
     wide in pixels at both ends as it is given
     @param capped whether the band goes beyond each point by half its width
     */
-    static void addBand(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addBand(java::ArrayList<Vector3Dd>* trianglesRef,
                         const Vector2Dd& from, const Vector2Dd& to,
                         double height, double width, bool capped,
                         const CameraRaySampler& view, double near);

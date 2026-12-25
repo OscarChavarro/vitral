@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_SetOperationTrace.h"
 
 namespace {
+/// BORROW: string constant; never deleted.
 const char* const TRACE_PIPELINE_SUMMARY_PROPERTY =
     "vsdk.setop.tracePipelineSummary";
 }

@@ -48,9 +48,10 @@ class DmxGusPatchMapPersistence
     static java::ArrayList<java::String> splitLine(const java::String &line);
 
     /**
-    @param fileOfPatch the name of each patch of INSTRUMENTS
+    @param fileOfPatchRef the name of each patch of INSTRUMENTS
     */
-    static void addPatch(SampledInstrumentMap &map, java::String *fileOfPatch,
+    /// BORROW: `fileOfPatchRef`: valid during the call; never deleted here.
+    static void addPatch(SampledInstrumentMap &map, java::String *fileOfPatchRef,
                          const java::ArrayList<java::String> &fields, int memory);
 
     static bool isInstrument(int instrument);
@@ -61,6 +62,7 @@ class DmxGusPatchMapPersistence
     patch is not a number.
     @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
+    /// OWN (return): new object; the caller deletes it.
     static SampledInstrumentMap *importPatchMap(PersistenceElement &in, int length, int memory);
 };
 

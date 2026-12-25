@@ -48,20 +48,21 @@
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.h"
 ReaderMitScene::ReaderMitScene()
-    : yaw(0), pitch(0), roll(0), currentTexture(nullptr), currentNormalMap(nullptr)
+    : yaw(0), pitch(0), roll(0), currentTextureRef(nullptr), currentNormalMapRef(nullptr)
 {
 }
 
-void ReaderMitScene::resetState(const char* fileName)
+void ReaderMitScene::resetState(const char* fileNameRef)
 {
-    const char* slash = strrchr(fileName, '/');
-    sceneDirectory = slash == nullptr ? java::String("") :
-        java::String(fileName).substring(0, (size_t)(slash - fileName) + 1);
+    /// BORROW: result of `strrchr`; valid in this function; never deleted here.
+    const char* slashRef = strrchr(fileNameRef, '/');
+    sceneDirectory = slashRef == nullptr ? java::String("") :
+        java::String(fileNameRef).substring(0, (size_t)(slashRef - fileNameRef) + 1);
     yaw = 0;
     pitch = 0;
     roll = 0;
-    currentTexture = nullptr;
-    currentNormalMap = nullptr;
+    currentTextureRef = nullptr;
+    currentNormalMapRef = nullptr;
     texturePaths.clear();
     textures.clear();
     normalMapKeys.clear();
@@ -77,18 +78,20 @@ java::String ReaderMitScene::resolveResource(const java::String& path) const
 {
     if (path.isEmpty() || path.charAt(0) == '/' || sceneDirectory.isEmpty()) return path;
     const java::String fromScene = sceneDirectory + path;
-    FILE* probe = fopen(fromScene.c_str(), "rb");
-    if (probe != nullptr) {
-        fclose(probe);
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* probeRef = fopen(fromScene.c_str(), "rb");
+    if (probeRef != nullptr) {
+        fclose(probeRef);
         return fromScene;
     }
     return path;
 }
 
-Image* ReaderMitScene::loadTexture(const java::String& path, SimpleScene* scene)
+Image* ReaderMitScene::loadTexture(const java::String& path, SimpleScene* sceneRef)
 {
     for (long int i = 0; i < texturePaths.size(); ++i)
         if (texturePaths.get(i).equals(path)) return textures.get(i);
+    /// OWN: handed to list `images`, handed to list `textures`, deleted in this function.
     RGBImageUncompressed* texture = ImagePersistence::importRGB(java::File(resolveResource(path)));
     // Unreadable files come back as empty images.
     if (texture != nullptr && (texture->getXSize() <= 0 || texture->getYSize() <= 0)) {
@@ -96,20 +99,21 @@ Image* ReaderMitScene::loadTexture(const java::String& path, SimpleScene* scene)
         texture = nullptr;
     }
     if (texture == nullptr) return nullptr;
-    scene->addImage(texture);
+    sceneRef->addImage(texture);
     texturePaths.add(path);
     textures.add(texture);
     return texture;
 }
 
 NormalMap* ReaderMitScene::loadNormalMap(const java::String& path, const Vector3Dd& scale,
-    SimpleScene* scene)
+    SimpleScene* sceneRef)
 {
     char suffix[128];
     snprintf(suffix, sizeof(suffix), "|%.17g|%.17g|%.17g", scale.x(), scale.y(), scale.z());
     const java::String key = path + suffix;
     for (long int i = 0; i < normalMapKeys.size(); ++i)
         if (normalMapKeys.get(i).equals(key)) return normalMaps.get(i);
+    /// OWN: deleted in this function.
     IndexedColorImageUncompressed* bumpMap =
         ImagePersistence::importIndexedColor(java::File(resolveResource(path)));
     if (bumpMap != nullptr && (bumpMap->getXSize() <= 0 || bumpMap->getYSize() <= 0)) {
@@ -117,57 +121,61 @@ NormalMap* ReaderMitScene::loadNormalMap(const java::String& path, const Vector3
         bumpMap = nullptr;
     }
     if (bumpMap == nullptr) return nullptr;
+    /// OWN: handed to list `normalMaps`, returned to the caller.
     NormalMap* normalMap = new NormalMap();
     normalMap->importBumpMap(bumpMap, scale);
     delete bumpMap;
-    scene->addNormalMap(normalMap);
+    sceneRef->addNormalMap(normalMap);
     normalMapKeys.add(key);
     normalMaps.add(normalMap);
     return normalMap;
 }
 
-void ReaderMitScene::applyRotation(SimpleBody* body) const
+void ReaderMitScene::applyRotation(SimpleBody* bodyRef) const
 {
     if (!hasRotation()) return;
     const Matrix4x4d rotation = Matrix4x4d().eulerAnglesRotation(yaw, pitch, roll);
-    body->setRotation(rotation);
-    body->setRotationInverse(rotation.inverse());
+    bodyRef->setRotation(rotation);
+    bodyRef->setRotationInverse(rotation.inverse());
 }
 
-void ReaderMitScene::dressBody(SimpleBody* body) const
+void ReaderMitScene::dressBody(SimpleBody* bodyRef) const
 {
-    applyRotation(body);
-    if (currentTexture != nullptr) body->setTextureReference(currentTexture);
-    if (currentNormalMap != nullptr) body->setNormalMapReference(currentNormalMap);
+    applyRotation(bodyRef);
+    if (currentTextureRef != nullptr) bodyRef->setTextureReference(currentTextureRef);
+    if (currentNormalMapRef != nullptr) bodyRef->setNormalMapReference(currentNormalMapRef);
 }
 
 bool ReaderMitScene::importObj(const java::String& path, const Vector3Dd& translation,
-    double uniformScale, const SimpleMaterial* fallbackMaterial, SimpleScene* scene) const
+    double uniformScale, const SimpleMaterial* fallbackMaterialRef, SimpleScene* sceneRef) const
 {
     const java::String resolved = resolveResource(path);
-    FILE* probe = fopen(resolved.c_str(), "rb");
-    if (probe == nullptr) return false;
-    fclose(probe);
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* probeRef = fopen(resolved.c_str(), "rb");
+    if (probeRef == nullptr) return false;
+    fclose(probeRef);
     SimpleScene imported;
     EnvironmentPersistence::importEnvironment(java::File(resolved), &imported);
     java::ArrayList<SimpleBody*>& bodies = imported.getSimpleBodies();
     if (bodies.isEmpty()) return false;
     const Matrix4x4d sceneRotation = Matrix4x4d().eulerAnglesRotation(yaw, pitch, roll);
     for (long int i = 0; i < bodies.size(); ++i) {
-        SimpleBody* body = bodies.get(i);
-        if (body->getMaterial() == nullptr) body->setMaterial(new SimpleMaterial(*fallbackMaterial));
-        const Matrix4x4d rotation = sceneRotation.multiply(body->getRotation());
-        const Vector3Dd scale = body->getScale().multiply(uniformScale);
+        /// BORROW: element of `bodies`; valid in this function; never deleted here.
+        SimpleBody* bodyRef = bodies.get(i);
+        if (bodyRef->getMaterial() == nullptr) bodyRef->setMaterial(new SimpleMaterial(*fallbackMaterialRef));
+        const Matrix4x4d rotation = sceneRotation.multiply(bodyRef->getRotation());
+        const Vector3Dd scale = bodyRef->getScale().multiply(uniformScale);
         const Vector3Dd position =
-            sceneRotation.multiply(body->getPosition().multiply(uniformScale)).add(translation);
-        body->setRotation(rotation);
-        body->setRotationInverse(rotation.inverse());
-        body->setScale(scale);
-        body->setPosition(position);
-        scene->addBody(body);
+            sceneRotation.multiply(bodyRef->getPosition().multiply(uniformScale)).add(translation);
+        bodyRef->setRotation(rotation);
+        bodyRef->setRotationInverse(rotation.inverse());
+        bodyRef->setScale(scale);
+        bodyRef->setPosition(position);
+        sceneRef->addBody(bodyRef);
     }
-    // The bodies now belong to the target scene.
+    // The bodies now belong to the target scene, with the images and normal maps they use.
     bodies.clear();
+    imported.transferSharedResourcesTo(sceneRef);
     return true;
 }
 
@@ -188,14 +196,32 @@ to release.
 */
 class MitSceneImportResources {
   private:
+    /// OWN: scene file of `importEnvironment`; closed in the destructor.
     FILE*& file;
+    /// OWN: deleted in `MitSceneImportResources::~MitSceneImportResources`.
     SimpleMaterial*& currentMaterial;
+    /// OWN: deleted in `MitSceneImportResources::~MitSceneImportResources`.
     CsgBody*& csgBody;
+    /// OWN: deleted in `MitSceneImportResources::~MitSceneImportResources`.
     PolynomialSurface*& polynomial;
+    /// OWN: deleted in `MitSceneImportResources::~MitSceneImportResources`.
     BlobSolid*& blob;
+    /// OWN: deleted in `MitSceneImportResources::~MitSceneImportResources`.
     SimpleBody*& unplacedBody;
 
   public:
+    /// OWN: `file`: pointer of `importEnvironment`, by reference; this object closes the file in
+    /// its destructor.
+    /// OWN: `currentMaterial`: pointer of `importEnvironment`, by reference; what it holds at the
+    /// end is deleted in the destructor.
+    /// OWN: `csgBody`: pointer of `importEnvironment`, by reference; an unfinished csg block is
+    /// deleted in the destructor.
+    /// OWN: `polynomial`: pointer of `importEnvironment`, by reference; an unfinished poly block is
+    /// deleted in the destructor.
+    /// OWN: `blob`: pointer of `importEnvironment`, by reference; an unfinished blob block is
+    /// deleted in the destructor.
+    /// OWN: `unplacedBody`: pointer of `importEnvironment`, by reference; a body not placed yet is
+    /// deleted in the destructor.
     MitSceneImportResources(FILE*& file, SimpleMaterial*& currentMaterial,
         CsgBody*& csgBody, PolynomialSurface*& polynomial, BlobSolid*& blob,
         SimpleBody*& unplacedBody)
@@ -218,29 +244,32 @@ class MitSceneImportResources {
     }
 };
 
-void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outScene)
+void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* outSceneRef)
 {
-    if ( outScene == 0 ) {
+    if ( outSceneRef == 0 ) {
         Logger::reportMessage("ReaderMitScene", Logger::ERROR, "importEnvironment", "outScene is null");
         throw VSDKFatalException("ReaderMitScene::importEnvironment: outScene is null");
     }
 
-    FILE* file = fopen(fileName, "r");
-    if ( !file ) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fileRef = fopen(fileNameRef, "r");
+    if ( !fileRef ) {
         Logger::reportMessage("ReaderMitScene", Logger::ERROR, "importEnvironment", "could not open file");
         throw VSDKFatalException("ReaderMitScene::importEnvironment: could not open file");
     }
 
-    outScene->clearOwnedElements();
-    resetState(fileName);
+    outSceneRef->clearOwnedElements();
+    resetState(fileNameRef);
 
+    /// OWN: handed to list `cameras`, handed to `cameraRef`.
     Camera* camera =
         new Camera();
+    /// OWN: handed to list `backgrounds`.
     SimpleBackground* background = new SimpleBackground();
-    outScene->addCamera(camera);
-    outScene->addBackground(background);
-    outScene->setActiveCameraIndex(0);
-    outScene->setActiveBackgroundIndex(0);
+    outSceneRef->addCamera(camera);
+    outSceneRef->addBackground(background);
+    outSceneRef->setActiveCameraIndex(0);
+    outSceneRef->setActiveBackgroundIndex(0);
 
     Vector3Dd eye = Vector3Dd(0, 0, 10);
     Vector3Dd up = Vector3Dd(0, 1, 0);
@@ -252,16 +281,20 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     int viewportYSize = 240;
     double importedHorizontalFov = 30.0;
 
+    /// OWN: deleted in this function, handed to `currentMaterial`.
     SimpleMaterial* currentMaterial = new SimpleMaterial();
     ReaderMitTriangleGroup triangleGroup;
     bool inTriangles = false;
     ReaderMitQuadGroup quadGroup;
     bool inQuads = false;
     // Open CSG body and its node stack; primitives inside become its leaves.
+    /// OWN: handed to list `simpleBodies`, handed to `csgBody`.
     CsgBody* csgBody = nullptr;
     java::ArrayList<long long> csgNodes;
     // Open polynomial or blob block.
+    /// OWN: handed to `geometry`, handed to `polynomial`.
     PolynomialSurface* polynomial = nullptr;
+    /// OWN: handed to `geometry`, handed to `blob`.
     BlobSolid* blob = nullptr;
     // Open patch block: its subdivision settings and control points so far.
     bool inPatch = false;
@@ -275,42 +308,44 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
     bool hasPlacement = false;
     Matrix4x4d placement;
     // Body that is in no scene and no csg block yet.
-    SimpleBody* unplacedBody = nullptr;
-    MitSceneImportResources resources(file, currentMaterial, csgBody, polynomial, blob,
-        unplacedBody);
-    auto fail = [](const char* message) {
-        throw VSDKFatalException(message);
+    /// BORROW: parameter `body`; valid in this function; never deleted here.
+    SimpleBody* unplacedBodyRef = nullptr;
+    MitSceneImportResources resources(fileRef, currentMaterial, csgBody, polynomial, blob,
+        unplacedBodyRef);
+    auto fail = [](const char* messageRef) {
+        throw VSDKFatalException(messageRef);
     };
     // Strips the quotes around a file name.
-    auto unquote = [](const char* text) {
-        java::String value(text);
+    auto unquote = [](const char* textRef) {
+        java::String value(textRef);
         if (value.length() >= 2 && value.charAt(0) == '"' && value.charAt(value.length()-1) == '"')
             value = value.substring(1, 1 + (value.length() - 2));
         return value;
     };
-    auto place = [&](SimpleBody* body) {
+    auto place = [&](SimpleBody* bodyRef) {
         if (!hasPlacement) return true;
         hasPlacement = false;
-        const Matrix4x4d forward = placement.multiply(body->getAffinePlacement());
-        return body->setAffinePlacement(forward, forward.inverse()) == AffinePlacementStatus::Valid;
+        const Matrix4x4d forward = placement.multiply(bodyRef->getAffinePlacement());
+        return bodyRef->setAffinePlacement(forward, forward.inverse()) == AffinePlacementStatus::Valid;
     };
     // Every primitive takes the current rotation, texture and normal map.
     auto attach = [&](SimpleBody* body) {
-        unplacedBody = body;
+        unplacedBodyRef = body;
         dressBody(body);
         if (!place(body)) fail("ReaderMitScene: transform is not an invertible affine map");
-        unplacedBody = nullptr;
-        if (csgBody == nullptr) { outScene->addBody(body); return; }
+        unplacedBodyRef = nullptr;
+        if (csgBody == nullptr) { outSceneRef->addBody(body); return; }
         if (!csgBody->addLeaf((long int)csgNodes.get(csgNodes.size()-1), body))
             fail("ReaderMitScene: invalid csg operand");
     };
 
     char lineBuf[1024];
-    while ( fgets(lineBuf, sizeof(lineBuf), file) ) {
+    while ( fgets(lineBuf, sizeof(lineBuf), fileRef) ) {
         // Remove comment
-        char* sharp = strchr(lineBuf, '#');
-        if ( sharp ) {
-            *sharp = '\0';
+        /// BORROW: result of `strchr`; valid in this function; never deleted here.
+        char* sharpRef = strchr(lineBuf, '#');
+        if ( sharpRef ) {
+            *sharpRef = '\0';
         }
         java::String javaLine(lineBuf);
         javaLine = trimLine(javaLine);
@@ -365,6 +400,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             polynomial->getCoefficients()[index] += coefficient;
         }
         else if ( cmd.equals("end") && polynomial != nullptr ) {
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(polynomial);
             polynomial = nullptr;
@@ -390,6 +426,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
         }
         else if ( cmd.equals("end") && blob != nullptr ) {
             if (blob->getComponentCount() == 0) fail("ReaderMitScene: blob requires a component");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(blob);
             blob = nullptr;
@@ -433,6 +470,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
         else if ( cmd.equals("end") && inPatch ) {
             if (patchPointCount != 16) fail("ReaderMitScene: patch takes 16 control points");
             inPatch = false;
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps,
                 patchFlatness, patchPoints));
@@ -448,9 +486,11 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 fail("ReaderMitScene: heightfield requires a file and optionally water <level>");
             // Relative files are resolved from the scene file's directory.
             java::String resolved(path);
-            const char* slash = strrchr(fileName, '/');
-            if (path[0] != '/' && slash != nullptr)
-                resolved = java::String(fileName).substring(0, (size_t)(slash - fileName) + 1) + resolved;
+            /// BORROW: result of `strrchr`; valid in this function; never deleted here.
+            const char* slashRef = strrchr(fileNameRef, '/');
+            if (path[0] != '/' && slashRef != nullptr)
+                resolved = java::String(fileNameRef).substring(0, (size_t)(slashRef - fileNameRef) + 1) + resolved;
+            /// OWN: deleted in this function, handed to `geometry`.
             HeightFieldSolid* heightField = nullptr;
             try {
                 heightField = ReaderAltimetry::importHeightField(resolved.c_str());
@@ -468,6 +508,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 heightField->setBounds(minimum, maximum);
                 heightField->updateBlocks();
             }
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(heightField);
             body->setMaterial(new SimpleMaterial(*currentMaterial));
@@ -493,8 +534,9 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             }
         }
         else if ( cmd.equals("end") && inTriangles ) {
-            SimpleBody* mesh = triangleGroup.flush(outScene, currentMaterial);
-            if (mesh != nullptr) applyRotation(mesh);
+            /// BORROW: body already added to the scene, which deletes it.
+            SimpleBody* meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+            if (meshRef != nullptr) applyRotation(meshRef);
             triangleGroup.reset();
             inTriangles = false;
         }
@@ -529,7 +571,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
         else if ( cmd.equals("end") && csgBody ) {
             csgNodes.remove(csgNodes.size()-1);
             if ( csgNodes.size() == 0 ) {
-                outScene->addBody(csgBody);
+                outSceneRef->addBody(csgBody);
                 csgBody = nullptr;
             }
         }
@@ -571,17 +613,19 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             double r, g, b;
             if ( sscanf(javaLine.c_str(), "%*s %lf %lf %lf", &r, &g, &b) == 3 ) {
                 background->setColor(r, g, b);
-                outScene->setActiveBackgroundIndex(0);
+                outSceneRef->setActiveBackgroundIndex(0);
             }
         }
         else if ( cmd.equals("surface") ) {
             if (inTriangles) {
-                SimpleBody* mesh = triangleGroup.flush(outScene, currentMaterial);
-                if (mesh != nullptr) applyRotation(mesh);
+                /// BORROW: body already added to the scene, which deletes it.
+                SimpleBody* meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+                if (meshRef != nullptr) applyRotation(meshRef);
             }
             if (inQuads) {
-                SimpleBody* mesh = quadGroup.flush(outScene, currentMaterial);
-                if (mesh != nullptr) applyRotation(mesh);
+                /// BORROW: body already added to the scene, which deletes it.
+                SimpleBody* meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+                if (meshRef != nullptr) applyRotation(meshRef);
             }
             double r, g, b;
             double ka, kd, ks;
@@ -614,6 +658,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 xmin >= xmax || ymin >= ymax || zmin >= zmax) {
                 fail("ReaderMitScene: box requires ordered minimum and maximum corners");
             }
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* b = new SimpleBody();
             b->setGeometry(new Box(Vector3Dd(xmin,ymin,zmin), Vector3Dd(xmax,ymax,zmax)));
             b->setMaterial(new SimpleMaterial(*currentMaterial));
@@ -627,6 +672,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 (a == 0 && b == 0 && c == 0)) {
                 fail("ReaderMitScene: halfspace requires a nonzero normal and constant");
             }
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new PlanarHalfSpace(a,b,c,d));
             body->setMaterial(new SimpleMaterial(*currentMaterial));
@@ -638,6 +684,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                     &xx, &yy, &zz, &xy, &xz, &yz, &x, &y, &z, &c) != 10) {
                 fail("ReaderMitScene: quadric requires ten coefficients");
             }
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* b = new SimpleBody();
             b->setGeometry(new QuadricSurface(Vector3Dd(xx,yy,zz), Vector3Dd(xy,xz,yz),
                 Vector3Dd(x,y,z), c));
@@ -647,6 +694,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
         else if ( cmd.equals("sphere") ) {
             double x, y, z, r;
             if ( sscanf(javaLine.c_str(), "%*s %lf %lf %lf %lf", &x, &y, &z, &r) == 4 ) {
+                /// OWN: new body; handed by `attach` to the scene or to the open csg block.
                 SimpleBody* b = new SimpleBody();
                 b->setGeometry(new Sphere(r));
                 b->setPosition(Vector3Dd(x, y, z));
@@ -661,18 +709,18 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             if ( sscanf(javaLine.c_str(), "%*s %lf %lf %lf %255s", &r, &g, &b, typeStr) == 4 ) {
                 java::String type(typeStr);
                 if ( type.equals("ambient") ) {
-                    outScene->addLight(new AmbientLight(ColorRgb(r,g,b)));
+                    outSceneRef->addLight(new AmbientLight(ColorRgb(r,g,b)));
                 }
                 else if ( type.equals("point") ) {
                     double x, y, z;
                     if ( sscanf(javaLine.c_str(), "%*s %*f %*f %*f %*s %lf %lf %lf", &x, &y, &z) == 3 ) {
-                        outScene->addLight(new PointLight(Vector3Dd(x,y,z), ColorRgb(r,g,b)));
+                        outSceneRef->addLight(new PointLight(Vector3Dd(x,y,z), ColorRgb(r,g,b)));
                     }
                 }
                 else if ( type.equals("directional") ) {
                     double x, y, z;
                     if ( sscanf(javaLine.c_str(), "%*s %*f %*f %*f %*s %lf %lf %lf", &x, &y, &z) == 3 ) {
-                        outScene->addLight(new DirectionalLight(Vector3Dd(x,y,z), ColorRgb(r,g,b)));
+                        outSceneRef->addLight(new DirectionalLight(Vector3Dd(x,y,z), ColorRgb(r,g,b)));
                     }
                     else fail("ReaderMitScene: directional light requires a direction");
                 }
@@ -685,6 +733,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             if (sscanf(javaLine.c_str(), "%*s %lf %lf %lf %lf", &x, &y, &z, &size) != 4 ||
                 !java::Double::isFinite(size) || size <= 0)
                 fail("ReaderMitScene: cube requires a center and a positive size");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new Box(size, size, size));
             body->setPosition(Vector3Dd(x, y, z));
@@ -699,6 +748,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 (bottomRadius == 0 && topRadius == 0))
                 fail("ReaderMitScene: cylinder requires a base center, two radii and a positive height");
             if (csgBody) fail("ReaderMitScene: cylinder cannot be a csg operand");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new Cone(bottomRadius, topRadius, height));
             body->setPosition(Vector3Dd(x, y, z));
@@ -712,6 +762,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                 !(majorRadius > 0) || !(minorRadius > 0))
                 fail("ReaderMitScene: torus requires a center and two positive radii");
             if (csgBody) fail("ReaderMitScene: torus cannot be a csg operand");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new Torus(majorRadius, minorRadius));
             body->setPosition(Vector3Dd(x, y, z));
@@ -723,38 +774,44 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             // vertices on the plane z = 0 of the body, placed at (x, y, z),
             // swept height units along +Z. It is a parametric solid, so it
             // can be a csg operand.
-            const char* cursor = javaLine.c_str();
-            while ( *cursor != '\0' && *cursor != ' ' && *cursor != '\t' ) cursor++;
+            /// BORROW: `nextRef`, `nextRef`, result of `String::c_str`; valid in this function;
+            /// never deleted here.
+            const char* cursorRef = javaLine.c_str();
+            while ( *cursorRef != '\0' && *cursorRef != ' ' && *cursorRef != '\t' ) cursorRef++;
             double values[5];
             bool ok = true;
             for ( int i = 0; i < 5 && ok; i++ ) {
-                char* next = nullptr;
-                values[i] = strtod(cursor, &next);
-                ok = next != cursor && java::Double::isFinite(values[i]);
-                cursor = next;
+                /// BORROW: position inside the parsed text; valid during this call.
+                char* nextRef = nullptr;
+                values[i] = strtod(cursorRef, &nextRef);
+                ok = nextRef != cursorRef && java::Double::isFinite(values[i]);
+                cursorRef = nextRef;
             }
             const int n = ok && values[4] >= 3 && values[4] <= 100000 ? (int)values[4] : 0;
             ok = ok && n >= 3 && values[4] == (double)n && values[3] > 0;
             java::ArrayList<Vector2Dd> polygon;
             for ( int i = 0; i < 2 * n && ok; i += 2 ) {
-                char* next = nullptr;
-                const double px = strtod(cursor, &next);
-                ok = next != cursor && java::Double::isFinite(px);
-                cursor = next;
+                /// BORROW: position inside the parsed text; valid during this call.
+                char* nextRef = nullptr;
+                const double px = strtod(cursorRef, &nextRef);
+                ok = nextRef != cursorRef && java::Double::isFinite(px);
+                cursorRef = nextRef;
                 if ( !ok ) break;
-                const double py = strtod(cursor, &next);
-                ok = next != cursor && java::Double::isFinite(py);
-                cursor = next;
+                const double py = strtod(cursorRef, &nextRef);
+                ok = nextRef != cursorRef && java::Double::isFinite(py);
+                cursorRef = nextRef;
                 polygon.add(Vector2Dd(px, py));
             }
-            while ( ok && (*cursor == ' ' || *cursor == '\t') ) cursor++;
-            ok = ok && *cursor == '\0';
+            while ( ok && (*cursorRef == ' ' || *cursorRef == '\t') ) cursorRef++;
+            ok = ok && *cursorRef == '\0';
             if ( !ok ) fail("ReaderMitScene: prism requires a base position, a positive height, a vertex count of at least 3 and that many x y pairs");
+            /// OWN: deleted in this function, handed to `geometry`.
             Prism* prism = new Prism(polygon, values[3]);
             if ( !prism->hasValidParameters() ) {
                 delete prism;
                 fail("ReaderMitScene: prism base must be a simple polygon with non-zero area");
             }
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(prism);
             body->setPosition(Vector3Dd(values[0], values[1], values[2]));
@@ -765,6 +822,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             if (csgBody) fail("ReaderMitScene: polyhedral solids cannot be csg operands");
             double x, y, z;
             double scale = 1.0;
+            /// OWN: new solid; ownership passes to the geometry of the new body.
             PolyhedralBoundedSolid* solid = nullptr;
             if ( cmd.equals("polybox") ) {
                 double sx, sy, sz;
@@ -788,6 +846,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                     Matrix4x4d().translation(-0.5, -0.5, -0.5));
             }
             if (solid == nullptr) fail("ReaderMitScene: could not build the polyhedral solid");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
             SimpleBody* body = new SimpleBody();
             body->setGeometry(solid);
             body->setPosition(Vector3Dd(x, y, z));
@@ -804,7 +863,7 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             if (fields < 4 || (fields == 5 && !(scale > 0)))
                 fail("ReaderMitScene: obj requires a file, a position and optionally a positive scale");
             if (csgBody || hasPlacement) fail("ReaderMitScene: obj models cannot be csg operands or transformed");
-            if (!importObj(unquote(path), Vector3Dd(x, y, z), scale, currentMaterial, outScene))
+            if (!importObj(unquote(path), Vector3Dd(x, y, z), scale, currentMaterial, outSceneRef))
                 fail("ReaderMitScene: could not read the obj file");
         }
         else if ( cmd.equals("quads") ) {
@@ -824,8 +883,9 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             if (!quadGroup.addQuad(javaLine.c_str() + 1)) fail("ReaderMitScene: invalid quad face");
         }
         else if ( cmd.equals("end") && inQuads ) {
-            SimpleBody* mesh = quadGroup.flush(outScene, currentMaterial);
-            if (mesh != nullptr) applyRotation(mesh);
+            /// BORROW: body already added to the scene, which deletes it.
+            SimpleBody* meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+            if (meshRef != nullptr) applyRotation(meshRef);
             quadGroup.reset();
             inQuads = false;
         }
@@ -842,11 +902,11 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             char path[512] = {0};
             if (sscanf(javaLine.c_str(), "%*s %511s", path) != 1)
                 fail("ReaderMitScene: texture requires a file");
-            currentTexture = loadTexture(unquote(path), outScene);
-            if (currentTexture == nullptr) fail("ReaderMitScene: could not read the texture file");
+            currentTextureRef = loadTexture(unquote(path), outSceneRef);
+            if (currentTextureRef == nullptr) fail("ReaderMitScene: could not read the texture file");
         }
         else if ( cmd.equals("notexture") ) {
-            currentTexture = nullptr;
+            currentTextureRef = nullptr;
         }
         else if ( cmd.equals("bumpmap") ) {
             char path[512] = {0};
@@ -854,16 +914,18 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
             const int fields = sscanf(javaLine.c_str(), "%*s %511s %lf %lf %lf", path, &sx, &sy, &sz);
             if (fields != 1 && fields != 4)
                 fail("ReaderMitScene: bumpmap requires a file and optionally three scale factors");
-            currentNormalMap = loadNormalMap(unquote(path), Vector3Dd(sx, sy, sz), outScene);
-            if (currentNormalMap == nullptr) fail("ReaderMitScene: could not read the bump map file");
+            currentNormalMapRef = loadNormalMap(unquote(path), Vector3Dd(sx, sy, sz), outSceneRef);
+            if (currentNormalMapRef == nullptr) fail("ReaderMitScene: could not read the bump map file");
         }
         else if ( cmd.equals("nobumpmap") ) {
-            currentNormalMap = nullptr;
+            currentNormalMapRef = nullptr;
         }
         else if ( cmd.equals("backgroundcubemap") ) {
             char directoryStr[512] = {0};
             java::String directory("../../cubemaps/dorise1");
             if (sscanf(javaLine.c_str(), "%*s %511s", directoryStr) == 1) directory = unquote(directoryStr);
+            /// OWN: ownership of the images passes to the scene with `addImage`; deleted here if
+            /// one can not be read.
             RGBAImageUncompressed* faces[6];
             for (int i = 0; i < 6; ++i) {
                 char name[32];
@@ -878,10 +940,10 @@ void ReaderMitScene::importEnvironment(const char* fileName, SimpleScene* outSce
                     fail("ReaderMitScene: could not read the cubemap faces");
                 }
             }
-            for (int i = 0; i < 6; ++i) outScene->addImage(faces[i]);
-            outScene->addBackground(new CubemapBackground(camera,
+            for (int i = 0; i < 6; ++i) outSceneRef->addImage(faces[i]);
+            outSceneRef->addBackground(new CubemapBackground(camera,
                 faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]));
-            outScene->setActiveBackgroundIndex((int)outScene->getBackgrounds().size() - 1);
+            outSceneRef->setActiveBackgroundIndex((int)outSceneRef->getBackgrounds().size() - 1);
         }
         else fail("ReaderMitScene: unsupported command");
     }

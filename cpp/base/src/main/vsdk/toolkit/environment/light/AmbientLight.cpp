@@ -18,19 +18,19 @@ AmbientLight::isAmbient() const
 
 void
 AmbientLight::getDirectionAndDistance(const Vector3Dd &surfacePoint,
-    Vector3Dd *directionOut, double *maxShadowDistanceOut) const
+    Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const
 {
     (void)surfacePoint;
     // Never sampled: shaders resolve the ambient contribution from
     // getEmission() directly and skip the shadow ray entirely.
-    *directionOut = Vector3Dd(0, 0, 0);
-    *maxShadowDistanceOut = 0.0;
+    *directionOutRef = Vector3Dd(0, 0, 0);
+    *maxShadowDistanceOutRef = 0.0;
 }
 
 double
-AmbientLight::evaluateLightResponseFactor(const Ray *lightSourceRay) const
+AmbientLight::evaluateLightResponseFactor(const Ray *lightSourceRayRef) const
 {
-    (void)lightSourceRay;
+    (void)lightSourceRayRef;
     return 0.0;
 }
 

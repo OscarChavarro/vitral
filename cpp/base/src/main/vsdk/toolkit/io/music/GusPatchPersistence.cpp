@@ -66,16 +66,27 @@ constexpr double REFERENCE_PITCH = 69.0;
 constexpr double REFERENCE_FREQUENCY = 440000.0;
 constexpr double KEYS_OF_OCTAVE = 12.0;
 
+/// BORROW: string constant; never deleted.
 const char *const INSTRUMENT_TYPE = "vsdk.toolkit.media.music.synthesis.SampledInstrument";
+/// BORROW: string constant; never deleted.
 const char *const REGIONS_TYPE = "vsdk.toolkit.media.music.synthesis.SampledRegion[]";
+/// BORROW: string constant; never deleted.
 const char *const REGION_TYPE = "vsdk.toolkit.media.music.synthesis.SampledRegion";
+/// BORROW: string constant; never deleted.
 const char *const ENVELOPE_TYPE = "vsdk.toolkit.media.music.synthesis.SampledEnvelope";
+/// BORROW: string constant; never deleted.
 const char *const OSCILLATION_TYPE = "vsdk.toolkit.media.music.synthesis.SampledOscillation";
+/// BORROW: string constant; never deleted.
 const char *const HEADER_TYPE = "gusPatchHeader";
+/// BORROW: string constant; never deleted.
 const char *const INSTRUMENT_HEADER_TYPE = "gusInstrumentHeader";
+/// BORROW: string constant; never deleted.
 const char *const LAYERS_TYPE = "gusLayer[]";
+/// BORROW: string constant; never deleted.
 const char *const LAYER_TYPE = "gusLayer";
+/// BORROW: string constant; never deleted.
 const char *const BYTES_TYPE = "uint8[]";
+/// BORROW: string constant; never deleted.
 const char *const FIELD_TYPE = "gusField";
 
 } // namespace
@@ -90,19 +101,22 @@ void GusPatchPersistence::check(int status)
 
 SampledInstrument *GusPatchPersistence::importPatch(PersistenceElement &in, int length)
 {
-    PersistenceLabel *label = in.startLabel(INSTRUMENT_TYPE, "patch");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(INSTRUMENT_TYPE, "patch");
     try
     {
         java::String text;
+        /// OWN: returned to the caller.
         SampledInstrument *instrument = importFields(in, length, text);
-        label->setText(text);
-        in.endLabel(label);
+        labelRef->setText(text);
+        in.endLabel(labelRef);
         return instrument;
     }
     catch (...)
     {
         // It also ends the labels started inside it
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
 }
@@ -122,26 +136,32 @@ SampledInstrument *GusPatchPersistence::importFields(PersistenceElement &in, int
     java::String name;
     unsigned int instrumentSize = 0;
     int layerCount = 0;
-    PersistenceLabel *instrumentLabel = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *instrumentLabelRef = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
     check(in.readUInt16LE(&instrumentNumber));
     check(in.readFixedSizeAsciiString(INSTRUMENT_NAME_SIZE, &name));
     check(in.readUInt32LE(&instrumentSize));
     check(in.readUInt8(&layerCount));
     check(in.skip(INSTRUMENT_RESERVED));
-    in.endLabel(instrumentLabel);
+    in.endLabel(instrumentLabelRef);
 
     java::ArrayList<SampledRegion> regions;
-    PersistenceLabel *layersLabel = in.startLabel(LAYERS_TYPE, "layers");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *layersLabelRef = in.startLabel(LAYERS_TYPE, "layers");
     for (int i = 0; i < layerCount; i++)
     {
-        PersistenceLabel *layerLabel = in.startLabel(LAYER_TYPE, "layer");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *layerLabelRef = in.startLabel(LAYER_TYPE, "layer");
         long place = 0;
         check(in.position(&place));
         const int regionCount = importLayer(in, static_cast<int>(end - place), regions);
-        layerLabel->setText(describeSounds(regionCount));
-        in.endLabel(layerLabel);
+        layerLabelRef->setText(describeSounds(regionCount));
+        in.endLabel(layerLabelRef);
     }
-    in.endLabel(layersLabel);
+    in.endLabel(layersLabelRef);
     if (regions.size() == 0)
     {
         throw java::IOException("GusPatchPersistence: no sounds");
@@ -161,7 +181,9 @@ void GusPatchPersistence::importHeader(PersistenceElement &in)
     int waveCount = 0;
     int masterVolume = 0;
     unsigned int dataSize = 0;
-    PersistenceLabel *headerLabel = in.startLabel(HEADER_TYPE, "header");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *headerLabelRef = in.startLabel(HEADER_TYPE, "header");
     check(in.readFixedSizeAsciiString(SIGNATURE_SIZE, &signature));
     if (!signature.startsWith("GF1PATCH1"))
     {
@@ -176,7 +198,7 @@ void GusPatchPersistence::importHeader(PersistenceElement &in)
     check(in.readUInt16LE(&masterVolume));
     check(in.readUInt32LE(&dataSize));
     check(in.skip(HEADER_RESERVED));
-    in.endLabel(headerLabel);
+    in.endLabel(headerLabelRef);
 }
 
 int GusPatchPersistence::importLayer(PersistenceElement &in, int room, java::ArrayList<SampledRegion> &regions)
@@ -198,48 +220,58 @@ int GusPatchPersistence::importLayer(PersistenceElement &in, int room, java::Arr
     check(in.readUInt8(&regionCount));
     check(in.skip(LAYER_RESERVED));
 
-    PersistenceLabel *regionsLabel = in.startLabel(REGIONS_TYPE, "regions");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *regionsLabelRef = in.startLabel(REGIONS_TYPE, "regions");
     for (int i = 0; i < regionCount; i++)
     {
-        PersistenceLabel *regionLabel = in.startLabel(REGION_TYPE, "region");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *regionLabelRef = in.startLabel(REGION_TYPE, "region");
         long place = 0;
         check(in.position(&place));
         const SampledRegion region = importRegion(in, static_cast<int>(end - place));
-        regionLabel->setText(describeRegion(region));
+        regionLabelRef->setText(describeRegion(region));
         regions.add(region);
-        in.endLabel(regionLabel);
+        in.endLabel(regionLabelRef);
     }
-    in.endLabel(regionsLabel);
+    in.endLabel(regionsLabelRef);
     return regionCount;
 }
 
-int GusPatchPersistence::importByte(PersistenceElement &in, const char *name, java::String (*describe)(int))
+int GusPatchPersistence::importByte(PersistenceElement &in, const char *nameRef, java::String (*describe)(int))
 {
     int value = 0;
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
     check(in.readUInt8(&value));
-    label->setText(java::String::valueOf(value) + ": " + describe(value));
-    in.endLabel(label);
+    labelRef->setText(java::String::valueOf(value) + ": " + describe(value));
+    in.endLabel(labelRef);
     return value;
 }
 
-int GusPatchPersistence::importShort(PersistenceElement &in, const char *name, java::String (*describe)(int))
+int GusPatchPersistence::importShort(PersistenceElement &in, const char *nameRef, java::String (*describe)(int))
 {
     int value = 0;
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
     check(in.readUInt16LE(&value));
-    label->setText(java::String::valueOf(value) + ": " + describe(value));
-    in.endLabel(label);
+    labelRef->setText(java::String::valueOf(value) + ": " + describe(value));
+    in.endLabel(labelRef);
     return value;
 }
 
-unsigned int GusPatchPersistence::importFrequency(PersistenceElement &in, const char *name)
+unsigned int GusPatchPersistence::importFrequency(PersistenceElement &in, const char *nameRef)
 {
     unsigned int frequency = 0;
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
     check(in.readUInt32LE(&frequency));
-    label->setText(describeFrequency(frequency));
-    in.endLabel(label);
+    labelRef->setText(describeFrequency(frequency));
+    in.endLabel(labelRef);
     return frequency;
 }
 
@@ -425,12 +457,14 @@ java::ArrayList<short> GusPatchPersistence::importSamples(PersistenceElement &in
     {
         data.add(0);
     }
-    PersistenceLabel *label = in.startLabel((modes & OF_16_BITS) != 0 ? "short[]" : "byte[]", "samples");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel((modes & OF_16_BITS) != 0 ? "short[]" : "byte[]", "samples");
     if (size > 0)
     {
         check(in.readBytes(&data.get(0), 0, size));
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return samplesOf(data, modes);
 }
 
@@ -453,27 +487,35 @@ SampledEnvelope GusPatchPersistence::importEnvelope(PersistenceElement &in)
 {
     double levels[SampledEnvelope::LEVELS];
     double speeds[SampledEnvelope::LEVELS];
-    PersistenceLabel *envelopeLabel = in.startLabel(ENVELOPE_TYPE, "envelope");
-    PersistenceLabel *ratesLabel = in.startLabel(BYTES_TYPE, "rates");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *envelopeLabelRef = in.startLabel(ENVELOPE_TYPE, "envelope");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *ratesLabelRef = in.startLabel(BYTES_TYPE, "rates");
     for (int i = 0; i < SampledEnvelope::LEVELS; i++)
     {
         speeds[i] = speedOf(importByte(in, "rate", describeRate));
     }
-    in.endLabel(ratesLabel);
+    in.endLabel(ratesLabelRef);
 
-    PersistenceLabel *offsetsLabel = in.startLabel(BYTES_TYPE, "offsets");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *offsetsLabelRef = in.startLabel(BYTES_TYPE, "offsets");
     for (int i = 0; i < SampledEnvelope::LEVELS; i++)
     {
         levels[i] = lossOf(importByte(in, "offset", describeOffset));
     }
-    in.endLabel(offsetsLabel);
-    in.endLabel(envelopeLabel);
+    in.endLabel(offsetsLabelRef);
+    in.endLabel(envelopeLabelRef);
     return SampledEnvelope(levels, speeds, false);
 }
 
-SampledOscillation GusPatchPersistence::importOscillation(PersistenceElement &in, const char *name, double wholeDepth)
+SampledOscillation GusPatchPersistence::importOscillation(PersistenceElement &in, const char *nameRef, double wholeDepth)
 {
-    PersistenceLabel *oscillationLabel = in.startLabel(OSCILLATION_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *oscillationLabelRef = in.startLabel(OSCILLATION_TYPE, nameRef);
     const int sweep = importByte(in, "sweep", describeSweep);
     const int rate = importByte(in, "rate", describeOscillationRate);
     const int depth = importByte(in, "depth", describeDepth);
@@ -481,9 +523,9 @@ SampledOscillation GusPatchPersistence::importOscillation(PersistenceElement &in
         depth == 0 ? SampledOscillation::still()
                    : SampledOscillation(rate / OSCILLATION_UNITS, depth / LAST_DEPTH * wholeDepth,
                                         sweep / OSCILLATION_UNITS);
-    oscillationLabel->setText(
-        SampledRegionText::describeOscillation(oscillation, java::String(name).equals("vibrato")));
-    in.endLabel(oscillationLabel);
+    oscillationLabelRef->setText(
+        SampledRegionText::describeOscillation(oscillation, java::String(nameRef).equals("vibrato")));
+    in.endLabel(oscillationLabelRef);
     return oscillation;
 }
 
@@ -505,6 +547,7 @@ void GusPatchPersistence::importFiles(const java::String &folder, const java::Ar
             continue;
         }
         const java::String path = folder + "/" + files.get(i) + EXTENSION;
+        /// OWN: deleted in this function.
         FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
         if (in == nullptr)
         {

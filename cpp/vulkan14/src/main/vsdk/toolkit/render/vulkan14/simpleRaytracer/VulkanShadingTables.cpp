@@ -57,9 +57,9 @@ VulkanShadingTables::addImage(const Image *image)
     for (int j = 0; j < image->getYSize(); j++) {
         for (int i = 0; i < image->getXSize(); i++) {
             image->getPixelRgb(i, j, &pixel);
-            texels.add(static_cast<uint32_t>(static_cast<unsigned char>(pixel.r)) |
-                static_cast<uint32_t>(static_cast<unsigned char>(pixel.g)) << 8 |
-                static_cast<uint32_t>(static_cast<unsigned char>(pixel.b)) << 16 | 0xFF000000u);
+            texels.add(static_cast<uint32_t>(static_cast<unsigned char>(pixel.getR())) |
+                static_cast<uint32_t>(static_cast<unsigned char>(pixel.getG())) << 8 |
+                static_cast<uint32_t>(static_cast<unsigned char>(pixel.getB())) << 16 | 0xFF000000u);
         }
     }
     return record;

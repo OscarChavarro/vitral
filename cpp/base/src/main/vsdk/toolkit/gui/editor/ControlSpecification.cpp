@@ -135,12 +135,12 @@ ControlSpecification::parse(const java::String &specification)
 
 void
 ControlSpecification::reportMalformed(const java::String &specification,
-                                      const char *reason)
+                                      const char *reasonRef)
 {
     Logger::reportMessage("ControlSpecification", Logger::WARNING,
         "ControlSpecification.parse",
         java::String("Ignoring malformed control specification \"") +
-        specification + "\": " + reason + ". Expected format is " +
+        specification + "\": " + reasonRef + ". Expected format is " +
         "\"type;name;interval\", for example " +
         "\"double;radius;(0, INFINITE)\".");
 }

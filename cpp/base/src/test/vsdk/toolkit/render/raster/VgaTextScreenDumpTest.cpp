@@ -49,7 +49,7 @@ VgaTextScreenDump createDump()
 int rgbAt(const RGBImageUncompressed& image, int x, int y)
 {
     RGBPixel* p = image.getPixel(x, y);
-    const int rgb = ((p->r & 0xFF) << 16) | ((p->g & 0xFF) << 8) | (p->b & 0xFF);
+    const int rgb = ((p->getR() & 0xFF) << 16) | ((p->getG() & 0xFF) << 8) | (p->getB() & 0xFF);
     delete p;
     return rgb;
 }

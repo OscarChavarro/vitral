@@ -17,7 +17,7 @@ camera), and the element of the model the host selected (null for none).
 
 C++ port of Java's `model.DebuggerModel`. C++ port notes: the model owns its
 mesh, its lights and its selection (`setMd2Mesh` and `setSelection` delete
-the previous ones), and the skins of its mesh; the fields of Java that the
+the previous ones); the fields of Java that the
 example does not use (`scene`, `point0` to `point2`) are left out.
 */
 class DebuggerModel {
@@ -34,7 +34,7 @@ public:
     DebuggerModel();
     ~DebuggerModel();
 
-    /// Replaces the mesh (owned), deleting the previous one and its skins
+    /// Replaces the mesh (owned), deleting the previous one
     void setMd2Mesh(Md2Mesh* mesh);
     /// Replaces the selection (owned, or null), deleting the previous one
     void setSelection(Md2ViewerSelection* newSelection);
@@ -42,8 +42,6 @@ public:
 private:
     DebuggerModel(const DebuggerModel& other);
     DebuggerModel& operator=(const DebuggerModel& other);
-
-    static void deleteMesh(Md2Mesh* mesh);
 };
 
 #endif

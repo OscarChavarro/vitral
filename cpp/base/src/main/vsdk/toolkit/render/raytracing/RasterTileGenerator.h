@@ -10,7 +10,8 @@ class RasterTileArea;
 class RasterTileGenerator {
   private:
     RasterTileGenerationStrategy strategy;
-    Image* image;
+    /// BORROW: image of the caller; must outlive this object; never deleted here.
+    Image* imageRef;
     int startX;
     int startY;
     int width;
@@ -23,16 +24,18 @@ class RasterTileGenerator {
     java::ArrayList<RasterTileArea> generateSerialTile() const;
 
   public:
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner); never deleted here.
     RasterTileGenerator(
         RasterTileGenerationStrategy strategy,
-        Image* image,
+        Image* imageRef,
         int width,
         int height,
         int numberOfThreads);
 
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner); never deleted here.
     RasterTileGenerator(
         RasterTileGenerationStrategy strategy,
-        Image* image,
+        Image* imageRef,
         int startX,
         int startY,
         int width,

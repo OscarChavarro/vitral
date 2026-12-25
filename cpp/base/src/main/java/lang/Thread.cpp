@@ -10,34 +10,49 @@ namespace {
 Startup data of a new thread: the thread waits until `started` is unlocked,
 i.e. until `Thread::start` knows it, as its task may destroy the `Thread`.
 */
-struct ThreadStartup {
-    Runnable *task;
+class ThreadStartup {
+private:
+    /// BORROW: target of the `Thread`, of its creator; must live until its `run` ends; never
+    /// deleted here.
+    Runnable *taskRef;
     pthread_mutex_t started;
+
+public:
+    /// BORROW (return): the attribute `taskRef`; never deleted by the caller.
+    Runnable *getTaskRef() const { return taskRef; }
+    /// BORROW: `value`: kept in attribute `taskRef`; never deleted here.
+    void setTaskRef(Runnable *value) { taskRef = value; }
+    /// BORROW (return): the attribute `started`; never deleted by the caller.
+    pthread_mutex_t *getStarted() { return &started; }
 };
 
+/// OWN: `data`: the `ThreadStartup` made in `Thread::start`; deleted by the callee.
+/// BORROW (return): always null.
 void *
 runThreadStartup(void *data)
 {
+    /// OWN: made in `Thread::start` for this thread; deleted in this function.
     ThreadStartup *startup = static_cast<ThreadStartup *>(data);
-    pthread_mutex_lock(&startup->started);
-    pthread_mutex_unlock(&startup->started);
-    Runnable *task = startup->task;
-    pthread_mutex_destroy(&startup->started);
+    pthread_mutex_lock(startup->getStarted());
+    pthread_mutex_unlock(startup->getStarted());
+    /// BORROW: `taskRef`; valid in this function; never deleted here.
+    Runnable *taskRef = startup->getTaskRef();
+    pthread_mutex_destroy(startup->getStarted());
     delete startup;
-    if ( task != nullptr ) {
-        task->run();
+    if ( taskRef != nullptr ) {
+        taskRef->run();
     }
     return nullptr;
 }
 
 }
 
-Thread::Thread(Runnable *target) : Thread(nullptr, target, "Thread", 0)
+Thread::Thread(Runnable *targetRef) : Thread(nullptr, targetRef, "Thread", 0)
 {
 }
 
-Thread::Thread(ThreadGroup * /*group*/, Runnable *target, const java::String &name, long long stackSize)
-    : target(target), name(name), stackSize(stackSize), thread(), joinable(false)
+Thread::Thread(ThreadGroup * /*group*/, Runnable *targetRef, const java::String &name, long long stackSize)
+    : targetRef(targetRef), name(name), stackSize(stackSize), thread(), joinable(false)
 {
 }
 
@@ -66,10 +81,11 @@ Thread::start()
 {
     // The new thread waits until this object knows it: then its task may
     // destroy this object
+    /// OWN: deleted in this function.
     ThreadStartup *startup = new ThreadStartup();
-    startup->task = target;
-    pthread_mutex_init(&startup->started, nullptr);
-    pthread_mutex_lock(&startup->started);
+    startup->setTaskRef(targetRef);
+    pthread_mutex_init(startup->getStarted(), nullptr);
+    pthread_mutex_lock(startup->getStarted());
     pthread_attr_t attributes;
     pthread_attr_init(&attributes);
     if ( stackSize > 0 ) {
@@ -80,14 +96,14 @@ Thread::start()
     const int error = pthread_create(&newThread, &attributes, runThreadStartup, startup);
     pthread_attr_destroy(&attributes);
     if ( error != 0 ) {
-        pthread_mutex_unlock(&startup->started);
-        pthread_mutex_destroy(&startup->started);
+        pthread_mutex_unlock(startup->getStarted());
+        pthread_mutex_destroy(startup->getStarted());
         delete startup;
         return;
     }
     thread = newThread;
     joinable = true;
-    pthread_mutex_unlock(&startup->started);
+    pthread_mutex_unlock(startup->getStarted());
 }
 
 void

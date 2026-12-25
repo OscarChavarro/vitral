@@ -3,8 +3,9 @@
 
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 
-const char *MonitoredPersistenceElement::IMPLICITLY_CLOSED = "implicitly closed";
+const char *const MonitoredPersistenceElement::IMPLICITLY_CLOSED = "implicitly closed";
 
+/// BORROW (return): string constant; never deleted by the caller.
 static const char *
 statusName(int status)
 {
@@ -37,13 +38,13 @@ shortText(const java::String &text)
     return text;
 }
 
-MonitoredPersistenceElement::MonitoredPersistenceElement(PersistenceElement *inner, PersistenceEventSink *sink):
-    inner(inner), sink(sink), openLabels(nullptr), currentPosition(0), nextSequence(0), nextLabelId(0),
+MonitoredPersistenceElement::MonitoredPersistenceElement(PersistenceElement *innerRef, PersistenceEventSink *sinkRef):
+    innerRef(innerRef), sinkRef(sinkRef), openLabels(nullptr), currentPosition(0), nextSequence(0), nextLabelId(0),
     valueCapture(true), positionQueryCapture(false)
 {
     long offset = 0;
 
-    if ( inner->isSeekable() && inner->position(&offset) == PERSISTENCE_OK ) {
+    if ( innerRef->isSeekable() && innerRef->position(&offset) == PERSISTENCE_OK ) {
         currentPosition = offset;
     }
 }
@@ -51,6 +52,7 @@ MonitoredPersistenceElement::MonitoredPersistenceElement(PersistenceElement *inn
 MonitoredPersistenceElement::~MonitoredPersistenceElement()
 {
     while ( openLabels != nullptr ) {
+        /// OWN: entry taken out of the stack `openLabels`; deleted in this loop with its label.
         MonitoredPersistenceOpenLabel *top = openLabels;
         openLabels = top->getBelow();
         delete top->getLabel();
@@ -61,7 +63,7 @@ MonitoredPersistenceElement::~MonitoredPersistenceElement()
 PersistenceElement *
 MonitoredPersistenceElement::getInner()
 {
-    return inner;
+    return innerRef;
 }
 
 void
@@ -89,7 +91,7 @@ MonitoredPersistenceElement::innerPosition(long estimate)
 {
     long offset = 0;
 
-    return inner->position(&offset) == PERSISTENCE_OK ? offset : estimate;
+    return innerRef->position(&offset) == PERSISTENCE_OK ? offset : estimate;
 }
 
 void
@@ -111,7 +113,7 @@ MonitoredPersistenceElement::report(PersistenceOperation operation, PersistenceD
         event.setValue(shortText(value));
     }
     event.setParentLabelId(parentLabelId());
-    sink->accept(event);
+    sinkRef->accept(event);
 }
 
 int
@@ -130,29 +132,29 @@ MonitoredPersistenceElement::reportFailure(int status, PersistenceDataType dataT
     event.setParentLabelId(parentLabelId());
     event.setErrorPresent(true);
     event.setError(statusName(status));
-    sink->accept(event);
+    sinkRef->accept(event);
     return status;
 }
 
 int
-MonitoredPersistenceElement::readText(int status, PersistenceDataType dataType, long start, java::String *text)
+MonitoredPersistenceElement::readText(int status, PersistenceDataType dataType, long start, java::String *textRef)
 {
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, dataType, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_READ, dataType, PERSISTENCE_NOT_APPLICABLE, start, innerPosition(start) - start,
-           valueCapture ? *text : java::String());
+           valueCapture ? *textRef : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::writeText(int status, PersistenceDataType dataType, long start, const char *text)
+MonitoredPersistenceElement::writeText(int status, PersistenceDataType dataType, long start, const char *textRef)
 {
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, dataType, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_WRITE, dataType, PERSISTENCE_NOT_APPLICABLE, start,
-           (long)(text == nullptr ? 0 : strlen(text)) + 1, java::String(text == nullptr ? "" : text));
+           (long)(textRef == nullptr ? 0 : strlen(textRef)) + 1, java::String(textRef == nullptr ? "" : textRef));
     return status;
 }
 
@@ -161,15 +163,15 @@ MonitoredPersistenceElement::writeText(int status, PersistenceDataType dataType,
 bool
 MonitoredPersistenceElement::isSeekable()
 {
-    return inner->isSeekable();
+    return innerRef->isSeekable();
 }
 
 int
-MonitoredPersistenceElement::position(long *offset)
+MonitoredPersistenceElement::position(long *offsetRef)
 {
     PersistenceEvent event;
 
-    if ( offset == nullptr ) {
+    if ( offsetRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     if ( positionQueryCapture ) {
@@ -178,9 +180,9 @@ MonitoredPersistenceElement::position(long *offset)
         event.setOffset(currentPosition);
         event.setTargetOffset(currentPosition);
         event.setParentLabelId(parentLabelId());
-        sink->accept(event);
+        sinkRef->accept(event);
     }
-    *offset = currentPosition;
+    *offsetRef = currentPosition;
     return PERSISTENCE_OK;
 }
 
@@ -188,7 +190,7 @@ int
 MonitoredPersistenceElement::seek(long offset)
 {
     long start = currentPosition;
-    int status = inner->seek(offset);
+    int status = innerRef->seek(offset);
     PersistenceEvent event;
 
     if ( status != PERSISTENCE_OK ) {
@@ -200,7 +202,7 @@ MonitoredPersistenceElement::seek(long offset)
     event.setOffset(start);
     event.setTargetOffset(offset);
     event.setParentLabelId(parentLabelId());
-    sink->accept(event);
+    sinkRef->accept(event);
     return status;
 }
 
@@ -208,7 +210,7 @@ int
 MonitoredPersistenceElement::skip(long count)
 {
     long start = currentPosition;
-    int status = inner->skip(count);
+    int status = innerRef->skip(count);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_NONE, PERSISTENCE_NOT_APPLICABLE, start);
@@ -218,256 +220,256 @@ MonitoredPersistenceElement::skip(long count)
 }
 
 int
-MonitoredPersistenceElement::length(long *size)
+MonitoredPersistenceElement::length(long *sizeRef)
 {
-    return inner->length(size);
+    return innerRef->length(sizeRef);
 }
 
 //= Reads ===================================================================
 
 int
-MonitoredPersistenceElement::readInt8(int *value)
+MonitoredPersistenceElement::readInt8(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt8(value);
+    int status = innerRef->readInt8(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readUInt8(int *value)
+MonitoredPersistenceElement::readUInt8(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readUInt8(value);
+    int status = innerRef->readUInt8(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT8, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT8, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt16LE(int *value)
+MonitoredPersistenceElement::readInt16LE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt16LE(value);
+    int status = innerRef->readInt16LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start, 2,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt16BE(int *value)
+MonitoredPersistenceElement::readInt16BE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt16BE(value);
+    int status = innerRef->readInt16BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start, 2,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readUInt16LE(int *value)
+MonitoredPersistenceElement::readUInt16LE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readUInt16LE(value);
+    int status = innerRef->readUInt16LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT16, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT16, PERSISTENCE_LITTLE_ENDIAN, start, 2,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readUInt16BE(int *value)
+MonitoredPersistenceElement::readUInt16BE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readUInt16BE(value);
+    int status = innerRef->readUInt16BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT16, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT16, PERSISTENCE_BIG_ENDIAN, start, 2,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt32LE(int *value)
+MonitoredPersistenceElement::readInt32LE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt32LE(value);
+    int status = innerRef->readInt32LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt32BE(int *value)
+MonitoredPersistenceElement::readInt32BE(int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt32BE(value);
+    int status = innerRef->readInt32BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readUInt32LE(unsigned int *value)
+MonitoredPersistenceElement::readUInt32LE(unsigned int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readUInt32LE(value);
+    int status = innerRef->readUInt32LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readUInt32BE(unsigned int *value)
+MonitoredPersistenceElement::readUInt32BE(unsigned int *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readUInt32BE(value);
+    int status = innerRef->readUInt32BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_UINT32, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_UINT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt64LE(long long *value)
+MonitoredPersistenceElement::readInt64LE(long long *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt64LE(value);
+    int status = innerRef->readInt64LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readInt64BE(long long *value)
+MonitoredPersistenceElement::readInt64BE(long long *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readInt64BE(value);
+    int status = innerRef->readInt64BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? java::String::valueOf(*value) : java::String());
+           valueCapture ? java::String::valueOf(*valueRef) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readFloat32LE(float *value)
+MonitoredPersistenceElement::readFloat32LE(float *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readFloat32LE(value);
+    int status = innerRef->readFloat32LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start, 4,
-           valueCapture ? numberText(*value, 9) : java::String());
+           valueCapture ? numberText(*valueRef, 9) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readFloat32BE(float *value)
+MonitoredPersistenceElement::readFloat32BE(float *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readFloat32BE(value);
+    int status = innerRef->readFloat32BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start, 4,
-           valueCapture ? numberText(*value, 9) : java::String());
+           valueCapture ? numberText(*valueRef, 9) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readFloat64LE(double *value)
+MonitoredPersistenceElement::readFloat64LE(double *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readFloat64LE(value);
+    int status = innerRef->readFloat64LE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start, 8,
-           valueCapture ? numberText(*value, 17) : java::String());
+           valueCapture ? numberText(*valueRef, 17) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readFloat64BE(double *value)
+MonitoredPersistenceElement::readFloat64BE(double *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readFloat64BE(value);
+    int status = innerRef->readFloat64BE(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start, 8,
-           valueCapture ? numberText(*value, 17) : java::String());
+           valueCapture ? numberText(*valueRef, 17) : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readBoolean(bool *value)
+MonitoredPersistenceElement::readBoolean(bool *valueRef)
 {
     long start = currentPosition;
-    int status = inner->readBoolean(value);
+    int status = innerRef->readBoolean(valueRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start, 1,
-           valueCapture ? java::String(*value ? "true" : "false") : java::String());
+           valueCapture ? java::String(*valueRef ? "true" : "false") : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readBytes(unsigned char *buffer, int offset, int count)
+MonitoredPersistenceElement::readBytes(unsigned char *bufferRef, int offset, int count)
 {
     long start = currentPosition;
-    int status = inner->readBytes(buffer, offset, count);
+    int status = innerRef->readBytes(bufferRef, offset, count);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BYTES, PERSISTENCE_NOT_APPLICABLE, start);
@@ -477,58 +479,58 @@ MonitoredPersistenceElement::readBytes(unsigned char *buffer, int offset, int co
 }
 
 int
-MonitoredPersistenceElement::readFixedSizeAsciiString(int size, java::String *text)
+MonitoredPersistenceElement::readFixedSizeAsciiString(int size, java::String *textRef)
 {
     long start = currentPosition;
-    int status = inner->readFixedSizeAsciiString(size, text);
+    int status = innerRef->readFixedSizeAsciiString(size, textRef);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FIXED_ASCII_STRING, PERSISTENCE_NOT_APPLICABLE, start);
     }
     report(PERSISTENCE_OP_READ, PERSISTENCE_FIXED_ASCII_STRING, PERSISTENCE_NOT_APPLICABLE, start,
-           size > 0 ? size : 0, valueCapture ? *text : java::String());
+           size > 0 ? size : 0, valueCapture ? *textRef : java::String());
     return status;
 }
 
 int
-MonitoredPersistenceElement::readAsciiString(java::String *text)
+MonitoredPersistenceElement::readAsciiString(java::String *textRef)
 {
     long start = currentPosition;
 
-    return readText(inner->readAsciiString(text), PERSISTENCE_ASCII_STRING, start, text);
+    return readText(innerRef->readAsciiString(textRef), PERSISTENCE_ASCII_STRING, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::readUtf8String(java::String *text)
+MonitoredPersistenceElement::readUtf8String(java::String *textRef)
 {
     long start = currentPosition;
 
-    return readText(inner->readUtf8String(text), PERSISTENCE_UTF8_STRING, start, text);
+    return readText(innerRef->readUtf8String(textRef), PERSISTENCE_UTF8_STRING, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::readAsciiLine(java::String *text)
+MonitoredPersistenceElement::readAsciiLine(java::String *textRef)
 {
     long start = currentPosition;
 
-    return readText(inner->readAsciiLine(text), PERSISTENCE_ASCII_LINE, start, text);
+    return readText(innerRef->readAsciiLine(textRef), PERSISTENCE_ASCII_LINE, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::readUtf8Line(java::String *text)
+MonitoredPersistenceElement::readUtf8Line(java::String *textRef)
 {
     long start = currentPosition;
 
-    return readText(inner->readUtf8Line(text), PERSISTENCE_UTF8_LINE, start, text);
+    return readText(innerRef->readUtf8Line(textRef), PERSISTENCE_UTF8_LINE, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::readAsciiToken(const unsigned char *separators, int separatorsLength, java::String *text)
+MonitoredPersistenceElement::readAsciiToken(const unsigned char *separatorsRef, int separatorsLength, java::String *textRef)
 {
     long start = currentPosition;
 
-    return readText(inner->readAsciiToken(separators, separatorsLength, text), PERSISTENCE_ASCII_TOKEN, start,
-                    text);
+    return readText(innerRef->readAsciiToken(separatorsRef, separatorsLength, textRef), PERSISTENCE_ASCII_TOKEN, start,
+                    textRef);
 }
 
 //= Writes ==================================================================
@@ -537,7 +539,7 @@ int
 MonitoredPersistenceElement::writeInt8(int value)
 {
     long start = currentPosition;
-    int status = inner->writeInt8(value);
+    int status = innerRef->writeInt8(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT8, PERSISTENCE_NOT_APPLICABLE, start);
@@ -551,7 +553,7 @@ int
 MonitoredPersistenceElement::writeInt16LE(int value)
 {
     long start = currentPosition;
-    int status = inner->writeInt16LE(value);
+    int status = innerRef->writeInt16LE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_LITTLE_ENDIAN, start);
@@ -565,7 +567,7 @@ int
 MonitoredPersistenceElement::writeInt16BE(int value)
 {
     long start = currentPosition;
-    int status = inner->writeInt16BE(value);
+    int status = innerRef->writeInt16BE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT16, PERSISTENCE_BIG_ENDIAN, start);
@@ -579,7 +581,7 @@ int
 MonitoredPersistenceElement::writeInt32LE(int value)
 {
     long start = currentPosition;
-    int status = inner->writeInt32LE(value);
+    int status = innerRef->writeInt32LE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_LITTLE_ENDIAN, start);
@@ -593,7 +595,7 @@ int
 MonitoredPersistenceElement::writeInt32BE(int value)
 {
     long start = currentPosition;
-    int status = inner->writeInt32BE(value);
+    int status = innerRef->writeInt32BE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT32, PERSISTENCE_BIG_ENDIAN, start);
@@ -607,7 +609,7 @@ int
 MonitoredPersistenceElement::writeInt64LE(long long value)
 {
     long start = currentPosition;
-    int status = inner->writeInt64LE(value);
+    int status = innerRef->writeInt64LE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_LITTLE_ENDIAN, start);
@@ -621,7 +623,7 @@ int
 MonitoredPersistenceElement::writeInt64BE(long long value)
 {
     long start = currentPosition;
-    int status = inner->writeInt64BE(value);
+    int status = innerRef->writeInt64BE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_INT64, PERSISTENCE_BIG_ENDIAN, start);
@@ -635,7 +637,7 @@ int
 MonitoredPersistenceElement::writeFloat32LE(float value)
 {
     long start = currentPosition;
-    int status = inner->writeFloat32LE(value);
+    int status = innerRef->writeFloat32LE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_LITTLE_ENDIAN, start);
@@ -649,7 +651,7 @@ int
 MonitoredPersistenceElement::writeFloat32BE(float value)
 {
     long start = currentPosition;
-    int status = inner->writeFloat32BE(value);
+    int status = innerRef->writeFloat32BE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT32, PERSISTENCE_BIG_ENDIAN, start);
@@ -663,7 +665,7 @@ int
 MonitoredPersistenceElement::writeFloat64LE(double value)
 {
     long start = currentPosition;
-    int status = inner->writeFloat64LE(value);
+    int status = innerRef->writeFloat64LE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_LITTLE_ENDIAN, start);
@@ -677,7 +679,7 @@ int
 MonitoredPersistenceElement::writeFloat64BE(double value)
 {
     long start = currentPosition;
-    int status = inner->writeFloat64BE(value);
+    int status = innerRef->writeFloat64BE(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_FLOAT64, PERSISTENCE_BIG_ENDIAN, start);
@@ -691,7 +693,7 @@ int
 MonitoredPersistenceElement::writeBoolean(bool value)
 {
     long start = currentPosition;
-    int status = inner->writeBoolean(value);
+    int status = innerRef->writeBoolean(value);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BOOLEAN, PERSISTENCE_NOT_APPLICABLE, start);
@@ -702,10 +704,10 @@ MonitoredPersistenceElement::writeBoolean(bool value)
 }
 
 int
-MonitoredPersistenceElement::writeBytes(const unsigned char *buffer, int offset, int count)
+MonitoredPersistenceElement::writeBytes(const unsigned char *bufferRef, int offset, int count)
 {
     long start = currentPosition;
-    int status = inner->writeBytes(buffer, offset, count);
+    int status = innerRef->writeBytes(bufferRef, offset, count);
 
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_BYTES, PERSISTENCE_NOT_APPLICABLE, start);
@@ -715,49 +717,51 @@ MonitoredPersistenceElement::writeBytes(const unsigned char *buffer, int offset,
 }
 
 int
-MonitoredPersistenceElement::writeAsciiString(const char *text)
+MonitoredPersistenceElement::writeAsciiString(const char *textRef)
 {
     long start = currentPosition;
 
-    return writeText(inner->writeAsciiString(text), PERSISTENCE_ASCII_STRING, start, text);
+    return writeText(innerRef->writeAsciiString(textRef), PERSISTENCE_ASCII_STRING, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::writeUtf8String(const char *text)
+MonitoredPersistenceElement::writeUtf8String(const char *textRef)
 {
     long start = currentPosition;
 
-    return writeText(inner->writeUtf8String(text), PERSISTENCE_UTF8_STRING, start, text);
+    return writeText(innerRef->writeUtf8String(textRef), PERSISTENCE_UTF8_STRING, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::writeAsciiLine(const char *text)
+MonitoredPersistenceElement::writeAsciiLine(const char *textRef)
 {
     long start = currentPosition;
 
-    return writeText(inner->writeAsciiLine(text), PERSISTENCE_ASCII_LINE, start, text);
+    return writeText(innerRef->writeAsciiLine(textRef), PERSISTENCE_ASCII_LINE, start, textRef);
 }
 
 int
-MonitoredPersistenceElement::writeUtf8Line(const char *text)
+MonitoredPersistenceElement::writeUtf8Line(const char *textRef)
 {
     long start = currentPosition;
 
-    return writeText(inner->writeUtf8Line(text), PERSISTENCE_UTF8_LINE, start, text);
+    return writeText(innerRef->writeUtf8Line(textRef), PERSISTENCE_UTF8_LINE, start, textRef);
 }
 
 int
 MonitoredPersistenceElement::flush()
 {
-    return inner->flush();
+    return innerRef->flush();
 }
 
 //= Labels ==================================================================
 
 PersistenceLabel *
-MonitoredPersistenceElement::startLabel(const char *typeName, const char *name)
+MonitoredPersistenceElement::startLabel(const char *typeNameRef, const char *nameRef)
 {
-    PersistenceLabel *label = new PersistenceLabel(this, nextLabelId++, typeName, name);
+    /// OWN: handed to `label`, returned to the caller.
+    PersistenceLabel *label = new PersistenceLabel(this, nextLabelId++, typeNameRef, nameRef);
+    /// OWN: handed to `openLabels`.
     MonitoredPersistenceOpenLabel *open = new MonitoredPersistenceOpenLabel;
     PersistenceEvent event;
 
@@ -768,9 +772,9 @@ MonitoredPersistenceElement::startLabel(const char *typeName, const char *name)
     event.setParentLabelId(parentLabelId());
     event.setLabelType(label->getTypeName());
     event.setLabelName(label->getName());
-    sink->accept(event);
+    sinkRef->accept(event);
     open->setLabel(label);
-    open->setInner(inner->startLabel(label->getTypeName(), label->getName()));
+    open->setInner(innerRef->startLabel(label->getTypeName(), label->getName()));
     open->setStart(currentPosition);
     open->setBelow(openLabels);
     openLabels = open;
@@ -779,48 +783,51 @@ MonitoredPersistenceElement::startLabel(const char *typeName, const char *name)
 
 /// Reports the end of the label on top of the stack, and takes it out
 void
-MonitoredPersistenceElement::reportLabelEnd(MonitoredPersistenceOpenLabel *open, const char *error)
+MonitoredPersistenceElement::reportLabelEnd(MonitoredPersistenceOpenLabel *openRef, const char *errorRef)
 {
     PersistenceEvent event;
 
-    openLabels = open->getBelow();
+    openLabels = openRef->getBelow();
     event.setSequence(nextSequence++);
     event.setOperation(PERSISTENCE_OP_LABEL_END);
-    event.setOffset(open->getStart());
-    event.setLength(currentPosition - open->getStart());
-    event.setLabelId(open->getLabel()->getId());
+    event.setOffset(openRef->getStart());
+    event.setLength(currentPosition - openRef->getStart());
+    event.setLabelId(openRef->getLabel()->getId());
     event.setParentLabelId(parentLabelId());
-    event.setLabelType(open->getLabel()->getTypeName());
-    event.setLabelName(open->getLabel()->getName());
-    event.setValuePresent(open->getLabel()->getText().length() > 0);
-    event.setValue(open->getLabel()->getText());
-    if ( error != nullptr ) {
+    event.setLabelType(openRef->getLabel()->getTypeName());
+    event.setLabelName(openRef->getLabel()->getName());
+    event.setValuePresent(openRef->getLabel()->getText().length() > 0);
+    event.setValue(openRef->getLabel()->getText());
+    if ( errorRef != nullptr ) {
         event.setErrorPresent(true);
-        event.setError(error);
+        event.setError(errorRef);
     }
-    sink->accept(event);
+    sinkRef->accept(event);
 }
 
 void
-MonitoredPersistenceElement::endLabel(PersistenceLabel *label)
+MonitoredPersistenceElement::endLabel(PersistenceLabel *labelRef)
 {
-    MonitoredPersistenceOpenLabel *open;
+    /// BORROW: `openLabels`, result of `MonitoredPersistenceOpenLabel::getBelow`; valid in this
+    /// function; never deleted here.
+    MonitoredPersistenceOpenLabel *openRef;
+    /// OWN: entry taken out of the stack `openLabels`; deleted in this loop with its label.
     MonitoredPersistenceOpenLabel *top;
 
-    for ( open = openLabels; open != nullptr && open->getLabel() != label; open = open->getBelow() ) {
+    for ( openRef = openLabels; openRef != nullptr && openRef->getLabel() != labelRef; openRef = openRef->getBelow() ) {
     }
-    if ( open == nullptr ) {
+    if ( openRef == nullptr ) {
         return;
     }
     do {
         top = openLabels;
-        reportLabelEnd(top, top == open ? (const char *)nullptr : IMPLICITLY_CLOSED);
-        if ( top == open ) {
-            inner->endLabel(top->getInner());
+        reportLabelEnd(top, top == openRef ? (const char *)nullptr : IMPLICITLY_CLOSED);
+        if ( top == openRef ) {
+            innerRef->endLabel(top->getInner());
         }
         delete top->getLabel();
         delete top;
-    } while ( top != open );
+    } while ( top != openRef );
 }
 
 int
@@ -830,13 +837,14 @@ MonitoredPersistenceElement::close()
     int status;
 
     while ( openLabels != nullptr ) {
+        /// OWN: entry taken out of the stack `openLabels`; deleted in this loop with its label.
         MonitoredPersistenceOpenLabel *top = openLabels;
         reportLabelEnd(top, IMPLICITLY_CLOSED);
-        inner->endLabel(top->getInner());
+        innerRef->endLabel(top->getInner());
         delete top->getLabel();
         delete top;
     }
-    status = inner->close();
+    status = innerRef->close();
     if ( status != PERSISTENCE_OK ) {
         return reportFailure(status, PERSISTENCE_NONE, PERSISTENCE_NOT_APPLICABLE, start);
     }

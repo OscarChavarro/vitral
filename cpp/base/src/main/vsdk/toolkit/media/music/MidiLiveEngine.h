@@ -32,7 +32,8 @@ class MidiLiveEngine
     /**
     Takes the last samples that were made, both sides joined, from -1 to 1 and from the oldest one, silence included
     */
-    virtual void readWave(double *samples, int count) = 0;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void readWave(double *samplesRef, int count) = 0;
 
     /**
     The frames of a second of the wave

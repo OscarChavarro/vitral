@@ -9,17 +9,17 @@
 #include "vsdk/toolkit/gui/viewport/ViewportInteractionTechniques.h"
 
 ViewportInteractionTechniques::ViewportInteractionTechniques(
-    Camera* camera, RendererConfiguration* rendererConfiguration)
+    Camera* cameraRef, RendererConfiguration* rendererConfigurationRef)
 {
-    cameraController = new CameraControllerAquynza(camera);
+    cameraController = new CameraControllerAquynza(cameraRef);
     qualityController =
-        new RendererConfigurationController(rendererConfiguration);
-    translationGizmo = new TranslateGizmo(camera);
+        new RendererConfigurationController(rendererConfigurationRef);
+    translationGizmo = new TranslateGizmo(cameraRef);
     translationTechnique =
         new TranslateGizmoInteractionTechnique(translationGizmo);
-    rotateGizmo = new RotateGizmo(camera);
+    rotateGizmo = new RotateGizmo(cameraRef);
     rotationTechnique = new RotateGizmoInteractionTechnique(rotateGizmo);
-    scaleGizmo = new ScaleGizmo(camera);
+    scaleGizmo = new ScaleGizmo(cameraRef);
     scaleTechnique = new ScaleGizmoInteractionTechnique(scaleGizmo);
 }
 
@@ -73,15 +73,15 @@ ScaleGizmo* ViewportInteractionTechniques::getScaleGizmo() const
     return scaleGizmo;
 }
 
-void ViewportInteractionTechniques::setCamera(Camera* camera)
+void ViewportInteractionTechniques::setCamera(Camera* cameraRef)
 {
-    cameraController->setCamera(camera);
+    cameraController->setCamera(cameraRef);
 }
 
 void ViewportInteractionTechniques::setRendererConfiguration(
-    RendererConfiguration* rendererConfiguration)
+    RendererConfiguration* rendererConfigurationRef)
 {
-    qualityController->setRendererConfiguration(rendererConfiguration);
+    qualityController->setRendererConfiguration(rendererConfigurationRef);
 }
 
 bool ViewportInteractionTechniques::processCameraKeyPressedEvent(
@@ -162,9 +162,9 @@ bool ViewportInteractionTechniques::processTranslationMousePressedEvent(
 }
 
 bool ViewportInteractionTechniques::processTranslationMousePressedEvent(
-    const MouseEvent& event, Viewport* viewport)
+    const MouseEvent& event, Viewport* viewportRef)
 {
-    return translationTechnique->processMousePressedEvent(event, viewport);
+    return translationTechnique->processMousePressedEvent(event, viewportRef);
 }
 
 Viewport* ViewportInteractionTechniques::getTranslationDragViewport() const
@@ -179,9 +179,9 @@ void ViewportInteractionTechniques::setTranslationCursorWrapEnabled(
 }
 
 bool ViewportInteractionTechniques::consumeTranslationCursorWarp(
-    TranslateGizmoInteractionTechnique::CursorWarp* outWarp)
+    TranslateGizmoInteractionTechnique::CursorWarp* outWarpRef)
 {
-    return translationTechnique->consumeCursorWarp(outWarp);
+    return translationTechnique->consumeCursorWarp(outWarpRef);
 }
 
 bool ViewportInteractionTechniques::processTranslationMouseReleasedEvent(
@@ -232,9 +232,9 @@ bool ViewportInteractionTechniques::processRotationMousePressedEvent(
 }
 
 bool ViewportInteractionTechniques::processRotationMousePressedEvent(
-    const MouseEvent& event, Viewport* viewport)
+    const MouseEvent& event, Viewport* viewportRef)
 {
-    return rotationTechnique->processMousePressedEvent(event, viewport);
+    return rotationTechnique->processMousePressedEvent(event, viewportRef);
 }
 
 Viewport* ViewportInteractionTechniques::getRotationDragViewport() const
@@ -296,9 +296,9 @@ bool ViewportInteractionTechniques::processScaleMousePressedEvent(
 }
 
 bool ViewportInteractionTechniques::processScaleMousePressedEvent(
-    const MouseEvent& event, Viewport* viewport)
+    const MouseEvent& event, Viewport* viewportRef)
 {
-    return scaleTechnique->processMousePressedEvent(event, viewport);
+    return scaleTechnique->processMousePressedEvent(event, viewportRef);
 }
 
 Viewport* ViewportInteractionTechniques::getScaleDragViewport() const

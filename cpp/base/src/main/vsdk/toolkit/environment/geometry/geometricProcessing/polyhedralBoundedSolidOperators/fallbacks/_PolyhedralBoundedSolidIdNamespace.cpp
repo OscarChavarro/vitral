@@ -4,19 +4,24 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
+_PolyhedralBoundedSolidIdNamespace::_PolyhedralBoundedSolidIdNamespace()
+    : nextVertexIdValue(0), nextFaceIdValue(0)
+{
+}
+
 _PolyhedralBoundedSolidIdNamespace::_PolyhedralBoundedSolidIdNamespace(
-    PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB)
+    PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef)
 {
     int maxV;
     int maxF;
 
-    maxV = solidA->getMaxVertexId();
-    if ( solidB->getMaxVertexId() > maxV ) {
-        maxV = solidB->getMaxVertexId();
+    maxV = solidARef->getMaxVertexId();
+    if ( solidBRef->getMaxVertexId() > maxV ) {
+        maxV = solidBRef->getMaxVertexId();
     }
-    maxF = solidA->getMaxFaceId();
-    if ( solidB->getMaxFaceId() > maxF ) {
-        maxF = solidB->getMaxFaceId();
+    maxF = solidARef->getMaxFaceId();
+    if ( solidBRef->getMaxFaceId() > maxF ) {
+        maxF = solidBRef->getMaxFaceId();
     }
 
     nextVertexIdValue = maxV + 1;
@@ -24,50 +29,50 @@ _PolyhedralBoundedSolidIdNamespace::_PolyhedralBoundedSolidIdNamespace(
 }
 
 int _PolyhedralBoundedSolidIdNamespace::nextVertexId(
-    PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB)
+    PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef)
 {
     int id;
 
     id = nextVertexIdValue;
     nextVertexIdValue++;
 
-    if ( id > solidA->getMaxVertexId() ) {
-        solidA->setMaxVertexId(id);
+    if ( id > solidARef->getMaxVertexId() ) {
+        solidARef->setMaxVertexId(id);
     }
-    if ( id > solidB->getMaxVertexId() ) {
-        solidB->setMaxVertexId(id);
+    if ( id > solidBRef->getMaxVertexId() ) {
+        solidBRef->setMaxVertexId(id);
     }
 
     return id;
 }
 
 int _PolyhedralBoundedSolidIdNamespace::nextFaceId(
-    PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB)
+    PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef)
 {
     int id;
 
     id = nextFaceIdValue;
     nextFaceIdValue++;
 
-    if ( id > solidA->getMaxFaceId() ) {
-        solidA->setMaxFaceId(id);
+    if ( id > solidARef->getMaxFaceId() ) {
+        solidARef->setMaxFaceId(id);
     }
-    if ( id > solidB->getMaxFaceId() ) {
-        solidB->setMaxFaceId(id);
+    if ( id > solidBRef->getMaxFaceId() ) {
+        solidBRef->setMaxFaceId(id);
     }
 
     return id;
 }
 
-int _PolyhedralBoundedSolidIdNamespace::nextFaceId(PolyhedralBoundedSolid* solid)
+int _PolyhedralBoundedSolidIdNamespace::nextFaceId(PolyhedralBoundedSolid* solidRef)
 {
     int id;
 
     id = nextFaceIdValue;
     nextFaceIdValue++;
 
-    if ( id > solid->getMaxFaceId() ) {
-        solid->setMaxFaceId(id);
+    if ( id > solidRef->getMaxFaceId() ) {
+        solidRef->setMaxFaceId(id);
     }
 
     return id;
@@ -84,40 +89,42 @@ int _PolyhedralBoundedSolidIdNamespace::peekNextFaceId() const
 }
 
 void _PolyhedralBoundedSolidIdNamespace::updmaxnames(
-    PolyhedralBoundedSolid* solidToUpdate, PolyhedralBoundedSolid* referenceSolid)
+    PolyhedralBoundedSolid* solidToUpdateRef, PolyhedralBoundedSolid* referenceSolidRef)
 {
-    _PolyhedralBoundedSolidVertex* v;
-    _PolyhedralBoundedSolidFace* f;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* vRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fRef;
     long i;
 
-    for ( i = 0; i < solidToUpdate->getVerticesList().size(); i++ ) {
-        v = solidToUpdate->getVerticesList().get(i);
-        v->setId(v->getId() + referenceSolid->getMaxVertexId());
-        if ( v->getId() > solidToUpdate->getMaxVertexId() ) {
-            solidToUpdate->setMaxVertexId(v->getId());
+    for ( i = 0; i < solidToUpdateRef->getVerticesList().size(); i++ ) {
+        vRef = solidToUpdateRef->getVerticesList().get(i);
+        vRef->setId(vRef->getId() + referenceSolidRef->getMaxVertexId());
+        if ( vRef->getId() > solidToUpdateRef->getMaxVertexId() ) {
+            solidToUpdateRef->setMaxVertexId(vRef->getId());
         }
     }
 
-    for ( i = 0; i < solidToUpdate->getPolygonsList().size(); i++ ) {
-        f = solidToUpdate->getPolygonsList().get(i);
-        f->setId(f->getId() + referenceSolid->getMaxFaceId());
-        if ( f->getId() > solidToUpdate->getMaxFaceId() ) {
-            solidToUpdate->setMaxFaceId(f->getId());
+    for ( i = 0; i < solidToUpdateRef->getPolygonsList().size(); i++ ) {
+        fRef = solidToUpdateRef->getPolygonsList().get(i);
+        fRef->setId(fRef->getId() + referenceSolidRef->getMaxFaceId());
+        if ( fRef->getId() > solidToUpdateRef->getMaxFaceId() ) {
+            solidToUpdateRef->setMaxFaceId(fRef->getId());
         }
     }
 }
 
 int _PolyhedralBoundedSolidIdNamespace::nextVertexId(
-    PolyhedralBoundedSolid* current, PolyhedralBoundedSolid* other,
-    _PolyhedralBoundedSolidIdNamespace* ns)
+    PolyhedralBoundedSolid* currentRef, PolyhedralBoundedSolid* otherRef,
+    _PolyhedralBoundedSolidIdNamespace* nsRef)
 {
     int a;
     int b;
 
-    if ( ns != nullptr ) {
-        return ns->nextVertexId(current, other);
+    if ( nsRef != nullptr ) {
+        return nsRef->nextVertexId(currentRef, otherRef);
     }
-    a = current->getMaxVertexId();
-    b = other->getMaxVertexId();
+    a = currentRef->getMaxVertexId();
+    b = otherRef->getMaxVertexId();
     return (b > a ? b : a) + 1;
 }

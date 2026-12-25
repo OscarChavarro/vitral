@@ -25,6 +25,7 @@ port note: `parse` gives a new selection, owned by the caller.
 */
 class Md2ViewerElementPath {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const ROOT;
 
     /// True for the path of the whole model
@@ -33,13 +34,15 @@ public:
     /**
     @param elementName an element path
     @param type the type of the element given by the host
-    @param mesh the model, to check the indices
+    @param meshRef the model, to check the indices
     @return the selection the path names (new, owned by the caller), or null
     when it names nothing the viewer can show
     */
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static Md2ViewerSelection* parse(const java::String& elementName,
                                      const java::String& type,
-                                     const Md2Mesh* mesh);
+                                     const Md2Mesh* meshRef);
 
 private:
     /// A name and the index after it, -1 when it has none
@@ -64,16 +67,20 @@ private:
 
     Md2ViewerElementPath();
 
+    /// OWN (return): new object; the caller deletes it.
     static Md2ViewerSelection* selection(int index,
                                          const java::String& elementName,
                                          const java::String& type);
     /// @return false when a segment is not a name with an optional index
+    /// BORROW: `outSegmentsRef`: valid during the call; never deleted here.
     static bool segments(const java::String& elementName,
-                         java::ArrayList<Segment>* outSegments);
+                         java::ArrayList<Segment>* outSegmentsRef);
     static int indexOf(const java::String& digits);
     /// @return a new element (owned by the caller), or null
+    /// BORROW: `listRef`, `elementRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static Element* element(const java::ArrayList<Segment>& segments,
-                            const char* list, const char* element);
+                            const char* listRef, const char* elementRef);
     static int corner(const java::ArrayList<Segment>& rest);
     static java::ArrayList<Segment> subList(
         const java::ArrayList<Segment>& segments, long from);

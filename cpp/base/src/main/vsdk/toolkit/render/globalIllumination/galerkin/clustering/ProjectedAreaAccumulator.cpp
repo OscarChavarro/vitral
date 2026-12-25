@@ -10,10 +10,10 @@ ProjectedAreaAccumulator::~ProjectedAreaAccumulator() {
 
 void
 ProjectedAreaAccumulator::apply(
-    GalerkinElement *galerkinElement,
+    GalerkinElement *galerkinElementRef,
     const GalerkinState * /*galerkinState*/,
     double epsilon) {
-    totalProjectedArea += ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon);
+    totalProjectedArea += ClusterTraversalStrategy::surfaceProjectedAreaToSamplePoint(galerkinElementRef, epsilon);
 }
 
 double

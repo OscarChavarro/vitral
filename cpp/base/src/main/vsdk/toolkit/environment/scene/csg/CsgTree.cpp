@@ -11,23 +11,28 @@ const CsgOperandView* CsgTree::getOperand(long int index) const
 { return index < 0 || index >= operands.size() ? nullptr : operands.get(index); }
 bool CsgTree::canAttach(const CsgOperandView& operand) const
 {
-    const CsgExpression* child = operand.getChildExpression();
-    if (!child) return true;
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childRef = operand.getChildExpression();
+    if (!childRef) return true;
     java::ArrayList<const CsgExpression*> pending;
     java::ArrayList<const CsgExpression*> visited;
-    if (!pending.add(child)) return false;
+    if (!pending.add(childRef)) return false;
     for (long int i = 0; i < pending.size(); ++i) {
-        const CsgExpression* current = pending.get(i);
-        if (current == static_cast<const CsgExpression*>(this)) return false;
+        /// BORROW: element of `pending`; valid in this function; never deleted here.
+        const CsgExpression* currentRef = pending.get(i);
+        if (currentRef == static_cast<const CsgExpression*>(this)) return false;
         bool known = false;
         for (long int j = 0; j < visited.size(); ++j) {
-            if (visited.get(j) == current) { known = true; break; }
+            if (visited.get(j) == currentRef) { known = true; break; }
         }
         if (known) continue;
-        if (!visited.add(current)) return false;
-        for (long int j = 0; j < current->getOperandCount(); ++j) {
-            const CsgOperandView* nested = current->getOperand(j);
-            if (nested && nested->getChildExpression() && !pending.add(nested->getChildExpression()))
+        if (!visited.add(currentRef)) return false;
+        for (long int j = 0; j < currentRef->getOperandCount(); ++j) {
+            /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+            /// here.
+            const CsgOperandView* nestedRef = currentRef->getOperand(j);
+            if (nestedRef && nestedRef->getChildExpression() && !pending.add(nestedRef->getChildExpression()))
                 return false;
         }
     }

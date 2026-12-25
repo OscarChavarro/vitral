@@ -7,6 +7,7 @@ namespace java {
     template <class E>
     class ArrayDeque final : public Object {
     private:
+        /// OWN: deleted in `ArrayDeque::dispose`, `ArrayDeque::doubleCapacity`.
         E *elements;
         long head;
         long tail;

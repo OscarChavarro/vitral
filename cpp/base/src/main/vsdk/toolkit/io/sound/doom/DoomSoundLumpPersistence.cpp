@@ -12,12 +12,15 @@ DoomSoundLump *DoomSoundLumpPersistence::importSoundLump(PersistenceElement &in,
 {
     if (name.startsWith("DP"))
     {
+        /// OWN: deleted in this function.
         const PcSpeakerSound *speaker = DmxPcSpeakerPersistence::importSound(in, length);
         if (speaker == nullptr)
         {
             return nullptr;
         }
+        /// OWN: deleted in this function.
         const PcmSound *waves = PcSpeakerSoundSynthesizer::toPcmSound(*speaker, PC_SPEAKER_SAMPLE_RATE);
+        /// OWN: returned to the caller.
         DoomSoundLump *lump = new DoomSoundLump(
             name, *waves,
             java::String("PC speaker, ") + java::String::valueOf(speaker->getLength()) + " tones");
@@ -25,11 +28,13 @@ DoomSoundLump *DoomSoundLumpPersistence::importSoundLump(PersistenceElement &in,
         delete speaker;
         return lump;
     }
+    /// OWN: deleted in this function.
     const PcmSound *sound = DmxSoundPersistence::importSound(in, length);
     if (sound == nullptr)
     {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     DoomSoundLump *lump = new DoomSoundLump(name, *sound, sound->describeFormat());
     delete sound;
     return lump;

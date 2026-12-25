@@ -30,20 +30,27 @@ class WorkerPool {
     /** The loop of one pool thread */
     class PoolThread final : public java::Runnable {
       private:
-        WorkerPool *pool;
+        /// BORROW: pool that owns this runnable; outlives its thread.
+        WorkerPool *poolRef;
         int worker;
       public:
-        PoolThread(WorkerPool *inPool, int inWorker);
+        /// BORROW: `inPoolRef`: kept in attribute `poolRef` (see its owner); never deleted here.
+        PoolThread(WorkerPool *inPoolRef, int inWorker);
         void run() final;
     };
 
     const int numberOfWorkers;
     java::ReentrantLock lock;
+    /// OWN: deleted in `WorkerPool::~WorkerPool`.
     java::Condition *workAvailable; // Owned
+    /// OWN: deleted in `WorkerPool::~WorkerPool`.
     java::Condition *workDone; // Owned
+    /// OWN: elements deleted in `WorkerPool::~WorkerPool`.
     java::ArrayList<PoolThread *> runnables; // Owned
+    /// OWN: elements deleted in `WorkerPool::~WorkerPool`.
     java::ArrayList<java::Thread *> threads; // Owned
-    Task *currentTask; // Of the current generation, not owned
+    /// BORROW: task of the caller of `run`; valid until `run` returns; null between runs.
+    Task *currentTaskRef; // Of the current generation, not owned
     long long generation;
     int unfinished; // Pool threads still on the current task
     bool stopping;
@@ -66,7 +73,8 @@ class WorkerPool {
     int getNumberOfWorkers() const;
 
     /** Runs the task on every worker and waits for all of them */
-    void run(Task *task);
+    /// BORROW: `taskRef`: kept in attribute `currentTaskRef` (see its owner); never deleted here.
+    void run(Task *taskRef);
 };
 
 #endif

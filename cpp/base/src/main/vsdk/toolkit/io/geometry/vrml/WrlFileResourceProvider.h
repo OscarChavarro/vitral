@@ -13,7 +13,9 @@ give nothing.
 */
 class WrlFileResourceProvider : public WrlResourceProvider {
   public:
+    /// OWN (return): new element, or null when it can not be had; the caller deletes it.
     PersistenceElement *open(const java::String &url) override;
+    /// OWN (return): new image, or null when it can not be had; the caller deletes it.
     Image *readImage(const java::String &url) override;
 
     /// The local path of a URL, without "file:" or "file://"; an empty text for another scheme

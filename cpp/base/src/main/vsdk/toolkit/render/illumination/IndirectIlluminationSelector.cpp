@@ -4,12 +4,12 @@
 #include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
 #include "vsdk/toolkit/render/illumination/NoIndirectIlluminationProvider.h"
 
-IndirectIlluminationComposition IndirectIlluminationSelector::select(const RendererConfiguration* configuration)
+IndirectIlluminationComposition IndirectIlluminationSelector::select(const RendererConfiguration* configurationRef)
 {
-    if ( configuration == 0 ) {
+    if ( configurationRef == 0 ) {
         return select(IndirectIlluminationModelUtil::DEFAULT_MODELS);
     }
-    return select(configuration->getIndirectIlluminationModels());
+    return select(configurationRef->getIndirectIlluminationModels());
 }
 
 IndirectIlluminationComposition IndirectIlluminationSelector::select(int models)

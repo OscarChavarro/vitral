@@ -15,7 +15,7 @@ Texture::Texture(
     int inWidth,
     int inHeight,
     int inChannels,
-    const unsigned char *inData):
+    const unsigned char *inDataRef):
     width(inWidth),
     height(inHeight),
     channels(inChannels),
@@ -24,11 +24,11 @@ Texture::Texture(
     const long long byteCount = static_cast<long long>(width)
                               * static_cast<long long>(height)
                               * static_cast<long long>(channels);
-    if ( byteCount <= 0 || inData == nullptr ) {
+    if ( byteCount <= 0 || inDataRef == nullptr ) {
         return;
     }
     data = new unsigned char[byteCount];
-    std::memcpy(data, inData, static_cast<size_t>(byteCount));
+    std::memcpy(data, inDataRef, static_cast<size_t>(byteCount));
 }
 
 Texture::~Texture() {

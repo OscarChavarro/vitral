@@ -5,26 +5,28 @@
 #include "vsdk/toolkit/media/music/synthesis/SampledRegion.h"
 #include "vsdk/toolkit/media/music/synthesis/SampledSynthesizerVoice.h"
 
-SampledNotes::SampledNotes(const SampledInstrumentBank &inBank, SampledSynthesizerVoice *inVoices, int inVoiceCount)
-    : MidiNotes(inVoiceCount), bank(inBank), voices(inVoices)
+SampledNotes::SampledNotes(const SampledInstrumentBank &inBank, SampledSynthesizerVoice *inVoicesRef, int inVoiceCount)
+    : MidiNotes(inVoiceCount), bank(inBank), voicesRef(inVoicesRef)
 {
 }
 
 PlayedVoice &SampledNotes::getPlayedVoice(int index) const
 {
-    return voices[index];
+    return voicesRef[index];
 }
 
 void SampledNotes::startNote(int channel, int key, int velocity)
 {
     const bool percussion = channel == GeneralMidi::PERCUSSION_CHANNEL;
-    const SampledInstrument *instrument = percussion ? bank.getPercussion(key) : bank.getProgram(getProgram(channel));
-    if (instrument == nullptr)
+    /// BORROW: result of `SampledInstrumentBank::getProgram`, result of
+    /// `SampledInstrumentBank::getPercussion`; valid in this function; never deleted here.
+    const SampledInstrument *instrumentRef = percussion ? bank.getPercussion(key) : bank.getProgram(getProgram(channel));
+    if (instrumentRef == nullptr)
     {
         return;
     }
-    const SampledRegion &region = instrument->getRegionOfKey(key);
+    const SampledRegion &region = instrumentRef->getRegionOfKey(key);
     const int place = takeVoice(channel, key, velocity, false);
-    voices[place].start(region, region.pitchOf(key), getBend(channel), percussion);
+    voicesRef[place].start(region, region.pitchOf(key), getBend(channel), percussion);
     settleVoice(place);
 }

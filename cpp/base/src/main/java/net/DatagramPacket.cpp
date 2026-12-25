@@ -3,23 +3,23 @@
 namespace java {
 namespace net {
 
-DatagramPacket::DatagramPacket(unsigned char *buffer, int length) : DatagramPacket(buffer, 0, length)
+DatagramPacket::DatagramPacket(unsigned char *bufferRef, int length) : DatagramPacket(bufferRef, 0, length)
 {
 }
 
-DatagramPacket::DatagramPacket(unsigned char *buffer, int offset, int length)
-    : buffer(nullptr), offset(0), length(0), bufferLength(0), address(InetAddress::getLoopbackAddress()), hasAddress(false), port(0)
+DatagramPacket::DatagramPacket(unsigned char *bufferRef, int offset, int length)
+    : bufferRef(nullptr), offset(0), length(0), bufferLength(0), address(InetAddress::getLoopbackAddress()), hasAddress(false), port(0)
 {
-    setData(buffer, offset, length);
+    setData(bufferRef, offset, length);
 }
 
-DatagramPacket::DatagramPacket(unsigned char *buffer, int length, const InetAddress &address, int port)
-    : DatagramPacket(buffer, 0, length, address, port)
+DatagramPacket::DatagramPacket(unsigned char *bufferRef, int length, const InetAddress &address, int port)
+    : DatagramPacket(bufferRef, 0, length, address, port)
 {
 }
 
-DatagramPacket::DatagramPacket(unsigned char *buffer, int offset, int length, const InetAddress &address, int port)
-    : DatagramPacket(buffer, offset, length)
+DatagramPacket::DatagramPacket(unsigned char *bufferRef, int offset, int length, const InetAddress &address, int port)
+    : DatagramPacket(bufferRef, offset, length)
 {
     setAddress(address);
     setPort(port);
@@ -39,12 +39,12 @@ void DatagramPacket::setPort(int port)
     this->port = port;
 }
 
-void DatagramPacket::setData(unsigned char *buffer, int offset, int length)
+void DatagramPacket::setData(unsigned char *bufferRef, int offset, int length)
 {
-    if ( offset < 0 || length < 0 || (buffer == nullptr && length > 0) ) {
+    if ( offset < 0 || length < 0 || (bufferRef == nullptr && length > 0) ) {
         throw java::IllegalArgumentException("illegal length or offset");
     }
-    this->buffer = buffer;
+    this->bufferRef = bufferRef;
     this->offset = offset;
     this->length = length;
     bufferLength = length;

@@ -22,13 +22,17 @@ public:
     virtual ~ArrayLinkable() {}
 
     /** List that last recorded this element, or null. */
+    /// BORROW (return): list that last recorded this element, or null; only to compare it; never
+    /// deleted by the caller.
     virtual const void* getListOwner() const = 0;
 
     /** Index recorded by `getListOwner()`; meaningless without it. */
     virtual int getListIndex() const = 0;
 
     /** Called by the list only. */
-    virtual void setListSlot(const void* owner, int index) = 0;
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared, never deleted
+    /// here.
+    virtual void setListSlot(const void* ownerRef, int index) = 0;
 };
 
 #endif

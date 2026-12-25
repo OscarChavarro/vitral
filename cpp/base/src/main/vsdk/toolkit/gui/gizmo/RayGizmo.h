@@ -34,6 +34,7 @@ public:
     private:
         double rotationAngleInRadians;
         java::ArrayList<Ray> rays;
+        /// OWN: elements deleted in `RaySnapshot::clear`.
         java::ArrayList<Intersection*> intersections;
 
     public:
@@ -63,6 +64,7 @@ public:
     void setRay(const Ray& ray, double rotationAngleInRadians);
     int getMaxNumOfReflections() const;
     void setMaxNumOfReflections(int maxNumOfReflections);
+    /// BORROW (return): address of `inputGizmo`; never deleted by the caller.
     InputGizmo* getInputGizmo();
     void update();
     bool isVisible() const;
@@ -74,18 +76,25 @@ public:
     void setDisableAfterElapsedSeconds(double disableAfterElapsedSeconds);
     std::time_t getLastDataTime() const;
     std::time_t getPreviousDataTime() const;
+    /// BORROW (return): new current snapshot, or null; owned by this gizmo; valid until the next
+    /// `acquireSnapshot`; never deleted by the caller.
     RaySnapshot* acquireSnapshot();
+    /// BORROW (return): attribute `currentSnapshot`; never deleted by the caller.
     RaySnapshot* getCurrentSnapshot() const;
     double getRotationAngleInRadians() const;
+    /// BORROW (return): attribute `body`; never deleted by the caller.
     SimpleBody* getBody() const;
+    /// BORROW (return): attribute `arrow`; never deleted by the caller.
     Arrow* getArrow() const;
     /**
     Builds the visualization scene with the legacy (not view normalized)
     size.
-    C++ port note: the bodies of the scene are owned by the caller, but the
-    geometries of its ray arrows are owned by the gizmo and are valid until
-    the next call to `buildScene`.
+    C++ port note: the bodies of the scene own their ray arrows, but the
+    geometries of its normals and dots are shared with the gizmo, which must
+    outlive the scene.
     */
+    /// OWN (return): new scene; the caller deletes it, before this gizmo: the bodies of its
+    /// normals and dots refer to `arrow` and `dotSphere`.
     SimpleScene* buildScene() const;
 
     /**
@@ -98,30 +107,36 @@ public:
     narrow (zoomed-in) view produces thinner rays and a wide (zoomed-out)
     view produces thicker ones, preserving their apparent thickness.
 
-    @param camera active camera, or null to retain legacy size
+    @param cameraRef active camera, or null to retain legacy size
     @return a renderer-independent scene describing the ray visualization
     */
-    SimpleScene* buildScene(const Camera* camera) const;
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    /// OWN (return): new scene; the caller deletes it, before this gizmo: the bodies of its
+    /// normals and dots refer to `arrow` and `dotSphere`.
+    SimpleScene* buildScene(const Camera* cameraRef) const;
 
     /**
     Returns the scale to apply to dimensions perpendicular to a ray.
     The reference perspective FOV is 60 degrees, so existing callers that
     use the default camera retain their former world-space thickness.
     */
-    static double calculateViewThicknessScale(const Camera* camera);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static double calculateViewThicknessScale(const Camera* cameraRef);
 
     /**
     Calculates a normal-arrow length that occupies a stable, modest part
     of the viewport height at its hit point.
 
-    @param camera active camera, or null to retain the legacy length
-    @param position surface point where the normal starts, or null to
+    @param cameraRef active camera, or null to retain the legacy length
+    @param positionRef surface point where the normal starts, or null to
     retain the legacy length
     @return normal-arrow length in world units
     */
-    static double calculateVisibleNormalLength(const Camera* camera,
-                                               const Vector3Dd* position);
-    static double calculateVisibleNormalLength(const Camera* camera,
+    /// BORROW: `cameraRef`, `positionRef`: valid during the call; never deleted here.
+    static double calculateVisibleNormalLength(const Camera* cameraRef,
+                                               const Vector3Dd* positionRef);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static double calculateVisibleNormalLength(const Camera* cameraRef,
                                                const Vector3Dd& position);
 
     /**
@@ -129,21 +144,24 @@ public:
     deliberately tied to the visible normal at the ray origin so an open
     ray remains readable at every zoom level.
     */
-    static double calculateMissingRayLength(const Camera* camera,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static double calculateMissingRayLength(const Camera* cameraRef,
                                             const Vector3Dd& origin);
 
     /**
     Model matrix for the roll indicator, with the same view-normalized
     radial scale used by `buildScene(const Camera*)`.
     */
-    Matrix4x4d getRollIndicatorModelMatrix(const Camera* camera) const;
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    Matrix4x4d getRollIndicatorModelMatrix(const Camera* cameraRef) const;
 
     /**
     Model matrix of the roll indicator fin (see `buildRollIndicatorMesh`):
     the one of the arrow (see `getRollIndicatorModelMatrix`), turned by the
     roll angle of the gizmo around the ray direction.
     */
-    Matrix4x4d getRollIndicatorTransformation(const Camera* camera) const;
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    Matrix4x4d getRollIndicatorTransformation(const Camera* cameraRef) const;
 
     /**
     @return the material of the roll indicator fin: a bright yellow
@@ -158,16 +176,19 @@ public:
 
     /**
     @param lights lights of the scene
-    @param camera camera that views the gizmo
-    @param headLight light given by the caller, set to a white light at the
+    @param cameraRef camera that views the gizmo
+    @param headLightRef light given by the caller, set to a white light at the
     camera and selected when there are no lights (C++ port note: the Java
     version creates it)
     @return the lights the gizmo is lit with: the ones of the scene, or the
     head light if there are none
     */
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    /// BORROW: `headLightRef`: light of the caller, may be in the returned list; must outlive that
+    /// list; never deleted here.
     static java::ArrayList<Light*> selectLights(
-        const java::ArrayList<Light*>& lights, const Camera* camera,
-        PointLight* headLight);
+        const java::ArrayList<Light*>& lights, const Camera* cameraRef,
+        PointLight* headLightRef);
 
     /**
     Geometry of a single triangle, used to mark the current roll angle
@@ -187,11 +208,17 @@ public:
         float uvs[6];
 
     public:
+        /// BORROW (return): array `positions`; never deleted by the caller.
         const float *getPositions() const { return positions; }
+        /// BORROW (return): array `positions`; never deleted by the caller.
         float *getPositions() { return positions; }
+        /// BORROW (return): array `normals`; never deleted by the caller.
         const float *getNormals() const { return normals; }
+        /// BORROW (return): array `normals`; never deleted by the caller.
         float *getNormals() { return normals; }
+        /// BORROW (return): array `uvs`; never deleted by the caller.
         const float *getUvs() const { return uvs; }
+        /// BORROW (return): array `uvs`; never deleted by the caller.
         float *getUvs() { return uvs; }
     };
 
@@ -233,18 +260,24 @@ private:
     static const int NUMBER_OF_INPUT_FIELDS = 5;
     static const ColorRgb INPUT_FIELD_COLORS[NUMBER_OF_INPUT_FIELDS];
 
+    /// OWN: deleted in `RayGizmo::~RayGizmo`.
     Arrow* arrow;
+    /// OWN: deleted in `RayGizmo::~RayGizmo`.
     Sphere* dotSphere;
+    /// OWN: deleted in `RayGizmo::~RayGizmo`.
     SimpleBody* body;
+    /// OWN: each call gives a new intersection or null; `RayGizmo::setRay` deletes it.
     java::Function<const Ray&, Intersection*> intersectionCallback;
     InputGizmo inputGizmo;
     int maxNumOfReflections;
     pthread_mutex_t pendingMutex;
+    /// OWN: deleted in `RayGizmo::acquireSnapshot`, `RayGizmo::setRay`, `RayGizmo::~RayGizmo`.
     RaySnapshot* pendingSnapshot;
 
     Vector3Dd currentPosition;
     Vector3Dd currentDirection;
     double currentRotationAngleInRadians;
+    /// OWN: deleted in `RayGizmo::acquireSnapshot`, `RayGizmo::~RayGizmo`.
     RaySnapshot* currentSnapshot;
 
     std::time_t lastDataTime;
@@ -258,31 +291,40 @@ private:
     java::ArrayList<ColorRgb> reflectedRayColors;
     java::ArrayList<ColorRgb> refractedRayColors;
 
-    /// Geometries of the ray arrows of the last scene built (C++ port: the
-    /// Java ones are collected with the scene)
-    mutable java::ArrayList<Arrow*> sceneArrows;
-
-    void clearSceneArrows() const;
+    /// BORROW: `intersectionRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     SimpleBody* buildRayBody(
-        const Ray& ray, const Intersection* intersection, const ColorRgb& color,
+        const Ray& ray, const Intersection* intersectionRef, const ColorRgb& color,
         double arrowTotalLength, double displayedLength,
         double thicknessScale) const;
+    /// OWN (return): new object; the caller deletes it.
     static Arrow* buildRayArrow(double requestedLength);
-    void addNormalBody(SimpleScene* scene, const Intersection* intersection,
-        const ColorRgb& color, const Camera* camera,
+    /// BORROW: `sceneRef`, `intersectionRef`, `cameraRef`: valid during the call; never deleted
+    /// here.
+    void addNormalBody(SimpleScene* sceneRef, const Intersection* intersectionRef,
+        const ColorRgb& color, const Camera* cameraRef,
         double thicknessScale) const;
-    void addDotBodies(SimpleScene* scene, const Ray& ray, const Camera* camera,
+    /// BORROW: `sceneRef`, `cameraRef`: valid during the call; never deleted here.
+    void addDotBodies(SimpleScene* sceneRef, const Ray& ray, const Camera* cameraRef,
         double rayLength, double normalLength, const ColorRgb& rayColor) const;
-    static SimpleBody* buildBody(Arrow* geometry, const Vector3Dd& position, const Matrix4x4d& rotation,
+    /// BORROW: `geometryRef`: `arrow` of the gizmo, or the new arrow of a ray; must outlive the new
+    /// body; never deleted by it.
+    /// OWN (return): new object; the caller deletes it.
+    static SimpleBody* buildBody(Arrow* geometryRef, const Vector3Dd& position, const Matrix4x4d& rotation,
         const Vector3Dd& scale, const ColorRgb& color);
-    static SimpleBody* buildDotBody(Sphere* geometry, const Vector3Dd& position, const ColorRgb& color);
-    static SimpleBody* cloneBody(const SimpleBody* source);
+    /// BORROW: `geometryRef`: sphere `dotSphere` of the gizmo; must outlive the new body; never
+    /// deleted by it.
+    /// OWN (return): new object; the caller deletes it.
+    static SimpleBody* buildDotBody(Sphere* geometryRef, const Vector3Dd& position, const ColorRgb& color);
+    /// OWN (return): new object; the caller deletes it.
     static SimpleMaterial* materialFromColor(const ColorRgb& color);
     void recordDataArrival();
     bool inactivityThresholdExceeded() const;
     void applyTransform(const Vector3Dd& position, const Vector3Dd& direction);
     void syncInputGizmo(const Vector3Dd& position, const Vector3Dd& direction);
-    static Ray* computeReflectedRay(const Ray& incomingRay, const Intersection* intersection);
+    /// BORROW: `intersectionRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Ray* computeReflectedRay(const Ray& incomingRay, const Intersection* intersectionRef);
     static Matrix4x4d rotationFromZToDirection(const Vector3Dd& direction);
 };
 

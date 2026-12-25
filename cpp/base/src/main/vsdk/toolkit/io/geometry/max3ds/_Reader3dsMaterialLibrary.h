@@ -31,10 +31,12 @@ public:
     /**
     @param textureImages gives a new image of a texture map from the name of
     its file; empty for no textures
-    @param scene receives the images of the texture maps
+    @param sceneRef receives the images of the texture maps
     */
+    /// BORROW: `sceneRef`: scene of the caller, which receives and owns the images; must outlive
+    /// this library.
     _Reader3dsMaterialLibrary(const TextureImages& textureImages,
-                              SimpleScene* scene);
+                              SimpleScene* sceneRef);
     ~_Reader3dsMaterialLibrary();
 
     /**
@@ -47,16 +49,22 @@ public:
     int read(const _Reader3dsChunk& materialChunk);
 
     /// A copy of the material with the name, or of the default material
+    /// OWN (return): new object; the caller deletes it.
     SimpleMaterial* material(const java::String& name) const;
 
     /// The texture image of the material with the name, or null
+    /// BORROW (return): image owned by the scene, or null; never deleted by the caller.
     Image* texture(const java::String& name);
 
 private:
     TextureImages textureImages;
-    SimpleScene* scene;
+    /// BORROW: scene of the caller, which receives and owns the images; must outlive this library.
+    SimpleScene* sceneRef;
+    /// OWN: elements deleted in `_Reader3dsMaterialLibrary::~_Reader3dsMaterialLibrary`.
     java::ArrayList<SimpleMaterial*> materials;
     java::ArrayList<java::String> textureFilenames;
+    /// BORROW: elements owned by the scene that received them with `addImage`; null for an image
+    /// not found.
     java::HashMap<java::String, Image*> images;
     bool bumpMapReported;
     bool secondTextureReported;
@@ -64,17 +72,23 @@ private:
     _Reader3dsMaterialLibrary(const _Reader3dsMaterialLibrary& other);
     _Reader3dsMaterialLibrary& operator=(const _Reader3dsMaterialLibrary&);
 
-    int readProperty(const _Reader3dsChunk& chunk, SimpleMaterial* material,
-                     java::String* textureFilename);
+    /// BORROW: `materialRef`, `textureFilenameRef`: valid during the call; never deleted here.
+    int readProperty(const _Reader3dsChunk& chunk, SimpleMaterial* materialRef,
+                     java::String* textureFilenameRef);
     int indexOf(const java::String& name) const;
-    bool reportOnce(bool reported, const char* feature);
-    static int readName(const _Reader3dsChunk& chunk, java::String* outName);
-    static int readColor(const _Reader3dsChunk& colorChunk, const char* role,
-                         ColorRgb* outColor);
+    /// BORROW: `featureRef`: valid during the call; never deleted here.
+    bool reportOnce(bool reported, const char* featureRef);
+    /// BORROW: `outNameRef`: valid during the call; never deleted here.
+    static int readName(const _Reader3dsChunk& chunk, java::String* outNameRef);
+    /// BORROW: `roleRef`, `outColorRef`: valid during the call; never deleted here.
+    static int readColor(const _Reader3dsChunk& colorChunk, const char* roleRef,
+                         ColorRgb* outColorRef);
+    /// BORROW: `roleRef`, `outPercentageRef`: valid during the call; never deleted here.
     static int readPercentage(const _Reader3dsChunk& percentageChunk,
-                              const char* role, int* outPercentage);
+                              const char* roleRef, int* outPercentageRef);
+    /// BORROW: `outFilenameRef`: valid during the call; never deleted here.
     static int readMapFilename(const _Reader3dsChunk& mapChunk,
-                               java::String* outFilename);
+                               java::String* outFilenameRef);
 };
 
 #endif

@@ -190,28 +190,29 @@ bool Torus::isOnSurface(const Vector3Dd& origin, const Vector3Dd& direction,
     return std::fabs(distanceToCircle - minorRadius) <= tolerance;
 }
 
-bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
+bool Torus::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const {
+    /// OWN: deleted in this function.
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
 
-    if (outHit != nullptr) {
-        outHit->setRay(*hit);
-        doExtraInformation(*hit, hit->getT(), outHit);
-        outHit->setRay(*hit);
+    if (outHitRef != nullptr) {
+        outHitRef->setRay(*hit);
+        doExtraInformation(*hit, hit->getT(), outHitRef);
+        outHitRef->setRay(*hit);
     }
     delete hit;
     return true;
 }
 
-void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const {
-    if (outHit == nullptr) return;
+void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const {
+    if (outHitRef == nullptr) return;
 
     Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-    if (outHit->needsPoint()) {
-        outHit->setPoint(p);
+    if (outHitRef->needsPoint()) {
+        outHitRef->setPoint(p);
     }
 
-    if (outHit->needsNormal() || outHit->needsTextureCoordinates() || outHit->needsTangent()) {
+    if (outHitRef->needsNormal() || outHitRef->needsTextureCoordinates() || outHitRef->needsTangent()) {
         double x = p.x(), y = p.y(), z = p.z();
         double sum = x*x + y*y + z*z + majorRadius*majorRadius - minorRadius*minorRadius;
         Vector3Dd grad(
@@ -219,19 +220,19 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) con
             4*y*sum - 8*majorRadius*majorRadius*y,
             4*z*sum);
         Vector3Dd n = grad.normalized();
-        if (outHit->needsNormal()) outHit->setNormal(n);
+        if (outHitRef->needsNormal()) outHitRef->setNormal(n);
 
-        if (outHit->needsTextureCoordinates()) {
+        if (outHitRef->needsTextureCoordinates()) {
             double theta = std::atan2(y, x);
             double ring = std::sqrt(x*x + y*y);
             double phi = std::atan2(z, ring - majorRadius);
-            outHit->setU((theta + M_PI) / (2.0 * M_PI));
-            outHit->setV((phi + M_PI) / (2.0 * M_PI));
+            outHitRef->setU((theta + M_PI) / (2.0 * M_PI));
+            outHitRef->setV((phi + M_PI) / (2.0 * M_PI));
         }
 
-        if (outHit->needsTangent()) {
+        if (outHitRef->needsTangent()) {
             double theta = std::atan2(y, x);
-            outHit->setTangent(Vector3Dd(-std::sin(theta), std::cos(theta), 0));
+            outHitRef->setTangent(Vector3Dd(-std::sin(theta), std::cos(theta), 0));
         }
     }
 }
@@ -262,6 +263,7 @@ PolyhedralBoundedSolid* Torus::exportToPolyhedralBoundedSolid(
 PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
     int majorDivisions, int minorDivisions)
 {
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid;
     Matrix4x4d T;
     Matrix4x4d R;
@@ -291,16 +293,21 @@ PolyhedralBoundedSolid* Torus::buildPolyhedralBoundedSolid(
     }
 
     //- Close the ring: glue the swept face to the starting one -------
-    _PolyhedralBoundedSolidFace* headFace = solid->findFace(2);
-    _PolyhedralBoundedSolidFace* tailFace = solid->findFace(1);
-    PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, headFace, tailFace);
-    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headFace->getId());
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* headFaceRef = solid->findFace(2);
+    /// BORROW: result of `PolyhedralBoundedSolid::findFace`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidFace* tailFaceRef = solid->findFace(1);
+    PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, headFaceRef, tailFaceRef);
+    PolyhedralBoundedSolidTopologyEditing::loopGlue(solid, headFaceRef->getId());
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, false);
 
     return solid;
 }
 
 double* Torus::getMinMax() const {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     double ext = majorRadius + minorRadius;
     m[0] = -ext; m[1] = -ext; m[2] = -minorRadius;

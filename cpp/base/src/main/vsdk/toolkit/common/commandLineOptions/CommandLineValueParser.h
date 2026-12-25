@@ -16,34 +16,39 @@ class CommandLineValueParser {
   public:
     /**
     @return true when `text` is a decimal integer that fits in an `int`;
-    then `value` gets it
+    then `valueRef` gets it
     */
-    static bool parseInteger(const java::String &text, int *value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool parseInteger(const java::String &text, int *valueRef);
 
     /**
     @return true when `text` is a decimal integer that fits in a `long`
     */
-    static bool parseLong(const java::String &text, long *value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool parseLong(const java::String &text, long *valueRef);
 
     /**
     @return true when `text` is a number for `strtod` (decimal or
     exponent notation; `inf` and `nan` are rejected)
     */
-    static bool parseDouble(const java::String &text, double *value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool parseDouble(const java::String &text, double *valueRef);
 
     /**
     Parses `count` numbers with `parseDouble`.
     @return -1 when all of them are numbers, or the index of the first one
     that is not
     */
-    static int parseDoubles(const java::String *texts, int count, double *values);
+    /// BORROW: `textsRef`, `valuesRef`: valid during the call; never deleted here.
+    static int parseDoubles(const java::String *textsRef, int count, double *valuesRef);
 
     /**
-    Splits `text` at the commas: `count` gets the number of pieces, and
-    `pieces` (an array of at least `capacity` strings) the first `capacity`
+    Splits `text` at the commas: `countRef` gets the number of pieces, and
+    `piecesRef` (an array of at least `capacity` strings) the first `capacity`
     of them.
     */
-    static void splitAtCommas(const java::String &text, java::String *pieces, int capacity, int *count);
+    /// BORROW: `piecesRef`, `countRef`: valid during the call; never deleted here.
+    static void splitAtCommas(const java::String &text, java::String *piecesRef, int capacity, int *countRef);
 };
 
 #endif

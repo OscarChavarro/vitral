@@ -9,7 +9,8 @@
 // control.
 class FramebufferImageView : public FramebufferControl {
 public:
-    FramebufferImageView(int width, int height, const uint32_t *rgb);
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    FramebufferImageView(int width, int height, const uint32_t *rgbRef);
 
     int preferredWidth(const Framebuffer &/*surface*/) const override { return imageWidth + 4; }
     int preferredHeight(const Framebuffer &/*surface*/) const override { return imageHeight + 4; }

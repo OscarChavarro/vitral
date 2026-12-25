@@ -7,12 +7,14 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.h"
 class _Polygon2DWA {
 private:
+    /// OWN: elements deleted in `_Polygon2DWA::~_Polygon2DWA`.
     java::ArrayList<_Polygon2DContourWA*> loops;
 
 private:
     static const double MERGE_FRACTION;
     static const double COLLINEARITY_FRACTION;
-    _Polygon2DContourWA* currentLoop;
+    /// ARENA: contour of `loops`; deleted with this polygon.
+    _Polygon2DContourWA* currentLoopRef;
     double mergeDistance;
     double collinearityDistance;
 
@@ -21,6 +23,8 @@ private:
 public:
     _Polygon2DWA();
     _Polygon2DWA(const Polygon2D& polyToCopy, bool copyClean, double scale = 1.0);
+    _Polygon2DWA(const _Polygon2DWA&) = delete;
+    _Polygon2DWA& operator=(const _Polygon2DWA&) = delete;
     ~_Polygon2DWA();
 
     void addVertex(double x, double y, double r, double g, double b);

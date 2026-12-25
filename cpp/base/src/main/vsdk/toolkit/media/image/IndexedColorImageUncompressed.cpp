@@ -26,9 +26,9 @@ int IndexedColorImageUncompressed::getSizeInBytes() const {
     return xSize * ySize + 3 * INT_SIZE_IN_BYTES + POINTER_SIZE_IN_BYTES;
 }
 
-void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void IndexedColorImageUncompressed::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    Image::setArrayAllocator(inArrayAllocator);
+    Image::setArrayAllocator(inArrayAllocatorRef);
     java::ArrayList<char> moved;
     getArrayAllocator()->allocateUint8(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
@@ -87,10 +87,10 @@ void IndexedColorImageUncompressed::putPixel(int x, int y, char colorIndex) {
     }
 }
 
-void IndexedColorImageUncompressed::putPixelRgb(int x, int y, RGBPixel* p) {
-    int ur = (int)(unsigned char)p->r;
-    int ug = (int)(unsigned char)p->g;
-    int ub = (int)(unsigned char)p->b;
+void IndexedColorImageUncompressed::putPixelRgb(int x, int y, RGBPixel* pRef) {
+    int ur = (int)(unsigned char)pRef->getR();
+    int ug = (int)(unsigned char)pRef->getG();
+    int ub = (int)(unsigned char)pRef->getB();
 
     ColorRgb c(
         ((double)ur) / 255.0,
@@ -110,22 +110,24 @@ char IndexedColorImageUncompressed::getPixel(int x, int y) const {
 }
 
 RGBPixel* IndexedColorImageUncompressed::getPixelRgb(int x, int y) const {
+    /// OWN: returned to the caller.
     RGBPixel* p = new RGBPixel();
     getPixelRgb(x, y, p);
     return p;
 }
 
-void IndexedColorImageUncompressed::getPixelRgb(int x, int y, RGBPixel* p) const {
+void IndexedColorImageUncompressed::getPixelRgb(int x, int y, RGBPixel* pRef) const {
     // Indexes beyond the palette take its last color
     int index = (int)(unsigned char)data.get(pixelBaseIndex(x, y));
     if (index > colorTable->size() - 1) {
         index = colorTable->size() - 1;
     }
+    /// OWN: deleted in this function.
     ColorRgb* color = colorTable->getColorAt(index);
 
-    p->r = (char)((int)(color->r() * 255.0 + 0.5));
-    p->g = (char)((int)(color->g() * 255.0 + 0.5));
-    p->b = (char)((int)(color->b() * 255.0 + 0.5));
+    pRef->setR((char)((int)(color->r() * 255.0 + 0.5)));
+    pRef->setG((char)((int)(color->g() * 255.0 + 0.5)));
+    pRef->setB((char)((int)(color->b() * 255.0 + 0.5)));
     delete color;
 }
 
@@ -142,6 +144,9 @@ RGBColorPalette* IndexedColorImageUncompressed::getColorTable() const {
 }
 
 void IndexedColorImageUncompressed::setColorTable(RGBColorPalette* colorTable_) {
+    if ( colorTable != colorTable_ ) {
+        delete colorTable;
+    }
     colorTable = colorTable_;
 }
 
@@ -149,6 +154,7 @@ char* IndexedColorImageUncompressed::getRawImage() const {
     if (data.size() == 0) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     char* copy = new char[xSize * ySize];
     for (int i = 0; i < xSize * ySize; i++) {
         copy[i] = data.get(i);
@@ -156,16 +162,16 @@ char* IndexedColorImageUncompressed::getRawImage() const {
     return copy;
 }
 
-void IndexedColorImageUncompressed::setRawImage(int width, int height, char* imageData) {
+void IndexedColorImageUncompressed::setRawImage(int width, int height, char* imageDataRef) {
     xSize = width;
     ySize = height;
 
     data = java::ArrayList<char>();
-    if (imageData != nullptr) {
+    if (imageDataRef != nullptr) {
         int size = width * height;
         getArrayAllocator()->allocateUint8(data, size);
         for (int i = 0; i < size; i++) {
-            data.get(i) = imageData[i];
+            data.get(i) = imageDataRef[i];
         }
     } else {
         data = java::ArrayList<char>();
@@ -174,13 +180,16 @@ void IndexedColorImageUncompressed::setRawImage(int width, int height, char* ima
 
 IndexedColorImageUncompressed* IndexedColorImageUncompressed::clone() const {
     // Every image deletes its palette: the copy has its own one
+    /// OWN: handed to `colorTable`.
     RGBColorPalette* palette = new RGBColorPalette();
     palette->init(0);
     for (int i = 0; i < colorTable->size(); i++) {
+        /// OWN: deleted in this function.
         ColorRgb* color = colorTable->getColorAt(i);
         palette->addColor(color);
         delete color;
     }
+    /// OWN: returned to the caller.
     IndexedColorImageUncompressed* copy = new IndexedColorImageUncompressed(palette);
     int xxSize = getXSize();
     int yySize = getYSize();
@@ -196,6 +205,7 @@ IndexedColorImageUncompressed* IndexedColorImageUncompressed::clone() const {
 
 RGBAImageUncompressed* IndexedColorImageUncompressed::exportToRgbaImage() const
 {
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* copy;
     int xxSize = getXSize();
     int yySize = getYSize();
@@ -206,11 +216,13 @@ RGBAImageUncompressed* IndexedColorImageUncompressed::exportToRgbaImage() const
 
     copy = new RGBAImageUncompressed();
     copy->init(xxSize, yySize);
-    target.a = (char)128;
+    target.setA((char)128);
     for ( x = 0; x < xxSize; x++ ) {
         for ( y = 0; y < yySize; y++ ) {
             source = getPixel(x, y);
-            target.r = target.g = target.b = source;
+            target.setR(source);
+            target.setG(source);
+            target.setB(source);
             copy->putPixel(x, y, &target);
         }
     }

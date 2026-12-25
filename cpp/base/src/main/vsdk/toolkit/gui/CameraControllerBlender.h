@@ -17,7 +17,8 @@ distance from the camera to the origin. The mouse does not change it.
 */
 class CameraControllerBlender : public CameraController {
 public:
-    explicit CameraControllerBlender(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit CameraControllerBlender(Camera* cameraRef);
     virtual ~CameraControllerBlender() {}
 
     bool processKeyPressedEvent(const KeyEvent& keyEvent) override;
@@ -29,8 +30,12 @@ public:
     bool processMouseDraggedEvent(const MouseEvent& e) override;
     bool processMouseWheelEvent(const MouseEvent& e) override;
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera* getCamera() override;
-    void setCamera(Camera* camera) override;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera* cameraRef) override;
 
     /**
     The keys move the camera by `STEP`: the delta movement is not used.
@@ -41,7 +46,8 @@ private:
     /** Distance that the keys move the camera */
     static const double STEP;
 
-    Camera* camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera* cameraRef;
 
     void turnAroundOrigin(double angle, const Vector3Dd& rotationAxis);
     void move(const Vector3Dd& translation);

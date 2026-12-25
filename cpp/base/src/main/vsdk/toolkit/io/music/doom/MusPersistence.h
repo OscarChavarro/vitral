@@ -66,9 +66,13 @@ class MusPersistence
     /// The wheel of MIDI moves 64 for each step of the one of MUS
     static constexpr int WHEEL_STEP = 64;
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char *HEADER_TYPE = "vsdk.toolkit.io.music.doom.MusHeader";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *INSTRUMENTS_TYPE = "int[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TRACK_TYPE = "vsdk.toolkit.media.music.MidiTrack";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *EVENT_TYPE = "vsdk.toolkit.media.music.MidiEvent";
 
     /// The last velocity of each MIDI channel
@@ -140,7 +144,8 @@ class MusPersistence
     The label of an event says what the event is and what time goes after it; an element that ignores the labels needs
     no text
     */
-    static void describe(PersistenceLabel *label, const Conversion &conversion);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    static void describe(PersistenceLabel *labelRef, const Conversion &conversion);
 
     /**
     The next event, with the delay after it when it is the last one of its time
@@ -150,7 +155,8 @@ class MusPersistence
     /**
     What is inside the label of the event
     */
-    void importEventFields(PersistenceElement &in, PersistenceLabel *label, Conversion &conversion);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    void importEventFields(PersistenceElement &in, PersistenceLabel *labelRef, Conversion &conversion);
 
     static void addSystemMessage(Conversion &conversion, int channel, int controller);
     static void addControllerMessage(Conversion &conversion, int channel, int controller, int value);
@@ -163,6 +169,7 @@ class MusPersistence
     The music of a lump, owned by the caller, or null when it is not valid MUS data. Throws java::IOException
     when the lump can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     MidiSequence *importMus(PersistenceElement &in, int length);
 
     /**
@@ -170,6 +177,7 @@ class MusPersistence
     the bytes after what was read of it are then skipped. Throws java::IOException when
     the lump can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     MusScore *importScore(PersistenceElement &in, int length);
 };
 

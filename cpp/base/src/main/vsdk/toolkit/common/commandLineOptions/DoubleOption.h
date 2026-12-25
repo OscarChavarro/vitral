@@ -18,10 +18,13 @@ class DoubleOption : public CommandLineOption {
     bool bounded;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    DoubleOption(const char *name, const char *valueName, const char *description, double defaultValue);
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    DoubleOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, double defaultValue);
 
     /**
     Values outside [minimum, maximum] are errors

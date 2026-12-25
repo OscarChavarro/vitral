@@ -20,16 +20,20 @@ constexpr long kWaveRandomMask = 0x7FFF;
 constexpr float kWaveRandomDivisor = static_cast<float>(kWaveRandomMask);
 }
 
-TextureUtils::TextureUtils(SolidTextureStatistics *stats)
-    : proceduralNoise(new ProceduralNoise(stats))
+TextureUtils::TextureUtils(SolidTextureStatistics *statsRef)
+    : proceduralNoise(new ProceduralNoise(statsRef))
 {
 }
 
 void
-TextureUtils::initialize(SolidTextureStatistics *stats)
+TextureUtils::initialize(SolidTextureStatistics *statsRef)
 {
-    delete proceduralNoise;
-    proceduralNoise = new ProceduralNoise(stats);
+    // The same object is kept: the texture fixtures refer to it
+    if (proceduralNoise == nullptr) {
+        proceduralNoise = new ProceduralNoise(statsRef);
+    } else {
+        proceduralNoise->reset(statsRef);
+    }
 }
 
 ProceduralNoise&
@@ -55,10 +59,11 @@ TextureUtils::fabsInline(double x)
 
 void
 TextureUtils::computeColor(
-    ColorRgba *color, const RGBAColorPalette *colorMap, double value)
+    ColorRgba *colorRef, const RGBAColorPalette *colorMapRef, double value)
 {
-    const ColorRgba *c = colorMap->evalLinear(value);
-    *color = *c;
+    /// OWN: deleted in this function.
+    const ColorRgba *c = colorMapRef->evalLinear(value);
+    *colorRef = *c;
     delete c;
 }
 

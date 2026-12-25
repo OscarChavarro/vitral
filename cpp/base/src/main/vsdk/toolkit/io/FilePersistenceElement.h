@@ -43,51 +43,85 @@ class FilePersistenceElement : public PersistenceElement {
         OPEN_WRITE
     };
 
-    explicit FilePersistenceElement(java::InputStream *input);
-    explicit FilePersistenceElement(java::OutputStream *output);
+    /// BORROW: `inputRef`: stream of the caller, must outlive this element, which closes it
+    /// but never deletes it.
+    explicit FilePersistenceElement(java::InputStream *inputRef);
+    /// BORROW: `outputRef`: stream of the caller, must outlive this element, which closes it
+    /// but never deletes it.
+    explicit FilePersistenceElement(java::OutputStream *outputRef);
     ~FilePersistenceElement() override;
 
     /**
     @return the element of a local file, to be deleted by the caller, or
     nullptr when the file can not be opened
     */
-    static FilePersistenceElement *open(const char *fileName, OpenMode mode);
+    /// BORROW: `fileNameRef`: valid during the call; never deleted here.
+    /// OWN (return): new object, or null when the file can not be opened; the caller deletes it.
+    static FilePersistenceElement *open(const char *fileNameRef, OpenMode mode);
     /**
     @return an element reading the bytes, to be deleted by the caller; the
     bytes are not copied, and must live as long as the element
     */
-    static FilePersistenceElement *ofBytes(const unsigned char *data, int length);
+    /// BORROW: `dataRef`: bytes of the caller; must outlive the new element; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static FilePersistenceElement *ofBytes(const unsigned char *dataRef, int length);
 
     bool isSeekable() override;
-    int position(long *offset) override;
+    /// BORROW: `offsetRef`: valid during the call; never deleted here.
+    int position(long *offsetRef) override;
     int seek(long offset) override;
     int skip(long count) override;
-    int length(long *size) override;
+    /// BORROW: `sizeRef`: valid during the call; never deleted here.
+    int length(long *sizeRef) override;
 
-    int readInt8(int *value) override;
-    int readUInt8(int *value) override;
-    int readInt16LE(int *value) override;
-    int readInt16BE(int *value) override;
-    int readUInt16LE(int *value) override;
-    int readUInt16BE(int *value) override;
-    int readInt32LE(int *value) override;
-    int readInt32BE(int *value) override;
-    int readUInt32LE(unsigned int *value) override;
-    int readUInt32BE(unsigned int *value) override;
-    int readInt64LE(long long *value) override;
-    int readInt64BE(long long *value) override;
-    int readFloat32LE(float *value) override;
-    int readFloat32BE(float *value) override;
-    int readFloat64LE(double *value) override;
-    int readFloat64BE(double *value) override;
-    int readBoolean(bool *value) override;
-    int readBytes(unsigned char *buffer, int offset, int count) override;
-    int readFixedSizeAsciiString(int size, java::String *text) override;
-    int readAsciiString(java::String *text) override;
-    int readUtf8String(java::String *text) override;
-    int readAsciiLine(java::String *text) override;
-    int readUtf8Line(java::String *text) override;
-    int readAsciiToken(const unsigned char *separators, int separatorsLength, java::String *text) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt8(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt8(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt16LE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt16BE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt16LE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt16BE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt32LE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt32BE(int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt32LE(unsigned int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readUInt32BE(unsigned int *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt64LE(long long *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readInt64BE(long long *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat32LE(float *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat32BE(float *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat64LE(double *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readFloat64BE(double *valueRef) override;
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    int readBoolean(bool *valueRef) override;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int readBytes(unsigned char *bufferRef, int offset, int count) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readFixedSizeAsciiString(int size, java::String *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readAsciiString(java::String *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readUtf8String(java::String *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readAsciiLine(java::String *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int readUtf8Line(java::String *textRef) override;
+    /// BORROW: `separatorsRef`, `textRef`: valid during the call; never deleted here.
+    int readAsciiToken(const unsigned char *separatorsRef, int separatorsLength, java::String *textRef) override;
 
     int writeInt8(int value) override;
     int writeInt16LE(int value) override;
@@ -101,11 +135,16 @@ class FilePersistenceElement : public PersistenceElement {
     int writeFloat64LE(double value) override;
     int writeFloat64BE(double value) override;
     int writeBoolean(bool value) override;
-    int writeBytes(const unsigned char *buffer, int offset, int count) override;
-    int writeAsciiString(const char *text) override;
-    int writeUtf8String(const char *text) override;
-    int writeAsciiLine(const char *text) override;
-    int writeUtf8Line(const char *text) override;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int writeBytes(const unsigned char *bufferRef, int offset, int count) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeAsciiString(const char *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeUtf8String(const char *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeAsciiLine(const char *textRef) override;
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeUtf8Line(const char *textRef) override;
     int flush() override;
     int close() override;
 
@@ -115,25 +154,39 @@ class FilePersistenceElement : public PersistenceElement {
     static void writeByte(java::OutputStream &os, unsigned char value);
     static void writeBool(java::OutputStream &os, bool value);
 
-    static void readBytes(java::InputStream &is, unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static void readBytes(java::InputStream &is, unsigned char *bytesBufferRef, int length);
 
-    static void writeBytes(java::OutputStream &os, const unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static void writeBytes(java::OutputStream &os, const unsigned char *bytesBufferRef, int length);
 
-    static int byteArray2signedShortBE(const unsigned char *arr, int start);
-    static void signedShort2byteArrayBE(unsigned char *arr, int start, int num);
-    static void signedShort2byteArrayLE(unsigned char *arr, int start, int num);
-    static int byteArray2signedShortLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayBE(unsigned char *arrRef, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayLE(unsigned char *arrRef, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortLE(const unsigned char *arrRef, int start);
 
-    static long byteArray2longBE(const unsigned char *arr, int start);
-    static long byteArray2longLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longLE(const unsigned char *arrRef, int start);
 
-    static float byteArray2floatBE(const unsigned char *arr, int start);
-    static void float2byteArrayBE(unsigned char *arr, int start, float num);
-    static void float2byteArrayLE(unsigned char *arr, int start, float num);
-    static float byteArray2floatLE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void float2byteArrayBE(unsigned char *arrRef, int start, float num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void float2byteArrayLE(unsigned char *arrRef, int start, float num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatLE(const unsigned char *arrRef, int start);
 
-    static double byteArray2doubleLE(const unsigned char *arr, int start);
-    static double byteArray2doubleBE(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleBE(const unsigned char *arrRef, int start);
 
     static int readSignedShortLE(java::InputStream &is);
     static int readSignedShortBE(java::InputStream &is);
@@ -157,47 +210,72 @@ class FilePersistenceElement : public PersistenceElement {
     static void writeLongBE(java::OutputStream &os, long num);
     static void writeLongLE(java::OutputStream &os, long num);
 
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiFixedSizeString(java::InputStream &is, int size);
     // Strings end with a null character and lines with '\n', without their
     // '\r's (the last line may lack its '\n', and at the end of the stream a
     // line is empty). They are returned as copies to free with free(); the
     // ones of the Utf8 methods have the UTF-8 encoding of the text.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiString(java::InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readUtf8String(java::InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readUtf8Line(java::InputStream &is);
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *readAsciiLine(java::InputStream &is);
-    static char *readAsciiToken(java::InputStream &is, const unsigned char *separators, int separatorsLength);
+    /// BORROW: `separatorsRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *readAsciiToken(java::InputStream &is, const unsigned char *separatorsRef, int separatorsLength);
 
-    static void writeAsciiString(java::OutputStream &writer, const char *cad);
-    static void writeUtf8String(java::OutputStream &writer, const char *cad);
-    static void writeAsciiLine(java::OutputStream &writer, const char *cad);
-    static void writeUtf8Line(java::OutputStream &writer, const char *cad);
-    static bool verifyLibrary(const char *libname);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeAsciiString(java::OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeUtf8String(java::OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeAsciiLine(java::OutputStream &writer, const char *cadRef);
+    /// BORROW: `cadRef`: valid during the call; never deleted here.
+    static void writeUtf8Line(java::OutputStream &writer, const char *cadRef);
+    /// BORROW: `libnameRef`: valid during the call; never deleted here.
+    static bool verifyLibrary(const char *libnameRef);
 
     // Checked operations: they return a `PersistenceStatus` and give the value
     // through the last parameter (untouched unless the result is
     // PERSISTENCE_OK). Unlike `readBytes`, a short read is reported, not
     // logged nor filled with zeros silently.
 
-    static int readBytesChecked(java::InputStream &is, unsigned char *bytesBuffer, int length,
-                                int *bytesRead = nullptr);
-    static int writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBuffer, int length);
+    /// BORROW: `bytesBufferRef`, `bytesReadRef`: valid during the call; never deleted here.
+    static int readBytesChecked(java::InputStream &is, unsigned char *bytesBufferRef, int length,
+                                int *bytesReadRef = nullptr);
+    /// BORROW: `bytesBufferRef`: valid during the call; never deleted here.
+    static int writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBufferRef, int length);
 
-    static int readInt8(java::InputStream &is, int *value);
-    static int readUnsignedInt8(java::InputStream &is, int *value);
-    static int readInt16LE(java::InputStream &is, int *value);
-    static int readInt16BE(java::InputStream &is, int *value);
-    static int readUnsignedInt16LE(java::InputStream &is, int *value);
-    static int readUnsignedInt16BE(java::InputStream &is, int *value);
-    static int readInt32LE(java::InputStream &is, int *value);
-    static int readInt32BE(java::InputStream &is, int *value);
-    static int readUnsignedInt32LE(java::InputStream &is, unsigned int *value);
-    static int readUnsignedInt32BE(java::InputStream &is, unsigned int *value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt8(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt8(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt16LE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt16BE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt16LE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt16BE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt32LE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readInt32BE(java::InputStream &is, int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt32LE(java::InputStream &is, unsigned int *valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static int readUnsignedInt32BE(java::InputStream &is, unsigned int *valueRef);
 
     // A text line without its end ('\n'); '\r' and NUL bytes are dropped, as
     // in `readAsciiLine`. PERSISTENCE_END_OF_STREAM when the stream ends
     // before the first byte, so an empty last line is told apart from the end.
-    static int readAsciiLineChecked(java::InputStream &is, java::String *line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static int readAsciiLineChecked(java::InputStream &is, java::String *lineRef);
 
     // Flush and close an output stream, giving a failure (`IOException`)
     // as PERSISTENCE_IO_ERROR.
@@ -211,79 +289,125 @@ class FilePersistenceElement : public PersistenceElement {
     // skipping past it gives PERSISTENCE_END_OF_STREAM.
 
     static int seek(java::InputStream &is, long position);
-    static int tell(java::InputStream &is, long *position);
+    /// BORROW: `positionRef`: valid during the call; never deleted here.
+    static int tell(java::InputStream &is, long *positionRef);
     static int skipBytes(java::InputStream &is, long count);
-    static int length(java::InputStream &is, long *length);
+    /// BORROW: `lengthRef`: valid during the call; never deleted here.
+    static int length(java::InputStream &is, long *lengthRef);
     static int seekOutput(java::OutputStream &os, long position);
-    static int tellOutput(java::OutputStream &os, long *position);
+    /// BORROW: `positionRef`: valid during the call; never deleted here.
+    static int tellOutput(java::OutputStream &os, long *positionRef);
 
     // Byte arrays: the cases missing above, independent of the byte order of
     // the machine.
 
-    static int byteArray2signedByte(const unsigned char *arr, int start);
-    static int byteArray2unsignedByte(const unsigned char *arr, int start);
-    static int byteArray2unsignedShortLE(const unsigned char *arr, int start);
-    static int byteArray2unsignedShortBE(const unsigned char *arr, int start);
-    static int byteArray2signedIntLE(const unsigned char *arr, int start);
-    static int byteArray2signedIntBE(const unsigned char *arr, int start);
-    static unsigned int byteArray2unsignedIntLE(const unsigned char *arr, int start);
-    static unsigned int byteArray2unsignedIntBE(const unsigned char *arr, int start);
-    static void signedInt2byteArrayLE(unsigned char *arr, int start, int num);
-    static void signedInt2byteArrayBE(unsigned char *arr, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedByte(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2unsignedByte(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2unsignedShortLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2unsignedShortBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedIntLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedIntBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static unsigned int byteArray2unsignedIntLE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static unsigned int byteArray2unsignedIntBE(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayLE(unsigned char *arrRef, int start, int num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayBE(unsigned char *arrRef, int start, int num);
 
     static void writeUnsignedShortLE(java::OutputStream &os, int num);
     static void writeUnsignedShortBE(java::OutputStream &os, int num);
     static void writeInt32BE(java::OutputStream &os, int num);
     static void writeUnsignedInt32LE(java::OutputStream &os, unsigned int num);
     static void writeUnsignedInt32BE(java::OutputStream &os, unsigned int num);
-    static bool checkDirectory(const char *dirName);
+    /// BORROW: `dirNameRef`: valid during the call; never deleted here.
+    static bool checkDirectory(const char *dirNameRef);
 
   protected:
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
     static char *extractExtensionFromFile(const java::File &fd);
 
   private:
-    java::InputStream *channelInput;
-    java::OutputStream *channelOutput;
-    bool ownsStreams;
+    /// BORROW: stream read, `ownedInput` or the one of the caller, or null; closed in `close`,
+    /// never deleted through this pointer.
+    java::InputStream *channelInputRef;
+    /// BORROW: stream written, `ownedOutput` or the one of the caller, or null; closed in `close`,
+    /// never deleted through this pointer.
+    java::OutputStream *channelOutputRef;
+    /// OWN: stream made by `open` or `ofBytes`, else null; deleted in `close`.
+    java::InputStream *ownedInput;
+    /// OWN: stream made by `open`, else null; deleted in `close`.
+    java::OutputStream *ownedOutput;
     long channelPosition;
     unsigned char scalar[8];
 
     FilePersistenceElement(const FilePersistenceElement &other);
     FilePersistenceElement &operator=(const FilePersistenceElement &other);
 
-    int readFully(unsigned char *buffer, int count);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int readFully(unsigned char *bufferRef, int count);
     int readByteOrEnd();
-    int writeFully(const unsigned char *buffer, int count);
-    int writeText(const char *text, unsigned char terminator);
-    int readDelimited(const unsigned char *separators, int separatorsLength, bool untilEnd, java::String *text);
-    static void double2byteArrayLE(unsigned char *arr, int start, double num);
-    static void reverseScalar(unsigned char *arr, int size);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int writeFully(const unsigned char *bufferRef, int count);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    int writeText(const char *textRef, unsigned char terminator);
+    /// BORROW: `separatorsRef`, `textRef`: valid during the call; never deleted here.
+    int readDelimited(const unsigned char *separatorsRef, int separatorsLength, bool untilEnd, java::String *textRef);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void double2byteArrayLE(unsigned char *arrRef, int start, double num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void reverseScalar(unsigned char *arrRef, int size);
 
 
 
-    static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayDirect(unsigned char *outArrayToBeExportedRef, int inStartIndexInsideArray, int inNumberToConvert);
 
-    static void signedShort2byteArrayInvert(unsigned char *outArrayToBeExported, int inStartIndexInsideArray, int inNumberToConvert);
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call; never deleted here.
+    static void signedShort2byteArrayInvert(unsigned char *outArrayToBeExportedRef, int inStartIndexInsideArray, int inNumberToConvert);
 
-    static int byteArray2signedShortDirect(const unsigned char *arr, int start);
-    static int byteArray2signedShortInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static int byteArray2signedShortInvert(const unsigned char *arrRef, int start);
 
-    static long byteArray2longDirect(const unsigned char *arr, int start);
-    static long byteArray2longInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static long byteArray2longInvert(const unsigned char *arrRef, int start);
 
-    static void signedInt2byteArrayDirect(unsigned char *arr, int start, long num);
-    static void signedInt2byteArrayInvert(unsigned char *arr, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayDirect(unsigned char *arrRef, int start, long num);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static void signedInt2byteArrayInvert(unsigned char *arrRef, int start, long num);
     static int signedByte2unsignedInteger(unsigned char value);
 
-    static float byteArray2floatDirect(const unsigned char *arr, int start);
-    static double byteArray2doubleDirect(const unsigned char *arr, int start);
-    static float byteArray2floatInvert(const unsigned char *arr, int start);
-    static double byteArray2doubleInvert(const unsigned char *arr, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleDirect(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static float byteArray2floatInvert(const unsigned char *arrRef, int start);
+    /// BORROW: `arrRef`: valid during the call; never deleted here.
+    static double byteArray2doubleInvert(const unsigned char *arrRef, int start);
 
-    static bool isInSet(unsigned char key, const unsigned char *set, int setLength);
-    static char *duplicateCString(const char *text);
-    static char *joinCString3(const char *first, const char *second, const char *third);
-    static bool containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname);
+    /// BORROW: `setRef`: valid during the call; never deleted here.
+    static bool isInSet(unsigned char key, const unsigned char *setRef, int setLength);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *duplicateCString(const char *textRef);
+    /// BORROW: `firstRef`, `secondRef`, `thirdRef`: valid during the call; never deleted here.
+    /// OWN (return): new text made with `malloc`; the caller releases it with `free`.
+    static char *joinCString3(const char *firstRef, const char *secondRef, const char *thirdRef);
+    /// BORROW: `pathListRef`, `nativeLibnameRef`: valid during the call; never deleted here.
+    static bool containsExistingLibrary(const char *pathListRef, char pathSeparator, const char *nativeLibnameRef);
 };
 
 

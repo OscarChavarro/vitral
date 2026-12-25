@@ -108,7 +108,7 @@ _ReaderPlyHeader _ReaderPlyHeader::read(java::InputStream& input)
     throw java::IOException("PLY header ends before end_header");
 }
 
-bool _ReaderPlyHeader::readLine(java::InputStream& input, java::String* line)
+bool _ReaderPlyHeader::readLine(java::InputStream& input, java::String* lineRef)
 {
     int value = input.read();
     if ( value < 0 ) {
@@ -120,7 +120,7 @@ bool _ReaderPlyHeader::readLine(java::InputStream& input, java::String* line)
             out.append((char)value);
         }
     }
-    *line = out.toString();
+    *lineRef = out.toString();
     return true;
 }
 

@@ -14,6 +14,8 @@ class HashMap final: public Object {
   private:
     using Entry = _HashMapEntry<K, V>;
 
+    /// OWN: array of buckets deleted in `clear` and `rehash`; its entries deleted in `clear` and
+    /// `remove`.
     Entry **buckets;
     long bucketCount;
     long elementCount;
@@ -23,23 +25,27 @@ class HashMap final: public Object {
     void rehash(long newBucketCount);
     long bucketIndexFor(const K &key) const;
     /**
-    @return true if the key is present, giving its value through `valueOut`
+    @return true if the key is present, giving its value through `valueOutRef`
     when it is not nullptr
     */
-    bool tryGet(const K &key, V *valueOut) const;
+    /// BORROW: `valueOutRef`: valid during the call; never deleted here.
+    bool tryGet(const K &key, V *valueOutRef) const;
 
-    static size_t hashFNV1a(const unsigned char *bytes, size_t length);
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
+    static size_t hashFNV1a(const unsigned char *bytesRef, size_t length);
 
     template <class T>
     static size_t hashKeyValue(const T &value);
 
     static size_t hashKeyValue(const java::String &value);
 
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
     template <class T>
-    static size_t hashKeyValue(T *const &value);
+    static size_t hashKeyValue(T *const &valueRef);
 
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
     template <class T>
-    static size_t hashKeyValue(const T *const &value);
+    static size_t hashKeyValue(const T *const &valueRef);
 
   public:
     HashMap();
@@ -54,7 +60,11 @@ class HashMap final: public Object {
     bool isEmpty() const;
 
     bool containsKey(const K &key) const;
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
+    /// or the map is cleared or assigned.
     V *get(const K &key);
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
+    /// or the map is cleared or assigned.
     const V *get(const K &key) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
     bool put(const K &key, const V &value);

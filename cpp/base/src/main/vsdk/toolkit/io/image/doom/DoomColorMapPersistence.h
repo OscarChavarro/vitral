@@ -12,7 +12,9 @@ bytes after the last whole map (the COLORMAP of Doom has none) are not read into
 class DoomColorMapPersistence
 {
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MAP_TYPE = "vsdk.toolkit.media.doom.DoomColorMap";
 
   public:
@@ -20,6 +22,7 @@ class DoomColorMapPersistence
     The maps of the lump, owned by the caller. Throws java::IOException when the lump can not be read or has no
     whole map.
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomColorMaps *importColorMaps(PersistenceElement &in, int length);
 
   private:

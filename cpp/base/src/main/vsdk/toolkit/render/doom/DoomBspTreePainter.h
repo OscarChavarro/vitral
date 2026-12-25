@@ -59,43 +59,49 @@ private:
 
     DoomBspTreePainter();
 
+    /// BORROW: `selectionsRef`: valid during the call; never deleted here.
+    /// BORROW (return): element of `selectionsRef`; never deleted by the caller.
     static const ColorRgb* selectionOf(const DoomBspTreeLayout& layout,
                                        int box,
-                                       const ColorRgb* const* selections,
+                                       const ColorRgb* const* selectionsRef,
                                        int numberOfSelections);
 
-    static void paintBox(Gizmo2DDrawList* out, const DoomBspTreeLayout& layout,
-                         int box, const ColorRgb* selection, const View& view);
+    /// BORROW: `outRef`, `selectionRef`: valid during the call; never deleted here.
+    static void paintBox(Gizmo2DDrawList* outRef, const DoomBspTreeLayout& layout,
+                         int box, const ColorRgb* selectionRef, const View& view);
 
 public:
     /**
-    @param out list that receives the drawing, in pixels of the view from its
+    @param outRef list that receives the drawing, in pixels of the view from its
     upper left corner
-    @param selections the color of the selection of each node (by its index
+    @param selectionsRef the color of the selection of each node (by its index
     among the nodes of the map), or nullptr for a node that is not selected;
     the array may be shorter than the nodes, or nullptr
     @param numberOfSelections the length of selections
-    @param leafSelections the same for the leaves (by their index among the
+    @param leafSelectionsRef the same for the leaves (by their index among the
     sub sectors of the map), or nullptr for none
     @param numberOfLeafSelections the length of leafSelections
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
-    static void paintTree(Gizmo2DDrawList* out, const DoomBspTreeLayout& layout,
-                          const ColorRgb* const* selections,
+    /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call; never deleted
+    /// here.
+    static void paintTree(Gizmo2DDrawList* outRef, const DoomBspTreeLayout& layout,
+                          const ColorRgb* const* selectionsRef,
                           int numberOfSelections,
-                          const ColorRgb* const* leafSelections,
+                          const ColorRgb* const* leafSelectionsRef,
                           int numberOfLeafSelections, double centerX,
                           double centerY, double scale, double viewWidth,
                           double viewHeight);
 
     /**
     The point of the drawing under a pixel of the view
-    @param outPoint receives {x, y}
+    @param outPointRef receives {x, y}
     */
+    /// BORROW: `outPointRef`: valid during the call; never deleted here.
     static void toDrawing(double pixelX, double pixelY, double centerX,
                           double centerY, double scale, double viewWidth,
-                          double viewHeight, double outPoint[2]);
+                          double viewHeight, double outPointRef[2]);
 };
 
 #endif

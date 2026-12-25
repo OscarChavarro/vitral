@@ -23,8 +23,9 @@ normal of the same number as its vertex, when the mesh has them.
 */
 class WriterObj : public FilePersistenceElement {
 public:
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
     static void exportEnvironment(java::OutputStream& outputStream,
-                                  SimpleScene* scene);
+                                  SimpleScene* sceneRef);
 };
 
 #endif

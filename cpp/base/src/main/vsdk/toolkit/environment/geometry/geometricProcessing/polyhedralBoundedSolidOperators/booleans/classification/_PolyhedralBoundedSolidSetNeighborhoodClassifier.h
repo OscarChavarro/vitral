@@ -68,8 +68,10 @@ public:
             solids that belong to the result touch at a contact without
             being joined there by the intersection curve
     */
-    static void classify(int op, PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB, _SetOperationContext& ctx);
+    /// BORROW: `solidARef`, `solidBRef`: operand solid of the caller, edited in place; never
+    /// deleted here.
+    static void classify(int op, PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef, _SetOperationContext& ctx);
 
     /**
     Side on which a part of the surface of `solid` is counted. Surface on
@@ -93,19 +95,27 @@ private:
     /** A contact point: its neighborhoods and the rays around each one. */
     class _Contact {
     public:
+        /// OWN: built in `buildNeighborhoods`; elements deleted in the destructor of the contact.
         _SetOperationNeighborhood* side[2];
-        _PolyhedralBoundedSolidVertex* vertex[2];
-        _PolyhedralBoundedSolidFace* face;
+        /// ARENA: vertex of an operand solid, null when it is on a face; deleted with that solid.
+        _PolyhedralBoundedSolidVertex* vertexRef[2];
+        /// ARENA: face of an operand solid, null for two vertices; deleted with that solid.
+        _PolyhedralBoundedSolidFace* faceRef;
+        /// ARENA: ray of `_SetOperationContext::ownedRays`; deleted with the context.
         java::ArrayList<_SetOperationCurveRay*> around[2];
 
         /** Faces of A, and the face of B on the same plane for each one. */
+        /// ARENA: faces of an operand solid; deleted with that solid.
         java::ArrayList<_PolyhedralBoundedSolidFace*> coplanarOfA;
+        /// ARENA: faces of an operand solid; deleted with that solid.
         java::ArrayList<_PolyhedralBoundedSolidFace*> coplanarOfB;
 
         _Contact();
         ~_Contact();
-        void addCoplanarFaces(_PolyhedralBoundedSolidFace* faceOfA,
-            _PolyhedralBoundedSolidFace* faceOfB);
+        /// ARENA: `faceOfARef`, `faceOfBRef`: face of the solid's `polygonsList`; deleted with the
+        /// solid.
+        void addCoplanarFaces(_PolyhedralBoundedSolidFace* faceOfARef,
+            _PolyhedralBoundedSolidFace* faceOfBRef);
         void buildNeighborhoods(
             _SetOperationNeighborhood::FaceNormals& normals);
 
@@ -120,118 +130,179 @@ private:
     */
     class _Token {
     public:
-        _PolyhedralBoundedSolidHalfEdge* halfEdge;
-        _SetOperationCurveRay* ray;
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+        _PolyhedralBoundedSolidHalfEdge* halfEdgeRef;
+        /// ARENA: ray of `_SetOperationContext::ownedRays`; deleted with the context.
+        _SetOperationCurveRay* rayRef;
 
         // Only used by ArrayList
-        _Token() : halfEdge(nullptr), ray(nullptr) {}
-        _Token(_PolyhedralBoundedSolidHalfEdge* halfEdge,
-               _SetOperationCurveRay* ray)
-            : halfEdge(halfEdge), ray(ray) {}
+        _Token() : halfEdgeRef(nullptr), rayRef(nullptr) {}
+        /// ARENA: `halfEdgeRef`: half-edge of the `halfEdgesList` of its loop; deleted with the
+        /// solid.
+        /// ARENA: `rayRef`: ray of `_SetOperationContext::ownedRays`; deleted with the context.
+        _Token(_PolyhedralBoundedSolidHalfEdge* halfEdgeRef,
+               _SetOperationCurveRay* rayRef)
+            : halfEdgeRef(halfEdgeRef), rayRef(rayRef) {}
     };
 
     int operation;
-    PolyhedralBoundedSolid* solids[2];
+    /// BORROW: operand solid of the caller, edited in place; never deleted here.
+    PolyhedralBoundedSolid* solidsRef[2];
     _SetOperationContext& ctx;
     _SetOperationNeighborhood::FaceNormals faceNormals;
 
     /** Vertex or face of the other solid that each vertex touches. */
+    /// ARENA: vertices of an operand solid; deleted with that solid.
     java::HashMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidVertex*> vertexContacts;
+    /// ARENA: faces of an operand solid; deleted with that solid.
     java::HashMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidFace*> faceContacts;
 
+    /// ARENA: contact of `ownedContacts`; deleted with the classifier.
     java::HashMap<_PolyhedralBoundedSolidVertex*, _Contact*> contactOf;
 
     /** C++ port note: Java leaves the contacts to the garbage collector. */
+    /// OWN: elements deleted in
+    /// `_PolyhedralBoundedSolidSetNeighborhoodClassifier::~_PolyhedralBoundedSolidSetNeighborhoodClassifier`.
     java::ArrayList<_Contact*> ownedContacts;
 
     // C++ port note: Java's `get` of the maps above, null when missing
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* vertexContactOf(
-        _PolyhedralBoundedSolidVertex* v);
+        _PolyhedralBoundedSolidVertex* vRef);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     _PolyhedralBoundedSolidFace* faceContactOf(
-        _PolyhedralBoundedSolidVertex* v);
-    _Contact* contactAt(_PolyhedralBoundedSolidVertex* v);
+        _PolyhedralBoundedSolidVertex* vRef);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA (return): contact of `ownedContacts`; deleted with the classifier.
+    _Contact* contactAt(_PolyhedralBoundedSolidVertex* vRef);
+    /// ARENA (return): contact of `ownedContacts`; deleted with the classifier.
     _Contact* newContact();
 
+    _PolyhedralBoundedSolidSetNeighborhoodClassifier(const _PolyhedralBoundedSolidSetNeighborhoodClassifier&) = delete;
+    _PolyhedralBoundedSolidSetNeighborhoodClassifier& operator=(const _PolyhedralBoundedSolidSetNeighborhoodClassifier&) = delete;
     ~_PolyhedralBoundedSolidSetNeighborhoodClassifier();
+    /// BORROW: `solidARef`, `solidBRef`: operand solid of the caller, edited in place; never
+    /// deleted here.
     _PolyhedralBoundedSolidSetNeighborhoodClassifier(int op,
-        PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB,
+        PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef,
         _SetOperationContext& ctx);
     java::ArrayList<_Contact*> contacts();
-    bool isFree(_PolyhedralBoundedSolidVertex* v);
+    /// BORROW: `vRef`: valid during the call; never deleted here.
+    bool isFree(_PolyhedralBoundedSolidVertex* vRef);
     void addVertexOnFace(_PolyhedralBoundedSolidSetOperatorVertexFace& found,
         int solidOfVertex, java::ArrayList<_Contact*>& contacts);
-    bool touches(_PolyhedralBoundedSolidVertex* v,
-        _PolyhedralBoundedSolidFace* face);
-    void findCoplanarFaces(_Contact* contact);
-    java::ArrayList<_Contact*> cornersOfOverlap(_Contact* first,
-        _PolyhedralBoundedSolidFace* faceOfA,
-        _PolyhedralBoundedSolidFace* faceOfB);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    bool touches(_PolyhedralBoundedSolidVertex* vRef,
+        _PolyhedralBoundedSolidFace* faceRef);
+    /// ARENA: `contactRef`: contact of `ownedContacts`; deleted with the classifier.
+    void findCoplanarFaces(_Contact* contactRef);
+    /// ARENA: `firstRef`: contact of `ownedContacts`; deleted with the classifier.
+    /// BORROW: `faceOfARef`, `faceOfBRef`: valid during the call; never deleted here.
+    java::ArrayList<_Contact*> cornersOfOverlap(_Contact* firstRef,
+        _PolyhedralBoundedSolidFace* faceOfARef,
+        _PolyhedralBoundedSolidFace* faceOfBRef);
     bool haveDifferentDirections(
         const java::ArrayList<_PolyhedralBoundedSolidHalfEdge*>& spokes);
+    /// BORROW: `contactRef`, `faceOfARef`, `faceOfBRef`: valid during the call; never deleted here.
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> sharedSpokes(
-        _Contact* contact, _PolyhedralBoundedSolidFace* faceOfA,
-        _PolyhedralBoundedSolidFace* faceOfB);
-    void addSharedSpokes(_SetOperationNeighborhood* side,
-        _PolyhedralBoundedSolidFace* own, _PolyhedralBoundedSolidFace* other,
+        _Contact* contactRef, _PolyhedralBoundedSolidFace* faceOfARef,
+        _PolyhedralBoundedSolidFace* faceOfBRef);
+    /// BORROW: `sideRef`, `ownRef`, `otherRef`: valid during the call; never deleted here.
+    void addSharedSpokes(_SetOperationNeighborhood* sideRef,
+        _PolyhedralBoundedSolidFace* ownRef, _PolyhedralBoundedSolidFace* otherRef,
         java::ArrayList<_PolyhedralBoundedSolidHalfEdge*>& shared);
-    static bool areCoplanar(_Contact* contact,
-        _PolyhedralBoundedSolidFace* faceOfA,
-        _PolyhedralBoundedSolidFace* faceOfB);
-    static bool areCoplanar(_Contact* contact, int solid, int sector,
+    /// BORROW: `contactRef`, `faceOfARef`, `faceOfBRef`: valid during the call; never deleted here.
+    static bool areCoplanar(_Contact* contactRef,
+        _PolyhedralBoundedSolidFace* faceOfARef,
+        _PolyhedralBoundedSolidFace* faceOfBRef);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    static bool areCoplanar(_Contact* contactRef, int solid, int sector,
         int otherSector);
-    int sideOfSpoke(_SetOperationNeighborhood* own, int spoke,
-        _SetOperationNeighborhood* other, int otherSector);
-    void findRays(_Contact* contact);
-    int spokeAlong(_SetOperationNeighborhood* own, int spoke,
-        _SetOperationNeighborhood* other);
-    int sectorAlong(_SetOperationNeighborhood* own, int spoke,
-        _SetOperationNeighborhood* other);
-    _SetOperationCurveRay* meeting(_Contact* contact, const Vector3Dd& vector,
+    /// BORROW: `ownRef`, `otherRef`: valid during the call; never deleted here.
+    int sideOfSpoke(_SetOperationNeighborhood* ownRef, int spoke,
+        _SetOperationNeighborhood* otherRef, int otherSector);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void findRays(_Contact* contactRef);
+    /// BORROW: `ownRef`, `otherRef`: valid during the call; never deleted here.
+    int spokeAlong(_SetOperationNeighborhood* ownRef, int spoke,
+        _SetOperationNeighborhood* otherRef);
+    /// BORROW: `ownRef`, `otherRef`: valid during the call; never deleted here.
+    int sectorAlong(_SetOperationNeighborhood* ownRef, int spoke,
+        _SetOperationNeighborhood* otherRef);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    /// ARENA (return): ray of `_SetOperationContext::ownedRays`; deleted with the context.
+    _SetOperationCurveRay* meeting(_Contact* contactRef, const Vector3Dd& vector,
         int placeA, bool alongSpokeA, int placeB, bool alongSpokeB);
-    static void nameEdge(_SetOperationCurveRay* ray, int kind,
-        _PolyhedralBoundedSolidHalfEdge* he);
-    void addCrossing(_Contact* contact, int i, int j, int sign,
+    /// BORROW: `rayRef`, `heRef`: valid during the call; never deleted here.
+    static void nameEdge(_SetOperationCurveRay* rayRef, int kind,
+        _PolyhedralBoundedSolidHalfEdge* heRef);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void addCrossing(_Contact* contactRef, int i, int j, int sign,
         java::ArrayList<_SetOperationCurveRay*>& meetings);
-    bool crosses(_Contact* contact, int solid, int sector, int otherSector,
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    bool crosses(_Contact* contactRef, int solid, int sector, int otherSector,
         int sign);
-    void classifySides(_Contact* contact, _SetOperationCurveRay* ray);
-    static int stateOf(const double angle[2][2],
-        const int coplanarWith[2][2], int solid, int which);
-    static int sectorOf(_SetOperationNeighborhood* side,
-        _SetOperationCurveRay* ray, int solid, int which);
-    static Vector3Dd halfPlane(_SetOperationNeighborhood* side,
-        _SetOperationCurveRay* ray, int solid, int which);
-    int sideOfHalfPlane(_Contact* contact, _SetOperationCurveRay* ray,
+    /// BORROW: `contactRef`, `rayRef`: valid during the call; never deleted here.
+    void classifySides(_Contact* contactRef, _SetOperationCurveRay* rayRef);
+    /// BORROW: `angleRef`, `coplanarWithRef`: valid during the call; never deleted here.
+    static int stateOf(const double angleRef[2][2],
+        const int coplanarWithRef[2][2], int solid, int which);
+    /// BORROW: `sideRef`, `rayRef`: valid during the call; never deleted here.
+    static int sectorOf(_SetOperationNeighborhood* sideRef,
+        _SetOperationCurveRay* rayRef, int solid, int which);
+    /// BORROW: `sideRef`, `rayRef`: valid during the call; never deleted here.
+    static Vector3Dd halfPlane(_SetOperationNeighborhood* sideRef,
+        _SetOperationCurveRay* rayRef, int solid, int which);
+    /// BORROW: `contactRef`, `rayRef`: valid during the call; never deleted here.
+    int sideOfHalfPlane(_Contact* contactRef, _SetOperationCurveRay* rayRef,
         int which, int i, int j);
     static double positive(double angle);
     static double wrapped(double angle);
     static double turn(const Vector3Dd& from, const Vector3Dd& to,
         const Vector3Dd& axis);
     bool isKept(int solid, bool inside);
-    static bool comesBefore(_SetOperationCurveRay* first,
-        _SetOperationCurveRay* second, int solid);
-    void sortAround(_Contact* contact, int solid);
+    /// BORROW: `firstRef`, `secondRef`: valid during the call; never deleted here.
+    static bool comesBefore(_SetOperationCurveRay* firstRef,
+        _SetOperationCurveRay* secondRef, int solid);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void sortAround(_Contact* contactRef, int solid);
+    /// BORROW: `howRef`: valid during the call; never deleted here.
     static NonManifoldBooleanResultException touching(const Vector3Dd& point,
-        const char* how);
-    void checkIsolatedContact(_Contact* contact,
+        const char* howRef);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void checkIsolatedContact(_Contact* contactRef,
         java::ArrayList<_SetOperationCurveRay*>& meetings);
-    void checkSingleNeighborhood(_Contact* contact);
-    _SetOperationCurveRay* acrossKept(_Contact* contact,
-        _SetOperationCurveRay* ray, int solid);
-    void insertNullEdges(_Contact* contact);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void checkSingleNeighborhood(_Contact* contactRef);
+    /// BORROW: `contactRef`, `rayRef`: valid during the call; never deleted here.
+    /// ARENA (return): ray of `_SetOperationContext::ownedRays`; deleted with the context.
+    _SetOperationCurveRay* acrossKept(_Contact* contactRef,
+        _SetOperationCurveRay* rayRef, int solid);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    void insertNullEdges(_Contact* contactRef);
+    /// BORROW: `foundRef`: valid during the call; never deleted here.
     void findPair(java::ArrayList<_SetOperationCurveRay*>& aroundA,
-        java::ArrayList<_SetOperationCurveRay*>& aroundB, int found[2]);
-    static java::ArrayList<_Token> tokensAround(_Contact* contact, int solid);
+        java::ArrayList<_SetOperationCurveRay*>& aroundB, int foundRef[2]);
+    /// BORROW: `contactRef`: valid during the call; never deleted here.
+    static java::ArrayList<_Token> tokensAround(_Contact* contactRef, int solid);
     int nextVertexId(int solid);
+    /// BORROW: `sideRef`: valid during the call; never deleted here.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* pointInsideFace(int solid,
-        _SetOperationNeighborhood* side, java::ArrayList<_Token>& tokens);
+        _SetOperationNeighborhood* sideRef, java::ArrayList<_Token>& tokens);
+    /// BORROW: `rayRef`: valid during the call; never deleted here.
     static int indexOf(java::ArrayList<_Token>& tokens,
-        _SetOperationCurveRay* ray);
+        _SetOperationCurveRay* rayRef);
+    /// BORROW: `firstRef`, `secondRef`, `centerRef`: valid during the call; never deleted here.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* separate(int solid,
-        java::ArrayList<_Token>& tokens, _SetOperationCurveRay* first,
-        _SetOperationCurveRay* second, _PolyhedralBoundedSolidVertex* center);
+        java::ArrayList<_Token>& tokens, _SetOperationCurveRay* firstRef,
+        _SetOperationCurveRay* secondRef, _PolyhedralBoundedSolidVertex* centerRef);
 };
 
 #endif

@@ -22,15 +22,17 @@ public:
 
     /**
     Adds the segments of the x, y and z axes, in that order.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param a the matrix
     */
-    static void paint(GizmoPrimitiveSink* out, const Matrix4x4d& a);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, const Matrix4x4d& a);
 
 private:
     MatrixAxesPainter();
 
-    static void addAxis(GizmoPrimitiveSink* out, const Matrix4x4d& a,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addAxis(GizmoPrimitiveSink* outRef, const Matrix4x4d& a,
                         const Vector3Dd& origin, int column,
                         const ColorRgb& color);
 };

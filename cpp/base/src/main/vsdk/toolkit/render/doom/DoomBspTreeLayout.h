@@ -66,20 +66,23 @@ private:
     Lays out the subtree of a box, and gives its contour: for each level from
     the one of the box, the left end and the right end of the subtree,
     relative to the center of the box
-    @param offsets receives the center of each child relative to the center of
+    @param offsetsRef receives the center of each child relative to the center of
     its parent
     */
-    void contourOf(int box, java::ArrayList<double>* offsets,
-                   java::ArrayList<double>* outLefts,
-                   java::ArrayList<double>* outRights) const;
+    /// BORROW: `offsetsRef`, `outLeftsRef`, `outRightsRef`: valid during the call; never deleted
+    /// here.
+    void contourOf(int box, java::ArrayList<double>* offsetsRef,
+                   java::ArrayList<double>* outLeftsRef,
+                   java::ArrayList<double>* outRightsRef) const;
 
     /**
     A contour below a box of a half width, which adds the level of the box
     */
+    /// BORROW: `outLeftsRef`, `outRightsRef`: valid during the call; never deleted here.
     static void withTop(const java::ArrayList<double>& lefts,
                         const java::ArrayList<double>& rights, double half,
-                        java::ArrayList<double>* outLefts,
-                        java::ArrayList<double>* outRights);
+                        java::ArrayList<double>* outLeftsRef,
+                        java::ArrayList<double>* outRightsRef);
 
 public:
     explicit DoomBspTreeLayout(const DoomBspTree& tree);
@@ -134,6 +137,8 @@ public:
     The color of the box of the right child (side 0) or of the left child
     (side 1) of a node, or nullptr when the node or its child has no box
     */
+    /// BORROW (return): color of the list `colors` of this layout, or null; valid while the layout
+    /// lives; never deleted by the caller.
     const ColorRgb* getChildColor(int node, int side) const;
 
     /**
@@ -150,9 +155,10 @@ public:
 
     /**
     The smallest box of the drawing that holds all the boxes
-    @param outBounds receives {minimum x, minimum y, maximum x, maximum y}
+    @param outBoundsRef receives {minimum x, minimum y, maximum x, maximum y}
     */
-    void calculateBounds(double outBounds[4]) const;
+    /// BORROW: `outBoundsRef`: valid during the call; never deleted here.
+    void calculateBounds(double outBoundsRef[4]) const;
 
     /**
     The color of the box in a place of the order of the levels: the hue goes

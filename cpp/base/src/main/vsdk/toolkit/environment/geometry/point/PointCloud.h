@@ -30,7 +30,8 @@ private:
     Vector3Dd maximum;
 
     virtual int getPickVolumeCount() const override;
-    virtual bool pickInterval(int index, const Ray& ray, double* start, double* end) const override;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
+    virtual bool pickInterval(int index, const Ray& ray, double* startRef, double* endRef) const override;
     virtual Vector3Dd pickNormal(int index, const Vector3Dd& p) const override;
     virtual bool isPickable() const override;
 
@@ -54,23 +55,30 @@ public:
     */
     bool isValid() const;
 
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const override;
     virtual RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = nullptr) const override;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const override;
+        const RayBoundary& boundary, RayHit* hitRef) const override;
     virtual void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const override;
 
     /**
     @return the boundary representation (see the class), owned by the
     caller, or nullptr when the cloud is not valid
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

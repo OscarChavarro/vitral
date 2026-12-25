@@ -15,7 +15,8 @@ class SoundSource
     of the device, one after the other. It is called from the thread of the
     device, and has to write every sample, 0 for the silence.
     */
-    virtual void fill(short *samples, int frames) = 0;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void fill(short *samplesRef, int frames) = 0;
 
     /**
     Whether what it gives depends on what happens while it is heard, as the

@@ -27,19 +27,19 @@ class GridTriangleRayTest final : public PrimitiveRayTest {
     const Ray &ray;
     const java::ArrayList<double> &positions;
     const java::ArrayList<int> &indexes;
-
-  public:
     int best;
     double bestU;
     double bestV;
 
+  public:
     GridTriangleRayTest(const Ray &inRay, const java::ArrayList<double> &inPositions,
         const java::ArrayList<int> &inIndexes) :
         ray(inRay), positions(inPositions), indexes(inIndexes), best(-1), bestU(0), bestV(0)
     {
     }
 
-    bool test(int primitive, double minimumT, double maximumT, double *hitT) final
+    /// BORROW: `hitTRef`: valid during the call; never deleted here.
+    bool test(int primitive, double minimumT, double maximumT, double *hitTRef) final
     {
         double t, u, v;
         if ( !TriangleAccelerationStructure::testTriangle(ray, positions, indexes, primitive, t, u, v) ) {
@@ -54,9 +54,12 @@ class GridTriangleRayTest final : public PrimitiveRayTest {
         best = primitive;
         bestU = u;
         bestV = v;
-        *hitT = t;
+        *hitTRef = t;
         return true;
     }
+
+    double getBestU() const { return bestU; }
+    double getBestV() const { return bestV; }
 };
 
 GridTriangleHierarchy::GridTriangleHierarchy() : index(nullptr)
@@ -129,7 +132,7 @@ bool
 GridTriangleHierarchy::firstHit(const Ray &ray,
     const java::ArrayList<double> &positions, const java::ArrayList<int> &indexes,
     double &outT, double &outU, double &outV, int &outTriangle,
-    RayQueryWorkspace *queryWorkspace) const
+    RayQueryWorkspace *queryWorkspaceRef) const
 {
     if ( builtTriangleCount <= 0 || index == nullptr ) {
         return false;
@@ -137,8 +140,8 @@ GridTriangleHierarchy::firstHit(const Ray &ray,
     GridTriangleRayTest test(ray, positions, indexes);
     // No mailbox: nothing grows with the mesh (see the class comment).
     GridTraversalWorkspace temporary;
-    SpatialIndexWorkspace &workspace = queryWorkspace != nullptr ?
-        queryWorkspace->getGrid().getIndexWorkspace() : temporary.getIndexWorkspace();
+    SpatialIndexWorkspace &workspace = queryWorkspaceRef != nullptr ?
+        queryWorkspaceRef->getGrid().getIndexWorkspace() : temporary.getIndexWorkspace();
     workspace.clearCounters();
     // Same initial bound as the brute force loop; Triangle::intersectRay
     // accepts only parameters above VSDK::EPSILON, so 0 loses no hit.
@@ -146,14 +149,14 @@ GridTriangleHierarchy::firstHit(const Ray &ray,
     const SpatialQueryResult result = index->queryWith(ray, 0.0, 1e308,
         SpatialQueryMode::CLOSEST_HIT, test, workspace);
     RaytraceStatistics::recordPrimitiveLevelTraversal(
-        queryWorkspace != nullptr ? &queryWorkspace->getStatistics() : nullptr,
+        queryWorkspaceRef != nullptr ? &queryWorkspaceRef->getStatistics() : nullptr,
         workspace.getNodeVisits(), workspace.getPrimitiveTests());
     if ( !result.hasHit() ) {
         return false;
     }
     outT = result.getParameter();
-    outU = test.bestU;
-    outV = test.bestV;
+    outU = test.getBestU();
+    outV = test.getBestV();
     outTriangle = result.getPrimitive();
     return true;
 }

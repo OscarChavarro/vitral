@@ -43,9 +43,10 @@ class _BinnedSahQueryVisitor {
         return false;
     }
 
-    inline bool visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the call.
+    inline bool visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests)
     {
-        return BinnedSahTraversal::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+        return BinnedSahTraversal::visitPrimitives(*this, orderRef, first, count, inOutBestT, entryTests);
     }
 
     const SpatialQueryResult &getResult() const { return result; }

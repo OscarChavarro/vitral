@@ -120,7 +120,7 @@ void Md2AssetViewer::load(PersistenceElement* primary,
         ImageProcessing::gammaCorrection(rgbSkin, TEXTURE_GAMMA_CORRECTION);
     }
     if ( skin != nullptr ) {
-        mesh->getSkins().clear();
+        mesh->deleteSkins();
         mesh->getSkins().add(skin);
     }
     mesh->setCurrentAnimationInd((short)0);

@@ -31,11 +31,12 @@ ParametricCurve* editorContour()
     return contour;
 }
 
-/** A patch that owns its contour, as the read ones. */
+/** A patch, which owns its contour. */
 class OwnedPatch {
   public:
     std::unique_ptr<ParametricBiCubicPatch> patch;
-    std::unique_ptr<ParametricCurve> contour;
+    /// BORROW: contour of `patch`; never deleted here.
+    ParametricCurve* contour;
 
     explicit OwnedPatch(ParametricBiCubicPatch* patch) :
         patch(patch), contour(patch->getContourCurve()) {}

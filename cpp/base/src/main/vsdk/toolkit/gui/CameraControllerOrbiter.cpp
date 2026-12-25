@@ -5,8 +5,8 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
 
-CameraControllerOrbiter::CameraControllerOrbiter(Camera* camera)
-    : camera(camera), oldMouseX(0), oldMouseY(0), deltaMovement(0.25),
+CameraControllerOrbiter::CameraControllerOrbiter(Camera* cameraRef)
+    : cameraRef(cameraRef), oldMouseX(0), oldMouseY(0), deltaMovement(0.25),
       pointOfInterest(0, 0, 0)
 {
 }
@@ -40,14 +40,14 @@ interest or would look along its up axis
 */
 bool CameraControllerOrbiter::orbitAroundPointOfInterest(double yawDelta, double pitchDelta)
 {
-    Vector3Dd eyePosition = camera->getPosition();
+    Vector3Dd eyePosition = cameraRef->getPosition();
     Vector3Dd offset = eyePosition.subtract(pointOfInterest);
 
     if ( offset.length() < 1e-9 ) {
         return false;
     }
 
-    Matrix4x4d R = camera->getRotation();
+    Matrix4x4d R = cameraRef->getRotation();
     Vector3Dd axisLeft = axis(R, 1).normalized();
     Vector3Dd axisUp = axis(R, 2).normalized();
 
@@ -63,12 +63,12 @@ bool CameraControllerOrbiter::orbitAroundPointOfInterest(double yawDelta, double
     Vector3Dd newEyePosition = pointOfInterest.add(offset);
     Vector3Dd newFrontDirection =
         pointOfInterest.subtract(newEyePosition).normalized();
-    if ( std::fabs(newFrontDirection.dotProduct(camera->getUp())) > 0.99999 ) {
+    if ( std::fabs(newFrontDirection.dotProduct(cameraRef->getUp())) > 0.99999 ) {
         return false;
     }
 
-    camera->setPosition(newEyePosition);
-    camera->setFocusedPositionMaintainingOrthogonality(pointOfInterest);
+    cameraRef->setPosition(newEyePosition);
+    cameraRef->setFocusedPositionMaintainingOrthogonality(pointOfInterest);
     return true;
 }
 
@@ -78,12 +78,12 @@ interest to its new focused position.
 */
 void CameraControllerOrbiter::translateWithPointOfInterest(double dx, double dy, double dz)
 {
-    pointOfInterest = translate(camera, dx, dy, dz);
+    pointOfInterest = translate(cameraRef, dx, dy, dz);
 }
 
 bool CameraControllerOrbiter::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    double angleStep = angleStepForFov(camera->getFov());
+    double angleStep = angleStepForFov(cameraRef->getFov());
 
     switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_UP:
@@ -95,12 +95,12 @@ bool CameraControllerOrbiter::processKeyPressedEvent(const KeyEvent& keyEvent)
       case KeyEvent::KEY_RIGHT:
         return orbitAroundPointOfInterest(-angleStep, 0);
       case KeyEvent::KEY_S:
-        setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
-            turned(camera->getRotation(), 0, 0, -java::Math::toRadians(5)));
+        setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(),
+            turned(cameraRef->getRotation(), 0, 0, -java::Math::toRadians(5)));
         return true;
       case KeyEvent::KEY_s:
-        setPose(camera, camera->getPosition(), camera->getFocusedPosition(),
-            turned(camera->getRotation(), 0, 0, java::Math::toRadians(5)));
+        setPose(cameraRef, cameraRef->getPosition(), cameraRef->getFocusedPosition(),
+            turned(cameraRef->getRotation(), 0, 0, java::Math::toRadians(5)));
         return true;
 
       case KeyEvent::KEY_x:
@@ -123,11 +123,11 @@ bool CameraControllerOrbiter::processKeyPressedEvent(const KeyEvent& keyEvent)
         return true;
 
       case KeyEvent::KEY_i:
-        fprintf(stdout, "%s\n", camera->toString().c_str());
+        fprintf(stdout, "%s\n", cameraRef->toString().c_str());
         return false;
 
       default:
-        return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+        return changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
     }
 }
 
@@ -171,11 +171,11 @@ bool CameraControllerOrbiter::processMouseDraggedEvent(const MouseEvent& e)
         return orbitAroundPointOfInterest(-0.01 * deltaX, 0.01 * deltaY);
     }
     if ( (modifiers & MouseEvent::BUTTON2_DOWN_MASK) != 0 ) {
-        pointOfInterest = moveWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+        pointOfInterest = moveWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
         return true;
     }
     if ( (modifiers & MouseEvent::BUTTON3_DOWN_MASK) != 0 ) {
-        advanceWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+        advanceWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
         return true;
     }
     return false;
@@ -183,16 +183,16 @@ bool CameraControllerOrbiter::processMouseDraggedEvent(const MouseEvent& e)
 
 bool CameraControllerOrbiter::processMouseWheelEvent(const MouseEvent& e)
 {
-    changeViewVolume(camera, e.getClicks());
+    changeViewVolume(cameraRef, e.getClicks());
     return e.getClicks() != 0;
 }
 
 Camera* CameraControllerOrbiter::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
-void CameraControllerOrbiter::setCamera(Camera* camera)
+void CameraControllerOrbiter::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
 }

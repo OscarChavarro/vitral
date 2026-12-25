@@ -34,11 +34,12 @@ component(const Vector3Dd &v, const int k)
     return k == 0 ? v.x() : (k == 1 ? v.y() : v.z());
 }
 
+/// BORROW: `boxRef`, `pRef`: valid during the call; never deleted here.
 inline bool
-outOfBox(const double *box, const double *p)
+outOfBox(const double *boxRef, const double *pRef)
 {
     for ( int k = 0; k < 3; k++ ) {
-        if ( p[k] < box[k] || p[k] > box[3 + k] ) {
+        if ( pRef[k] < boxRef[k] || pRef[k] > boxRef[3 + k] ) {
             return true;
         }
     }
@@ -61,13 +62,14 @@ GridSpatialIndex::testGroup(
     long int &tests) const
 {
     if ( groupBounded.get(group) != 0 ) {
-        const double *box = &groupBoxes.get(6 * group);
+        /// BORROW: `get`; valid in this function; never deleted here.
+        const double *boxRef = &groupBoxes.get(6 * group);
         double p[3];
         for ( int k = 0; k < 3; k++ ) {
             p[k] = gridSpatialIndexDetail::component(ray.getOrigin(), k) + minimumT * gridSpatialIndexDetail::component(ray.getDirection(), k);
         }
         double entryT;
-        if ( gridSpatialIndexDetail::outOfBox(box, p) && !segmentEntry(box, ray, minimumT, inOutBestT, &entryT) ) {
+        if ( gridSpatialIndexDetail::outOfBox(boxRef, p) && !segmentEntry(boxRef, ray, minimumT, inOutBestT, &entryT) ) {
             return false;
         }
     }
@@ -149,9 +151,11 @@ GridSpatialIndex::traverseGrid(
     long int &tests,
     long int &visits) const
 {
-    const double *box = &gridBoxes.get(6 * grid);
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const double *boxRef = &gridBoxes.get(6 * grid);
     const int resolution = gridResolution.get(grid);
-    const double *cellSize = &gridCellSizes.get(3 * grid);
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const double *cellSizeRef = &gridCellSizes.get(3 * grid);
     const bool mailbox = workspace.getNumberOfPrimitives() >= getNumberOfItems();
 
     // Where the ray enters the grid
@@ -160,8 +164,8 @@ GridSpatialIndex::traverseGrid(
     for ( int k = 0; k < 3; k++ ) {
         p[k] = gridSpatialIndexDetail::component(ray.getOrigin(), k) + t0 * gridSpatialIndexDetail::component(ray.getDirection(), k);
     }
-    if ( gridSpatialIndexDetail::outOfBox(box, p) ) {
-        if ( !segmentEntry(box, ray, minimumT, inOutBestT, &t0) ) {
+    if ( gridSpatialIndexDetail::outOfBox(boxRef, p) ) {
+        if ( !segmentEntry(boxRef, ray, minimumT, inOutBestT, &t0) ) {
             return false;
         }
         for ( int k = 0; k < 3; k++ ) {
@@ -176,17 +180,17 @@ GridSpatialIndex::traverseGrid(
     double tDelta[3];
     double tNext[3];
     for ( int k = 0; k < 3; k++ ) {
-        g[k] = cellCoordinate(p[k], box[k], cellSize[k], resolution);
+        g[k] = cellCoordinate(p[k], boxRef[k], cellSizeRef[k], resolution);
         const double direction = gridSpatialIndexDetail::component(ray.getDirection(), k);
         if ( java::Math::abs(direction) > gridSpatialIndexDetail::EPSILON ) {
             if ( direction > 0.0 ) {
-                tDelta[k] = cellSize[k] / direction;
-                tNext[k] = t0 + ((g[k] + 1) * cellSize[k] + box[k] - p[k]) / direction;
+                tDelta[k] = cellSizeRef[k] / direction;
+                tNext[k] = t0 + ((g[k] + 1) * cellSizeRef[k] + boxRef[k] - p[k]) / direction;
                 step[k] = 1;
                 out[k] = resolution;
             } else {
-                tDelta[k] = cellSize[k] / -direction;
-                tNext[k] = t0 + (g[k] * cellSize[k] + box[k] - p[k]) / direction;
+                tDelta[k] = cellSizeRef[k] / -direction;
+                tNext[k] = t0 + (g[k] * cellSizeRef[k] + boxRef[k] - p[k]) / direction;
                 step[k] = -1;
                 out[k] = -1;
             }

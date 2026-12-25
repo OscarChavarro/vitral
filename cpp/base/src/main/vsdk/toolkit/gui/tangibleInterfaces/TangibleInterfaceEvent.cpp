@@ -30,7 +30,9 @@ const Quaterniond& TangibleInterfaceEvent::getRotation() const
 
 java::String TangibleInterfaceEvent::toString() const
 {
+    /// OWN: deleted in this function.
     java::String* positionText = position.toString();
+    /// OWN: deleted in this function.
     java::String* rotationText = rotation.toString();
     java::String text = java::String("TangibleInterfaceEvent{id=") + id + ", position=" +
         *positionText + ", rotation=" + *rotationText + "}";

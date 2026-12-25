@@ -96,37 +96,37 @@ RayCrossingSupport InfinitePlane::emitRayCrossings(const Ray& ray,
 }
 
 RayFirstHitStatus InfinitePlane::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if (result) result->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (resultRef) resultRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double depth;
     const RayFirstHitStatus status = evaluateRay(ray, query, depth);
     if (status != RayFirstHitStatus::Hit) return status;
-    if (boundary) *boundary = RayBoundary(depth, this);
-    if (result) {
-        result->setHitDistance(depth);
-        if (result->shouldStoreRay()) result->setRay(ray.withT(depth));
-        if (result->needsAnySurfaceData()) doExtraInformation(ray, depth, result);
+    if (boundaryRef) *boundaryRef = RayBoundary(depth, this);
+    if (resultRef) {
+        resultRef->setHitDistance(depth);
+        if (resultRef->shouldStoreRay()) resultRef->setRay(ray.withT(depth));
+        if (resultRef->needsAnySurfaceData()) doExtraInformation(ray, depth, resultRef);
     }
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus InfinitePlane::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     const RayFirstHitStatus status = queryFirstHit(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), nullptr);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit->needsNormal() &&
-        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->setNormal(hit->getNormal().multiply(-1));
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef->needsNormal() &&
+        (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
@@ -147,13 +147,14 @@ Ray* InfinitePlane::doIntersectionFirstHit(const Ray& inout_rayo) const
     return new Ray(inout_rayo.withT(t));
 }
 
-bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+bool InfinitePlane::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
+    /// OWN: deleted in this function.
     Ray* hit = doIntersectionFirstHit(inRay);
     if (hit == nullptr) return false;
-    if (outHit != nullptr) {
-        outHit->setRay(*hit);
-        doExtraInformation(*hit, hit->getT(), outHit);
+    if (outHitRef != nullptr) {
+        outHitRef->setRay(*hit);
+        doExtraInformation(*hit, hit->getT(), outHitRef);
     }
     delete hit;
     return true;
@@ -164,8 +165,10 @@ Ray* InfinitePlane::doIntersectionWithNegative(const Ray& inout_rayo)
     double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
     if (std::abs(denominator) < VSDK::EPSILON) {
         Ray r(inout_rayo.getOrigin(), inout_rayo.getDirection().multiply(-1));
+        /// OWN: deleted in this function.
         Ray* hit = doIntersectionFirstHit(r);
         if (hit != nullptr) {
+            /// OWN: returned to the caller.
             Ray* out = new Ray(inout_rayo.withT(-hit->getT()));
             delete hit;
             return out;
@@ -194,21 +197,22 @@ int InfinitePlane::doContainmentTest(const Vector3Dd& p, double distanceToleranc
     return op;
 }
 
-void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+void InfinitePlane::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if (outData == nullptr) return;
-    outData->beginDetailEvaluation();
-    outData->setPoint(Vector3Dd(
+    if (outDataRef == nullptr) return;
+    outDataRef->beginDetailEvaluation();
+    outDataRef->setPoint(Vector3Dd(
         inRay.getOrigin().x() + inT*inRay.getDirection().x(),
         inRay.getOrigin().y() + inT*inRay.getDirection().y(),
         inRay.getOrigin().z() + inT*inRay.getDirection().z()));
-    outData->setNormal(surfaceNormal());
-    if (outData->needsPoint()) outData->markDetailAvailable(RayHit::DETAIL_POINT);
-    if (outData->needsNormal()) outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    outDataRef->setNormal(surfaceNormal());
+    if (outDataRef->needsPoint()) outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (outDataRef->needsNormal()) outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
 }
 
 double* InfinitePlane::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
     for (int i = 0; i < 3; i++) minmax[i] = -1e308;
     for (int i = 3; i < 6; i++) minmax[i] = 1e308;
@@ -295,6 +299,7 @@ QuadMesh* InfinitePlane::exportToQuadMesh(const Vector3Dd& near, double size,
     Vector3Dd corner = origin.add(u.multiply(cu - size/2))
         .add(v.multiply(cv - size/2));
     int vertices = tiles + 1;
+    /// OWN: returned to the caller.
     QuadMesh* mesh = new QuadMesh();
     int i;
     int j;

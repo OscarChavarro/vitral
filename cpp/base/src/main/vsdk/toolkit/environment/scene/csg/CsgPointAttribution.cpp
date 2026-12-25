@@ -18,10 +18,10 @@ bool CsgPointAttribution::append(const CsgPointAttribution& other)
     for (long int i=0;i<other.owners.size();++i) if (!owners.add(other.owners.get(i))) { clear(); return false; }
     return true;
 }
-bool CsgPointAttribution::prepend(const CsgOperandView* operand)
+bool CsgPointAttribution::prepend(const CsgOperandView* operandRef)
 {
     if (!complete) return false;
-    for (long int i=0;i<owners.size();++i) if (!owners.get(i).prepend(operand)) { clear(); return false; }
+    for (long int i=0;i<owners.size();++i) if (!owners.get(i).prepend(operandRef)) { clear(); return false; }
     return true;
 }
 void CsgPointAttribution::reverseOrientation()

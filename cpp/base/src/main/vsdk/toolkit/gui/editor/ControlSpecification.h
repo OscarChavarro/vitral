@@ -17,6 +17,7 @@ interval part may be omitted, meaning that any value is valid.
 */
 class ControlSpecification {
 public:
+    /// BORROW: string constant; never deleted.
     static const char *const INFINITE;
 
 private:
@@ -32,8 +33,9 @@ private:
         const java::String &intervalText, double lowerBound,
         double upperBound, bool lowerInclusive, bool upperInclusive);
 
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
     static void reportMalformed(const java::String &specification,
-                                const char *reason);
+                                const char *reasonRef);
 
 public:
     /**
@@ -42,6 +44,7 @@ public:
     @return the parsed specification (owned by the caller), or null if the
     string is malformed
     */
+    /// OWN (return): new object; the caller deletes it.
     static ControlSpecification *parse(const java::String &specification);
 
     /**

@@ -104,10 +104,10 @@ Every phase, in every port it touches:
 
 | Phase | Content | Status |
 |---|---|---|
-| 0 | Baseline | 🔴 |
-| 1 | Strict encapsulation | 🔴 |
-| 2 | Ownership comments and `Ref` naming | 🔴 |
-| 3 | Ownership defects | 🔴 |
+| 0 | Baseline | 🟡 golden images and tests recorded; starting counts and performance table pending |
+| 1 | Strict encapsulation | 🟡 done class by class in the four ports, `RGB*Pixel*` included; final scan of Java and TypeScript pending |
+| 2 | Ownership comments and `Ref` naming | 🟡 C++ done; Java, TypeScript and Turbo C++ pending |
+| 3 | Ownership defects | 🟡 inventory in `doc/knownDefects`; confirmed leaks and memory errors first |
 | 4 | Valgrind verification | 🔴 |
 | 5 | Readiness audit (documentation only) | 🔴 |
 

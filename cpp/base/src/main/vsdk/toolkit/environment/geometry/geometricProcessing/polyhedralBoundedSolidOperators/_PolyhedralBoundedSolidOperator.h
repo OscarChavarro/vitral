@@ -34,41 +34,52 @@ protected:
     static PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
 
     /**
-    @param context tolerances of the current operation, or null for the
+    @param contextRef tolerances of the current operation, or null for the
     default ones
     */
+    /// BORROW: `contextRef`: valid during the call; never deleted here.
     static void setNumericContext(
-        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* context);
+        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* contextRef);
 
     /** Identifiers of the current set operation, or null (referenced) */
-    static _PolyhedralBoundedSolidIdNamespace* idNamespace;
+    /// Thread safety: guarded by `PolyhedralBoundedSolidModeler::kernelLock`.
+    /// BORROW: address of the static `_PolyhedralBoundedSolidSetOperator::currentNamespace`, or null
+    /// before the first operation; never deleted here.
+    static _PolyhedralBoundedSolidIdNamespace* idNamespaceRef;
 
-    static void setIdNamespace(_PolyhedralBoundedSolidIdNamespace* ns);
+    /// BORROW: `nsRef`: kept in attribute `idNamespaceRef` (see its owner); never deleted here.
+    static void setIdNamespace(_PolyhedralBoundedSolidIdNamespace* nsRef);
 
     /**
     Following section [MANT1988].14.7.1 and program [MANT1988].14.8.
     */
-    static bool neighbor(_PolyhedralBoundedSolidHalfEdge* h1,
-                         _PolyhedralBoundedSolidHalfEdge* h2);
+    /// BORROW: `h1Ref`, `h2Ref`: valid during the call; never deleted here.
+    static bool neighbor(_PolyhedralBoundedSolidHalfEdge* h1Ref,
+                         _PolyhedralBoundedSolidHalfEdge* h2Ref);
 
     /**
     This is the answer to problem [MANT1988].14.2.
 
     \todo  Check for consistency of `emanatingHalfEdge` pointers for vertices.
     */
-    static void cleanup(PolyhedralBoundedSolid* s);
+    /// BORROW: `sRef`: valid during the call; never deleted here.
+    static void cleanup(PolyhedralBoundedSolid* sRef);
 
     /**
     Following section [MANT1988].14.8. and program [MANT1988].14.12.
     */
-    static void movefac(_PolyhedralBoundedSolidFace* f,
-                        PolyhedralBoundedSolid* s);
+    /// ARENA: `fRef`: face moved to `s`, which deletes it from then on.
+    /// BORROW: `sRef`: solid of the caller that receives the faces and will delete them.
+    static void movefac(_PolyhedralBoundedSolidFace* fRef,
+                        PolyhedralBoundedSolid* sRef);
 
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
-    static void join(_PolyhedralBoundedSolidHalfEdge* h1,
-                     _PolyhedralBoundedSolidHalfEdge* h2, bool withDebug);
+    /// ARENA: `h1Ref`, `h2Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the
+    /// solid.
+    static void join(_PolyhedralBoundedSolidHalfEdge* h1Ref,
+                     _PolyhedralBoundedSolidHalfEdge* h2Ref, bool withDebug);
 
     /**
     C++ port note: a point as Java's `Vector3Dd.toString()` gives it, for
@@ -93,14 +104,18 @@ private:
         /** False when the face has no plane. */
         bool planar;
         int dropAxis;
+        /// OWN: deleted in `_OuterLoopShadow::~_OuterLoopShadow`.
         Vector3Dd* points;
         int pointsLength;
+        /// OWN: deleted in `_OuterLoopShadow::~_OuterLoopShadow`.
         double* u;
+        /// OWN: deleted in `_OuterLoopShadow::~_OuterLoopShadow`.
         double* v;
         _OuterLoopShadow(const _OuterLoopShadow& other);
         _OuterLoopShadow& operator=(const _OuterLoopShadow& other);
       public:
-        explicit _OuterLoopShadow(_PolyhedralBoundedSolidFace* f);
+        /// BORROW: `fRef`: valid during the call; never deleted here.
+        explicit _OuterLoopShadow(_PolyhedralBoundedSolidFace* fRef);
         ~_OuterLoopShadow();
         double clearance(const Vector3Dd& point) const;
         int contains(const Vector3Dd& point) const;
@@ -116,44 +131,64 @@ private:
     class _RingSideTest
     {
       private:
-        _PolyhedralBoundedSolidFace* firstFace;
-        _PolyhedralBoundedSolidFace* secondFace;
+        /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+        _PolyhedralBoundedSolidFace* firstFaceRef;
+        /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+        _PolyhedralBoundedSolidFace* secondFaceRef;
+        /// OWN: deleted in `_RingSideTest::~_RingSideTest`.
         _OuterLoopShadow* shadow1;
+        /// OWN: deleted in `_RingSideTest::~_RingSideTest`.
         _OuterLoopShadow* shadow2;
         double tolerance;
         _RingSideTest(const _RingSideTest& other);
         _RingSideTest& operator=(const _RingSideTest& other);
       public:
-        _RingSideTest(_PolyhedralBoundedSolidFace* f1,
-                      _PolyhedralBoundedSolidFace* f2);
+        /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+        _RingSideTest(_PolyhedralBoundedSolidFace* f1Ref,
+                      _PolyhedralBoundedSolidFace* f2Ref);
         ~_RingSideTest();
-        int side(_PolyhedralBoundedSolidLoop* l);
+        /// BORROW: `lRef`: valid during the call; never deleted here.
+        int side(_PolyhedralBoundedSolidLoop* lRef);
     };
 
-    static bool canMoveFace(_PolyhedralBoundedSolidFace* f);
-    static void laringmv(_PolyhedralBoundedSolidFace* f1,
-                         _PolyhedralBoundedSolidFace* f2);
-    static void laringmv(_PolyhedralBoundedSolidFace* f1,
-                         _PolyhedralBoundedSolidFace* f2,
-                         _PolyhedralBoundedSolidLoop* keep);
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    static bool canMoveFace(_PolyhedralBoundedSolidFace* fRef);
+    /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    static void laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                         _PolyhedralBoundedSolidFace* f2Ref);
+    /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    /// BORROW: `keepRef`: valid during the call; never deleted here.
+    static void laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                         _PolyhedralBoundedSolidFace* f2Ref,
+                         _PolyhedralBoundedSolidLoop* keepRef);
+    /// ARENA: `oldfRef`, `newfRef`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA: `dividedInnerRingRef`: loop of the `boundariesList` of its face; deleted with the
+    /// solid.
+    /// ARENA (return): loop of the `boundariesList` of its face; deleted with the solid.
     static _PolyhedralBoundedSolidLoop* holeLeftByDividedRing(
-        _PolyhedralBoundedSolidFace* oldf,
-        _PolyhedralBoundedSolidFace* newf,
-        _PolyhedralBoundedSolidLoop* dividedInnerRing);
-    static bool isWoundAsDisk(_PolyhedralBoundedSolidLoop* loop,
-                              _PolyhedralBoundedSolidFace* face);
-    static bool isWoundAsHole(_PolyhedralBoundedSolidLoop* loop,
-                              _PolyhedralBoundedSolidFace* face);
-    static double windingDot(_PolyhedralBoundedSolidLoop* loop,
-                             _PolyhedralBoundedSolidFace* face);
-    static bool ringBelongsToOtherHalf(_PolyhedralBoundedSolidFace* f1,
-                                       _PolyhedralBoundedSolidFace* f2,
-                                       _PolyhedralBoundedSolidLoop* l);
-    static int outerLoopParityContains(_PolyhedralBoundedSolidFace* f,
+        _PolyhedralBoundedSolidFace* oldfRef,
+        _PolyhedralBoundedSolidFace* newfRef,
+        _PolyhedralBoundedSolidLoop* dividedInnerRingRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static bool isWoundAsDisk(_PolyhedralBoundedSolidLoop* loopRef,
+                              _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static bool isWoundAsHole(_PolyhedralBoundedSolidLoop* loopRef,
+                              _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static double windingDot(_PolyhedralBoundedSolidLoop* loopRef,
+                             _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `f1Ref`, `f2Ref`, `lRef`: valid during the call; never deleted here.
+    static bool ringBelongsToOtherHalf(_PolyhedralBoundedSolidFace* f1Ref,
+                                       _PolyhedralBoundedSolidFace* f2Ref,
+                                       _PolyhedralBoundedSolidLoop* lRef);
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    static int outerLoopParityContains(_PolyhedralBoundedSolidFace* fRef,
                                        const Vector3Dd& point);
-    static void traceRingMoveShadowDecision(_PolyhedralBoundedSolidFace* f1,
-                                            _PolyhedralBoundedSolidFace* f2,
-                                            _PolyhedralBoundedSolidLoop* l,
+    /// BORROW: `f1Ref`, `f2Ref`, `lRef`: valid during the call; never deleted here.
+    static void traceRingMoveShadowDecision(_PolyhedralBoundedSolidFace* f1Ref,
+                                            _PolyhedralBoundedSolidFace* f2Ref,
+                                            _PolyhedralBoundedSolidLoop* lRef,
                                             const java::String& site);
     static double shadowProjectedU(const Vector3Dd& p, int dropAxis);
     static double shadowProjectedV(const Vector3Dd& p, int dropAxis);

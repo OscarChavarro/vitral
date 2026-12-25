@@ -1,16 +1,16 @@
 #include "vsdk/toolkit/common/commandLineOptions/StringOption.h"
 
-StringOption::StringOption(const char *name, const char *valueName, const char *description, const char *defaultValue):
-    CommandLineOption(name, 1, valueName, description),
-    withDefault(defaultValue != nullptr),
-    defaultValue(defaultValue == nullptr ? "" : defaultValue),
-    value(defaultValue == nullptr ? "" : defaultValue)
+StringOption::StringOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, const char *defaultValueRef):
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
+    withDefault(defaultValueRef != nullptr),
+    defaultValue(defaultValueRef == nullptr ? "" : defaultValueRef),
+    value(defaultValueRef == nullptr ? "" : defaultValueRef)
 {
 }
 
 bool
-StringOption::parseValues(const java::String *values, CommandLineDiagnostics & /*diagnostics*/) {
-    value = values[0];
+StringOption::parseValues(const java::String *valuesRef, CommandLineDiagnostics & /*diagnostics*/) {
+    value = valuesRef[0];
     return true;
 }
 

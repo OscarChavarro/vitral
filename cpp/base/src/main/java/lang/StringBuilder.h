@@ -7,6 +7,7 @@ namespace java {
 
 class StringBuilder : public Appendable {
   private:
+    /// OWN: deleted in `StringBuilder::dispose`, `StringBuilder::ensureCapacity`.
     char *value;
     int lengthValue;
     int capacity;
@@ -14,8 +15,9 @@ class StringBuilder : public Appendable {
     void
     ensureCapacity(int requiredLength);
 
+    /// BORROW: `textRef`: valid during the call; never deleted here.
     void
-    assignText(const char *text, int textLength);
+    assignText(const char *textRef, int textLength);
 
   public:
     StringBuilder();
@@ -50,11 +52,13 @@ class StringBuilder : public Appendable {
     StringBuilder &
     append(const String &text, int start, int end) override;
 
+    /// BORROW: `textRef`: valid during the call; never deleted here.
     StringBuilder &
-    append(const char *text);
+    append(const char *textRef);
 
+    /// BORROW: `textRef`: valid during the call; never deleted here.
     StringBuilder &
-    append(const char *text, int offset, int textLength);
+    append(const char *textRef, int offset, int textLength);
 
     StringBuilder &
     append(char ch) override;

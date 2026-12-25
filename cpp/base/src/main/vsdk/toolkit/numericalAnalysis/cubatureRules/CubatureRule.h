@@ -31,7 +31,8 @@ class CubatureRule {
     // constructor. Subclasses keep their tables as private static constants
     class RuleTable {
       private:
-        const char *description;
+        /// BORROW: string constant; never deleted.
+        const char *descriptionRef;
         int degree;
         int numberOfNodes;
         double nodeU[MAXIMUM_NODES];
@@ -40,8 +41,9 @@ class CubatureRule {
         double weights[MAXIMUM_NODES];
 
       public:
+        /// BORROW: `descriptionRef`: string constant; never deleted here.
         RuleTable(
-            const char *description,
+            const char *descriptionRef,
             int degree,
             int numberOfNodes,
             const double (&inNodeU)[MAXIMUM_NODES],
@@ -49,12 +51,17 @@ class CubatureRule {
             const double (&inNodeT)[MAXIMUM_NODES],
             const double (&inWeights)[MAXIMUM_NODES]);
 
-        const char *getDescription() const { return description; }
+        /// BORROW (return): string constant; never deleted here.
+        const char *getDescription() const { return descriptionRef; }
         int getDegree() const { return degree; }
         int getNumberOfNodes() const { return numberOfNodes; }
+        /// BORROW (return): array `nodeU`; never deleted by the caller.
         const double *getNodeU() const { return nodeU; }
+        /// BORROW (return): array `nodeV`; never deleted by the caller.
         const double *getNodeV() const { return nodeV; }
+        /// BORROW (return): array `nodeT`; never deleted by the caller.
         const double *getNodeT() const { return nodeT; }
+        /// BORROW (return): array `weights`; never deleted by the caller.
         const double *getWeights() const { return weights; }
         double getU(int k) const { return nodeU[k]; }
         double getV(int k) const { return nodeV[k]; }
@@ -69,15 +76,19 @@ class CubatureRule {
     void setNodes(const RuleTable &rule);
 
   public:
+    /// BORROW: `descriptionRef`: string constant; never deleted here.
+    /// BORROW: `inNodeURef`, `inNodeVRef`, `inNodeTRef`, `inWeightsRef`: valid during the call;
+    /// never deleted here.
     CubatureRule(
-        const char *description,
+        const char *descriptionRef,
         int degree,
         int numberOfNodes,
-        const double inNodeU[],
-        const double inNodeV[],
-        const double inNodeT[],
-        const double inWeights[]);
+        const double inNodeURef[],
+        const double inNodeVRef[],
+        const double inNodeTRef[],
+        const double inWeightsRef[]);
 
+    /// BORROW (return): string constant; never deleted here.
     const char *getDescription() const;
     int getDegree() const;
     int getNumberOfNodes() const;
@@ -90,7 +101,8 @@ class CubatureRule {
     int getMaximumNumberOfNodes() const;
 
   private:
-    const char *description;
+    /// BORROW: string constant; never deleted.
+    const char *descriptionRef;
     int degree;
     int numberOfNodes;
     double nodeU[MAXIMUM_NODES];
@@ -98,19 +110,22 @@ class CubatureRule {
     double nodeT[MAXIMUM_NODES];
     double weights[MAXIMUM_NODES];
 
+    /// BORROW: `inDescriptionRef`: string constant; never deleted here.
+    /// BORROW: `inNodeURef`, `inNodeVRef`, `inNodeTRef`, `inWeightsRef`: valid during the call;
+    /// never deleted here.
     void copyNodes(
-        const char *inDescription,
+        const char *inDescriptionRef,
         int inDegree,
         int inNumberOfNodes,
-        const double inNodeU[],
-        const double inNodeV[],
-        const double inNodeT[],
-        const double inWeights[]);
+        const double inNodeURef[],
+        const double inNodeVRef[],
+        const double inNodeTRef[],
+        const double inWeightsRef[]);
 };
 
 inline const char *
 CubatureRule::getDescription() const {
-    return description;
+    return descriptionRef;
 }
 
 inline int

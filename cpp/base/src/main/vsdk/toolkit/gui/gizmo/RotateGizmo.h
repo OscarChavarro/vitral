@@ -96,13 +96,19 @@ public:
 
 private:
     Matrix4x4d transformationMatrix;
-    Camera* camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before; never deleted
+    /// here.
+    Camera* cameraRef;
 
     /// Geometric model based in primitive instancing: one torus for each ring
-    Torus* ringModels[RING_COUNT];
+    /// BORROW: geometries owned by the bodies of `ringInstances`; deleted with them.
+    Torus* ringModelsRef[RING_COUNT];
+    /// OWN: deleted in `RotateGizmo::~RotateGizmo`.
     SimpleBody* ringInstances[RING_COUNT];
     ColorRgb axisColors[RING_COUNT];
-    Torus* cameraRingModel;
+    /// BORROW: geometry owned by the body `cameraRingInstance`; deleted with it.
+    Torus* cameraRingModelRef;
+    /// OWN: deleted in `RotateGizmo::~RotateGizmo`.
     SimpleBody* cameraRingInstance;
 
     /// Apparent size (in legacy resolution pixels) the user has chosen
@@ -162,13 +168,16 @@ private:
 
 public:
     /**
-    @param cam camera the gizmo is seen from
+    @param camRef camera the gizmo is seen from
     */
-    explicit RotateGizmo(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit RotateGizmo(Camera* camRef);
     virtual ~RotateGizmo();
 
     //= Camera, size and line widths ======================================
-    void setCamera(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* camRef);
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
     int getApparentSizeInPixels() const;
     void setApparentSizeInPixels(int size);
@@ -190,7 +199,8 @@ public:
     scaler. The new size is used by the gizmo the next time its
     transformation is set.
     */
-    void applyScale(const ViewportElementScaler* scaler);
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
+    void applyScale(const ViewportElementScaler* scalerRef);
     double getCurrentScale() const;
     double getRingLineWidthInWorldUnits(int ring) const;
     double getCameraRingLineWidthInWorldUnits() const;
@@ -216,9 +226,13 @@ public:
     void updateGeometryState();
 
     //= Geometry of the rings =============================================
+    /// BORROW (return): element of `ringModelsRef`; never deleted by the caller.
     Torus* getRingModel(int ring) const;
+    /// BORROW (return): element of `ringInstances`; never deleted by the caller.
     SimpleBody* getRingInstance(int ring) const;
+    /// BORROW (return): attribute `cameraRingModelRef`; never deleted by the caller.
     Torus* getCameraRingModel() const;
+    /// BORROW (return): attribute `cameraRingInstance`; never deleted by the caller.
     SimpleBody* getCameraRingInstance() const;
 
     /**
@@ -329,12 +343,13 @@ public:
     java::ArrayList<Vector3Dd> buildArcFan() const;
 
     /**
-    @param outPosition the point, in world space, where the label with the
+    @param outPositionRef the point, in world space, where the label with the
     angle of the arc must be anchored: just outside the ring, at the middle
     of the arc
     @return false if there is no arc to show (the Java version returns null)
     */
-    bool getArcLabelPosition(Vector3Dd* outPosition) const;
+    /// BORROW: `outPositionRef`: valid during the call; never deleted here.
+    bool getArcLabelPosition(Vector3Dd* outPositionRef) const;
 
     //= Numeric input =====================================================
 
@@ -343,6 +358,7 @@ public:
     in degrees, of this gizmo, updated with its current orientation and
     highlighted rings
     */
+    /// BORROW (return): address of `inputGizmo`; never deleted by the caller.
     InputGizmo* getInputGizmo();
 
     /**
@@ -361,10 +377,11 @@ public:
     Y rotation is +-90 degrees there are infinite solutions (gimbal lock) and
     the rotation around Z is taken as 0.
     @param rotation rotation matrix (its translation is ignored)
-    @param outAngles the angles, in degrees, around the X, Y and Z axes
+    @param outAnglesRef the angles, in degrees, around the X, Y and Z axes
     */
+    /// BORROW: `outAnglesRef`: valid during the call; never deleted here.
     static void extractAnglesInDegrees(const Matrix4x4d& rotation,
-                                       double outAngles[3]);
+                                       double outAnglesRef[3]);
 };
 
 #endif

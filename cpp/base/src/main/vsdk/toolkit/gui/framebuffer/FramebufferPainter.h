@@ -17,7 +17,8 @@ public:
     // An etched horizontal separator two pixels high.
     void separator(int x, int y, int width);
     // Text with the first occurrence of its mnemonic underlined; disabled text is etched.
-    void label(int x, int y, const char *text, char mnemonic, bool enabled, bool armed);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    void label(int x, int y, const char *textRef, char mnemonic, bool enabled, bool armed);
     // A raised triangle pointing right, as on Motif cascade buttons.
     void cascadeArrow(int x, int y, int size, bool armed);
     // A Motif check box: sunken and filled when checked.
@@ -27,7 +28,8 @@ private:
     Framebuffer &surface;
     const FramebufferTheme &theme;
 
-    static int mnemonicOffset(const char *text, char mnemonic);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    static int mnemonicOffset(const char *textRef, char mnemonic);
 };
 
 #endif

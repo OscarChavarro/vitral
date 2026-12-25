@@ -66,8 +66,9 @@ public:
 private:
     DoomLineBlockGridPainter();
 
-    static void addHudRows(java::ArrayList<java::String>* rows,
-                           java::ArrayList<ColorRgb>* colors,
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call; never deleted here.
+    static void addHudRows(java::ArrayList<java::String>* rowsRef,
+                           java::ArrayList<ColorRgb>* colorsRef,
                            const DoomLineBlockGrid& grid, const DoomMap& map,
                            int block, int list, int word);
 
@@ -77,8 +78,9 @@ private:
     static java::String wordName(const DoomLineBlockGrid& grid, int list,
                                  int word);
 
-    static void addNumberRows(java::ArrayList<java::String>* rows,
-                              java::ArrayList<ColorRgb>* colors,
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call; never deleted here.
+    static void addNumberRows(java::ArrayList<java::String>* rowsRef,
+                              java::ArrayList<ColorRgb>* colorsRef,
                               const java::String& title,
                               const java::ArrayList<int>& numbers,
                               const ColorRgb& color);
@@ -88,19 +90,23 @@ private:
 
     static java::String pointName(const Vector2Di& point);
 
-    static void addRow(java::ArrayList<java::String>* rows,
-                       java::ArrayList<ColorRgb>* colors,
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call; never deleted here.
+    static void addRow(java::ArrayList<java::String>* rowsRef,
+                       java::ArrayList<ColorRgb>* colorsRef,
                        const java::String& row, const ColorRgb& color);
 
-    static void addLabel(Gizmo2DDrawList* out, double x, double y,
-                         double height, Camera* camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void addLabel(Gizmo2DDrawList* outRef, double x, double y,
+                         double height, Camera* cameraRef,
                          const java::String& text, const ColorRgb& color);
 
-    static void addAll(Gizmo3DDrawList* out,
-                       java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call; never deleted here.
+    static void addAll(Gizmo3DDrawList* outRef,
+                       java::ArrayList<Vector3Dd>* trianglesRef,
                        const ColorRgb& color, double opacity);
 
-    static void addLine(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addLine(java::ArrayList<Vector3Dd>* trianglesRef,
                         const DoomMap& map, int line, double height,
                         double width, const CameraRaySampler& view,
                         double near);
@@ -109,14 +115,17 @@ private:
     The four sides of a box, each one longer by half its width at both ends,
     so that the corners are closed
     */
-    static void addFrame(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addFrame(java::ArrayList<Vector3Dd>* trianglesRef,
                          const Bounds2Di& bounds, double height, double width,
                          const CameraRaySampler& view, double near);
 
-    static void addSquare(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addSquare(java::ArrayList<Vector3Dd>* trianglesRef,
                           const Vector2Dd& center, double half, double height);
 
-    static void addQuadrilateral(java::ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addQuadrilateral(java::ArrayList<Vector3Dd>* trianglesRef,
                                  double height, const Vector2Dd& a,
                                  const Vector2Dd& b, const Vector2Dd& c,
                                  const Vector2Dd& d);
@@ -150,63 +159,68 @@ public:
     /**
     Adds the lines between the blocks, the border and the square of the
     origin.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    static void paintGrid(Gizmo3DDrawList* out, const DoomLineBlockGrid& grid,
-                          double height, const Camera* camera);
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintGrid(Gizmo3DDrawList* outRef, const DoomLineBlockGrid& grid,
+                          double height, const Camera* cameraRef);
 
     /**
     Adds the veil and the frame of some blocks.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    static void paintBlocks(Gizmo3DDrawList* out,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintBlocks(Gizmo3DDrawList* outRef,
                             const DoomLineBlockGrid& grid,
                             const java::ArrayList<int>& blocks, double height,
-                            const Camera* camera);
+                            const Camera* cameraRef);
 
     /**
     Adds lines of a map: the two sided ones in yellow, then the one sided ones
     in red, then the selected one in white; numbers that are not lines of the
     map are left out.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param selectedLine the line drawn in white, or -1
     @param width the thickness of the lines, in pixels: LINE_WIDTH or
     BLOCK_LINE_WIDTH
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    static void paintLines(Gizmo3DDrawList* out, const DoomMap& map,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintLines(Gizmo3DDrawList* outRef, const DoomMap& map,
                            const java::ArrayList<int>& lines, int selectedLine,
-                           double width, double height, const Camera* camera);
+                           double width, double height, const Camera* cameraRef);
 
     /**
     Adds the words of the figure, or nothing for what is out of the view:
     `origin (x, y)` beside the square of the origin, the number of each
     selected block inside its lower left corner, and the number of each line
     beside its middle, of the color of the line.
-    @param out list that receives the labels, in pixels of the viewport from
+    @param outRef list that receives the labels, in pixels of the viewport from
     its upper left corner
     @param blocks the selected blocks, none for the whole grid
     @param lines the lines whose numbers are written, none for no numbers
     @param selectedLine the line written in white, or -1
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    static void paintLabels(Gizmo2DDrawList* out,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList* outRef,
                             const DoomLineBlockGrid& grid, const DoomMap& map,
                             const java::ArrayList<int>& blocks,
                             const java::ArrayList<int>& lines,
-                            int selectedLine, double height, Camera* camera);
+                            int selectedLine, double height, Camera* cameraRef);
 
     /**
     Writes the rows of getHudRows in the upper left corner of the view, each
     one of the color of what it says.
     */
-    static void paintHud(Gizmo2DDrawList* out, const DoomLineBlockGrid& grid,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintHud(Gizmo2DDrawList* outRef, const DoomLineBlockGrid& grid,
                          const DoomMap& map, int block, int list, int word);
 
     /**

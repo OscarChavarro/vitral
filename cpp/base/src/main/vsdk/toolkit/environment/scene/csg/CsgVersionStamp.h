@@ -11,10 +11,15 @@ class CsgOperandView;
 // back are not observed. Storage is reused across captures.
 class CsgVersionStamp {
 private:
+    /// BORROW: nodes of the captured CSG expression, which must outlive this stamp; never deleted
+    /// here.
     java::ArrayList<const CsgExpression*> expressions;
     java::ArrayList<long long> expressionVersions;
+    /// BORROW: operands of the captured CSG expression, which must outlive this stamp; never
+    /// deleted here.
     java::ArrayList<const CsgOperandView*> operands;
     java::ArrayList<long long> operandVersions;
+    /// BORROW: expressions being visited; valid during `capture`; never deleted here.
     java::ArrayList<const CsgExpression*> path;
     bool complete;
     bool captured;

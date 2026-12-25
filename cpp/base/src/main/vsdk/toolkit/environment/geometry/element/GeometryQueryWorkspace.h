@@ -12,6 +12,7 @@ private:
     RaySolidClassification solid;
     GeometryBounds bounds;
     RayHit hit;
+    /// OWN: elements deleted in `GeometryQueryWorkspace::~GeometryQueryWorkspace`.
     java::ArrayList<RaySolidClassification*> scratch;
     long scratchDepth;
     GeometryQueryWorkspace(const GeometryQueryWorkspace&) = delete;
@@ -23,8 +24,10 @@ public:
     GeometryBounds& boundsResult();
     RayHit& hitResult();
     // Acquired pointers remain stable across pool growth; release in reverse order.
+    /// BORROW (return): local `resultRef`; never deleted by the caller.
     RaySolidClassification* acquireSolidScratch();
-    bool releaseSolidScratch(RaySolidClassification* value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    bool releaseSolidScratch(RaySolidClassification* valueRef);
     void clear();
 };
 #endif

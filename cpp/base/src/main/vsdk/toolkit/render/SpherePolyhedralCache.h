@@ -31,8 +31,15 @@ continuous, and at the poles (where theta is undefined) the vertex takes the
 mean theta of the other corners of its triangle.
 
 Entries are kept by radius and resolution, so many spheres of a scene share
-them. Entries are owned by the cache: a pointer obtained from it is valid
-until the next `clear()` or until the cache empties itself when full.
+them. The entries are owned by the cache, one for the whole process: a pointer
+obtained from it is valid only until the next `obtain()` (which empties a
+full cache) or `clear()`, so a renderer asks for it at each use and does not
+keep it.
+
+Thread safety: a lock protects the table, not the use of an entry. Several
+threads can use the cache only while no one can empty it, that is, with fewer
+than 256 different pairs of radius and resolution and without `clear()`; the
+sphere renderers use it from the thread of their rendering context.
 */
 class SpherePolyhedralCache {
 public:
@@ -43,6 +50,7 @@ public:
     */
     class Entry {
     public:
+        /// OWN: `solid`: ownership passes to this entry; deleted in `Entry::~Entry`.
         Entry(double radius, int meridians, int parallels,
               PolyhedralBoundedSolid* solid, const java::ArrayList<float>& positions,
               const java::ArrayList<float>& normals, const java::ArrayList<float>& uvs,
@@ -54,6 +62,7 @@ public:
         int getParallels() const;
         /// The sphere as a polyhedral bounded solid, shared by every user of
         /// the entry: it must not be modified
+        /// BORROW (return): attribute `solid`; never deleted by the caller.
         PolyhedralBoundedSolid* getSolid() const;
         int getVertexCount() const;
         /// x, y, z of each vertex of the triangles
@@ -72,6 +81,7 @@ public:
         double radius;
         int meridians;
         int parallels;
+        /// OWN: deleted in `Entry::~Entry`.
         PolyhedralBoundedSolid* solid;
         java::ArrayList<float> positions;
         java::ArrayList<float> normals;
@@ -84,13 +94,16 @@ public:
     };
 
     /**
-    @param sphere sphere to tessellate
+    @param sphereRef sphere to tessellate
     @param meridians number of meridians
     @param parallels number of bands between the poles
     @return the cached tessellation of a sphere of that radius, created the
     first time it is asked for
     */
-    static const Entry* obtain(const Sphere* sphere, int meridians, int parallels);
+    /// BORROW: `sphereRef`: valid during the call; never deleted here.
+    /// BORROW (return): entry of the global cache; valid until the next `obtain` or `clear`; never
+    /// deleted by the caller.
+    static const Entry* obtain(const Sphere* sphereRef, int meridians, int parallels);
 
     /**
     Forgets (and releases) every entry.
@@ -100,7 +113,9 @@ public:
 private:
     SpherePolyhedralCache() = delete;
 
-    static Entry* build(const Sphere* sphere, int meridians, int parallels);
+    /// BORROW: `sphereRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Entry* build(const Sphere* sphereRef, int meridians, int parallels);
 };
 
 #endif

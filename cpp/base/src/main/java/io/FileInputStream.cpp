@@ -4,11 +4,11 @@
 #include "java/io/IOException.h"
 namespace java {
 
-FileInputStream::FileInputStream(const char *fileName):
+FileInputStream::FileInputStream(const char *fileNameRef):
     stream(nullptr)
 {
-    if ( fileName != nullptr && fileName[0] != '\0' ) {
-        stream = std::fopen(fileName, "rb");
+    if ( fileNameRef != nullptr && fileNameRef[0] != '\0' ) {
+        stream = std::fopen(fileNameRef, "rb");
     }
     fd.setValid(stream != nullptr);
     channel.setStream(stream);
@@ -20,36 +20,38 @@ FileInputStream::~FileInputStream() {
 
 int
 FileInputStream::read() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == nullptr ) {
         return -1;
     }
-    const int c = fgetc(fileHandle);
-    if ( c == EOF && std::ferror(fileHandle) ) {
-        std::clearerr(fileHandle);
+    const int c = fgetc(fileHandleRef);
+    if ( c == EOF && std::ferror(fileHandleRef) ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Read error");
     }
     return c;
 }
 
 int
-FileInputStream::read(unsigned char *buffer, int offset, int length) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == nullptr ) {
         return -1;
     }
-    if ( buffer == nullptr || offset < 0 || length < 0 ) {
+    if ( bufferRef == nullptr || offset < 0 || length < 0 ) {
         return -1;
     }
     if ( length == 0 ) {
         return 0;
     }
-    const int readCount = static_cast<int>(fread(&buffer[offset], 1, static_cast<std::size_t>(length), fileHandle));
-    if ( readCount < length && std::ferror(fileHandle) ) {
-        std::clearerr(fileHandle);
+    const int readCount = static_cast<int>(fread(&bufferRef[offset], 1, static_cast<std::size_t>(length), fileHandleRef));
+    if ( readCount < length && std::ferror(fileHandleRef) ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Read error");
     }
-    if ( readCount == 0 && feof(fileHandle) ) {
+    if ( readCount == 0 && feof(fileHandleRef) ) {
         return -1;
     }
     return readCount;
@@ -57,14 +59,15 @@ FileInputStream::read(unsigned char *buffer, int offset, int length) {
 
 void
 FileInputStream::close() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileHandleRef = stream;
+    if ( fileHandleRef == nullptr ) {
         return;
     }
     stream = nullptr;
     channel.setStream(nullptr);
     fd.setValid(false);
-    std::fclose(fileHandle);
+    std::fclose(fileHandleRef);
 }
 
 void

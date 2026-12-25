@@ -12,11 +12,12 @@ void line(java::OutputStream& os, const java::String& text)
     FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
-void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
+/// BORROW: `meshRef`: valid during the call; never deleted here.
+void exportMesh(java::OutputStream& os, TriangleMesh* meshRef)
 {
-    java::ArrayList<double>& v = mesh->getVertexPositions();
-    java::ArrayList<double>& n = mesh->getVertexNormals();
-    java::ArrayList<int>& t = mesh->getTriangleIndexes();
+    java::ArrayList<double>& v = meshRef->getVertexPositions();
+    java::ArrayList<double>& n = meshRef->getVertexNormals();
+    java::ArrayList<int>& t = meshRef->getTriangleIndexes();
     long vLength = v.size();
     long tLength = t.size();
 
@@ -65,7 +66,7 @@ void exportMesh(java::OutputStream& os, TriangleMesh* mesh)
 }
 
 void WriterVtk::exportEnvironment(java::OutputStream& outputStream,
-                                  SimpleScene* scene)
+                                  SimpleScene* sceneRef)
 {
     // C++ port note: the Java version wraps the stream in a
     // BufferedOutputStream and closes it after the mesh; here the stream is
@@ -78,22 +79,23 @@ void WriterVtk::exportEnvironment(java::OutputStream& outputStream,
     line(bos, "BINARY");
 
     //-----------------------------------------------------------------
-    java::ArrayList<SimpleBody*>& objs = scene->getSimpleBodies();
+    java::ArrayList<SimpleBody*>& objs = sceneRef->getSimpleBodies();
     bool exported = false;
     int i;
 
     for ( i = 0; i < objs.size(); i++ ) {
-        TriangleMesh* mesh = writerMeshOf(objs.get(i)->getGeometry());
-        if ( mesh == nullptr ) {
+        /// BORROW: result of `writerMeshOf`; valid in this function; never deleted here.
+        TriangleMesh* meshRef = writerMeshOf(objs.get(i)->getGeometry());
+        if ( meshRef == nullptr ) {
             Logger::reportMessage("WriterVtk", Logger::WARNING,
                 "WriterVtk.exportEnvironment",
                 "Current writer implementation only supports writing of triangle meshes. Object skipped.");
         }
 
         //-----------------------------------------------------------------
-        if ( mesh != nullptr ) {
+        if ( meshRef != nullptr ) {
             if ( !exported ) {
-                exportMesh(bos, mesh);
+                exportMesh(bos, meshRef);
                 exported = true;
             }
             else {

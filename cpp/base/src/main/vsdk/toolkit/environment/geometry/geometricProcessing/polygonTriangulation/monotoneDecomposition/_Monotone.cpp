@@ -52,8 +52,8 @@ void _Monotone::prepareTables(int n) {
 
     pendingTrapezoids.clear();
     visitedTrapezoids.clear();
-    visitedTrapezoids.ensureCapacity(_Construct::trapezoids.size());
-    for (i = 0; i < _Construct::trapezoids.size(); i++) {
+    visitedTrapezoids.ensureCapacity(_Construct::getTrapezoids().size());
+    for (i = 0; i < _Construct::getTrapezoids().size(); i++) {
         visitedTrapezoids.add(0);
     }
 }
@@ -112,17 +112,18 @@ int _Monotone::makeNewMonotonePolygon(int mcur, int v0, int v1)
     int j;
     int nf0;
     int nf1;
-    _VertexChain *vp0, *vp1;
+    /// BORROW: `vp0Ref`, `vp1Ref`: `get`; valid in this function; never deleted here.
+    _VertexChain *vp0Ref, *vp1Ref;
 
     if (v0 <= 0 || v1 <= 0) {
         return mcur;
     }
 
-    vp0 = &vertexChains.get(v0);
-    vp1 = &vertexChains.get(v1);
+    vp0Ref = &vertexChains.get(v0);
+    vp1Ref = &vertexChains.get(v1);
 
-    if (vp0->getAdjacencySlotCount() >= _VertexChain::SLOT_COUNT ||
-        vp1->getAdjacencySlotCount() >= _VertexChain::SLOT_COUNT ||
+    if (vp0Ref->getAdjacencySlotCount() >= _VertexChain::SLOT_COUNT ||
+        vp1Ref->getAdjacencySlotCount() >= _VertexChain::SLOT_COUNT ||
         nextMonotonePolygonIndex + 1 >= monotonePolygonEntryNode.size() ||
         nextChainNodeIndex + 2 >= monotoneChainNodes.size()) {
         _Construct::rejectContours();
@@ -130,11 +131,11 @@ int _Monotone::makeNewMonotonePolygon(int mcur, int v0, int v1)
 
     mnew = newMonotone();
 
-    ip = findSlot(*vp0, vp1->getPoint());
-    iq = findSlot(*vp1, vp0->getPoint());
+    ip = findSlot(*vp0Ref, vp1Ref->getPoint());
+    iq = findSlot(*vp1Ref, vp0Ref->getPoint());
 
-    p = vp0->getChainNodeIndicesByAdjacency()[ip];
-    q = vp1->getChainNodeIndicesByAdjacency()[iq];
+    p = vp0Ref->getChainNodeIndicesByAdjacency()[ip];
+    q = vp1Ref->getChainNodeIndicesByAdjacency()[iq];
 
     /* At this stage, we have got the positions of v0 and v1 in the */
     /* desired chain. Now modify the linked lists */
@@ -155,18 +156,18 @@ int _Monotone::makeNewMonotonePolygon(int mcur, int v0, int v1)
     monotoneChainNodes.get(p).setNextNodeIndex(q);
     monotoneChainNodes.get(q).setPreviousNodeIndex(p);
 
-    nf0 = vp0->getAdjacencySlotCount();
-    nf1 = vp1->getAdjacencySlotCount();
+    nf0 = vp0Ref->getAdjacencySlotCount();
+    nf1 = vp1Ref->getAdjacencySlotCount();
 
-    vp0->getAdjacentVertexIndices()[ip] = v1;
+    vp0Ref->getAdjacentVertexIndices()[ip] = v1;
 
-    vp0->getChainNodeIndicesByAdjacency()[nf0] = i;
-    vp0->getAdjacentVertexIndices()[nf0] = monotoneChainNodes.get(monotoneChainNodes.get(i).getNextNodeIndex()).getVertexIndex();
-    vp1->getChainNodeIndicesByAdjacency()[nf1] = j;
-    vp1->getAdjacentVertexIndices()[nf1] = v0;
+    vp0Ref->getChainNodeIndicesByAdjacency()[nf0] = i;
+    vp0Ref->getAdjacentVertexIndices()[nf0] = monotoneChainNodes.get(monotoneChainNodes.get(i).getNextNodeIndex()).getVertexIndex();
+    vp1Ref->getChainNodeIndicesByAdjacency()[nf1] = j;
+    vp1Ref->getAdjacentVertexIndices()[nf1] = v0;
 
-    vp0->setAdjacencySlotCount(vp0->getAdjacencySlotCount() + 1);
-    vp1->setAdjacencySlotCount(vp1->getAdjacencySlotCount() + 1);
+    vp0Ref->setAdjacencySlotCount(vp0Ref->getAdjacencySlotCount() + 1);
+    vp1Ref->setAdjacencySlotCount(vp1Ref->getAdjacencySlotCount() + 1);
 
     monotonePolygonEntryNode.get(mcur) = p;
     monotonePolygonEntryNode.get(mnew) = i;
@@ -184,11 +185,11 @@ int _Monotone::monotonateTrapezoids(int n) {
 
     /* First locate a trapezoid which lies inside the polygon */
     /* and which is triangular */
-    for (i = 0; i < _Construct::trapezoids.size(); i++) {
-        if ( _Construct::trapezoids.get(i) && _Construct::trapezoids.get(i)->insidePolygon())
+    for (i = 0; i < _Construct::getTrapezoids().size(); i++) {
+        if ( _Construct::getTrapezoids().get(i) && _Construct::getTrapezoids().get(i)->insidePolygon())
             break;
     }
-    if (i == _Construct::trapezoids.size())
+    if (i == _Construct::getTrapezoids().size())
         return 0;
     trapezoidStart = i;
 
@@ -262,14 +263,15 @@ void _Monotone::visitLater(int mcur, int trnum, int from, int dir) {
 }
 
 void _Monotone::visitTrapezoid(int mcur, int trnum, int from, int dir) {
-    _TriangulationTrapezoid *trapezoid;
+    /// BORROW: result of `_Construct::trapezoidAt`; valid in this function; never deleted here.
+    _TriangulationTrapezoid *trapezoidRef;
     int mnew;
     int v0;
     int v1;
 
     if (visitedTrapezoids.get(trnum))
         return;
-    trapezoid = _Construct::trapezoidAt(trnum);
+    trapezoidRef = _Construct::trapezoidAt(trnum);
 
     visitedTrapezoids.get(trnum) = true;
 
@@ -282,191 +284,191 @@ void _Monotone::visitTrapezoid(int mcur, int trnum, int from, int dir) {
 
     /* special cases for triangles with cusps at the opposite ends. */
     /* take care of this first */
-    if ((trapezoid->getUpperLeftTrapezoidIndex() <= 0) && (trapezoid->getUpperRightTrapezoidIndex() <= 0)) {
-        if ((trapezoid->getLowerLeftTrapezoidIndex() > 0) && (trapezoid->getLowerRightTrapezoidIndex() > 0)) {
+    if ((trapezoidRef->getUpperLeftTrapezoidIndex() <= 0) && (trapezoidRef->getUpperRightTrapezoidIndex() <= 0)) {
+        if ((trapezoidRef->getLowerLeftTrapezoidIndex() > 0) && (trapezoidRef->getLowerRightTrapezoidIndex() > 0)) {
             /* downward opening triangle */
-            v0 = _Construct::trapezoidAt(trapezoid->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
-            v1 = trapezoid->getLeftSegmentIndex();
-            if (from == trapezoid->getLowerRightTrapezoidIndex()) {
+            v0 = _Construct::trapezoidAt(trapezoidRef->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
+            v1 = trapezoidRef->getLeftSegmentIndex();
+            if (from == trapezoidRef->getLowerRightTrapezoidIndex()) {
                 mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
             } else {
                 mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
             }
         } else {
-            visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-            visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-            visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-            visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+            visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+            visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+            visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+            visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
         }
-    } else if ((trapezoid->getLowerLeftTrapezoidIndex() <= 0) && (trapezoid->getLowerRightTrapezoidIndex() <= 0)) {
-        if ((trapezoid->getUpperLeftTrapezoidIndex() > 0) && (trapezoid->getUpperRightTrapezoidIndex() > 0)) {
+    } else if ((trapezoidRef->getLowerLeftTrapezoidIndex() <= 0) && (trapezoidRef->getLowerRightTrapezoidIndex() <= 0)) {
+        if ((trapezoidRef->getUpperLeftTrapezoidIndex() > 0) && (trapezoidRef->getUpperRightTrapezoidIndex() > 0)) {
             /* upward opening triangle */
-            v0 = trapezoid->getRightSegmentIndex();
-            v1 = _Construct::trapezoidAt(trapezoid->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
-            if (from == trapezoid->getUpperRightTrapezoidIndex()) {
+            v0 = trapezoidRef->getRightSegmentIndex();
+            v1 = _Construct::trapezoidAt(trapezoidRef->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
+            if (from == trapezoidRef->getUpperRightTrapezoidIndex()) {
                 mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
             } else {
                 mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
             }
         } else {
-            visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-            visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-            visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-            visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+            visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+            visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+            visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+            visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
         }
-    } else if ((trapezoid->getUpperLeftTrapezoidIndex() > 0) && (trapezoid->getUpperRightTrapezoidIndex() > 0)) {
-        if ((trapezoid->getLowerLeftTrapezoidIndex() > 0) && (trapezoid->getLowerRightTrapezoidIndex() > 0)) {
+    } else if ((trapezoidRef->getUpperLeftTrapezoidIndex() > 0) && (trapezoidRef->getUpperRightTrapezoidIndex() > 0)) {
+        if ((trapezoidRef->getLowerLeftTrapezoidIndex() > 0) && (trapezoidRef->getLowerRightTrapezoidIndex() > 0)) {
             /* downward + upward cusps */
-            v0 = _Construct::trapezoidAt(trapezoid->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
-            v1 = _Construct::trapezoidAt(trapezoid->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
-            if (((dir == TR_FROM_DN) && (trapezoid->getLowerRightTrapezoidIndex() == from)) ||
-                ((dir == TR_FROM_UP) && (trapezoid->getUpperRightTrapezoidIndex() == from))) {
+            v0 = _Construct::trapezoidAt(trapezoidRef->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
+            v1 = _Construct::trapezoidAt(trapezoidRef->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
+            if (((dir == TR_FROM_DN) && (trapezoidRef->getLowerRightTrapezoidIndex() == from)) ||
+                ((dir == TR_FROM_UP) && (trapezoidRef->getUpperRightTrapezoidIndex() == from))) {
                 mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
             } else {
                 mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
             }
         } else { /* only downward cusp */
-            if (_Construct::equalTo(&trapezoid->getLowerPoint(),
-                                    &_Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getEndPoint())) {
-                v0 = _Construct::trapezoidAt(trapezoid->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
-                v1 = _Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getNextSegmentIndex();
+            if (_Construct::equalTo(&trapezoidRef->getLowerPoint(),
+                                    &_Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getEndPoint())) {
+                v0 = _Construct::trapezoidAt(trapezoidRef->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
+                v1 = _Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getNextSegmentIndex();
 
-                if ((dir == TR_FROM_UP) && (trapezoid->getUpperLeftTrapezoidIndex() == from)) {
+                if ((dir == TR_FROM_UP) && (trapezoidRef->getUpperLeftTrapezoidIndex() == from)) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
             } else {
-                v0 = trapezoid->getRightSegmentIndex();
-                v1 = _Construct::trapezoidAt(trapezoid->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
-                if ((dir == TR_FROM_UP) && (trapezoid->getUpperRightTrapezoidIndex() == from)) {
+                v0 = trapezoidRef->getRightSegmentIndex();
+                v1 = _Construct::trapezoidAt(trapezoidRef->getUpperLeftTrapezoidIndex())->getRightSegmentIndex();
+                if ((dir == TR_FROM_UP) && (trapezoidRef->getUpperRightTrapezoidIndex() == from)) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
             }
         }
-    } else if ((trapezoid->getUpperLeftTrapezoidIndex() > 0) ||
-               (trapezoid->getUpperRightTrapezoidIndex() > 0)) /* no downward cusp */
+    } else if ((trapezoidRef->getUpperLeftTrapezoidIndex() > 0) ||
+               (trapezoidRef->getUpperRightTrapezoidIndex() > 0)) /* no downward cusp */
     {
-        if ((trapezoid->getLowerLeftTrapezoidIndex() > 0) && (trapezoid->getLowerRightTrapezoidIndex() > 0)) /* only upward cusp */
+        if ((trapezoidRef->getLowerLeftTrapezoidIndex() > 0) && (trapezoidRef->getLowerRightTrapezoidIndex() > 0)) /* only upward cusp */
         {
-            if (_Construct::equalTo(&trapezoid->getUpperPoint(),
-                                    &_Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getStartPoint())) {
-                v0 = _Construct::trapezoidAt(trapezoid->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
-                v1 = trapezoid->getLeftSegmentIndex();
-                if (!((dir == TR_FROM_DN) && (trapezoid->getLowerLeftTrapezoidIndex() == from))) {
+            if (_Construct::equalTo(&trapezoidRef->getUpperPoint(),
+                                    &_Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getStartPoint())) {
+                v0 = _Construct::trapezoidAt(trapezoidRef->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
+                v1 = trapezoidRef->getLeftSegmentIndex();
+                if (!((dir == TR_FROM_DN) && (trapezoidRef->getLowerLeftTrapezoidIndex() == from))) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
             } else {
-                v0 = _Construct::trapezoidAt(trapezoid->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
-                v1 = _Construct::segmentAt(trapezoid->getRightSegmentIndex()).getNextSegmentIndex();
+                v0 = _Construct::trapezoidAt(trapezoidRef->getLowerRightTrapezoidIndex())->getLeftSegmentIndex();
+                v1 = _Construct::segmentAt(trapezoidRef->getRightSegmentIndex()).getNextSegmentIndex();
 
-                if ((dir == TR_FROM_DN) && (trapezoid->getLowerRightTrapezoidIndex() == from)) {
+                if ((dir == TR_FROM_DN) && (trapezoidRef->getLowerRightTrapezoidIndex() == from)) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
             }
         } else /* no cusp */
         {
-            if ( _Construct::equalTo(&trapezoid->getUpperPoint(),
-                                     &_Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getStartPoint()) &&
-                 _Construct::equalTo(&trapezoid->getLowerPoint(),
-                                     &_Construct::segmentAt(trapezoid->getRightSegmentIndex()).getStartPoint())) {
-                v0 = trapezoid->getRightSegmentIndex();
-                v1 = trapezoid->getLeftSegmentIndex();
+            if ( _Construct::equalTo(&trapezoidRef->getUpperPoint(),
+                                     &_Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getStartPoint()) &&
+                 _Construct::equalTo(&trapezoidRef->getLowerPoint(),
+                                     &_Construct::segmentAt(trapezoidRef->getRightSegmentIndex()).getStartPoint())) {
+                v0 = trapezoidRef->getRightSegmentIndex();
+                v1 = trapezoidRef->getLeftSegmentIndex();
                 if (dir == TR_FROM_UP) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
             } else if ( _Construct::equalTo(
-                           &trapezoid->getUpperPoint(),
-                           &_Construct::segmentAt(trapezoid->getRightSegmentIndex()).getEndPoint()) &&
+                           &trapezoidRef->getUpperPoint(),
+                           &_Construct::segmentAt(trapezoidRef->getRightSegmentIndex()).getEndPoint()) &&
                         _Construct::equalTo(
-                           &trapezoid->getLowerPoint(),
-                           &_Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getEndPoint())) {
-                v0 = _Construct::segmentAt(trapezoid->getRightSegmentIndex()).getNextSegmentIndex();
-                v1 = _Construct::segmentAt(trapezoid->getLeftSegmentIndex()).getNextSegmentIndex();
+                           &trapezoidRef->getLowerPoint(),
+                           &_Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getEndPoint())) {
+                v0 = _Construct::segmentAt(trapezoidRef->getRightSegmentIndex()).getNextSegmentIndex();
+                v1 = _Construct::segmentAt(trapezoidRef->getLeftSegmentIndex()).getNextSegmentIndex();
 
                 if (dir == TR_FROM_UP) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 } else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
             } else /* no split possible */
             {
-                visitLater(mcur, trapezoid->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
-                visitLater(mcur, trapezoid->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoidRef->getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoidRef->getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
             }
         }
     }

@@ -19,7 +19,8 @@ class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
     */
     static const double GIZMO_DEPTH_OFFSET;
 
-    Camera* camera;
+    /// BORROW: camera of the caller; must outlive this mapper; never deleted here.
+    Camera* cameraRef;
 
     static Vector3Dd mapDirection(
         const Vector3Dd& netDirection,
@@ -32,8 +33,10 @@ class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
         const Vector3Dd& fallback);
 
   public:
-    explicit TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera* camera);
-    void map(const TangibleInterfaceEvent& event, InfinitePlaneGizmo* gizmo);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera* cameraRef);
+    /// BORROW: `gizmoRef`: valid during the call; never deleted here.
+    void map(const TangibleInterfaceEvent& event, InfinitePlaneGizmo* gizmoRef);
 };
 
 #endif

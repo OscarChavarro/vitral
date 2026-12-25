@@ -19,7 +19,8 @@ private:
     */
     static const double GIZMO_DEPTH_OFFSET;
 
-    Camera* camera;
+    /// BORROW: camera of the caller; must outlive this mapper; never deleted here.
+    Camera* cameraRef;
 
     static double computeRollAngle(
         const Quaterniond& rotation,
@@ -29,8 +30,10 @@ private:
         const Vector3Dd& camFront);
 
 public:
-    explicit TangibleInterfaceEvent2RayGizmoMapper(Camera* camera);
-    void map(const TangibleInterfaceEvent& event, RayGizmo* gizmo);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit TangibleInterfaceEvent2RayGizmoMapper(Camera* cameraRef);
+    /// BORROW: `gizmoRef`: valid during the call; never deleted here.
+    void map(const TangibleInterfaceEvent& event, RayGizmo* gizmoRef);
 };
 
 #endif

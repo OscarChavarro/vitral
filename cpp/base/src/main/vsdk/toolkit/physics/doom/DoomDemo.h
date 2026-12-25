@@ -42,8 +42,9 @@ class DoomDemo
     MAXIMUM_PLAYERS elements; inCommands has the commands of each tic, one
     for each player that plays
     */
+    /// BORROW: `inPlayingRef`: valid during the call; never deleted here.
     DoomDemo(int inVersion, int inSkill, int inEpisode, int inMap, int inDeathmatch, bool inRespawn, bool inFast,
-             bool inNoMonsters, int inConsolePlayer, const bool inPlaying[MAXIMUM_PLAYERS],
+             bool inNoMonsters, int inConsolePlayer, const bool inPlayingRef[MAXIMUM_PLAYERS],
              const java::ArrayList<DoomTicCommand> &inCommands);
 
     int getVersion() const;

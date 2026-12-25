@@ -35,7 +35,7 @@ b^K, so each coordinate is the single rounding of h / f. With K digits of
 and h < f gives a coordinate in [0, 1)
 */
 void
-ScrambledHalton::getPoint(unsigned index, double x[]) const {
+ScrambledHalton::getPoint(unsigned index, double xRef[]) const {
     for ( int i = 0; i < dimension; i++ ) {
         const unsigned long long b = PRIMES[i];
         unsigned long long h = 0;
@@ -49,6 +49,6 @@ ScrambledHalton::getPoint(unsigned index, double x[]) const {
             f *= b;
             remaining /= b;
         }
-        x[i] = static_cast<double>(h) / static_cast<double>(f);
+        xRef[i] = static_cast<double>(h) / static_cast<double>(f);
     }
 }

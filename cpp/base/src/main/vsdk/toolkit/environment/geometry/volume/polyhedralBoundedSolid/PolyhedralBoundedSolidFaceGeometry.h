@@ -33,6 +33,7 @@ frees them with `release`.
 */
 class PolyhedralBoundedSolidFaceGeometry {
 private:
+    /// OWN: deleted in `PolyhedralBoundedSolidFaceGeometry::~PolyhedralBoundedSolidFaceGeometry`.
     InfinitePlane* plane;
     int dominantCoordinate;
     double minX;
@@ -45,7 +46,8 @@ private:
     double planeDeviation;
     double longestEdge;
 
-    explicit PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    explicit PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace* faceRef);
     PolyhedralBoundedSolidFaceGeometry(const PolyhedralBoundedSolidFaceGeometry& other);
     PolyhedralBoundedSolidFaceGeometry& operator=(const PolyhedralBoundedSolidFaceGeometry& other);
 
@@ -63,15 +65,18 @@ public:
     ~PolyhedralBoundedSolidFaceGeometry();
 
     /** @return a new snapshot, owned by the caller */
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolidFaceGeometry* of(
-        _PolyhedralBoundedSolidFace* face);
+        _PolyhedralBoundedSolidFace* faceRef);
 
     /**
     One snapshot per face, indexed like `solid->getPolygonsList()`.
     @return snapshots owned by the caller (see `release`)
     */
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static java::ArrayList<PolyhedralBoundedSolidFaceGeometry*> of(
-        PolyhedralBoundedSolid* solid);
+        PolyhedralBoundedSolid* solidRef);
 
     /**
     C++ port note: frees the snapshots returned by `of(solid)`, as the
@@ -81,6 +86,7 @@ public:
         java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>& geometry);
 
     /** The containing plane, or null for a degenerate face. */
+    /// BORROW (return): attribute `plane`; never deleted by the caller.
     InfinitePlane* getPlane() const;
 
     double getPlaneDeviation() const;
@@ -96,7 +102,8 @@ public:
     True when the boxes of the two faces, each grown by `margin`, do not
     overlap.
     */
-    bool boxSeparatedFrom(const PolyhedralBoundedSolidFaceGeometry* other,
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    bool boxSeparatedFrom(const PolyhedralBoundedSolidFaceGeometry* otherRef,
         double margin) const;
 
     /**

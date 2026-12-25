@@ -22,33 +22,32 @@
 #include "vsdk/toolkit/environment/scene/SceneSolid.h"
 
 SceneSolid::SceneSolid()
-    : geometry(0), ownsGeometry(true), geometryIsSphere(false), geometryTestsBounds(false), name(""), modificationVersion(0)
+    : geometry(0), ownedGeometry(0), geometryIsSphere(false), geometryTestsBounds(false), name(""), modificationVersion(0)
 {
 }
 
 SceneSolid::~SceneSolid()
 {
-    if ( geometry != 0 && ownsGeometry ) {
-        delete geometry;
-    }
+    delete ownedGeometry;
+    ownedGeometry = 0;
     geometry = 0;
 }
 
 bool SceneSolid::denotesPlacedGeometry() const { return false; }
 
-bool SceneSolid::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+bool SceneSolid::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
     RayQueryWorkspace*) const
 {
-    return doIntersectionFirstHit(inOutRay, outHit);
+    return doIntersectionFirstHit(inOutRay, outHitRef);
 }
 
 bool SceneSolid::isStructuralTraversalSafe() const { return denotesPlacedGeometry(); }
 
-bool SceneSolid::queryDenotedSolid(const Geometry*& intrinsic, bool& inverted) const
+bool SceneSolid::queryDenotedSolid(const Geometry*& intrinsicRef, bool& inverted) const
 {
-    intrinsic = nullptr; inverted = false;
+    intrinsicRef = nullptr; inverted = false;
     if (!denotesPlacedGeometry() || geometry == nullptr) return false;
-    intrinsic = geometry;
+    intrinsicRef = geometry;
     return true;
 }
 
@@ -59,13 +58,14 @@ GeometryContainment SceneSolid::orientSide(GeometryContainment side, bool invert
     return side;
 }
 
-GeometryDistanceStatus SceneSolid::queryDenotedSphere(const Sphere*& sphere, bool& inverted,
+GeometryDistanceStatus SceneSolid::queryDenotedSphere(const Sphere*& sphereRef, bool& inverted,
     Matrix4x4d& forward, Matrix4x4d& inverse) const
 {
-    const Geometry* intrinsic=nullptr;
-    if (!queryDenotedSolid(intrinsic,inverted)) return GeometryDistanceStatus::Unsupported;
-    sphere=dynamic_cast<const Sphere*>(intrinsic);
-    if (sphere==nullptr) return GeometryDistanceStatus::Unsupported;
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call.
+    const Geometry* intrinsicRef=nullptr;
+    if (!queryDenotedSolid(intrinsicRef,inverted)) return GeometryDistanceStatus::Unsupported;
+    sphereRef=dynamic_cast<const Sphere*>(intrinsicRef);
+    if (sphereRef==nullptr) return GeometryDistanceStatus::Unsupported;
     const AffinePlacementStatus status=queryAffinePlacement(forward,inverse);
     if (status==AffinePlacementStatus::Invalid) return GeometryDistanceStatus::InvalidInput;
     if (status==AffinePlacementStatus::Unsupported) return GeometryDistanceStatus::Unsupported;
@@ -78,10 +78,11 @@ Material* SceneSolid::getSurfaceMaterial() const { return nullptr; }
 
 void SceneSolid::getWorldBounds(GeometryBounds& result) const
 {
-    Geometry* shape = getGeometry();
-    if (shape == nullptr) { result.setEmpty(); return; }
+    /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+    Geometry* shapeRef = getGeometry();
+    if (shapeRef == nullptr) { result.setEmpty(); return; }
     GeometryBounds local;
-    shape->getBounds(local);
+    shapeRef->getBounds(local);
     result = local.transformed(getAffinePlacement());
 }
 
@@ -96,14 +97,15 @@ void SceneSolid::getSolidWorldBounds(GeometryBounds& result) const
 
 GeometryContainment SceneSolid::classifyWorldBoxCertified(const GeometryBounds& box) const
 {
-    const Geometry* intrinsic=nullptr; bool inverted=false;
-    if (!queryDenotedSolid(intrinsic,inverted)) return GeometryContainment::Unsupported;
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call.
+    const Geometry* intrinsicRef=nullptr; bool inverted=false;
+    if (!queryDenotedSolid(intrinsicRef,inverted)) return GeometryContainment::Unsupported;
     Matrix4x4d forward,inverse;
     const AffinePlacementStatus placement=queryAffinePlacement(forward,inverse);
     if (placement==AffinePlacementStatus::Invalid) return GeometryContainment::InvalidInput;
     if (placement==AffinePlacementStatus::Unsupported) return GeometryContainment::Unsupported;
     if (placement==AffinePlacementStatus::Indeterminate) return GeometryContainment::Indeterminate;
-    return classifyPlacedBoxCertified(*intrinsic,inverted,inverse,box);
+    return classifyPlacedBoxCertified(*intrinsicRef,inverted,inverse,box);
 }
 
 GeometryContainment SceneSolid::classifyPlacedBoxCertified(const Geometry& geometry, bool inverted,
@@ -201,13 +203,14 @@ RaySolidQueryStatus SceneSolid::classifyRay(const Ray& ray, const RayCrossingQue
 GeometryDistanceStatus SceneSolid::encloseMinimumBoundaryDistance(const Vector3Dd& point,
     double maxWidth, GeometryContainment& side, double& lower, double& upper) const
 {
-    const Sphere* sphere=nullptr; bool inverted=false;
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    const Sphere* sphereRef=nullptr; bool inverted=false;
     Matrix4x4d forward,inverse;
-    const GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    const GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus::Valid) return availability;
     GeometryContainment candidateSide=GeometryContainment::Indeterminate;
     double candidateLower=0,candidateUpper=0;
-    const GeometryDistanceStatus status=AffineEllipsoidMinimumDistance::query(point,sphere->getRadius(),
+    const GeometryDistanceStatus status=AffineEllipsoidMinimumDistance::query(point,sphereRef->getRadius(),
         forward,inverse,maxWidth,candidateSide,candidateLower,candidateUpper);
     if (status!=GeometryDistanceStatus::Valid) return status;
     side=orientSide(candidateSide,inverted); lower=candidateLower; upper=candidateUpper;
@@ -217,13 +220,14 @@ GeometryDistanceStatus SceneSolid::encloseMinimumBoundaryDistance(const Vector3D
 GeometryDistanceStatus SceneSolid::encloseBoundaryDistance(const Vector3Dd& point,
     const Vector3Dd& localDirection, GeometryContainment& side, double& lower, double& upper) const
 {
-    const Sphere* sphere=nullptr; bool inverted=false;
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    const Sphere* sphereRef=nullptr; bool inverted=false;
     Matrix4x4d forward,inverse;
-    const GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    const GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus::Valid) return availability;
     GeometryContainment candidateSide=GeometryContainment::Indeterminate;
     double candidateLower=0,candidateUpper=0;
-    const GeometryDistanceStatus status=AffineEllipsoidDistanceBounds::query(point,sphere->getRadius(),
+    const GeometryDistanceStatus status=AffineEllipsoidDistanceBounds::query(point,sphereRef->getRadius(),
         forward,localDirection,candidateSide,candidateLower,candidateUpper);
     if (status!=GeometryDistanceStatus::Valid) return status;
     side=orientSide(candidateSide,inverted); lower=candidateLower; upper=candidateUpper;
@@ -232,8 +236,9 @@ GeometryDistanceStatus SceneSolid::encloseBoundaryDistance(const Vector3Dd& poin
 
 const Geometry* SceneSolid::getSolidEquivalenceGeometry() const
 {
-    const Geometry* intrinsic=nullptr; bool inverted=false;
-    return queryDenotedSolid(intrinsic,inverted) && !inverted ? intrinsic : nullptr;
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`; never deleted here.
+    const Geometry* intrinsicRef=nullptr; bool inverted=false;
+    return queryDenotedSolid(intrinsicRef,inverted) && !inverted ? intrinsicRef : nullptr;
 }
 
 GeometryContainment SceneSolid::classifyPointCertified(const Vector3Dd& point, double tolerance) const
@@ -256,9 +261,10 @@ GeometryContainment SceneSolid::classifyPlacedPointCertified(const Geometry& geo
     if (!java::Double::isFinite(point.x()) || !java::Double::isFinite(point.y()) ||
         !java::Double::isFinite(point.z()) || !java::Double::isFinite(tolerance) || tolerance<0)
         return GeometryContainment::InvalidInput;
-    const Sphere* sphere=dynamic_cast<const Sphere*>(&geometry);
-    const GeometryContainment result=sphere ?
-        classifyPlacedSphereCertified(sphere->getRadius(),forward,inverse,point,tolerance,128) :
+    /// BORROW: `geometry`; valid in this function; never deleted here.
+    const Sphere* sphereRef=dynamic_cast<const Sphere*>(&geometry);
+    const GeometryContainment result=sphereRef ?
+        classifyPlacedSphereCertified(sphereRef->getRadius(),forward,inverse,point,tolerance,128) :
         classifyPlacedSolidCertified(geometry,forward,point,tolerance);
     if (inverted && result==GeometryContainment::Inside) return GeometryContainment::Outside;
     if (inverted && result==GeometryContainment::Outside) return GeometryContainment::Inside;
@@ -402,11 +408,12 @@ GeometryDistanceStatus SceneSolid::estimateBoundaryDistance(const Vector3Dd& poi
 {
     if (!java::Double::isFinite(point.x()) || !java::Double::isFinite(point.y()) ||
         !java::Double::isFinite(point.z())) return GeometryDistanceStatus::InvalidInput;
-    const Sphere* sphere=nullptr; bool inverted=false;
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    const Sphere* sphereRef=nullptr; bool inverted=false;
     Matrix4x4d forward,inverse;
-    const GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    const GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus::Valid) return availability;
-    return AffineEllipsoidDistance::query(point,sphere->getRadius(),forward,distance,estimatedError);
+    return AffineEllipsoidDistance::query(point,sphereRef->getRadius(),forward,distance,estimatedError);
 }
 
 GeometryContainment SceneSolid::classifyPoint(const Vector3Dd& point, double tolerance) const
@@ -441,23 +448,23 @@ Geometry* SceneSolid::getGeometry() const { return geometry; }
 
 void SceneSolid::setGeometry(Geometry* g)
 {
-    if ( geometry != g && geometry != 0 && ownsGeometry ) {
-        delete geometry;
+    if ( ownedGeometry != g ) {
+        delete ownedGeometry;
     }
+    ownedGeometry = g;
     geometry = g;
-    ownsGeometry = true;
     geometryIsSphere = dynamic_cast<Sphere*>(geometry) != 0;
     geometryTestsBounds = SurfaceRayIntersection::testsBounds(geometry);
     markModified();
 }
 
-void SceneSolid::setGeometryReference(Geometry* g)
+void SceneSolid::setGeometryReference(Geometry* gRef)
 {
-    if ( geometry != g && geometry != 0 && ownsGeometry ) {
-        delete geometry;
+    if ( ownedGeometry != gRef ) {
+        delete ownedGeometry;
+        ownedGeometry = 0;
     }
-    geometry = g;
-    ownsGeometry = false;
+    geometry = gRef;
     geometryIsSphere = dynamic_cast<Sphere*>(geometry) != 0;
     geometryTestsBounds = SurfaceRayIntersection::testsBounds(geometry);
     markModified();

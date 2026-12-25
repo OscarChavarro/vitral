@@ -2,11 +2,11 @@
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
 
-WidgetButtonGroup::WidgetButtonGroup(Widget* parent)
+WidgetButtonGroup::WidgetButtonGroup(Widget* parentRef)
     : name(""), showText(false), showIcons(false), showTitle(false),
       direction(0)
 {
-    context = parent;
+    contextRef = parentRef;
 }
 
 void WidgetButtonGroup::setShowText(bool f)
@@ -66,13 +66,14 @@ const java::String& WidgetButtonGroup::getName() const
 
 void WidgetButtonGroup::addCommandByName(const java::String& commandName)
 {
-    if ( context == nullptr ) {
+    if ( contextRef == nullptr ) {
         return;
     }
-    WidgetCommand* command = context->getCommandByName(commandName);
+    /// BORROW: result of `Widget::getCommandByName`; valid in this function; never deleted here.
+    WidgetCommand* commandRef = contextRef->getCommandByName(commandName);
 
-    if ( command != nullptr ) {
-        commands.add(command);
+    if ( commandRef != nullptr ) {
+        commands.add(commandRef);
     }
 }
 

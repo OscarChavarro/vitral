@@ -316,25 +316,27 @@ java::ArrayList<double> InputGizmo::getValuesWithEdits() const
     return result;
 }
 
-bool InputGizmo::parse(const java::String& text, double* outValue)
+bool InputGizmo::parse(const java::String& text, double* outValueRef)
 {
     if ( text.isEmpty() ) {
         return false;
     }
-    const char* start = text.c_str();
-    char* end = nullptr;
-    double value = std::strtod(start, &end);
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    /// BORROW: points into the parsed text; valid during this call.
+    char* endRef = nullptr;
+    double value = std::strtod(startRef, &endRef);
 
-    if ( end == start ) {
+    if ( endRef == startRef ) {
         return false;
     }
-    while ( *end == ' ' || *end == '\t' ) {
-        end++;
+    while ( *endRef == ' ' || *endRef == '\t' ) {
+        endRef++;
     }
-    if ( *end != '\0' || std::isnan(value) || std::isinf(value) ) {
+    if ( *endRef != '\0' || std::isnan(value) || std::isinf(value) ) {
         return false;
     }
-    *outValue = value;
+    *outValueRef = value;
     return true;
 }
 

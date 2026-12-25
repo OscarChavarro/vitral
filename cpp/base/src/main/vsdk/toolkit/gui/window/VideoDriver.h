@@ -27,7 +27,10 @@ class VideoDriver
     driver when the name is empty; nullptr when none works.  createNative gives a new native driver, or nullptr, and
     nativeName is its name.
     */
-    static VideoDriver *create(const java::String &driverName, const char *nativeName,
+    /// BORROW: `nativeNameRef`: valid during the call; never deleted here.
+    /// OWN (return): new driver, or null when none works; the caller deletes it, usually through
+    /// `VideoWindow`.
+    static VideoDriver *create(const java::String &driverName, const char *nativeNameRef,
                                VideoDriver *(*createNative)());
 
     virtual ~VideoDriver();
@@ -43,8 +46,10 @@ class VideoDriver
 
     virtual bool createWindow(VideoWindow &video) = 0;
     virtual void destroyWindow(VideoWindow &video) = 0;
-    virtual void setWindowTitle(VideoWindow &video, const char *title) = 0;
-    virtual void setWindowIcon(VideoWindow &video, const unsigned int *argb, int width, int height) = 0;
+    /// BORROW: `titleRef`: valid during the call; never deleted here.
+    virtual void setWindowTitle(VideoWindow &video, const char *titleRef) = 0;
+    /// BORROW: `argbRef`: valid during the call; never deleted here.
+    virtual void setWindowIcon(VideoWindow &video, const unsigned int *argbRef, int width, int height) = 0;
     virtual void setWindowMinimumSize(VideoWindow &video) = 0;
     virtual void setWindowSize(VideoWindow &video) = 0;
     virtual void showWindow(VideoWindow &video) = 0;
@@ -81,6 +86,7 @@ class VideoDriver
     /**
     The pixels of the window, which the caller owns, or nullptr when there is no window.
     */
+    /// OWN (return): new surface, or null without a window; the caller deletes it.
     virtual WindowSurface *createSurface(VideoWindow &video) = 0;
 };
 

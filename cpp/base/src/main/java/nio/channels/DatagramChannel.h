@@ -32,6 +32,7 @@ class DatagramChannel final : public Closeable {
     ReentrantLock writeLock;
     // Guards what follows
     mutable ReentrantLock stateLock;
+    /// OWN: deleted in `DatagramChannel::~DatagramChannel`.
     Condition *unused;
     // Threads that are inside of an operation with the descriptor
     int users;
@@ -49,6 +50,7 @@ class DatagramChannel final : public Closeable {
     void beginUse();
     void endUse();
     bool waitFor(short event);
+    /// OWN (return): new object; the caller deletes it.
     net::InetSocketAddress *receiveDatagram(ByteBuffer &destination);
     int sendDatagram(ByteBuffer &source, const net::InetSocketAddress &target);
 
@@ -57,23 +59,26 @@ class DatagramChannel final : public Closeable {
     A new channel, that the caller owns.
     @throws SocketException if the socket can not be created
     */
+    /// OWN (return): new object; the caller deletes it.
     static DatagramChannel *open();
 
     virtual ~DatagramChannel();
 
     /**
-    @param local the local address, or nullptr for any free port
+    @param localRef the local address, or nullptr for any free port
     @throws AlreadyBoundException if it has one
     @throws ClosedChannelException if the channel is closed
     @throws BindException if the port can not be used
     */
-    DatagramChannel &bind(const net::InetSocketAddress *local);
+    /// BORROW: `localRef`: valid during the call; never deleted here.
+    DatagramChannel &bind(const net::InetSocketAddress *localRef);
 
     /**
     @return the local address, that the caller owns, or nullptr if the channel
     is not bound
     @throws ClosedChannelException if the channel is closed
     */
+    /// OWN (return): new object; the caller deletes it.
     net::InetSocketAddress *getLocalAddress() const;
 
     /**
@@ -99,6 +104,7 @@ class DatagramChannel final : public Closeable {
     @throws ClosedChannelException if the channel is closed
     @throws AsynchronousCloseException if it is closed while this waits
     */
+    /// OWN (return): new object; the caller deletes it.
     net::InetSocketAddress *receive(ByteBuffer &destination);
 
     /**

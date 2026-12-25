@@ -43,9 +43,9 @@ RasterizerDisplay::showExample(int which, int width, int height, const Dithering
             for (int x = 0; x < width; x++) {
                 img.getPixelRgb(x, y, &p);
                 uint8_t *dst = rgb + ((unsigned)y * (unsigned)width + (unsigned)x) * 3;
-                dst[0] = (uint8_t)p.r;
-                dst[1] = (uint8_t)p.g;
-                dst[2] = (uint8_t)p.b;
+                dst[0] = (uint8_t)p.getR();
+                dst[1] = (uint8_t)p.getG();
+                dst[2] = (uint8_t)p.getB();
             }
         }
         if (standard->getCount() > 256) {

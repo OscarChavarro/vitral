@@ -8,23 +8,23 @@ bool StereoChannel::isLeftEye(bool leftChannel, bool swapChannels)
     return leftChannel != swapChannels;
 }
 
-void StereoChannel::calculateSideBySideViewport(const int viewport[4],
+void StereoChannel::calculateSideBySideViewport(const int viewportRef[4],
                                                 bool leftEye,
-                                                int outViewport[4])
+                                                int outViewportRef[4])
 {
-    int halfWidth = viewport[2] / 2;
+    int halfWidth = viewportRef[2] / 2;
 
     if ( leftEye ) {
-        outViewport[0] = viewport[0];
-        outViewport[1] = viewport[1];
-        outViewport[2] = halfWidth;
-        outViewport[3] = viewport[3];
+        outViewportRef[0] = viewportRef[0];
+        outViewportRef[1] = viewportRef[1];
+        outViewportRef[2] = halfWidth;
+        outViewportRef[3] = viewportRef[3];
         return;
     }
-    outViewport[0] = viewport[0] + halfWidth;
-    outViewport[1] = viewport[1];
-    outViewport[2] = halfWidth;
-    outViewport[3] = viewport[3];
+    outViewportRef[0] = viewportRef[0] + halfWidth;
+    outViewportRef[1] = viewportRef[1];
+    outViewportRef[2] = halfWidth;
+    outViewportRef[3] = viewportRef[3];
 }
 
 java::ArrayList<int> StereoChannel::calculateInterlaceMarkedRows(

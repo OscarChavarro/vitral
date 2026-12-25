@@ -3,40 +3,40 @@
 
 WrlStatement::WrlStatement():
     kind(WRL_NODE_STATEMENT),
-    node(nullptr),
-    prototype(nullptr),
-    route(nullptr)
+    nodeRef(nullptr),
+    prototypeRef(nullptr),
+    routeRef(nullptr)
 {
 }
 
 WrlStatement::WrlStatement(
     WrlStatementKind inKind,
-    const WrlNode *inNode,
-    const WrlPrototype *inPrototype,
-    const WrlRoute *inRoute):
+    const WrlNode *inNodeRef,
+    const WrlPrototype *inPrototypeRef,
+    const WrlRoute *inRouteRef):
     kind(inKind),
-    node(inNode),
-    prototype(inPrototype),
-    route(inRoute)
+    nodeRef(inNodeRef),
+    prototypeRef(inPrototypeRef),
+    routeRef(inRouteRef)
 {
 }
 
 WrlStatement
-WrlStatement::ofNode(const WrlNode *node)
+WrlStatement::ofNode(const WrlNode *nodeRef)
 {
-    return WrlStatement(WRL_NODE_STATEMENT, node, nullptr, nullptr);
+    return WrlStatement(WRL_NODE_STATEMENT, nodeRef, nullptr, nullptr);
 }
 
 WrlStatement
-WrlStatement::ofPrototype(const WrlPrototype *prototype)
+WrlStatement::ofPrototype(const WrlPrototype *prototypeRef)
 {
-    return WrlStatement(WRL_PROTO_STATEMENT, nullptr, prototype, nullptr);
+    return WrlStatement(WRL_PROTO_STATEMENT, nullptr, prototypeRef, nullptr);
 }
 
 WrlStatement
-WrlStatement::ofRoute(const WrlRoute *route)
+WrlStatement::ofRoute(const WrlRoute *routeRef)
 {
-    return WrlStatement(WRL_ROUTE_STATEMENT, nullptr, nullptr, route);
+    return WrlStatement(WRL_ROUTE_STATEMENT, nullptr, nullptr, routeRef);
 }
 
 WrlStatementKind
@@ -48,17 +48,17 @@ WrlStatement::getKind() const
 const WrlNode *
 WrlStatement::getNode() const
 {
-    return node;
+    return nodeRef;
 }
 
 const WrlPrototype *
 WrlStatement::getPrototype() const
 {
-    return prototype;
+    return prototypeRef;
 }
 
 const WrlRoute *
 WrlStatement::getRoute() const
 {
-    return route;
+    return routeRef;
 }

@@ -30,7 +30,9 @@ protected:
 public:
     Socket(const java::String& host, int port);
     virtual ~Socket() { close(); }
+    /// BORROW (return): address of `in_`; never deleted by the caller.
     java::InputStream*  getInputStream()  { return &in_;  }
+    /// BORROW (return): address of `out_`; never deleted by the caller.
     java::OutputStream* getOutputStream() { return &out_; }
     bool isConnected() const { return fd_ >= 0; }
     bool isClosed() const { return fd_ < 0; }

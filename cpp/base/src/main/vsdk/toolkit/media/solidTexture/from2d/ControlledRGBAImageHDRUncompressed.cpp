@@ -115,5 +115,8 @@ ControlledRGBAImageHDRUncompressed::getIndexedData() const
 void
 ControlledRGBAImageHDRUncompressed::setIndexedData(IndexedColorImageHDRUncompressed* v)
 {
+    if ( indexedData != v ) {
+        delete indexedData;
+    }
     indexedData = v;
 }

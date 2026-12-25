@@ -101,21 +101,27 @@ class PlanarFace {
     double computeTolerance() const;
     static int dominantCoordinate(const Vector3Dd &vector);
     static double clipToUnitInterval(double x);
-    static bool solveQuadraticUnitInterval(double A, double B, double C, double *x);
-    bool triangleParameters(const Vector3Dd &point, Vector2Dd *uv) const;
-    bool quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uv) const;
-    void projectedPoint(const Vector3Dd &point, double *a, double *b) const;
+    /// BORROW: `xRef`: valid during the call; never deleted here.
+    static bool solveQuadraticUnitInterval(double A, double B, double C, double *xRef);
+    /// BORROW: `uvRef`: valid during the call; never deleted here.
+    bool triangleParameters(const Vector3Dd &point, Vector2Dd *uvRef) const;
+    /// BORROW: `uvRef`: valid during the call; never deleted here.
+    bool quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uvRef) const;
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    void projectedPoint(const Vector3Dd &point, double *aRef, double *bRef) const;
 
   public:
     PlanarFace();
-    PlanarFace(int inNumberOfVertices, const Vector3Dd *inPositions);
+    /// BORROW: `inPositionsRef`: valid during the call; never deleted here.
+    PlanarFace(int inNumberOfVertices, const Vector3Dd *inPositionsRef);
 
     BuildStatus getStatus() const;
     bool isValid() const;
     int getNumberOfVertices() const;
     Vector3Dd getPosition(int i) const;
     // Coordinates of vertex i projected along the dominant axis
-    void projectedPosition(int i, double *a, double *b) const;
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    void projectedPosition(int i, double *aRef, double *bRef) const;
     Vector3Dd getNormal() const;
     Vector3Dd getMidPoint() const;
     double getPlaneConstant() const;
@@ -132,7 +138,8 @@ class PlanarFace {
 
     // Side of the face a ray with the given direction arrives at: FRONT when
     // it travels against the normal, PARALLEL within EPSILON
-    Side sideFacing(const Vector3Dd &direction, double *normalDotDirection) const;
+    /// BORROW: `normalDotDirectionRef`: valid during the call; never deleted here.
+    Side sideFacing(const Vector3Dd &direction, double *normalDotDirectionRef) const;
 
     // Ray parameter of the hit with the plane, given the dot product of the
     // normal with the ray direction (from sideFacing)
@@ -143,6 +150,7 @@ class PlanarFace {
     // true, with the hit stored, when the ray arrives at an accepted side, the
     // distance lies in [minimumDistance, maximumDistance] and the point is
     // inside the face; returns false otherwise (the hit is then unspecified)
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     bool rayHit(
         const Vector3Dd &origin,
         const Vector3Dd &direction,
@@ -150,11 +158,12 @@ class PlanarFace {
         bool acceptBack,
         double minimumDistance,
         double maximumDistance,
-        RayHit *hit) const;
+        RayHit *hitRef) const;
 
     // (u, v) of a point on the plane of the face; returns whether the point is
     // inside. For points outside, (u, v) is not meaningful
-    bool parameters(const Vector3Dd &point, double *u, double *v) const;
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    bool parameters(const Vector3Dd &point, double *uRef, double *vRef) const;
 
     // Point at the given barycentric (triangle) or bi-linear (quadrilateral)
     // parameters; for a triangle with u + v > 1, (1 - u, 1 - v) is used
@@ -163,9 +172,12 @@ class PlanarFace {
     // Area preserving mapping: uniform parameters to point, point to uniform
     // parameters, and the conversions between uniform and bi-linear parameters
     Vector3Dd uniformPointAt(double u, double v) const;
-    bool uniformParameters(const Vector3Dd &point, double *u, double *v) const;
-    void biLinearToUniform(double *u, double *v) const;
-    void uniformToBiLinear(double *u, double *v) const;
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    bool uniformParameters(const Vector3Dd &point, double *uRef, double *vRef) const;
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    void biLinearToUniform(double *uRef, double *vRef) const;
+    /// BORROW: `uRef`, `vRef`: valid during the call; never deleted here.
+    void uniformToBiLinear(double *uRef, double *vRef) const;
 
     // True when part of this face lies in front of the plane of the other face,
     // beyond the other face's tolerance

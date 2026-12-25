@@ -13,6 +13,7 @@ public:
     virtual bool isStructuralTraversalSafe() const;
     virtual CsgOperation getOperation() const = 0;
     virtual long int getOperandCount() const = 0;
+    /// BORROW (return): element of `operands`; never deleted by the caller.
     virtual const CsgOperandView* getOperand(long int index) const = 0;
     // Counter that changes whenever operation or operand list changes; false
     // when this expression does not track its edits.

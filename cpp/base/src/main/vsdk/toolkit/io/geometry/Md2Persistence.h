@@ -35,8 +35,8 @@ notes:
   `EOFException` when the data end before the model). After a `read` of
   data that are not an MD2 file of version 8 (false in Java too), the
   status is `PERSISTENCE_OK` and the problem is empty.
-- `Md2Mesh` does not own its skins: the image `read(fileName, texture, ...)`
-  gives as the skin is owned by the caller.
+- `Md2Mesh` owns its skins: the image `read(fileName, texture, ...)` gives as
+  the skin is deleted by the mesh.
 - `ImagePersistence::importRGB` does not throw: an image it gives without
   pixels is one it could not read, which becomes a test pattern.
 */
@@ -52,8 +52,9 @@ public:
     @return false when the file is not an MD2 file of version 8, or when it
     cannot be read or ends before its data (see `getReadProblem`)
     */
+    /// BORROW: `outMd2MeshRef`: valid during the call; never deleted here.
     bool read(const java::String& inFileName, const java::String& inTexture,
-              Md2Mesh* outMd2Mesh);
+              Md2Mesh* outMd2MeshRef);
 
     /**
     Reads the model of the source, from its start, into the mesh.
@@ -62,14 +63,18 @@ public:
     they end before the model (`getReadStatus` is then
     `PERSISTENCE_END_OF_STREAM`)
     */
-    bool read(PersistenceElement* source, Image* skin, Md2Mesh* outMd2Mesh);
+    /// BORROW: `sourceRef`, `outMd2MeshRef`: valid during the call; never deleted here.
+    /// OWN: `skin`: kept as first skin of the mesh, which deletes it, only when the result is true;
+    /// else the caller deletes it.
+    bool read(PersistenceElement* sourceRef, Image* skin, Md2Mesh* outMd2MeshRef);
 
     /**
     Reads the model as `read(String, String, Md2Mesh*)` does, and corrects
     the gamma of its skin.
     */
+    /// BORROW: `outMd2MeshRef`: valid during the call; never deleted here.
     bool read(const java::String& inFileName, const java::String& inTexture,
-              Md2Mesh* outMd2Mesh, double gammaCorrection);
+              Md2Mesh* outMd2MeshRef, double gammaCorrection);
 
     /**
     @return the `PersistenceStatus` of the failure of the last `read`, or
@@ -88,25 +93,39 @@ private:
     java::String readProblem;
 
     void fail(int status, const java::String& problem);
-    static int readHeader(PersistenceElement* data, Md2Mesh* mesh,
-                          bool* outIsMd2);
-    static int readHeaderFields(PersistenceElement* data, Md2Mesh* mesh,
-                                bool* outIsMd2);
-    static int readName(PersistenceElement* data, int size,
-                        const char* label, java::String* outName);
-    static int readSkinNames(PersistenceElement* data, Md2Mesh* mesh);
-    static int readTexCoords(PersistenceElement* data, Md2Mesh* mesh);
-    static int readTriangles(PersistenceElement* data, Md2Mesh* mesh);
-    static int readIndices(PersistenceElement* data,
-                           java::ArrayList<int>& indices, const char* label);
-    static int readFrames(PersistenceElement* data, Md2Mesh* mesh);
-    static int readVector(PersistenceElement* data, float vector[3],
-                          const char* label);
-    static int readFrame(PersistenceElement* data, Md2Mesh* mesh,
-                         float scale[3], float translate[3]);
-    static int readGlCommands(PersistenceElement* data, Md2Mesh* mesh);
-    static int readGlCommand(PersistenceElement* data, Md2Mesh* mesh,
-                             bool* outMore);
+    /// BORROW: `dataRef`, `meshRef`, `outIsMd2Ref`: valid during the call; never deleted here.
+    static int readHeader(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                          bool* outIsMd2Ref);
+    /// BORROW: `dataRef`, `meshRef`, `outIsMd2Ref`: valid during the call; never deleted here.
+    static int readHeaderFields(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                                bool* outIsMd2Ref);
+    /// BORROW: `dataRef`, `labelRef`, `outNameRef`: valid during the call; never deleted here.
+    static int readName(PersistenceElement* dataRef, int size,
+                        const char* labelRef, java::String* outNameRef);
+    /// BORROW: `dataRef`, `meshRef`: valid during the call; never deleted here.
+    static int readSkinNames(PersistenceElement* dataRef, Md2Mesh* meshRef);
+    /// BORROW: `dataRef`, `meshRef`: valid during the call; never deleted here.
+    static int readTexCoords(PersistenceElement* dataRef, Md2Mesh* meshRef);
+    /// BORROW: `dataRef`, `meshRef`: valid during the call; never deleted here.
+    static int readTriangles(PersistenceElement* dataRef, Md2Mesh* meshRef);
+    /// BORROW: `dataRef`, `labelRef`: valid during the call; never deleted here.
+    static int readIndices(PersistenceElement* dataRef,
+                           java::ArrayList<int>& indices, const char* labelRef);
+    /// BORROW: `dataRef`, `meshRef`: valid during the call; never deleted here.
+    static int readFrames(PersistenceElement* dataRef, Md2Mesh* meshRef);
+    /// BORROW: `dataRef`, `vectorRef`, `labelRef`: valid during the call; never deleted here.
+    static int readVector(PersistenceElement* dataRef, float vectorRef[3],
+                          const char* labelRef);
+    /// BORROW: `dataRef`, `meshRef`, `scaleRef`, `translateRef`: valid during the call; never
+    /// deleted here.
+    static int readFrame(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                         float scaleRef[3], float translateRef[3]);
+    /// BORROW: `dataRef`, `meshRef`: valid during the call; never deleted here.
+    static int readGlCommands(PersistenceElement* dataRef, Md2Mesh* meshRef);
+    /// BORROW: `dataRef`, `meshRef`, `outMoreRef`: valid during the call; never deleted here.
+    static int readGlCommand(PersistenceElement* dataRef, Md2Mesh* meshRef,
+                             bool* outMoreRef);
+    /// OWN (return): new image, or null for an empty name; the caller deletes it.
     static Image* loadImagefile(const java::String& imageFilename);
 };
 

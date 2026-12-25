@@ -80,10 +80,12 @@ class DoomMapMediaPersistence
     /**
     The media of the map, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomMapMedia *importMedia(PersistenceElement &wad, const WadDirectory &directory, const DoomMap &map);
     /**
     The same, with the textures of the sides and the other textures given
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomMapMedia *importMedia(PersistenceElement &wad, const WadDirectory &directory, const DoomMap &map,
                                      const java::ArrayList<java::String> &otherTextureNames);
 };

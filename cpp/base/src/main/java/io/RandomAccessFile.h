@@ -25,6 +25,7 @@ through the streams of the file.
 */
 class RandomAccessFile {
   private:
+    /// OWN: C stream opened by this object; closed with `fclose` in `close` or in the destructor.
     FILE *stream;
     bool writable;
     // C streams need a positioning call between a read and a write
@@ -32,6 +33,7 @@ class RandomAccessFile {
     _FileDescriptorImpl fd;
     _FileChannelImpl channel;
 
+    /// BORROW (return): C stream of this object; valid until `close`; never closed by the caller.
     FILE *
     openStream();
 
@@ -40,19 +42,24 @@ class RandomAccessFile {
 
   public:
     RandomAccessFile(const String &name, const String &mode);
+    RandomAccessFile(const RandomAccessFile &) = delete;
+    RandomAccessFile &operator=(const RandomAccessFile &) = delete;
     virtual ~RandomAccessFile();
 
     FileDescriptor &
     getFD();
 
+    /// BORROW (return): channel inside this object; valid while it lives; never deleted by the
+    /// caller.
     FileChannel *
     getChannel();
 
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(unsigned char *buffer, int offset, int length);
+    read(unsigned char *bufferRef, int offset, int length);
 
     int
     skipBytes(int count);
@@ -60,8 +67,9 @@ class RandomAccessFile {
     void
     write(int value);
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length);
+    write(const unsigned char *bufferRef, int offset, int length);
 
     long
     getFilePointer();

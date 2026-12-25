@@ -15,7 +15,9 @@ ignored.
 */
 class DialogSession {
 private:
-    const WidgetDialog* definition;
+    /// BORROW: dialog definition of the caller, owned by its `Widget`; must outlive this session;
+    /// never deleted here.
+    const WidgetDialog* definitionRef;
     java::TreeMap<java::String, java::String> drafts;
     bool open;
     bool busy;
@@ -23,10 +25,13 @@ private:
 
 public:
     /**
-    @param definition the dialog (referenced, it must not be null)
+    @param definitionRef the dialog (referenced, it must not be null)
     */
-    explicit DialogSession(const WidgetDialog* definition);
+    /// BORROW: `definitionRef`: kept in attribute `definitionRef` (see its owner); never deleted
+    /// here.
+    explicit DialogSession(const WidgetDialog* definitionRef);
 
+    /// BORROW (return): attribute `definitionRef`; never deleted by the caller.
     const WidgetDialog* getDefinition() const;
     void setDraft(const java::String& binding, const java::String& value);
 

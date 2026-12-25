@@ -24,10 +24,14 @@ public:
     const CsgPointWitness& getPath() const;
     RaySolidClassification& getClassification();
     const RaySolidClassification& getClassification() const;
-    bool prependOperand(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the
+    /// expression must outlive this leaf.
+    bool prependOperand(const CsgOperandView* operandRef);
     // Parent placements are ordered from the leaf outwards.
-    bool appendPlacement(const CsgOperandView* operand, const Matrix4x4d& forward, const Matrix4x4d& inverse);
+    /// BORROW: `operandRef`: kept in attribute `operandRef` (see its owner); never deleted here.
+    bool appendPlacement(const CsgOperandView* operandRef, const Matrix4x4d& forward, const Matrix4x4d& inverse);
     long int getPlacementCount() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayPlacement* getPlacement(long int index) const;
     void reverseOrientation();
 };

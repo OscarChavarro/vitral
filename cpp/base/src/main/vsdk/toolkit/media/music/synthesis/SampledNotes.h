@@ -18,7 +18,9 @@ class SampledNotes : public MidiNotes
 {
   private:
     const SampledInstrumentBank &bank;
-    SampledSynthesizerVoice *voices;
+    /// BORROW: array of voices of the synthesizer that holds this object, and lives as long as it;
+    /// never deleted here.
+    SampledSynthesizerVoice *voicesRef;
 
   protected:
     PlayedVoice &getPlayedVoice(int index) const override;
@@ -27,9 +29,11 @@ class SampledNotes : public MidiNotes
 
   public:
     /**
-    @param inVoices the ones of the synthesizer, which keeps them too
+    @param inVoicesRef the ones of the synthesizer, which keeps them too
     */
-    SampledNotes(const SampledInstrumentBank &inBank, SampledSynthesizerVoice *inVoices, int inVoiceCount);
+    /// BORROW: `inVoicesRef`: array of voices of the synthesizer that holds this object; must
+    /// outlive it; never deleted here.
+    SampledNotes(const SampledInstrumentBank &inBank, SampledSynthesizerVoice *inVoicesRef, int inVoiceCount);
 
     SampledNotes(const SampledNotes &) = delete;
     SampledNotes &operator=(const SampledNotes &) = delete;

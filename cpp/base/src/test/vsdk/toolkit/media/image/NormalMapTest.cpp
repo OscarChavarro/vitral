@@ -270,9 +270,9 @@ TEST(NormalMapTest, given_normals_when_gradientIsExported_then_levelGrowsWithThe
     // Assert
     for ( int i = 0; i < 4; i++ ) {
         const RGBPixel pixel = take(image.getPixel(i, 0));
-        EXPECT_NEAR((double)(pixel.r & 0xFF), expected[i], 1.0);
-        EXPECT_EQ(pixel.g, pixel.r);
-        EXPECT_EQ(pixel.b, pixel.r);
+        EXPECT_NEAR((double)(pixel.getR() & 0xFF), expected[i], 1.0);
+        EXPECT_EQ(pixel.getG(), pixel.getR());
+        EXPECT_EQ(pixel.getB(), pixel.getR());
         EXPECT_EQ(text(imageWithAlpha.getPixelRgb(i, 0)), text(pixel));
     }
 }

@@ -37,15 +37,15 @@ void SampledSynthesizer::processEvent(const MidiEvent &event)
     notes.processEvent(event);
 }
 
-void SampledSynthesizer::render(short *samples, int firstFrame, int frames)
+void SampledSynthesizer::render(short *samplesRef, int firstFrame, int frames)
 {
     for (int done = 0; done < frames; done += BLOCK)
     {
-        renderBlock(samples, firstFrame + done, java::Math::min(static_cast<int>(BLOCK), frames - done));
+        renderBlock(samplesRef, firstFrame + done, java::Math::min(static_cast<int>(BLOCK), frames - done));
     }
 }
 
-void SampledSynthesizer::renderBlock(short *samples, int firstFrame, int frames)
+void SampledSynthesizer::renderBlock(short *samplesRef, int firstFrame, int frames)
 {
     for (int i = 0; i < frames; i++)
     {
@@ -65,8 +65,8 @@ void SampledSynthesizer::renderBlock(short *samples, int firstFrame, int frames)
     }
     for (int i = 0; i < frames; i++)
     {
-        samples[2 * (firstFrame + i)] = toSample(leftSide[i]);
-        samples[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
+        samplesRef[2 * (firstFrame + i)] = toSample(leftSide[i]);
+        samplesRef[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
     }
 }
 

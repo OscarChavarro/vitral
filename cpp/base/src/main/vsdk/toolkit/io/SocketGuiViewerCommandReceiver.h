@@ -31,10 +31,13 @@ timed `join`.
 */
 class SocketGuiViewerCommandReceiver {
 private:
-    GuiViewerCommandQueue* target;
+    /// BORROW: queue of the caller; must outlive this receiver; never deleted here.
+    GuiViewerCommandQueue* targetRef;
     java::InputStreamReader reader;
     java::BufferedReader input;
-    java::net::Socket* socket;
+    /// BORROW: socket of the caller, or null; must outlive this receiver, which closes it but never
+    /// deletes it.
+    java::net::Socket* socketRef;
     java::Runnable task;
     java::Thread thread;
     java::AtomicLong stopping;
@@ -52,12 +55,17 @@ private:
         const SocketGuiViewerCommandReceiver& other);
 
 public:
-    SocketGuiViewerCommandReceiver(GuiViewerCommandQueue* target,
-                                   java::net::Socket* socket);
+    /// BORROW: `targetRef`: queue of the caller; must outlive this receiver; never deleted here.
+    /// BORROW: `socketRef`: socket of the caller; must outlive this receiver, which closes it but
+    /// never deletes it.
+    SocketGuiViewerCommandReceiver(GuiViewerCommandQueue* targetRef,
+                                   java::net::Socket* socketRef);
 
     /// Reads from a stream, which `close()` closes
-    SocketGuiViewerCommandReceiver(GuiViewerCommandQueue* target,
-                                   java::InputStream* input);
+    /// BORROW: `targetRef`: queue of the caller; must outlive this receiver; never deleted here.
+    /// BORROW: `inputRef`: valid during the call; never deleted here.
+    SocketGuiViewerCommandReceiver(GuiViewerCommandQueue* targetRef,
+                                   java::InputStream* inputRef);
 
     /// Closes the receiver, if it was not closed
     ~SocketGuiViewerCommandReceiver();

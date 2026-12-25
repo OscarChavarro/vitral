@@ -14,14 +14,14 @@ unsigned short Rand48::state[3] = {0, 0, 0};
 unsigned short Rand48::previousState[3] = {0, 0, 0};
 
 unsigned long long
-Rand48::iterate(unsigned short xsubi[3]) {
-    unsigned long long x = (static_cast<unsigned long long>(xsubi[2]) << 32)
-        | (static_cast<unsigned long long>(xsubi[1]) << 16)
-        | static_cast<unsigned long long>(xsubi[0]);
+Rand48::iterate(unsigned short xsubiRef[3]) {
+    unsigned long long x = (static_cast<unsigned long long>(xsubiRef[2]) << 32)
+        | (static_cast<unsigned long long>(xsubiRef[1]) << 16)
+        | static_cast<unsigned long long>(xsubiRef[0]);
     x = (MULTIPLIER * x + ADDEND) & MASK_48;
-    xsubi[0] = static_cast<unsigned short>(x & 0xFFFFuLL);
-    xsubi[1] = static_cast<unsigned short>((x >> 16) & 0xFFFFuLL);
-    xsubi[2] = static_cast<unsigned short>((x >> 32) & 0xFFFFuLL);
+    xsubiRef[0] = static_cast<unsigned short>(x & 0xFFFFuLL);
+    xsubiRef[1] = static_cast<unsigned short>((x >> 16) & 0xFFFFuLL);
+    xsubiRef[2] = static_cast<unsigned short>((x >> 32) & 0xFFFFuLL);
     return x;
 }
 
@@ -35,8 +35,8 @@ Rand48::drand48() {
 }
 
 double
-Rand48::erand48(unsigned short xsubi[3]) {
-    return static_cast<double>(iterate(xsubi)) / TWO_TO_48;
+Rand48::erand48(unsigned short xsubiRef[3]) {
+    return static_cast<double>(iterate(xsubiRef)) / TWO_TO_48;
 }
 
 long
@@ -56,13 +56,13 @@ Rand48::srand48(long seedValue) {
 As glibc, the previous state is saved before seed16v is read
 */
 unsigned short *
-Rand48::seed48(const unsigned short seed16v[3]) {
+Rand48::seed48(const unsigned short seed16vRef[3]) {
     int i;
     for ( i = 0; i < 3; i++ ) {
         previousState[i] = state[i];
     }
     for ( i = 0; i < 3; i++ ) {
-        state[i] = seed16v[i];
+        state[i] = seed16vRef[i];
     }
     return previousState;
 }

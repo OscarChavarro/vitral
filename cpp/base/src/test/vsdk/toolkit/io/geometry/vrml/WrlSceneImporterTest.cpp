@@ -212,8 +212,8 @@ TEST(WrlSceneImporterTest, SphereTextureFollowsTheVrmlConvention)
         EXPECT_NEAR(hit.getV(), 0.5, 1e-6);
         // The row the shaders sample: row 0 at v = 1
         RGBPixel *pixel = texture->getPixelRgb(static_cast<int>(u * 8.0), static_cast<int>((1.0 - hit.getV()) * 4.0));
-        EXPECT_EQ(static_cast<unsigned char>(pixel->r), samples[i][4]) << "sample " << i;
-        EXPECT_EQ(static_cast<unsigned char>(pixel->g), samples[i][5]) << "sample " << i;
+        EXPECT_EQ(static_cast<unsigned char>(pixel->getR()), samples[i][4]) << "sample " << i;
+        EXPECT_EQ(static_cast<unsigned char>(pixel->getG()), samples[i][5]) << "sample " << i;
         delete pixel;
     }
     // The lighter top row is up (+Y in VRML)
@@ -222,7 +222,7 @@ TEST(WrlSceneImporterTest, SphereTextureFollowsTheVrmlConvention)
     ASSERT_TRUE(body->doIntersectionFirstHit(Ray::fromAffine(up.multiply(20.0), up.multiply(-1.0)), &hit));
     EXPECT_GT(hit.getV(), 0.75);
     RGBPixel *pixel = texture->getPixelRgb(0, static_cast<int>((1.0 - hit.getV()) * 4.0));
-    EXPECT_EQ(static_cast<unsigned char>(pixel->r), 0xFF);
+    EXPECT_EQ(static_cast<unsigned char>(pixel->getR()), 0xFF);
     delete pixel;
 }
 
@@ -612,19 +612,19 @@ TEST(WrlSceneImporterTest, PixelTexturesOfOneAndTwoComponentsAreGray)
     ASSERT_NE(gray, nullptr);
     RGBPixel pixel;
     gray->getPixelRgb(0, 1, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.r), 0x20);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.b), 0x20);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getR()), 0x20);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getB()), 0x20);
     gray->getPixelRgb(0, 0, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.g), 0x40);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getG()), 0x40);
     RGBAImageUncompressed *withAlpha =
         dynamic_cast<RGBAImageUncompressed *>(scene.getSimpleBodies().get(1)->getTexture());
     ASSERT_NE(withAlpha, nullptr);
     RGBAPixel texel;
     withAlpha->getPixelRgba(0, 0, &texel);
-    EXPECT_EQ(static_cast<unsigned char>(texel.r), 0x80);
-    EXPECT_EQ(static_cast<unsigned char>(texel.g), 0x80);
-    EXPECT_EQ(static_cast<unsigned char>(texel.b), 0x80);
-    EXPECT_EQ(static_cast<unsigned char>(texel.a), 0x33);
+    EXPECT_EQ(static_cast<unsigned char>(texel.getR()), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.getG()), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.getB()), 0x80);
+    EXPECT_EQ(static_cast<unsigned char>(texel.getA()), 0x33);
     // The default image, 0 0 0, has no pixels
     EXPECT_EQ(scene.getSimpleBodies().get(2)->getTexture(), nullptr);
 }

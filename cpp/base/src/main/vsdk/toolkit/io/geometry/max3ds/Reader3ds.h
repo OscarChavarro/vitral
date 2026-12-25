@@ -62,29 +62,35 @@ public:
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start, with the texture images of a folder.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param pathname folder of the texture images
     @param sourcename name of the data, for error messages
     @return false when the data are not a 3DS file, a mesh is not
     consistent or the data cannot be read
     */
-    bool importEnvironment(PersistenceElement* source,
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
+    bool importEnvironment(PersistenceElement* sourceRef,
                            const java::String& pathname,
                            const java::String& sourcename,
-                           SimpleScene* inoutSimpleScene);
+                           SimpleScene* inoutSimpleSceneRef);
 
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start: from the current position of an element that cannot
     seek, which then must be at the start.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param sourceName name of the data, for error messages
     @param textures gives a new image of a texture map from the name of its
     file, or null; when it is empty, the meshes have no textures
     @return false as `importEnvironment`
     */
-    bool read(PersistenceElement* source, const java::String& sourceName,
-              const TextureImages& textures, SimpleScene* inoutSimpleScene);
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
+    bool read(PersistenceElement* sourceRef, const java::String& sourceName,
+              const TextureImages& textures, SimpleScene* inoutSimpleSceneRef);
 
     /**
     @return the `PersistenceStatus` of the failure of the last read, or
@@ -99,15 +105,21 @@ private:
     int readStatus;
     java::String readProblem;
 
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readMain(const _Reader3dsChunk& main,
-                        _Reader3dsMaterialLibrary* materials,
-                        SimpleScene* scene, java::String* outProblem);
+                        _Reader3dsMaterialLibrary* materialsRef,
+                        SimpleScene* sceneRef, java::String* outProblemRef);
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readMesh(const _Reader3dsChunk& mesh,
-                        _Reader3dsMaterialLibrary* materials,
-                        SimpleScene* scene, java::String* outProblem);
+                        _Reader3dsMaterialLibrary* materialsRef,
+                        SimpleScene* sceneRef, java::String* outProblemRef);
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readObjectBlock(const _Reader3dsChunk& objectBlock,
-                               _Reader3dsMaterialLibrary* materials,
-                               SimpleScene* scene, java::String* outProblem);
+                               _Reader3dsMaterialLibrary* materialsRef,
+                               SimpleScene* sceneRef, java::String* outProblemRef);
     void fail(int status, const java::String& problem);
 };
 

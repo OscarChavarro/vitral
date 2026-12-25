@@ -17,118 +17,124 @@ _MgfTokenValidator::isAsciiGraph(int value) {
 Skip integer in string
 */
 const char *
-_MgfTokenValidator::skipInt(const char *text)
+_MgfTokenValidator::skipInt(const char *textRef)
 {
     int index = 0;
-    while ( java::Character::isSpace(text[index]) ) {
+    while ( java::Character::isSpace(textRef[index]) ) {
         index++;
     }
-    if ( text[index] == '-' || text[index] == '+' ) {
+    if ( textRef[index] == '-' || textRef[index] == '+' ) {
         index++;
     }
-    if ( !java::Character::isDigit(text[index]) ) {
+    if ( !java::Character::isDigit(textRef[index]) ) {
         return nullptr;
     }
     do {
         index++;
-    } while (java::Character::isDigit(text[index]) );
-    return &text[index];
+    } while (java::Character::isDigit(textRef[index]) );
+    return &textRef[index];
 }
 
 /**
 Skip double in string
 */
 const char *
-_MgfTokenValidator::skipFloat(const char *text)
+_MgfTokenValidator::skipFloat(const char *textRef)
 {
     int startIndex = 0;
-    while ( java::Character::isSpace(text[startIndex]) ) {
+    while ( java::Character::isSpace(textRef[startIndex]) ) {
         startIndex++;
     }
-    if ( text[startIndex] == '-' || text[startIndex] == '+' ) {
+    if ( textRef[startIndex] == '-' || textRef[startIndex] == '+' ) {
         startIndex++;
     }
     int currentIndex = startIndex;
-    while ( java::Character::isDigit(text[currentIndex]) ) {
+    while ( java::Character::isDigit(textRef[currentIndex]) ) {
         currentIndex++;
     }
-    if ( text[currentIndex] == '.' ) {
+    if ( textRef[currentIndex] == '.' ) {
         currentIndex++;
         startIndex++;
-        while ( java::Character::isDigit(text[currentIndex]) ) {
+        while ( java::Character::isDigit(textRef[currentIndex]) ) {
             currentIndex++;
         }
     }
     if ( currentIndex == startIndex ) {
         return nullptr;
     }
-    if ( text[currentIndex] == 'e' || text[currentIndex] == 'E' ) {
-        return skipInt(&text[currentIndex + 1]);
+    if ( textRef[currentIndex] == 'e' || textRef[currentIndex] == 'E' ) {
+        return skipInt(&textRef[currentIndex + 1]);
     }
-    return &text[currentIndex];
+    return &textRef[currentIndex];
 }
 
 /**
 Check integer format
 */
 bool
-_MgfTokenValidator::isInt(const char *text)
+_MgfTokenValidator::isInt(const char *textRef)
 {
-    const char *cp = skipInt(text);
-    return cp != nullptr && *cp == '\0';
+    /// BORROW: result of `_MgfTokenValidator::skipInt`; valid in this function; never deleted here.
+    const char *cpRef = skipInt(textRef);
+    return cpRef != nullptr && *cpRef == '\0';
 }
 
 /**
 Check integer format with delimiter set
 */
 bool
-_MgfTokenValidator::isIntDelimited(const char *text, const char *delimiters)
+_MgfTokenValidator::isIntDelimited(const char *textRef, const char *delimitersRef)
 {
-    const char *cp = skipInt(text);
-    return cp != nullptr && strchr(delimiters, *cp) != nullptr;
+    /// BORROW: result of `_MgfTokenValidator::skipInt`; valid in this function; never deleted here.
+    const char *cpRef = skipInt(textRef);
+    return cpRef != nullptr && strchr(delimitersRef, *cpRef) != nullptr;
 }
 
 /**
 Check double format
 */
 bool
-_MgfTokenValidator::isFloat(const char *text)
+_MgfTokenValidator::isFloat(const char *textRef)
 {
-    const char *cp = skipFloat(text);
-    return cp != nullptr && *cp == '\0';
+    /// BORROW: result of `_MgfTokenValidator::skipFloat`; valid in this function; never deleted
+    /// here.
+    const char *cpRef = skipFloat(textRef);
+    return cpRef != nullptr && *cpRef == '\0';
 }
 
 /**
 Check integer format with delimiter set
 */
 bool
-_MgfTokenValidator::isFloatDelimited(const char *text, const char *delimiters)
+_MgfTokenValidator::isFloatDelimited(const char *textRef, const char *delimitersRef)
 {
-    const char *cp = skipFloat(text);
-    return cp != nullptr && strchr(delimiters, *cp) != nullptr;
+    /// BORROW: result of `_MgfTokenValidator::skipFloat`; valid in this function; never deleted
+    /// here.
+    const char *cpRef = skipFloat(textRef);
+    return cpRef != nullptr && strchr(delimitersRef, *cpRef) != nullptr;
 }
 
 /**
 Check for legal identifier name
 */
 bool
-_MgfTokenValidator::isName(const char *text)
+_MgfTokenValidator::isName(const char *textRef)
 {
     int index = 0;
-    while ( text[index] == '_' ) {
+    while ( textRef[index] == '_' ) {
         // skip leading underscores
         index++;
     }
-    if ( !_MgfTokenValidator::isAsciiCode(text[index]) || !java::Character::isLetter(text[index]) ) {
+    if ( !_MgfTokenValidator::isAsciiCode(textRef[index]) || !java::Character::isLetter(textRef[index]) ) {
         // start with a letter
         return false;
     }
     int tokenIndex = index + 1;
-    while ( _MgfTokenValidator::isAsciiCode(text[tokenIndex]) && _MgfTokenValidator::isAsciiGraph(text[tokenIndex]) ) {
+    while ( _MgfTokenValidator::isAsciiCode(textRef[tokenIndex]) && _MgfTokenValidator::isAsciiGraph(textRef[tokenIndex]) ) {
         // all visible characters
         tokenIndex++;
     }
-    return text[tokenIndex] == '\0'; // ending in nul
+    return textRef[tokenIndex] == '\0'; // ending in nul
 }
 
 bool

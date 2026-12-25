@@ -23,7 +23,8 @@ class GuiViewerRequestFileWriter : public GuiViewerListener {
 private:
     java::File file;
 
-    void warn(const GuiViewerRequest& request, const char* reason) const;
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
+    void warn(const GuiViewerRequest& request, const char* reasonRef) const;
 
 public:
     explicit GuiViewerRequestFileWriter(const java::File& file);

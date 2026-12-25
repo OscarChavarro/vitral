@@ -36,57 +36,60 @@ TranslateGizmo2DPainter::TranslateGizmo2DPainter()
 {
 }
 
-void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* out,
-    TranslateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* outRef,
+    TranslateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == nullptr || gizmo == nullptr || camera == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr || cameraRef == nullptr ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    TranslateGizmo3DPainter::paint(&projector, gizmo);
-    paintLabels(projector, gizmo, scaler);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    TranslateGizmo3DPainter::paint(&projector, gizmoRef);
+    paintLabels(projector, gizmoRef, scalerRef);
 }
 
-void TranslateGizmo2DPainter::paintLabels(Gizmo2DDrawList* out,
-    TranslateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void TranslateGizmo2DPainter::paintLabels(Gizmo2DDrawList* outRef,
+    TranslateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == nullptr || gizmo == nullptr || camera == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr || cameraRef == nullptr ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    paintLabels(projector, gizmo, scaler);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    paintLabels(projector, gizmoRef, scalerRef);
 }
 
 void TranslateGizmo2DPainter::paintLabels(Gizmo2DProjector& projector,
-    TranslateGizmo* gizmo, const ViewportElementScaler* scaler)
+    TranslateGizmo* gizmoRef, const ViewportElementScaler* scalerRef)
 {
-    int fontSize = scaler->scaleSize(BASE_LABEL_FONT_SIZE);
-    double offsetX = std::floor(scaler->scaleLength(BASE_LABEL_OFFSET_X) + 0.5);
-    double offsetY = std::floor(scaler->scaleLength(BASE_LABEL_OFFSET_Y) + 0.5);
-    java::ArrayList<SimpleBody*>& things = gizmo->getElements();
+    int fontSize = scalerRef->scaleSize(BASE_LABEL_FONT_SIZE);
+    double offsetX = std::floor(scalerRef->scaleLength(BASE_LABEL_OFFSET_X) + 0.5);
+    double offsetY = std::floor(scalerRef->scaleLength(BASE_LABEL_OFFSET_Y) + 0.5);
+    java::ArrayList<SimpleBody*>& things = gizmoRef->getElements();
 
     for ( int i = 0; i < things.size() &&
               i < ReferenceFrameGizmo::NUMBER_OF_AXES; i++ ) {
-        SimpleBody* r = things.get(i);
-        Geometry* g = r->getGeometry();
+        /// BORROW: element of `things`; valid in this function; never deleted here.
+        SimpleBody* rRef = things.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = rRef->getGeometry();
 
-        if ( g == nullptr ) {
+        if ( gRef == nullptr ) {
             continue;
         }
         double tip = 1;
-        Arrow* a = dynamic_cast<Arrow*>(g);
-        if ( a != nullptr ) {
-            tip = (a->getHeadLength() + a->getBaseLength()) * 1.1;
+        /// BORROW: `gRef`; valid in this function; never deleted here.
+        Arrow* aRef = dynamic_cast<Arrow*>(gRef);
+        if ( aRef != nullptr ) {
+            tip = (aRef->getHeadLength() + aRef->getBaseLength()) * 1.1;
         }
-        Matrix4x4d R = Matrix4x4d().translation(r->getPosition())
-            .multiply(r->getRotation());
+        Matrix4x4d R = Matrix4x4d().translation(rRef->getPosition())
+            .multiply(rRef->getRotation());
         double p[2];
 
         if ( projector.projectPoint(R.multiply(Vector3Dd(0, 0, tip)), p) ) {
             bool highlighted = HIGHLIGHT_COLOR.distance(
-                r->getMaterial()->getDiffuse()) < VSDK::EPSILON;
+                rRef->getMaterial()->getDiffuse()) < VSDK::EPSILON;
             ColorRgb color = axes().getAxisColor(i);
             if ( highlighted ) {
                 color = HIGHLIGHT_COLOR;

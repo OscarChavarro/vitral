@@ -14,18 +14,21 @@ void Voxelization::doVoxelization(
     Geometry& geometry,
     VoxelVolume& vv,
     const Matrix4x4d& M,
-    ProgressMonitor* reporter)
+    ProgressMonitor* reporterRef)
 {
-    if ( TriangleMesh* mesh = dynamic_cast<TriangleMesh*>(&geometry) ) {
-        TriangleMeshVoxelization::doVoxelization(*mesh, vv, M, reporter);
+    /// BORROW: `geometry`; valid in this function; never deleted here.
+    if ( TriangleMesh* meshRef = dynamic_cast<TriangleMesh*>(&geometry) ) {
+        TriangleMeshVoxelization::doVoxelization(*meshRef, vv, M, reporterRef);
         return;
     }
-    if ( TriangleMeshGroup* meshGroup = dynamic_cast<TriangleMeshGroup*>(&geometry) ) {
-        TriangleMeshGroupVoxelization::doVoxelization(*meshGroup, vv, M, reporter);
+    /// BORROW: `geometry`; valid in this function; never deleted here.
+    if ( TriangleMeshGroup* meshGroupRef = dynamic_cast<TriangleMeshGroup*>(&geometry) ) {
+        TriangleMeshGroupVoxelization::doVoxelization(*meshGroupRef, vv, M, reporterRef);
         return;
     }
-    if ( FunctionalExplicitSurface* surface = dynamic_cast<FunctionalExplicitSurface*>(&geometry) ) {
-        FunctionalExplicitSurfaceVoxelization::doVoxelization(*surface, vv, M, reporter);
+    /// BORROW: `geometry`; valid in this function; never deleted here.
+    if ( FunctionalExplicitSurface* surfaceRef = dynamic_cast<FunctionalExplicitSurface*>(&geometry) ) {
+        FunctionalExplicitSurfaceVoxelization::doVoxelization(*surfaceRef, vv, M, reporterRef);
         return;
     }
 
@@ -33,6 +36,7 @@ void Voxelization::doVoxelization(
     int ny = vv.getYSize();
     int nz = vv.getZSize();
     int nmax;
+    /// OWN: deleted in this function.
     double* minmax = geometry.getMinMax();
     double greaterScale, sx, sy, sz;
 
@@ -57,13 +61,13 @@ void Voxelization::doVoxelization(
     Vector3Dd p;
     Vector3Dd transformedP;
 
-    if ( reporter != 0 ) {
-        reporter->begin();
+    if ( reporterRef != 0 ) {
+        reporterRef->begin();
     }
     for ( x = 0; x < nx; x++ ) {
         for ( y = 0; y < ny; y++ ) {
-            if ( reporter != 0 ) {
-                reporter->update(0, nx*ny, x*ny);
+            if ( reporterRef != 0 ) {
+                reporterRef->update(0, nx*ny, x*ny);
             }
             for ( z = 0; z < nz; z++ ) {
                 p = vv.getVoxelPosition(x, y, z);
@@ -77,7 +81,7 @@ void Voxelization::doVoxelization(
             }
         }
     }
-    if ( reporter != 0 ) {
-        reporter->end();
+    if ( reporterRef != 0 ) {
+        reporterRef->end();
     }
 }

@@ -7,7 +7,9 @@ class ZBuffer;
 
 class AutoStereogramGenerator : public RenderingElement {
 public:
-    static void generate(RGBImageUncompressed* result, RGBImageUncompressed* tilePattern, ZBuffer* depthMap);
+    /// BORROW: `resultRef`, `tilePatternRef`, `depthMapRef`: valid during the call; never deleted
+    /// here.
+    static void generate(RGBImageUncompressed* resultRef, RGBImageUncompressed* tilePatternRef, ZBuffer* depthMapRef);
 };
 
 #endif

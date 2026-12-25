@@ -9,11 +9,13 @@ void _IncrementalSegmentInserter::normalizeSegmentForInsertion(_TriangulationSeg
     isSwapped = false;
     if (_Construct::greaterThan(&segment.getEndPoint(), &segment.getStartPoint())) {
         Vector2Dd swapPoint = segment.getStartPoint();
-        _TriangulationTrapezoidQueryNode *tmp = segment.getStartPointQueryNode();
+        /// BORROW: result of `_TriangulationSegment::getStartPointQueryNode`; valid in this
+        /// function; never deleted here.
+        _TriangulationTrapezoidQueryNode *tmpRef = segment.getStartPointQueryNode();
         segment.setStartPoint(segment.getEndPoint());
         segment.setEndPoint(swapPoint);
         segment.setStartPointQueryNode(segment.getEndPointQueryNode());
-        segment.setEndPointQueryNode(tmp);
+        segment.setEndPointQueryNode(tmpRef);
         isSwapped = true;
     }
 }
@@ -40,25 +42,33 @@ void _IncrementalSegmentInserter::updateLowerNeighbourLinksAfterSplit(
 int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
                                                           _TriangulationSegment &segment,
                                                           bool useFirstEndpoint) {
-    _TriangulationTrapezoidQueryNode *upperSinkNode;
-    _TriangulationTrapezoidQueryNode *lowerSinkNode;
-    _TriangulationTrapezoidQueryNode *querySplitNode;
-    Vector2Dd *endpoint = useFirstEndpoint ? &segment.getStartPoint() : &segment.getEndPoint();
-    Vector2Dd *otherEndpoint = useFirstEndpoint ? &segment.getEndPoint() : &segment.getStartPoint();
+    /// BORROW: result of `_Construct::allocateQueryNode`; valid in this function; never deleted
+    /// here.
+    _TriangulationTrapezoidQueryNode *upperSinkNodeRef;
+    /// BORROW: result of `_Construct::allocateQueryNode`; valid in this function; never deleted
+    /// here.
+    _TriangulationTrapezoidQueryNode *lowerSinkNodeRef;
+    /// BORROW: result of `_TriangulationTrapezoid::getSinkNode`; valid in this function; never
+    /// deleted here.
+    _TriangulationTrapezoidQueryNode *querySplitNodeRef;
+    /// BORROW: `getEndPoint`, `getStartPoint`; valid in this function; never deleted here.
+    Vector2Dd *endpointRef = useFirstEndpoint ? &segment.getStartPoint() : &segment.getEndPoint();
+    /// BORROW: `getEndPoint`, `getStartPoint`; valid in this function; never deleted here.
+    Vector2Dd *otherEndpointRef = useFirstEndpoint ? &segment.getEndPoint() : &segment.getStartPoint();
 
     int upperTrapezoid = (useFirstEndpoint ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode())
-                             ->locateEndpoint(endpoint, otherEndpoint);
+                             ->locateEndpoint(endpointRef, otherEndpointRef);
     int splitTrapIndex = _Construct::allocateTrapezoidIndex();
     if (splitTrapIndex < 0)
         return -1;
 
-    _Construct::trapezoids.get(splitTrapIndex) = new _TriangulationTrapezoid();
+    _Construct::getTrapezoids().get(splitTrapIndex) = new _TriangulationTrapezoid();
     _Construct::trapezoidAt(splitTrapIndex)->setStatus(ST_VALID);
     (*_Construct::trapezoidAt(splitTrapIndex)) = (*_Construct::trapezoidAt(upperTrapezoid));
 
-    _Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().setY(endpoint->y());
+    _Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().setY(endpointRef->y());
     _Construct::trapezoidAt(upperTrapezoid)->getLowerPoint().setY(_Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().y());
-    _Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().setX(endpoint->x());
+    _Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().setX(endpointRef->x());
     _Construct::trapezoidAt(upperTrapezoid)->getLowerPoint().setX(_Construct::trapezoidAt(splitTrapIndex)->getUpperPoint().x());
 
     _Construct::trapezoidAt(upperTrapezoid)->setLowerLeftTrapezoidIndex(splitTrapIndex);
@@ -68,26 +78,26 @@ int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
 
     updateLowerNeighbourLinksAfterSplit(splitTrapIndex, upperTrapezoid);
 
-    upperSinkNode = _Construct::allocateQueryNode();
-    lowerSinkNode = _Construct::allocateQueryNode();
-    querySplitNode = _Construct::trapezoidAt(upperTrapezoid)->getSinkNode();
+    upperSinkNodeRef = _Construct::allocateQueryNode();
+    lowerSinkNodeRef = _Construct::allocateQueryNode();
+    querySplitNodeRef = _Construct::trapezoidAt(upperTrapezoid)->getSinkNode();
 
-    querySplitNode->setQueryNodeType(T_Y);
-    querySplitNode->setSplitPoint(*endpoint);
-    querySplitNode->setSegmentIndex(segmentIndex);
-    querySplitNode->setLeftChild(lowerSinkNode);
-    querySplitNode->setRightChild(upperSinkNode);
+    querySplitNodeRef->setQueryNodeType(T_Y);
+    querySplitNodeRef->setSplitPoint(*endpointRef);
+    querySplitNodeRef->setSegmentIndex(segmentIndex);
+    querySplitNodeRef->setLeftChild(lowerSinkNodeRef);
+    querySplitNodeRef->setRightChild(upperSinkNodeRef);
 
-    upperSinkNode->setQueryNodeType(T_SINK);
-    upperSinkNode->setTrapezoidIndex(upperTrapezoid);
-    upperSinkNode->setParent(querySplitNode);
+    upperSinkNodeRef->setQueryNodeType(T_SINK);
+    upperSinkNodeRef->setTrapezoidIndex(upperTrapezoid);
+    upperSinkNodeRef->setParent(querySplitNodeRef);
 
-    lowerSinkNode->setQueryNodeType(T_SINK);
-    lowerSinkNode->setTrapezoidIndex(splitTrapIndex);
-    lowerSinkNode->setParent(querySplitNode);
+    lowerSinkNodeRef->setQueryNodeType(T_SINK);
+    lowerSinkNodeRef->setTrapezoidIndex(splitTrapIndex);
+    lowerSinkNodeRef->setParent(querySplitNodeRef);
 
-    _Construct::trapezoidAt(upperTrapezoid)->setSinkNode(upperSinkNode);
-    _Construct::trapezoidAt(splitTrapIndex)->setSinkNode(lowerSinkNode);
+    _Construct::trapezoidAt(upperTrapezoid)->setSinkNode(upperSinkNodeRef);
+    _Construct::trapezoidAt(splitTrapIndex)->setSinkNode(lowerSinkNodeRef);
 
     // Preserve original contract from pre-refactor code:
     // - first endpoint insertion returns the new lower trapezoid (tl)
@@ -99,13 +109,15 @@ int _IncrementalSegmentInserter::splitTrapezoidAtEndpoint(int segmentIndex,
 int _IncrementalSegmentInserter::locateOrInsertEndpointTrapezoid(
         int segmentIndex, _TriangulationSegment &segment, bool useFirstEndpoint,
         bool endpointAlreadyInserted, bool &wasEndpointInserted) {
-    Vector2Dd *endpoint = useFirstEndpoint ? &segment.getStartPoint() : &segment.getEndPoint();
-    Vector2Dd *otherEndpoint = useFirstEndpoint ? &segment.getEndPoint() : &segment.getStartPoint();
+    /// BORROW: `getEndPoint`, `getStartPoint`; valid in this function; never deleted here.
+    Vector2Dd *endpointRef = useFirstEndpoint ? &segment.getStartPoint() : &segment.getEndPoint();
+    /// BORROW: `getEndPoint`, `getStartPoint`; valid in this function; never deleted here.
+    Vector2Dd *otherEndpointRef = useFirstEndpoint ? &segment.getEndPoint() : &segment.getStartPoint();
 
     wasEndpointInserted = false;
     if (endpointAlreadyInserted) {
         return (useFirstEndpoint ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode())
-            ->locateEndpoint(endpoint, otherEndpoint);
+            ->locateEndpoint(endpointRef, otherEndpointRef);
     }
 
     wasEndpointInserted = true;
@@ -117,9 +129,9 @@ int _IncrementalSegmentInserter::locateOrInsertEndpointTrapezoid(
 /* whether the segment which shares this endpoint is already inserted */
 bool _IncrementalSegmentInserter::inserted(int segmentIndex, int whichpt) {
     if (whichpt == SEGMENT_FIRST_ENDPOINT)
-        return _Construct::segments.get(_Construct::segments.get(segmentIndex).getPreviousSegmentIndex()).isInserted();
+        return _Construct::getSegments().get(_Construct::getSegments().get(segmentIndex).getPreviousSegmentIndex()).isInserted();
     else
-        return _Construct::segments.get(_Construct::segments.get(segmentIndex).getNextSegmentIndex()).isInserted();
+        return _Construct::getSegments().get(_Construct::getSegments().get(segmentIndex).getNextSegmentIndex()).isInserted();
 }
 
 /* Thread in the segment into the existing trapezoidation. The
@@ -135,7 +147,9 @@ _IncrementalSegmentInserter::mergeTrapezoids(int segmentIndex, int tfirst, int t
     int t;
     int tnext;
     bool cond;
-    _TriangulationTrapezoidQueryNode *ptnext;
+    /// BORROW: result of `_TriangulationTrapezoidQueryNode::getParent`; valid in this function;
+    /// never deleted here.
+    _TriangulationTrapezoidQueryNode *ptnextRef;
 
     /* First merge polys on the LHS */
     t = tfirst;
@@ -157,12 +171,12 @@ _IncrementalSegmentInserter::mergeTrapezoids(int segmentIndex, int tfirst, int t
             {                                     /* merge them */
                 /* Use the upper node as the new node i.e. t */
 
-                ptnext = _Construct::trapezoidAt(tnext)->getSinkNode()->getParent();
+                ptnextRef = _Construct::trapezoidAt(tnext)->getSinkNode()->getParent();
 
-                if ( ptnext->getLeftChild() == _Construct::trapezoidAt(tnext)->getSinkNode())
-                    ptnext->setLeftChild(_Construct::trapezoidAt(t)->getSinkNode());
+                if ( ptnextRef->getLeftChild() == _Construct::trapezoidAt(tnext)->getSinkNode())
+                    ptnextRef->setLeftChild(_Construct::trapezoidAt(t)->getSinkNode());
                 else
-                    ptnext->setRightChild(_Construct::trapezoidAt(t)->getSinkNode()); /* redirect parent */
+                    ptnextRef->setRightChild(_Construct::trapezoidAt(t)->getSinkNode()); /* redirect parent */
 
                 /* Change the upper neighbours of the lower trapezoids */
 
@@ -205,22 +219,28 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
     // [SEID1991].3 Incremental threading of one segment through T(S).
     _TriangulationSegment s;
     /*Segment *so = &Construct::segments[segmentIndex];*/
-    _TriangulationTrapezoidQueryNode *sk;
+    /// BORROW: result of `_TriangulationTrapezoid::getSinkNode`; valid in this function; never
+    /// deleted here.
+    _TriangulationTrapezoidQueryNode *skRef;
     int tfirst;
     int tlast /*, tnext*/;
     int tfirstr = 0;
     int tlastr = 0;
     int tfirstl;
     int tlastl;
-    _TriangulationTrapezoidQueryNode *i1;
-    _TriangulationTrapezoidQueryNode *i2;
+    /// BORROW: result of `_Construct::allocateQueryNode`; valid in this function; never deleted
+    /// here.
+    _TriangulationTrapezoidQueryNode *i1Ref;
+    /// BORROW: result of `_Construct::allocateQueryNode`; valid in this function; never deleted
+    /// here.
+    _TriangulationTrapezoidQueryNode *i2Ref;
     int t;
     int tn;
     int tribot = 0;
     bool isSwapped = false;
     int tmptriseg;
 
-    s = _Construct::segments.get(segmentIndex);
+    s = _Construct::getSegments().get(segmentIndex);
     normalizeSegmentForInsertion(s, isSwapped);
 
     bool insertedFirstEndpoint;
@@ -255,27 +275,27 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
     {
         int savedTrapezoidIndex;
         int savedNewTrapezoidIndex;
-        sk = _Construct::trapezoidAt(t)->getSinkNode();
-        i1 = _Construct::allocateQueryNode(); /* left trapezoid sinkNode */
-        i2 = _Construct::allocateQueryNode(); /* right trapezoid sinkNode */
+        skRef = _Construct::trapezoidAt(t)->getSinkNode();
+        i1Ref = _Construct::allocateQueryNode(); /* left trapezoid sinkNode */
+        i2Ref = _Construct::allocateQueryNode(); /* right trapezoid sinkNode */
 
-        sk->setQueryNodeType(T_X);
-        sk->setSegmentIndex(segmentIndex);
-        sk->setLeftChild(i1);
-        sk->setRightChild(i2);
+        skRef->setQueryNodeType(T_X);
+        skRef->setSegmentIndex(segmentIndex);
+        skRef->setLeftChild(i1Ref);
+        skRef->setRightChild(i2Ref);
 
-        i1->setQueryNodeType(T_SINK); /* left trapezoid (use existing one) */
-        i1->setTrapezoidIndex(t);
-        i1->setParent(sk);
+        i1Ref->setQueryNodeType(T_SINK); /* left trapezoid (use existing one) */
+        i1Ref->setTrapezoidIndex(t);
+        i1Ref->setParent(skRef);
 
-        i2->setQueryNodeType(T_SINK); /* right trapezoid (allocate new) */
+        i2Ref->setQueryNodeType(T_SINK); /* right trapezoid (allocate new) */
         tn = _Construct::allocateTrapezoidIndex();
         if (tn < 0)
             return -1;
-        _Construct::trapezoids.get(tn) = new _TriangulationTrapezoid();
-        i2->setTrapezoidIndex(tn);
+        _Construct::getTrapezoids().get(tn) = new _TriangulationTrapezoid();
+        i2Ref->setTrapezoidIndex(tn);
         _Construct::trapezoidAt(tn)->setStatus(ST_VALID);
-        i2->setParent(sk);
+        i2Ref->setParent(skRef);
 
         if (t == tfirst)
             tfirstr = tn;
@@ -283,8 +303,8 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
             tlastr = tn;
 
         (*_Construct::trapezoidAt(tn)) = (*_Construct::trapezoidAt(t));
-        _Construct::trapezoidAt(t)->setSinkNode(i1);
-        _Construct::trapezoidAt(tn)->setSinkNode(i2);
+        _Construct::trapezoidAt(t)->setSinkNode(i1Ref);
+        _Construct::trapezoidAt(tn)->setSinkNode(i2Ref);
         savedTrapezoidIndex = t;
         savedNewTrapezoidIndex = tn;
 
@@ -367,9 +387,9 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
                  tribot) { /* bottom forms a triangle */
 
                 if (isSwapped)
-                    tmptriseg = _Construct::segments.get(segmentIndex).getPreviousSegmentIndex();
+                    tmptriseg = _Construct::getSegments().get(segmentIndex).getPreviousSegmentIndex();
                 else
-                    tmptriseg = _Construct::segments.get(segmentIndex).getNextSegmentIndex();
+                    tmptriseg = _Construct::getSegments().get(segmentIndex).getNextSegmentIndex();
 
                 if ((tmptriseg > 0) && _Construct::isLeftOf(tmptriseg, &s.getStartPoint())) {
                     /* L-R downward cusp */
@@ -467,9 +487,9 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
                 int tmpseg = 1;
 
                 if (isSwapped)
-                    tmptriseg = _Construct::segments.get(segmentIndex).getPreviousSegmentIndex();
+                    tmptriseg = _Construct::getSegments().get(segmentIndex).getPreviousSegmentIndex();
                 else
-                    tmptriseg = _Construct::segments.get(segmentIndex).getNextSegmentIndex();
+                    tmptriseg = _Construct::getSegments().get(segmentIndex).getNextSegmentIndex();
 
                 if ((tmpseg > 0) && _Construct::isLeftOf(tmpseg, &s.getStartPoint())) {
                     /* L-R downward cusp */
@@ -637,6 +657,6 @@ _IncrementalSegmentInserter::addSegment(int segmentIndex) {
     mergeTrapezoids(segmentIndex, tfirstl, tlastl, S_LEFT);
     mergeTrapezoids(segmentIndex, tfirstr, tlastr, S_RIGHT);
 
-    _Construct::segments.get(segmentIndex).setInserted(true);
+    _Construct::getSegments().get(segmentIndex).setInserted(true);
     return 0;
 }

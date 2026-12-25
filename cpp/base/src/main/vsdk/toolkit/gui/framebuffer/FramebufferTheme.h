@@ -33,7 +33,8 @@ public:
     // The theme the surface can show: monochrome in 1 bit per pixel, DECwindows otherwise.
     static FramebufferTheme forSurface(const Framebuffer &surface);
     // The colors of the theme, so that palette backends can reserve their entries before drawing.
-    int colors(uint32_t *out, int size) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    int colors(uint32_t *outRef, int size) const;
 
     uint32_t getDesktop() const { return desktop; }
     uint32_t getFace() const { return face; }

@@ -7,11 +7,14 @@ class AlgebraicExpression;
 
 class _AlgebraicExpressionVariableNode : public _AlgebraicExpressionNode {
 private:
-    const AlgebraicExpression* parent;
+    /// BORROW: expression that owns the tree of this node, and outlives it; never deleted here.
+    const AlgebraicExpression* parentRef;
     java::String name;
 
 public:
-    _AlgebraicExpressionVariableNode(const AlgebraicExpression* parent,
+    /// BORROW: `parentRef`: expression that owns the tree of this node, and outlives it; never
+    /// deleted here.
+    _AlgebraicExpressionVariableNode(const AlgebraicExpression* parentRef,
                                      const java::String& name);
     virtual double eval() const override;
     virtual java::String toString() const override;

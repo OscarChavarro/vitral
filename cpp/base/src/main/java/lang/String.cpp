@@ -8,11 +8,13 @@
 namespace java {
 
 void
-String::assignText(const char *text) {
-    const char *source = (text == nullptr) ? "" : text;
-    const std::size_t textLength = std::strlen(source);
+String::assignText(const char *textRef) {
+    /// BORROW: parameter `textRef`, string constant; valid in this function; never deleted here.
+    const char *sourceRef = (textRef == nullptr) ? "" : textRef;
+    const std::size_t textLength = std::strlen(sourceRef);
+    /// OWN: handed to `value`.
     char *newValue = new char[textLength + 1];
-    std::strcpy(newValue, source);
+    std::strcpy(newValue, sourceRef);
     if ( value != nullptr ) {
         delete[] value;
     }
@@ -31,10 +33,10 @@ String::String(const String &other):
     assignText(other.value);
 }
 
-String::String(const char *text):
+String::String(const char *textRef):
     value(nullptr)
 {
-    assignText(text);
+    assignText(textRef);
 }
 
 String::~String() {
@@ -58,8 +60,8 @@ String::operator=(const String &other) {
 }
 
 String &
-String::operator=(const char *other) {
-    assignText(other);
+String::operator=(const char *otherRef) {
+    assignText(otherRef);
     return *this;
 }
 
@@ -92,8 +94,8 @@ String::equals(const String &other) const {
 }
 
 bool
-String::equals(const char *other) const {
-    return std::strcmp(c_str(), other == nullptr ? "" : other) == 0;
+String::equals(const char *otherRef) const {
+    return std::strcmp(c_str(), otherRef == nullptr ? "" : otherRef) == 0;
 }
 
 String
@@ -110,7 +112,8 @@ String::substring(int beginIndex) const {
 
 String
 String::substring(int beginIndex, int endIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( beginIndex < 0 ) {
         beginIndex = 0;
@@ -122,9 +125,10 @@ String::substring(int beginIndex, int endIndex) const {
         return String();
     }
     const int sliceLength = endIndex - beginIndex;
+    /// OWN: deleted in this function.
     char *slice = new char[static_cast<std::size_t>(sliceLength) + 1];
     for ( int i = 0; i < sliceLength; i++ ) {
-        slice[i] = source[beginIndex + i];
+        slice[i] = sourceRef[beginIndex + i];
     }
     slice[sliceLength] = '\0';
     String result(slice);
@@ -137,13 +141,14 @@ String::indexOf(char token, int fromIndex) const {
     if ( fromIndex < 0 ) {
         fromIndex = 0;
     }
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( fromIndex >= sourceLength ) {
         return -1;
     }
     for ( int i = fromIndex; i < sourceLength; i++ ) {
-        if ( source[i] == token ) {
+        if ( sourceRef[i] == token ) {
             return i;
         }
     }
@@ -151,16 +156,16 @@ String::indexOf(char token, int fromIndex) const {
 }
 
 bool
-String::startsWith(const char *prefix) const {
-    if ( prefix == nullptr ) {
+String::startsWith(const char *prefixRef) const {
+    if ( prefixRef == nullptr ) {
         return false;
     }
-    const std::size_t prefixLength = std::strlen(prefix);
+    const std::size_t prefixLength = std::strlen(prefixRef);
     const std::size_t sourceLength = std::strlen(c_str());
     if ( prefixLength > sourceLength ) {
         return false;
     }
-    return std::strncmp(c_str(), prefix, prefixLength) == 0;
+    return std::strncmp(c_str(), prefixRef, prefixLength) == 0;
 }
 
 String
@@ -169,15 +174,18 @@ String::concat(const String &other) const {
 }
 
 String
-String::concat(const char *other) const {
-    const char *left = c_str();
-    const char *right = other == nullptr ? "null" : other;
+String::concat(const char *otherRef) const {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *leftRef = c_str();
+    /// BORROW: parameter `otherRef`, string constant; valid in this function; never deleted here.
+    const char *rightRef = otherRef == nullptr ? "null" : otherRef;
 
-    const std::size_t leftLength = std::strlen(left);
-    const std::size_t rightLength = std::strlen(right);
+    const std::size_t leftLength = std::strlen(leftRef);
+    const std::size_t rightLength = std::strlen(rightRef);
+    /// OWN: deleted in this function.
     char *joined = new char[leftLength + rightLength + 1];
-    std::memcpy(joined, left, leftLength);
-    std::memcpy(joined + leftLength, right, rightLength);
+    std::memcpy(joined, leftRef, leftLength);
+    std::memcpy(joined + leftLength, rightRef, rightLength);
     joined[leftLength + rightLength] = '\0';
 
     String result(joined);
@@ -191,8 +199,8 @@ String::operator+(const String &other) const {
 }
 
 String
-String::operator+(const char *other) const {
-    return concat(other);
+String::operator+(const char *otherRef) const {
+    return concat(otherRef);
 }
 
 String &
@@ -202,8 +210,8 @@ String::operator+=(const String &other) {
 }
 
 String &
-String::operator+=(const char *other) {
-    *this = concat(other);
+String::operator+=(const char *otherRef) {
+    *this = concat(otherRef);
     return *this;
 }
 
@@ -227,12 +235,13 @@ String::lastIndexOf(char token) const {
 
 int
 String::lastIndexOf(char token, int fromIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     if ( fromIndex >= length() ) {
         fromIndex = length() - 1;
     }
     for ( int i = fromIndex; i >= 0; i-- ) {
-        if ( source[i] == token ) {
+        if ( sourceRef[i] == token ) {
             return i;
         }
     }
@@ -254,9 +263,10 @@ String::lastIndexOf(const String &text, int fromIndex) const {
     if ( fromIndex < 0 ) {
         return -1;
     }
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     for ( int i = fromIndex; i >= 0; i-- ) {
-        if ( std::strncmp(source + i, text.c_str(), static_cast<std::size_t>(textLength)) == 0 ) {
+        if ( std::strncmp(sourceRef + i, text.c_str(), static_cast<std::size_t>(textLength)) == 0 ) {
             return i;
         }
     }
@@ -265,14 +275,16 @@ String::lastIndexOf(const String &text, int fromIndex) const {
 
 int
 String::compareTo(const String &other) const {
-    const unsigned char *a = reinterpret_cast<const unsigned char *>(c_str());
-    const unsigned char *b = reinterpret_cast<const unsigned char *>(other.c_str());
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const unsigned char *aRef = reinterpret_cast<const unsigned char *>(c_str());
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const unsigned char *bRef = reinterpret_cast<const unsigned char *>(other.c_str());
     int i = 0;
-    while ( a[i] != '\0' && a[i] == b[i] ) {
+    while ( aRef[i] != '\0' && aRef[i] == bRef[i] ) {
         i++;
     }
-    if ( a[i] != '\0' && b[i] != '\0' ) {
-        return static_cast<int>(a[i]) - static_cast<int>(b[i]);
+    if ( aRef[i] != '\0' && bRef[i] != '\0' ) {
+        return static_cast<int>(aRef[i]) - static_cast<int>(bRef[i]);
     }
     return length() - other.length();
 }
@@ -334,31 +346,32 @@ String::valueOf(float value) {
 }
 
 String
-String::format(const char *format, ...) {
+String::format(const char *formatRef, ...) {
     va_list arguments;
-    va_start(arguments, format);
-    String result = _CFormatter::toString(format, arguments);
+    va_start(arguments, formatRef);
+    String result = _CFormatter::toString(formatRef, arguments);
     va_end(arguments);
     return result;
 }
 
 bool
-String::startsWith(const char *prefix, int offset) const {
-    if ( prefix == nullptr || offset < 0 ) {
+String::startsWith(const char *prefixRef, int offset) const {
+    if ( prefixRef == nullptr || offset < 0 ) {
         return false;
     }
-    const std::size_t prefixLength = std::strlen(prefix);
+    const std::size_t prefixLength = std::strlen(prefixRef);
     const std::size_t sourceLength = std::strlen(c_str());
     if ( static_cast<std::size_t>(offset) > sourceLength ||
          prefixLength > sourceLength - static_cast<std::size_t>(offset) ) {
         return false;
     }
-    return std::strncmp(c_str() + offset, prefix, prefixLength) == 0;
+    return std::strncmp(c_str() + offset, prefixRef, prefixLength) == 0;
 }
 
 int
 String::indexOf(const String &text, int fromIndex) const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     const int sourceLength = length();
     if ( fromIndex < 0 ) {
         fromIndex = 0;
@@ -366,8 +379,9 @@ String::indexOf(const String &text, int fromIndex) const {
     if ( fromIndex > sourceLength ) {
         return -1;
     }
-    const char *found = std::strstr(source + fromIndex, text.c_str());
-    return found == nullptr ? -1 : static_cast<int>(found - source);
+    /// BORROW: result of `strstr`; valid in this function; never deleted here.
+    const char *foundRef = std::strstr(sourceRef + fromIndex, text.c_str());
+    return foundRef == nullptr ? -1 : static_cast<int>(foundRef - sourceRef);
 }
 
 bool
@@ -434,11 +448,13 @@ the characters are compared one by one, the letters A to Z as a to z.
 */
 bool
 String::equalsIgnoreCase(const String &other) const {
-    const char *left = c_str();
-    const char *right = other.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *leftRef = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rightRef = other.c_str();
     for ( int i = 0; ; i++ ) {
-        char a = left[i];
-        char b = right[i];
+        char a = leftRef[i];
+        char b = rightRef[i];
         if ( a >= 'A' && a <= 'Z' ) {
             a = static_cast<char>(a - 'A' + 'a');
         }
@@ -456,23 +472,24 @@ String::equalsIgnoreCase(const String &other) const {
 
 String
 String::trim() const {
-    const char *source = c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = c_str();
     int begin = 0;
     int end = length();
     while ( begin < end &&
-            static_cast<unsigned char>(source[begin]) <= ' ' ) {
+            static_cast<unsigned char>(sourceRef[begin]) <= ' ' ) {
         begin++;
     }
     while ( end > begin &&
-            static_cast<unsigned char>(source[end - 1]) <= ' ' ) {
+            static_cast<unsigned char>(sourceRef[end - 1]) <= ' ' ) {
         end--;
     }
     return substring(begin, end);
 }
 
 String
-operator+(const char *left, const String &right) {
-    return String(left).concat(right);
+operator+(const char *leftRef, const String &right) {
+    return String(leftRef).concat(right);
 }
 
 }

@@ -11,17 +11,21 @@ class File {
   private:
     java::String path;
 
+    /// BORROW: `rawPathRef`: valid during the call; never deleted here.
     static bool
-    isValidPath(const char *rawPath);
+    isValidPath(const char *rawPathRef);
 
+    /// BORROW: `rawPathRef`, `modeRef`, `errorCodeRef`: valid during the call; never deleted here.
     static bool
-    canOpenWithMode(const char *rawPath, const char *mode, int *errorCode = nullptr);
+    canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef = nullptr);
 
+    /// BORROW: `rawPathRef`: valid during the call; never deleted here.
     static bool
-    isDirectoryByReadProbe(const char *rawPath);
+    isDirectoryByReadProbe(const char *rawPathRef);
 
   public:
-    explicit File(const char *path);
+    /// BORROW: `pathRef`: valid during the call; never deleted here.
+    explicit File(const char *pathRef);
     explicit File(const java::String &path);
     ~File();
 

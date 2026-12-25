@@ -33,10 +33,12 @@ class BinnedSahTriangleHierarchy : public TriangleAccelerationStructure {
     void build(const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes) override;
     using TriangleAccelerationStructure::firstHit;
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     bool firstHit(const Ray &ray, const java::ArrayList<double> &positions,
         const java::ArrayList<int> &indexes,
         double &outT, double &outU, double &outV, int &outTriangle,
-        RayQueryWorkspace *workspace) const override;
+        RayQueryWorkspace *workspaceRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     TriangleAccelerationStructure *copy() const override;
     long int getNodeCount() const override;
     int getDepth() const override;

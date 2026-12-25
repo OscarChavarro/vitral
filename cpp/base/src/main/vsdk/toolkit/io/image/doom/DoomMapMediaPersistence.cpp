@@ -43,10 +43,11 @@ java::ArrayList<DoomTextureDefinition> DoomMapMediaPersistence::importDefinition
     seekLump(wad, directory.getLump(pnames));
     const DoomPatchNames patchNames =
         DoomTextureDefinitionPersistence::importPatchNames(wad, directory.getLump(pnames).getSize());
-    const char *const lumps[] = { "TEXTURE1", "TEXTURE2" };
+    /// BORROW: string constants; never deleted.
+    const char *const lumpsRef[] = { "TEXTURE1", "TEXTURE2" };
     for (int l = 0; l < 2; l++)
     {
-        const int index = directory.findLump(lumps[l]);
+        const int index = directory.findLump(lumpsRef[l]);
         if (index < 0)
         {
             continue;
@@ -159,14 +160,16 @@ void DoomMapMediaPersistence::addTextureAnimations(java::ArrayList<DoomPictureAn
             places.put(name, i);
         }
     }
-    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    /// BORROW: result of `DoomPictureAnimationRangeUtil::values`; valid in this function; never
+    /// deleted here.
+    const DoomPictureAnimationRange *rangesRef = DoomPictureAnimationRangeUtil::values();
     for (int i = 0; i < DoomPictureAnimationRangeUtil::COUNT; i++)
     {
-        if (!DoomPictureAnimationRangeUtil::isFlat(ranges[i]))
+        if (!DoomPictureAnimationRangeUtil::isFlat(rangesRef[i]))
         {
             addAnimation(animations, false, names,
-                         places.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(ranges[i]), -1),
-                         places.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(ranges[i]), -1), textureNames);
+                         places.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(rangesRef[i]), -1),
+                         places.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(rangesRef[i]), -1), textureNames);
         }
     }
 }
@@ -181,14 +184,16 @@ void DoomMapMediaPersistence::addFlatAnimations(java::ArrayList<DoomPictureAnima
     {
         names.add(directory.getLump(i).getName());
     }
-    const DoomPictureAnimationRange *ranges = DoomPictureAnimationRangeUtil::values();
+    /// BORROW: result of `DoomPictureAnimationRangeUtil::values`; valid in this function; never
+    /// deleted here.
+    const DoomPictureAnimationRange *rangesRef = DoomPictureAnimationRangeUtil::values();
     for (int i = 0; i < DoomPictureAnimationRangeUtil::COUNT; i++)
     {
-        if (DoomPictureAnimationRangeUtil::isFlat(ranges[i]))
+        if (DoomPictureAnimationRangeUtil::isFlat(rangesRef[i]))
         {
             addAnimation(animations, true, names,
-                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(ranges[i]), -1),
-                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(ranges[i]), -1), flatNames);
+                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getFirstName(rangesRef[i]), -1),
+                         flatIndex.getOrDefault(DoomPictureAnimationRangeUtil::getLastName(rangesRef[i]), -1), flatNames);
         }
     }
 }
@@ -209,6 +214,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
         throw java::IOException("DoomMapMediaPersistence: the WAD has no PLAYPAL");
     }
     seekLump(wad, directory.getLump(playpal));
+    /// OWN: deleted in this function, handed to `palette`.
     RGBColorPalette *palette = DoomPalettePersistence::importPalette(wad, directory.getLump(playpal).getSize());
     try
     {

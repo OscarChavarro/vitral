@@ -24,7 +24,7 @@ const double VoxelVolume::PARALLEL_EPSILON = 1.0e-12;
 
 VoxelVolume::VoxelVolume()
     : data(nullptr), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD),
-    arrayAllocator(HeapArrayAllocator::getInstance())
+    arrayAllocatorRef(HeapArrayAllocator::getInstance())
 {}
 
 VoxelVolume::~VoxelVolume() {
@@ -59,19 +59,19 @@ bool VoxelVolume::isFilled(int x, int y, int z) const
     return getVoxel(x, y, z) >= threshold;
 }
 
-void VoxelVolume::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void VoxelVolume::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
     if ( data != nullptr ) {
         for ( int z = 0; z < zSize; z++ ) {
-            data[z]->setArrayAllocator(arrayAllocator);
+            data[z]->setArrayAllocator(arrayAllocatorRef);
         }
     }
 }
 
 ArrayAllocator *VoxelVolume::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int VoxelVolume::getSizeInBytes() const
@@ -99,7 +99,7 @@ bool VoxelVolume::init(int xs, int ys, int zs) {
 
     for (int z = 0; z < zSize; z++) {
         data[z] = new IndexedColorImageUncompressed();
-        data[z]->setArrayAllocator(arrayAllocator);
+        data[z]->setArrayAllocator(arrayAllocatorRef);
         if (!data[z]->init(xSize, ySize)) {
             for (int i = 0; i <= z; i++) delete data[i];
             delete[] data;
@@ -159,6 +159,7 @@ void VoxelVolume::putVoxelAtPosition(const Vector3Dd& p, char val) {
 }
 
 double* VoxelVolume::getMinMax() const {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     m[0]=-1; m[1]=-1; m[2]=-1; m[3]=1; m[4]=1; m[5]=1;
     return m;
@@ -192,27 +193,27 @@ grid traversal of [SNYD1987] (with the incremental formulation of
 [AMAN1987]), so the cost grows with the number of voxels crossed, not
 with the number of voxels of the volume.
 @param inRay ray in the space of the volume
-@param outHit receives the hit, or null if only the test is needed
+@param outHitRef receives the hit, or null if only the test is needed
 @return true if the ray hits a filled voxel
 */
-bool VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+bool VoxelVolume::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     VoxelFaceHit hit;
 
     if ( !traceFirstFilledVoxel(inRay, hit) ) {
         return false;
     }
-    if ( outHit != nullptr ) {
-        if ( outHit->shouldStoreRay() || outHit->needsAnySurfaceData() ) {
+    if ( outHitRef != nullptr ) {
+        if ( outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData() ) {
             Ray hitRay = inRay.withT(hit.t);
-            outHit->setRay(hitRay);
-            if ( outHit->needsAnySurfaceData() ) {
-                fillSurfaceData(hitRay, hit, outHit);
-                outHit->setRay(hitRay);
+            outHitRef->setRay(hitRay);
+            if ( outHitRef->needsAnySurfaceData() ) {
+                fillSurfaceData(hitRay, hit, outHitRef);
+                outHitRef->setRay(hitRay);
             }
         }
         else {
-            outHit->setHitDistance(hit.t);
+            outHitRef->setHitDistance(hit.t);
         }
     }
     return true;
@@ -223,16 +224,16 @@ Check the general interface contract in superclass method
 Geometry.doExtraInformation.
 @param inRay ray (in the space of the volume) whose first hit is described
 @param inT distance to the hit
-@param outData receives the point, normal, texture coordinates and
+@param outDataRef receives the point, normal, texture coordinates and
 tangent of the hit
 */
 void VoxelVolume::doExtraInformation(const Ray& inRay, double /*inT*/,
-                                     RayHit* outData) const
+                                     RayHit* outDataRef) const
 {
     VoxelFaceHit hit;
 
-    if ( outData != nullptr && traceFirstFilledVoxel(inRay, hit) ) {
-        fillSurfaceData(inRay.withT(hit.t), hit, outData);
+    if ( outDataRef != nullptr && traceFirstFilledVoxel(inRay, hit) ) {
+        fillSurfaceData(inRay.withT(hit.t), hit, outDataRef);
     }
 }
 
@@ -369,7 +370,7 @@ the face, texture coordinates spanning the volume along the two axes of
 the face, and a tangent along the first of them.
 */
 void VoxelVolume::fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
-                                  RayHit* outData)
+                                  RayHit* outDataRef)
 {
     Vector3Dd p = hitRay.getOrigin().add(
         hitRay.getDirection().multiply(hit.t));
@@ -381,23 +382,23 @@ void VoxelVolume::fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
 
     normal[hit.axis] = hit.side;
     tangent[uAxis] = 1.0;
-    if ( outData->needsPoint() ) {
-        outData->setPoint(p);
+    if ( outDataRef->needsPoint() ) {
+        outDataRef->setPoint(p);
     }
-    if ( outData->needsNormal() ) {
-        outData->setNormal(Vector3Dd(normal[0], normal[1], normal[2]));
+    if ( outDataRef->needsNormal() ) {
+        outDataRef->setNormal(Vector3Dd(normal[0], normal[1], normal[2]));
     }
-    if ( outData->needsTextureCoordinates() ) {
-        outData->setU((coordinates[uAxis] + 1.0) / 2.0);
-        outData->setV((coordinates[vAxis] + 1.0) / 2.0);
+    if ( outDataRef->needsTextureCoordinates() ) {
+        outDataRef->setU((coordinates[uAxis] + 1.0) / 2.0);
+        outDataRef->setV((coordinates[vAxis] + 1.0) / 2.0);
     }
-    if ( outData->needsTangent() ) {
-        outData->setTangent(Vector3Dd(tangent[0], tangent[1], tangent[2]));
+    if ( outDataRef->needsTangent() ) {
+        outDataRef->setTangent(Vector3Dd(tangent[0], tangent[1], tangent[2]));
     }
 }
 
-Matrix4x4d VoxelVolume::getTransformFromVoxelFrameToMinMax(const double minmax[6]) {
-    double sx = minmax[3]-minmax[0], sy = minmax[4]-minmax[1], sz = minmax[5]-minmax[2];
+Matrix4x4d VoxelVolume::getTransformFromVoxelFrameToMinMax(const double minmaxRef[6]) {
+    double sx = minmaxRef[3]-minmaxRef[0], sy = minmaxRef[4]-minmaxRef[1], sz = minmaxRef[5]-minmaxRef[2];
     double greaterScale = sx;
     if (sy > greaterScale) greaterScale = sy;
     if (sz > greaterScale) greaterScale = sz;
@@ -405,7 +406,7 @@ Matrix4x4d VoxelVolume::getTransformFromVoxelFrameToMinMax(const double minmax[6
     Matrix4x4d S, T1, T2;
     S = S.scale(greaterScale/2, greaterScale/2, greaterScale/2);
     T1 = T1.translation(1, 1, 1);
-    T2 = T2.translation(minmax[0]-(greaterScale-sx)/2, minmax[1]-(greaterScale-sy)/2, minmax[2]-(greaterScale-sz)/2);
+    T2 = T2.translation(minmaxRef[0]-(greaterScale-sx)/2, minmaxRef[1]-(greaterScale-sy)/2, minmaxRef[2]-(greaterScale-sz)/2);
     return T2.multiply(S.multiply(T1));
 }
 

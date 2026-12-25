@@ -17,18 +17,20 @@ int Socket::connectToHost(const java::String& host, int port)
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
 
+    /// OWN: list made by `getaddrinfo`; released with `freeaddrinfo` in this function.
     addrinfo* result = 0;
     if ( getaddrinfo(host.c_str(), portText, &hints, &result) != 0 ) {
         return -1;
     }
 
     int fd = -1;
-    for ( addrinfo* rp = result; rp != 0; rp = rp->ai_next ) {
-        fd = ::socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+    /// BORROW: element of the list of `getaddrinfo`; valid in this loop; released with the list.
+    for ( addrinfo* rpRef = result; rpRef != 0; rpRef = rpRef->ai_next ) {
+        fd = ::socket(rpRef->ai_family, rpRef->ai_socktype, rpRef->ai_protocol);
         if ( fd < 0 ) {
             continue;
         }
-        if ( ::connect(fd, rp->ai_addr, rp->ai_addrlen) == 0 ) {
+        if ( ::connect(fd, rpRef->ai_addr, rpRef->ai_addrlen) == 0 ) {
             break;
         }
         ::close(fd);

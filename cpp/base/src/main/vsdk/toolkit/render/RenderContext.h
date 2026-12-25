@@ -8,26 +8,32 @@ private:
     bool localLightingEnabled;
     bool textureEnabled;
     bool bumpMappingEnabled;
-    Shader* localShader;
+    /// BORROW: shader of the render pass; deleted at the end of `SimpleRaytracer::execute`; never
+    /// deleted here.
+    Shader* localShaderRef;
 
 public:
 
+    /// BORROW: `localShaderRef`: kept in attribute `localShaderRef` (see its owner); never deleted
+    /// here.
     RenderContext(
         bool localLightingEnabled,
         bool textureEnabled,
         bool bumpMappingEnabled,
-        Shader* localShader)
+        Shader* localShaderRef)
         : localLightingEnabled(localLightingEnabled),
           textureEnabled(textureEnabled),
           bumpMappingEnabled(bumpMappingEnabled),
-          localShader(localShader)
+          localShaderRef(localShaderRef)
     {
     }
 
     bool isLocalLightingEnabled() const { return localLightingEnabled; }
     bool isTextureEnabled() const { return textureEnabled; }
     bool isBumpMappingEnabled() const { return bumpMappingEnabled; }
-    Shader *getLocalShader() const { return localShader; }
+    /// BORROW (return): shader of the render pass; only `SimpleRaytracer::execute` deletes it, at
+    /// the end of the pass.
+    Shader *getLocalShader() const { return localShaderRef; }
 };
 
 #endif

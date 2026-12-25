@@ -3,18 +3,18 @@
 // Definition of the constant, needed when it is bound to a reference (C++11)
 constexpr int FormFactorWorkspace::MAXIMUM_CUBATURE_NODES;
 
-FormFactorWorkspace::FormFactorWorkspace(RenderRayStatistics *inShadowStatistics):
-    lastReceiver(nullptr),
-    lastSource(nullptr),
-    receiverCubatureRule(nullptr),
-    sourceCubatureRule(nullptr),
+FormFactorWorkspace::FormFactorWorkspace(RenderRayStatistics *inShadowStatisticsRef):
+    lastReceiverRef(nullptr),
+    lastSourceRef(nullptr),
+    receiverCubatureRuleRef(nullptr),
+    sourceCubatureRuleRef(nullptr),
     receiverNodes(),
     sourceNodes(),
     kernel(),
     maximumKernelValue(0.0),
     visibilityCount(0),
-    shadowStatistics(inShadowStatistics),
-    deferredNodesTooClose(nullptr)
+    shadowStatisticsRef(inShadowStatisticsRef),
+    deferredNodesTooCloseRef(nullptr)
 {
     for ( int i = 0; i < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; i++ ) {
         for ( int j = 0; j < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; j++ ) {

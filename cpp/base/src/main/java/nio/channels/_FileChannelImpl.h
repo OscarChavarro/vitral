@@ -14,10 +14,12 @@ in the JDK), over the C stream of the file.
 */
 class _FileChannelImpl : public FileChannel {
   public:
+    /// BORROW: `fileStreamRef`: C stream of the file stream that holds this channel, or null; never
+    /// closed here.
     void
-    setStream(FILE *fileStream)
+    setStream(FILE *fileStreamRef)
     {
-        stream = fileStream;
+        streamRef = fileStreamRef;
     }
 };
 

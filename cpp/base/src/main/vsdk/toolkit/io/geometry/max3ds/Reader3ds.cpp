@@ -12,12 +12,15 @@
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsMeshBuilder.h"
 
 // The label types, as Java names its classes
+/// BORROW: string constant; never deleted.
 static const char* const SCENE_TYPE =
     "vsdk.toolkit.environment.scene.SimpleScene";
+/// BORROW: string constant; never deleted.
 static const char* const BODY_TYPE =
     "vsdk.toolkit.environment.scene.SimpleBody";
 
 /// Light green, with white highlights, as the materials of imported bodies
+/// OWN (return): new object; the caller deletes it.
 static SimpleMaterial* defaultMaterial()
 {
     return new SimpleMaterial(SimpleMaterial()
@@ -28,8 +31,11 @@ static SimpleMaterial* defaultMaterial()
 }
 
 /// A body with the geometry at the origin, without rotation
+/// OWN: `mesh`: ownership passes to the new body, which deletes it in its destructor.
+/// OWN (return): new object; the caller deletes it.
 static SimpleBody* importedBody(TriangleMesh* mesh, const java::String& name)
 {
+    /// OWN: returned to the caller.
     SimpleBody* body = new SimpleBody();
     body->setGeometry(mesh);
     body->setPosition(Vector3Dd());
@@ -60,28 +66,29 @@ void Reader3ds::fail(int status, const java::String& problem)
     readProblem = problem;
 }
 
-bool Reader3ds::importEnvironment(PersistenceElement* source,
+bool Reader3ds::importEnvironment(PersistenceElement* sourceRef,
                                   const java::String& pathname,
                                   const java::String& sourcename,
-                                  SimpleScene* inoutSimpleScene)
+                                  SimpleScene* inoutSimpleSceneRef)
 {
-    return read(source, sourcename,
-        _Reader3dsMaterialLibrary::folderImages(pathname), inoutSimpleScene);
+    return read(sourceRef, sourcename,
+        _Reader3dsMaterialLibrary::folderImages(pathname), inoutSimpleSceneRef);
 }
 
-bool Reader3ds::read(PersistenceElement* source,
+bool Reader3ds::read(PersistenceElement* sourceRef,
                      const java::String& sourceName,
                      const TextureImages& textures,
-                     SimpleScene* inoutSimpleScene)
+                     SimpleScene* inoutSimpleSceneRef)
 {
-    _Reader3dsMaterialLibrary materials(textures, inoutSimpleScene);
+    _Reader3dsMaterialLibrary materials(textures, inoutSimpleSceneRef);
     _Reader3dsChunk main;
     java::String problem;
 
     fail(PERSISTENCE_OK, java::String());
-    PersistenceLabel* label = source->startLabel(_Reader3dsChunk::TYPE,
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = sourceRef->startLabel(_Reader3dsChunk::TYPE,
         "chunk");
-    int status = _Reader3dsChunk::readMain(source, &main);
+    int status = _Reader3dsChunk::readMain(sourceRef, &main);
     if ( status == PERSISTENCE_OK && main.getId() != _Reader3dsChunk::ID_MAIN ) {
         status = _Reader3dsChunk::FORMAT_ERROR;
         problem = java::String("\"") + sourceName +
@@ -89,12 +96,12 @@ bool Reader3ds::read(PersistenceElement* source,
             "header chunk.";
     }
     if ( status == PERSISTENCE_OK ) {
-        status = readMain(main, &materials, inoutSimpleScene, &problem);
+        status = readMain(main, &materials, inoutSimpleSceneRef, &problem);
     }
     if ( status == PERSISTENCE_OK ) {
         status = main.skipRest();
     }
-    source->endLabel(label);
+    sourceRef->endLabel(labelRef);
     if ( status == _Reader3dsChunk::FORMAT_ERROR ) {
         fail(PERSISTENCE_OK, problem);
         return false;
@@ -113,92 +120,102 @@ bool Reader3ds::read(PersistenceElement* source,
 }
 
 int Reader3ds::readMain(const _Reader3dsChunk& main,
-                        _Reader3dsMaterialLibrary* materials,
-                        SimpleScene* scene, java::String* outProblem)
+                        _Reader3dsMaterialLibrary* materialsRef,
+                        SimpleScene* sceneRef, java::String* outProblemRef)
 {
-    PersistenceElement* data = main.getData();
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement* dataRef = main.getData();
     bool more = false;
 
-    PersistenceLabel* label = data->startLabel(SCENE_TYPE, "scene");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(SCENE_TYPE, "scene");
     int status = main.hasSubChunk(&more);
     while ( status == PERSISTENCE_OK && more ) {
-        PersistenceLabel* l = data->startLabel(_Reader3dsChunk::TYPE, "chunk");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(_Reader3dsChunk::TYPE, "chunk");
         _Reader3dsChunk chunk;
         status = main.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
              chunk.getId() == _Reader3dsChunk::ID_MESH ) {
-            status = readMesh(chunk, materials, scene, outProblem);
+            status = readMesh(chunk, materialsRef, sceneRef, outProblemRef);
         }
         if ( status == PERSISTENCE_OK ) {
             status = chunk.skipRest();
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
         if ( status == PERSISTENCE_OK ) {
             status = main.hasSubChunk(&more);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
 int Reader3ds::readMesh(const _Reader3dsChunk& mesh,
-                        _Reader3dsMaterialLibrary* materials,
-                        SimpleScene* scene, java::String* outProblem)
+                        _Reader3dsMaterialLibrary* materialsRef,
+                        SimpleScene* sceneRef, java::String* outProblemRef)
 {
-    PersistenceElement* data = mesh.getData();
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement* dataRef = mesh.getData();
     bool more = false;
 
-    PersistenceLabel* label = data->startLabel(SCENE_TYPE, "editor");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(SCENE_TYPE, "editor");
     int status = mesh.hasSubChunk(&more);
     while ( status == PERSISTENCE_OK && more ) {
-        PersistenceLabel* l = data->startLabel(_Reader3dsChunk::TYPE, "chunk");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(_Reader3dsChunk::TYPE, "chunk");
         _Reader3dsChunk chunk;
         status = mesh.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
              chunk.getId() == _Reader3dsChunk::ID_MATERIAL ) {
-            status = materials->read(chunk);
+            status = materialsRef->read(chunk);
         }
         else if ( status == PERSISTENCE_OK &&
                   chunk.getId() == _Reader3dsChunk::ID_OBJECT_BLOCK ) {
-            status = readObjectBlock(chunk, materials, scene, outProblem);
+            status = readObjectBlock(chunk, materialsRef, sceneRef, outProblemRef);
         }
         if ( status == PERSISTENCE_OK ) {
             status = chunk.skipRest();
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
         if ( status == PERSISTENCE_OK ) {
             status = mesh.hasSubChunk(&more);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }
 
 /// An object block is a name followed by the chunks of the object
 int Reader3ds::readObjectBlock(const _Reader3dsChunk& objectBlock,
-                               _Reader3dsMaterialLibrary* materials,
-                               SimpleScene* scene, java::String* outProblem)
+                               _Reader3dsMaterialLibrary* materialsRef,
+                               SimpleScene* sceneRef, java::String* outProblemRef)
 {
-    PersistenceElement* data = objectBlock.getData();
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement* dataRef = objectBlock.getData();
     java::String name;
     bool more = false;
 
-    PersistenceLabel* label = data->startLabel(BODY_TYPE, "object");
-    int status = data->readAsciiString(&name);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(BODY_TYPE, "object");
+    int status = dataRef->readAsciiString(&name);
     if ( status == PERSISTENCE_OK ) {
         status = objectBlock.hasSubChunk(&more);
     }
     while ( status == PERSISTENCE_OK && more ) {
-        PersistenceLabel* l = data->startLabel(_Reader3dsChunk::TYPE, "chunk");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel* lRef = dataRef->startLabel(_Reader3dsChunk::TYPE, "chunk");
         _Reader3dsChunk chunk;
         status = objectBlock.nextSubChunk(&chunk);
         if ( status == PERSISTENCE_OK &&
              chunk.getId() == _Reader3dsChunk::ID_TRIANGLE_MESH ) {
+            /// OWN: deleted in this function, handed to `geometry`.
             TriangleMesh* mesh = new TriangleMesh();
-            status = _Reader3dsMeshBuilder::read(chunk, materials, mesh,
-                outProblem);
+            status = _Reader3dsMeshBuilder::read(chunk, materialsRef, mesh,
+                outProblemRef);
             if ( status == PERSISTENCE_OK ) {
-                scene->getSimpleBodies().add(importedBody(mesh, name));
+                sceneRef->getSimpleBodies().add(importedBody(mesh, name));
             }
             else {
                 delete mesh;
@@ -207,11 +224,11 @@ int Reader3ds::readObjectBlock(const _Reader3dsChunk& objectBlock,
         if ( status == PERSISTENCE_OK ) {
             status = chunk.skipRest();
         }
-        data->endLabel(l);
+        dataRef->endLabel(lRef);
         if ( status == PERSISTENCE_OK ) {
             status = objectBlock.hasSubChunk(&more);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return status;
 }

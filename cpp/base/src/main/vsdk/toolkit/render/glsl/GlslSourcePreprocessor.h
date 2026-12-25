@@ -35,7 +35,8 @@ source string N, the N-th file of `outSourceNames`.
 */
 class GlslSourcePreprocessor {
   private:
-    const GlslSourceReader* reader;
+    /// BORROW: reader of the caller; must outlive this preprocessor; never deleted here.
+    const GlslSourceReader* readerRef;
 
   public:
     /** @param reader gives the files (not copied: it must outlive the preprocessor) */
@@ -44,12 +45,13 @@ class GlslSourcePreprocessor {
     /**
     @param fileName the shader, a path under the shader root
     @param composition the modules bound to the slots
-    @param outProblem receives the reason when the shader cannot be composed
-    @param outSourceNames receives the files, by source string number (may be null)
+    @param outProblemRef receives the reason when the shader cannot be composed
+    @param outSourceNamesRef receives the files, by source string number (may be null)
     @return the composed shader, or an empty string when it cannot be composed
     */
+    /// BORROW: `outProblemRef`, `outSourceNamesRef`: valid during the call; never deleted here.
     java::String preprocess(const java::String& fileName, const GlslProgramComposition& composition,
-        java::String* outProblem, java::ArrayList<java::String>* outSourceNames) const;
+        java::String* outProblemRef, java::ArrayList<java::String>* outSourceNamesRef) const;
 };
 
 #endif

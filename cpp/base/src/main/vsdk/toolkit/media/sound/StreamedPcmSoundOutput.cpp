@@ -72,7 +72,7 @@ void StreamedPcmSoundOutput::dispose()
     stop();
 }
 
-void StreamedPcmSoundOutput::fill(short *samples, int frames)
+void StreamedPcmSoundOutput::fill(short *samplesRef, int frames)
 {
     const int channels = device.getChannels();
     const double step = static_cast<double>(sound.getSampleRate()) / device.getSampleRate();
@@ -83,7 +83,7 @@ void StreamedPcmSoundOutput::fill(short *samples, int frames)
         const double frame = firstFrame + static_cast<double>(given + i) * step;
         for (int channel = 0; channel < channels; channel++)
         {
-            samples[at] = PcmSoundConverter::sampleAt(sound, frame, channel, channels);
+            samplesRef[at] = PcmSoundConverter::sampleAt(sound, frame, channel, channels);
             at++;
         }
     }

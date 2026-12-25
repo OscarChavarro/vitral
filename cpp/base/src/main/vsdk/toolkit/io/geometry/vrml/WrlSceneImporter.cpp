@@ -21,11 +21,11 @@
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 
 WrlSceneImporter::WrlSceneImporter(
-    SimpleScene *inScene, java::ArrayList<WrlDiagnostic> *inDiagnostics, WrlResourceProvider *inProvider,
+    SimpleScene *inSceneRef, java::ArrayList<WrlDiagnostic> *inDiagnosticsRef, WrlResourceProvider *inProviderRef,
     const java::String &inBaseUrl):
-    scene(inScene),
-    diagnostics(inDiagnostics),
-    provider(inProvider),
+    sceneRef(inSceneRef),
+    diagnosticsRef(inDiagnosticsRef),
+    providerRef(inProviderRef),
     baseUrl(inBaseUrl),
     inlineUrls(),
     inlineDocuments(),
@@ -54,12 +54,13 @@ void
 WrlSceneImporter::importScene(
     const WrlDocument &document,
     const java::String &baseUrl,
-    WrlResourceProvider *provider,
-    SimpleScene *scene,
-    java::ArrayList<WrlDiagnostic> *diagnostics)
+    WrlResourceProvider *providerRef,
+    SimpleScene *sceneRef,
+    java::ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    WrlDocument *expanded = WrlPrototypeExpander::expand(document, baseUrl, provider, diagnostics);
-    WrlSceneImporter importer(scene, diagnostics, provider, baseUrl);
+    /// OWN: deleted in this function.
+    WrlDocument *expanded = WrlPrototypeExpander::expand(document, baseUrl, providerRef, diagnosticsRef);
+    WrlSceneImporter importer(sceneRef, diagnosticsRef, providerRef, baseUrl);
     java::ArrayList<const WrlNode *> roots = expanded->getRootNodes();
     for ( long i = 0; i < roots.size(); i++ ) {
         importer.importNode(roots.get(i), getYUpToZUp(), true);
@@ -69,25 +70,25 @@ WrlSceneImporter::importScene(
 
 /// Inside an Inline, on the line of the outermost Inline, with the file and line of the node
 void
-WrlSceneImporter::report(const WrlNode *node, const java::String &message)
+WrlSceneImporter::report(const WrlNode *nodeRef, const java::String &message)
 {
-    if ( diagnostics == nullptr ) {
+    if ( diagnosticsRef == nullptr ) {
         return;
     }
     if ( inlineUrls.size() > 1 ) {
-        diagnostics->add(WrlDiagnostic(WRL_WARNING, inlineLine, java::String("in \"") + baseUrl + "\", line " +
-            java::String::valueOf(node->getLine()) + ": " + message));
+        diagnosticsRef->add(WrlDiagnostic(WRL_WARNING, inlineLine, java::String("in \"") + baseUrl + "\", line " +
+            java::String::valueOf(nodeRef->getLine()) + ": " + message));
     } else {
-        diagnostics->add(WrlDiagnostic(WRL_WARNING, node->getLine(), message));
+        diagnosticsRef->add(WrlDiagnostic(WRL_WARNING, nodeRef->getLine(), message));
     }
 }
 
 //= Field values ==============================================================
 
 Vector3Dd
-WrlSceneImporter::vectorOf(const WrlNode *node, const char *field)
+WrlSceneImporter::vectorOf(const WrlNode *nodeRef, const char *fieldRef)
 {
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     if ( value.getNumberCount() < 3 ) {
         return Vector3Dd(0, 0, 0);
     }
@@ -95,42 +96,42 @@ WrlSceneImporter::vectorOf(const WrlNode *node, const char *field)
 }
 
 ColorRgb
-WrlSceneImporter::colorOf(const WrlNode *node, const char *field, double factor)
+WrlSceneImporter::colorOf(const WrlNode *nodeRef, const char *fieldRef, double factor)
 {
-    Vector3Dd color = vectorOf(node, field);
+    Vector3Dd color = vectorOf(nodeRef, fieldRef);
     return ColorRgb(color.x() * factor, color.y() * factor, color.z() * factor);
 }
 
 double
-WrlSceneImporter::numberOf(const WrlNode *node, const char *field)
+WrlSceneImporter::numberOf(const WrlNode *nodeRef, const char *fieldRef)
 {
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     return value.getNumberCount() > 0 ? value.getNumber(0) : 0.0;
 }
 
 const WrlNode *
-WrlSceneImporter::nodeOf(const WrlNode *node, const char *field)
+WrlSceneImporter::nodeOf(const WrlNode *nodeRef, const char *fieldRef)
 {
-    WrlFieldValue value = node->getValue(field);
+    WrlFieldValue value = nodeRef->getValue(fieldRef);
     return value.getNodeCount() > 0 ? value.getNode(0) : nullptr;
 }
 
 /// The matrix of a Transform (6.52): T x C x R x SR x S x -SR x -C
 Matrix4x4d
-WrlSceneImporter::transformOf(const WrlNode *transform)
+WrlSceneImporter::transformOf(const WrlNode *transformRef)
 {
-    WrlFieldValue rotation = transform->getValue("rotation");
-    WrlFieldValue scaleOrientation = transform->getValue("scaleOrientation");
-    Vector3Dd center = vectorOf(transform, "center");
+    WrlFieldValue rotation = transformRef->getValue("rotation");
+    WrlFieldValue scaleOrientation = transformRef->getValue("scaleOrientation");
+    Vector3Dd center = vectorOf(transformRef, "center");
     Matrix4x4d r = Matrix4x4d().axisRotation(rotation.getNumber(3),
         rotation.getNumber(0), rotation.getNumber(1), rotation.getNumber(2));
     Matrix4x4d sr = Matrix4x4d().axisRotation(scaleOrientation.getNumber(3),
         scaleOrientation.getNumber(0), scaleOrientation.getNumber(1), scaleOrientation.getNumber(2));
-    return Matrix4x4d().translation(vectorOf(transform, "translation"))
+    return Matrix4x4d().translation(vectorOf(transformRef, "translation"))
         .multiply(Matrix4x4d().translation(center))
         .multiply(r)
         .multiply(sr)
-        .multiply(Matrix4x4d().scale(vectorOf(transform, "scale")))
+        .multiply(Matrix4x4d().scale(vectorOf(transformRef, "scale")))
         .multiply(sr.transpose())
         .multiply(Matrix4x4d().translation(center.multiply(-1.0)));
 }
@@ -138,53 +139,53 @@ WrlSceneImporter::transformOf(const WrlNode *transform)
 //= Scene graph ===============================================================
 
 void
-WrlSceneImporter::importChildren(const WrlNode *node, const char *field, const Matrix4x4d &placement)
+WrlSceneImporter::importChildren(const WrlNode *nodeRef, const char *fieldRef, const Matrix4x4d &placement)
 {
-    WrlFieldValue children = node->getValue(field);
+    WrlFieldValue children = nodeRef->getValue(fieldRef);
     for ( int i = 0; i < children.getNodeCount(); i++ ) {
         importNode(children.getNode(i), placement, false);
     }
 }
 
 void
-WrlSceneImporter::importNode(const WrlNode *node, const Matrix4x4d &placement, bool topLevel)
+WrlSceneImporter::importNode(const WrlNode *nodeRef, const Matrix4x4d &placement, bool topLevel)
 {
-    const java::String &type = node->getTypeName();
+    const java::String &type = nodeRef->getTypeName();
     if ( type.equals("Transform") ) {
-        importChildren(node, "children", placement.multiply(transformOf(node)));
+        importChildren(nodeRef, "children", placement.multiply(transformOf(nodeRef)));
     } else if ( type.equals("Group") || type.equals("Anchor") || type.equals("Collision") ) {
-        importChildren(node, "children", placement);
+        importChildren(nodeRef, "children", placement);
     } else if ( type.equals("Billboard") ) {
-        report(node, java::String("Billboard keeps its children in their initial orientation"));
-        importChildren(node, "children", placement);
+        report(nodeRef, java::String("Billboard keeps its children in their initial orientation"));
+        importChildren(nodeRef, "children", placement);
     } else if ( type.equals("Switch") ) {
-        WrlFieldValue choices = node->getValue("choice");
-        int which = static_cast<int>(numberOf(node, "whichChoice"));
+        WrlFieldValue choices = nodeRef->getValue("choice");
+        int which = static_cast<int>(numberOf(nodeRef, "whichChoice"));
         if ( which >= 0 && which < choices.getNodeCount() ) {
             importNode(choices.getNode(which), placement, false);
         }
     } else if ( type.equals("LOD") ) {
-        WrlFieldValue levels = node->getValue("level");
+        WrlFieldValue levels = nodeRef->getValue("level");
         if ( levels.getNodeCount() > 0 ) {
             importNode(levels.getNode(0), placement, false);
         }
         if ( levels.getNodeCount() > 1 ) {
-            report(node, java::String("LOD gives only its most detailed level"));
+            report(nodeRef, java::String("LOD gives only its most detailed level"));
         }
     } else if ( type.equals("Shape") ) {
-        importShape(node, placement);
+        importShape(nodeRef, placement);
     } else if ( type.equals("PointLight") || type.equals("SpotLight") || type.equals("DirectionalLight") ) {
-        importLight(node, placement, topLevel);
+        importLight(nodeRef, placement, topLevel);
     } else if ( type.equals("Viewpoint") ) {
-        importViewpoint(node, placement);
+        importViewpoint(nodeRef, placement);
     } else if ( type.equals("Background") ) {
-        importBackground(node);
+        importBackground(nodeRef);
     } else if ( type.equals("Inline") ) {
-        importInline(node, placement);
+        importInline(nodeRef, placement);
     } else if ( type.equals("Fog") ) {
-        report(node, java::String("Fog has no VITRAL equivalent and is left out"));
+        report(nodeRef, java::String("Fog has no VITRAL equivalent and is left out"));
     } else if ( type.equals("Sound") ) {
-        report(node, java::String("Sound is left out"));
+        report(nodeRef, java::String("Sound is left out"));
     }
     // Sensors, interpolators, scripts, WorldInfo and NavigationInfo have no effect on the scene
 }
@@ -206,35 +207,38 @@ imported in place of the Inline (6.25). Its problems are reported on the
 line of the Inline, with their own line in the inlined file
 */
 void
-WrlSceneImporter::importInline(const WrlNode *node, const Matrix4x4d &placement)
+WrlSceneImporter::importInline(const WrlNode *nodeRef, const Matrix4x4d &placement)
 {
-    WrlFieldValue urls = node->getValue("url");
-    if ( provider == nullptr ) {
-        report(node, java::String("Inline is left out: there is no resource provider"));
+    WrlFieldValue urls = nodeRef->getValue("url");
+    if ( providerRef == nullptr ) {
+        report(nodeRef, java::String("Inline is left out: there is no resource provider"));
         return;
     }
     bool unreadable = false;
     for ( int i = 0; i < urls.getStringCount(); i++ ) {
         java::String url = WrlResourceProvider::resolve(urls.getString(i), baseUrl);
         if ( isBeingInlined(url) ) {
-            report(node, java::String("Inline \"") + url + "\" includes itself and is left out");
+            report(nodeRef, java::String("Inline \"") + url + "\" includes itself and is left out");
             return;
         }
         if ( inlineUrls.size() > MAXIMUM_INLINE_DEPTH ) {
-            report(node, java::String("Inline \"") + url + "\" is nested too deep and is left out");
+            report(nodeRef, java::String("Inline \"") + url + "\" is nested too deep and is left out");
             return;
         }
-        PersistenceElement *source = provider->open(url);
+        /// OWN: closed and deleted in this function after the read.
+        PersistenceElement *source = providerRef->open(url);
         if ( source == nullptr ) {
             continue;
         }
         java::ArrayList<WrlDiagnostic> found;
+        /// OWN: deleted in this function.
         WrlDocument *document = ReaderWrl::readDocument(source, &found);
         source->close();
         delete source;
+        /// OWN: handed to list `inlineDocuments`.
         WrlDocument *expanded = nullptr;
         if ( document != nullptr && !ReaderWrl::hasErrors(found) ) {
-            expanded = WrlPrototypeExpander::expand(*document, url, provider, &found);
+            expanded = WrlPrototypeExpander::expand(*document, url, providerRef, &found);
         }
         delete document;
         if ( expanded == nullptr ) {
@@ -245,16 +249,16 @@ WrlSceneImporter::importInline(const WrlNode *node, const Matrix4x4d &placement)
                     reason = found.get(j).toString();
                 }
             }
-            report(node, java::String("Inline \"") + url + "\" is not read as VRML 97 (" + reason + ")");
+            report(nodeRef, java::String("Inline \"") + url + "\" is not read as VRML 97 (" + reason + ")");
             unreadable = true;
             continue;
         }
         for ( long j = 0; j < found.size(); j++ ) {
-            report(node, java::String("in Inline \"") + url + "\", " + found.get(j).toString());
+            report(nodeRef, java::String("in Inline \"") + url + "\", " + found.get(j).toString());
         }
         inlineDocuments.add(expanded);
         if ( inlineUrls.size() == 1 ) {
-            inlineLine = node->getLine();
+            inlineLine = nodeRef->getLine();
         }
         java::String outerUrl = baseUrl;
         baseUrl = url;
@@ -267,57 +271,56 @@ WrlSceneImporter::importInline(const WrlNode *node, const Matrix4x4d &placement)
         baseUrl = outerUrl;
         return;
     }
-    report(node, java::String(unreadable ? "Inline is left out: none of its URLs can be read" :
+    report(nodeRef, java::String(unreadable ? "Inline is left out: none of its URLs can be read" :
         "Inline is left out: none of its URLs can be opened"));
 }
 
 //= Shapes ====================================================================
 
 void
-WrlSceneImporter::importShape(const WrlNode *shape, const Matrix4x4d &placement)
+WrlSceneImporter::importShape(const WrlNode *shapeRef, const Matrix4x4d &placement)
 {
-    const WrlNode *geometryNode = nodeOf(shape, "geometry");
-    if ( geometryNode == nullptr ) {
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *geometryNodeRef = nodeOf(shapeRef, "geometry");
+    if ( geometryNodeRef == nullptr ) {
         return;
     }
     Matrix4x4d local;
-    bool shared = geometries.containsKey(geometryNode);
-    Geometry *geometry = importGeometry(geometryNode, &local);
-    if ( geometry == nullptr ) {
+    /// BORROW: result of `importGeometry`; valid in this function; never deleted here.
+    Geometry *geometryRef = importGeometry(geometryNodeRef, &local);
+    if ( geometryRef == nullptr ) {
         return;
     }
-    Image *texture = importTexture(shape);
-    bool faceSet = geometryNode->getTypeName().equals("IndexedFaceSet");
-    if ( texture != nullptr && faceSet && nodeOf(geometryNode, "texCoord") == nullptr ) {
-        report(geometryNode, java::String("IndexedFaceSet without texCoord has no texture coordinates: "
+    /// BORROW: image owned by the scene, or null; never deleted here.
+    Image *textureRef = importTexture(shapeRef);
+    bool faceSet = geometryNodeRef->getTypeName().equals("IndexedFaceSet");
+    if ( textureRef != nullptr && faceSet && nodeOf(geometryNodeRef, "texCoord") == nullptr ) {
+        report(geometryNodeRef, java::String("IndexedFaceSet without texCoord has no texture coordinates: "
             "VRML's default mapping is not generated yet"));
-    } else if ( texture != nullptr && (geometryNode->getTypeName().equals("Box") ||
-                geometryNode->getTypeName().equals("Cone") || geometryNode->getTypeName().equals("Cylinder")) ) {
-        report(geometryNode, geometryNode->getTypeName() +
+    } else if ( textureRef != nullptr && (geometryNodeRef->getTypeName().equals("Box") ||
+                geometryNodeRef->getTypeName().equals("Cone") || geometryNodeRef->getTypeName().equals("Cylinder")) ) {
+        report(geometryNodeRef, geometryNodeRef->getTypeName() +
             " takes its texture with VITRAL's texture coordinates, which differ from VRML's");
     }
 
+    /// OWN: handed to list `simpleBodies`, deleted in this function.
     SimpleBody *body = new SimpleBody();
-    if ( shared ) {
-        body->setGeometryReference(geometry);
-    } else {
-        body->setGeometry(geometry);
-    }
     Matrix4x4d forward = placement.multiply(local);
     // A zero scale in VRML is legal, and makes the shape vanish
     if ( !forward.isInvertible() ||
          body->setAffinePlacement(forward, affineInverse(forward)) != AffinePlacementStatus::Valid ) {
-        report(shape, java::String("the Shape has a singular placement and is left out"));
+        report(shapeRef, java::String("the Shape has a singular placement and is left out"));
         delete body;
         return;
     }
-    body->setName(shape->hasDefName() ? shape->getDefName() : geometryNode->getDefName());
-    bool unlit = geometryNode->getTypeName().equals("IndexedLineSet") || geometryNode->getTypeName().equals("PointSet");
-    body->setMaterial(new SimpleMaterial(importMaterial(shape, texture != nullptr, unlit)));
-    if ( texture != nullptr ) {
-        body->setTextureReference(texture);
+    body->setGeometryReference(geometryRef);
+    body->setName(shapeRef->hasDefName() ? shapeRef->getDefName() : geometryNodeRef->getDefName());
+    bool unlit = geometryNodeRef->getTypeName().equals("IndexedLineSet") || geometryNodeRef->getTypeName().equals("PointSet");
+    body->setMaterial(new SimpleMaterial(importMaterial(shapeRef, textureRef != nullptr, unlit)));
+    if ( textureRef != nullptr ) {
+        body->setTextureReference(textureRef);
     }
-    scene->addBody(body);
+    sceneRef->addBody(body);
 }
 
 Matrix4x4d
@@ -334,72 +337,77 @@ WrlSceneImporter::affineInverse(const Matrix4x4d &forward)
 }
 
 /**
-The geometry of a geometry node, once per node; `local` takes it from the
+The geometry of a geometry node, given to the scene once per node; `localRef` takes it from the
 VITRAL primitive to the VRML one (axis and texture conventions)
 */
 Geometry *
-WrlSceneImporter::importGeometry(const WrlNode *node, Matrix4x4d *local)
+WrlSceneImporter::importGeometry(const WrlNode *nodeRef, Matrix4x4d *localRef)
 {
-    const java::String &type = node->getTypeName();
-    Geometry *const *known = geometries.get(node);
-    Geometry *geometry = known == nullptr ? nullptr : *known;
+    const java::String &type = nodeRef->getTypeName();
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    Geometry *const *knownRef = geometries.get(nodeRef);
+    /// OWN: new geometry handed to the scene; or a known one, which the scene already owns.
+    Geometry *geometry = knownRef == nullptr ? nullptr : *knownRef;
     if ( type.equals("Sphere") ) {
         // VITRAL's poles are on Z and VRML's on Y; VITRAL's meridians start at +X and VRML's at -Z,
         // which is a quarter turn about the poles
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
+        *localRef = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
             .multiply(Matrix4x4d().axisRotation(M_PI / 2.0, Vector3Dd(0, 0, 1)));
         if ( geometry == nullptr ) {
-            geometry = new Sphere(numberOf(node, "radius"));
+            geometry = new Sphere(numberOf(nodeRef, "radius"));
         }
     } else if ( type.equals("Box") ) {
-        *local = Matrix4x4d();
+        *localRef = Matrix4x4d();
         if ( geometry == nullptr ) {
-            geometry = new Box(vectorOf(node, "size"));
+            geometry = new Box(vectorOf(nodeRef, "size"));
         }
     } else if ( type.equals("Cylinder") || type.equals("Cone") ) {
         bool cylinder = type.equals("Cylinder");
-        double height = numberOf(node, "height");
+        double height = numberOf(nodeRef, "height");
         // VITRAL's Cone stands on z = 0 along +Z; VRML's is centred on the origin along +Y
-        *local = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
+        *localRef = Matrix4x4d().axisRotation(-M_PI / 2.0, Vector3Dd(1, 0, 0))
             .multiply(Matrix4x4d().translation(0, 0, -height / 2.0));
         if ( geometry == nullptr ) {
-            double bottom = numberOf(node, cylinder ? "radius" : "bottomRadius");
+            double bottom = numberOf(nodeRef, cylinder ? "radius" : "bottomRadius");
             // VRML's bottom is at -h/2, which the placement takes to VITRAL's z = 0; a cone has no top
-            geometry = new Cone(bottom, cylinder ? bottom : 0.0, height, node->getValue("side").getBoolean(),
-                node->getValue("bottom").getBoolean(), cylinder && node->getValue("top").getBoolean());
+            geometry = new Cone(bottom, cylinder ? bottom : 0.0, height, nodeRef->getValue("side").getBoolean(),
+                nodeRef->getValue("bottom").getBoolean(), cylinder && nodeRef->getValue("top").getBoolean());
         }
     } else if ( type.equals("IndexedFaceSet") || type.equals("ElevationGrid") || type.equals("Extrusion") ||
                 type.equals("IndexedLineSet") || type.equals("PointSet") ) {
-        *local = Matrix4x4d();
-        if ( known == nullptr ) {
+        *localRef = Matrix4x4d();
+        if ( knownRef == nullptr ) {
             java::ArrayList<java::String> losses;
             if ( type.equals("IndexedFaceSet") ) {
-                geometry = _WrlGeometryNodeImporter::importFaceSet(node, &losses);
+                geometry = _WrlGeometryNodeImporter::importFaceSet(nodeRef, &losses);
             } else if ( type.equals("ElevationGrid") ) {
-                geometry = _WrlGeometryNodeImporter::importElevationGrid(node, &losses);
+                geometry = _WrlGeometryNodeImporter::importElevationGrid(nodeRef, &losses);
             } else if ( type.equals("IndexedLineSet") ) {
-                geometry = _WrlGeometryNodeImporter::importLineSet(node, &losses);
+                geometry = _WrlGeometryNodeImporter::importLineSet(nodeRef, &losses);
             } else if ( type.equals("PointSet") ) {
-                geometry = _WrlGeometryNodeImporter::importPointSet(node, &losses);
+                geometry = _WrlGeometryNodeImporter::importPointSet(nodeRef, &losses);
             } else {
-                geometry = _WrlGeometryNodeImporter::importExtrusion(node, &losses);
+                geometry = _WrlGeometryNodeImporter::importExtrusion(nodeRef, &losses);
             }
             for ( long i = 0; i < losses.size(); i++ ) {
-                report(node, losses.get(i));
+                report(nodeRef, losses.get(i));
             }
             if ( geometry == nullptr ) {
-                geometries.put(node, nullptr);
+                geometries.put(nodeRef, nullptr);
                 return nullptr;
             }
         }
     } else {
-        if ( known == nullptr ) {
-            report(node, type + " is not imported yet");
-            geometries.put(node, nullptr);
+        if ( knownRef == nullptr ) {
+            report(nodeRef, type + " is not imported yet");
+            geometries.put(nodeRef, nullptr);
         }
         return nullptr;
     }
-    geometries.put(node, geometry);
+    if ( knownRef == nullptr ) {
+        sceneRef->addGeometry(geometry);
+        geometries.put(nodeRef, geometry);
+    }
     return geometry;
 }
 
@@ -408,33 +416,35 @@ Material of a Shape (6.27, 4.14): lit when it has a Material, else unlit white o
 (`unlit`) are never lit: they take only the emissiveColor of their Material (4.14.2)
 */
 SimpleMaterial
-WrlSceneImporter::importMaterial(const WrlNode *shape, bool textured, bool unlit)
+WrlSceneImporter::importMaterial(const WrlNode *shapeRef, bool textured, bool unlit)
 {
-    const WrlNode *appearance = nodeOf(shape, "appearance");
-    const WrlNode *material = appearance == nullptr ? nullptr : nodeOf(appearance, "material");
-    if ( material == nullptr ) {
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *appearanceRef = nodeOf(shapeRef, "appearance");
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *materialRef = appearanceRef == nullptr ? nullptr : nodeOf(appearanceRef, "material");
+    if ( materialRef == nullptr ) {
         if ( textured ) {
-            report(shape, java::String("an unlit texture is imported as a lit diffuse one"));
+            report(shapeRef, java::String("an unlit texture is imported as a lit diffuse one"));
             return SimpleMaterial();
         }
         ColorRgb black(0, 0, 0);
         return SimpleMaterial().withAmbient(black).withDiffuse(black).withSpecular(black)
             .withEmission(ColorRgb(1, 1, 1));
     }
-    double transparency = numberOf(material, "transparency");
+    double transparency = numberOf(materialRef, "transparency");
     if ( unlit ) {
         ColorRgb black(0, 0, 0);
-        return SimpleMaterial().withName(material->getDefName()).withAmbient(black).withDiffuse(black)
-            .withSpecular(black).withEmission(colorOf(material, "emissiveColor", 1.0))
+        return SimpleMaterial().withName(materialRef->getDefName()).withAmbient(black).withDiffuse(black)
+            .withSpecular(black).withEmission(colorOf(materialRef, "emissiveColor", 1.0))
             .withOpacity(1.0 - transparency);
     }
     return SimpleMaterial()
-        .withName(material->getDefName())
-        .withAmbient(colorOf(material, "diffuseColor", numberOf(material, "ambientIntensity")))
-        .withDiffuse(colorOf(material, "diffuseColor", 1.0))
-        .withSpecular(colorOf(material, "specularColor", 1.0))
-        .withEmission(colorOf(material, "emissiveColor", 1.0))
-        .withPhongExponent(numberOf(material, "shininess") * 128.0)
+        .withName(materialRef->getDefName())
+        .withAmbient(colorOf(materialRef, "diffuseColor", numberOf(materialRef, "ambientIntensity")))
+        .withDiffuse(colorOf(materialRef, "diffuseColor", 1.0))
+        .withSpecular(colorOf(materialRef, "specularColor", 1.0))
+        .withEmission(colorOf(materialRef, "emissiveColor", 1.0))
+        .withPhongExponent(numberOf(materialRef, "shininess") * 128.0)
         .withOpacity(1.0 - transparency);
 }
 
@@ -444,50 +454,55 @@ nullptr if none can be had. `images` also marks the TextureTransforms
 already reported
 */
 Image *
-WrlSceneImporter::importTexture(const WrlNode *shape)
+WrlSceneImporter::importTexture(const WrlNode *shapeRef)
 {
-    const WrlNode *appearance = nodeOf(shape, "appearance");
-    if ( appearance == nullptr ) {
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *appearanceRef = nodeOf(shapeRef, "appearance");
+    if ( appearanceRef == nullptr ) {
         return nullptr;
     }
-    const WrlNode *texture = nodeOf(appearance, "texture");
-    const WrlNode *transform = nodeOf(appearance, "textureTransform");
-    if ( transform != nullptr && !images.containsKey(transform) ) {
-        images.put(transform, nullptr);
-        report(transform, java::String("TextureTransform is not applied"));
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *textureRef = nodeOf(appearanceRef, "texture");
+    /// BORROW: result of `WrlSceneImporter::nodeOf`; valid in this function; never deleted here.
+    const WrlNode *transformRef = nodeOf(appearanceRef, "textureTransform");
+    if ( transformRef != nullptr && !images.containsKey(transformRef) ) {
+        images.put(transformRef, nullptr);
+        report(transformRef, java::String("TextureTransform is not applied"));
     }
-    if ( texture == nullptr ) {
+    if ( textureRef == nullptr ) {
         return nullptr;
     }
-    Image *const *known = images.get(texture);
-    if ( known != nullptr ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    Image *const *knownRef = images.get(textureRef);
+    if ( knownRef != nullptr ) {
+        return *knownRef;
     }
-    images.put(texture, nullptr);
-    if ( !texture->getValue("repeatS").getBoolean() || !texture->getValue("repeatT").getBoolean() ) {
-        report(texture, java::String("texture clamping (repeatS or repeatT FALSE) is not applied"));
+    images.put(textureRef, nullptr);
+    if ( !textureRef->getValue("repeatS").getBoolean() || !textureRef->getValue("repeatT").getBoolean() ) {
+        report(textureRef, java::String("texture clamping (repeatS or repeatT FALSE) is not applied"));
     }
-    if ( texture->getTypeName().equals("ImageTexture") ) {
-        Image *image = readImage(texture->getValue("url"));
+    if ( textureRef->getTypeName().equals("ImageTexture") ) {
+        /// OWN: handed to list `images`, returned to the caller.
+        Image *image = readImage(textureRef->getValue("url"));
         if ( image == nullptr ) {
-            report(texture, java::String("the image of ImageTexture can not be read") +
-                (provider == nullptr ? java::String(": there is no resource provider") : java::String()));
+            report(textureRef, java::String("the image of ImageTexture can not be read") +
+                (providerRef == nullptr ? java::String(": there is no resource provider") : java::String()));
             return nullptr;
         }
         // As decoded: VITRAL images have their top row first, and the
         // shaders sample row 0 at v = 1, the top of a VRML texture
-        scene->addImage(image);
-        images.put(texture, image);
+        sceneRef->addImage(image);
+        images.put(textureRef, image);
         return image;
     }
-    if ( !texture->getTypeName().equals("PixelTexture") ) {
-        report(texture, texture->getTypeName() + " is not decoded");
+    if ( !textureRef->getTypeName().equals("PixelTexture") ) {
+        report(textureRef, textureRef->getTypeName() + " is not decoded");
         return nullptr;
     }
 
     // SFImage (5.5): width, height, components, then pixels from the lower
     // left corner, row by row; VITRAL images have their top row first
-    WrlFieldValue value = texture->getValue("image");
+    WrlFieldValue value = textureRef->getValue("image");
     int width = static_cast<int>(value.getNumber(0));
     int height = static_cast<int>(value.getNumber(1));
     int components = static_cast<int>(value.getNumber(2));
@@ -495,8 +510,11 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
         return nullptr;
     }
     bool alpha = components == 2 || components == 4;
+    /// OWN: handed to list `images`, returned to the caller.
     RGBImageUncompressed *rgb = alpha ? nullptr : new RGBImageUncompressed();
+    /// OWN: handed to list `images`, returned to the caller.
     RGBAImageUncompressed *rgba = alpha ? new RGBAImageUncompressed() : nullptr;
+    /// OWN: handed to list `images`, returned to the caller.
     Image *image = alpha ? static_cast<Image *>(rgba) : static_cast<Image *>(rgb);
     image->init(width, height);
     for ( int y = 0; y < height; y++ ) {
@@ -526,8 +544,8 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
             }
         }
     }
-    scene->addImage(image);
-    images.put(texture, image);
+    sceneRef->addImage(image);
+    images.put(textureRef, image);
     return image;
 }
 
@@ -535,11 +553,12 @@ WrlSceneImporter::importTexture(const WrlNode *shape)
 Image *
 WrlSceneImporter::readImage(const WrlFieldValue &urls)
 {
-    if ( provider == nullptr ) {
+    if ( providerRef == nullptr ) {
         return nullptr;
     }
     for ( int i = 0; i < urls.getStringCount(); i++ ) {
-        Image *image = provider->readImage(WrlResourceProvider::resolve(urls.getString(i), baseUrl));
+        /// OWN: deleted in this function, returned to the caller.
+        Image *image = providerRef->readImage(WrlResourceProvider::resolve(urls.getString(i), baseUrl));
         if ( image != nullptr && image->getXSize() > 0 && image->getYSize() > 0 ) {
             return image;
         }
@@ -551,6 +570,7 @@ WrlSceneImporter::readImage(const WrlFieldValue &urls)
 RGBAImageUncompressed *
 WrlSceneImporter::withAlpha(Image *image)
 {
+    /// OWN: the same image or its new copy; returned to the caller, which owns it.
     RGBAImageUncompressed *rgba = dynamic_cast<RGBAImageUncompressed *>(image);
     if ( rgba != nullptr ) {
         return rgba;
@@ -561,7 +581,7 @@ WrlSceneImporter::withAlpha(Image *image)
     for ( int y = 0; y < image->getYSize(); y++ ) {
         for ( int x = 0; x < image->getXSize(); x++ ) {
             image->getPixelRgb(x, y, &pixel);
-            rgba->putPixel(x, y, pixel.r, pixel.g, pixel.b, static_cast<char>(255));
+            rgba->putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB(), static_cast<char>(255));
         }
     }
     delete image;
@@ -575,117 +595,127 @@ turned to VITRAL's Z up, the VRML faces fall on the VITRAL faces of the same
 name: front (-Z) on front (+Y), top (+Y) on up (+Z), and so on
 */
 Background *
-WrlSceneImporter::importPanorama(const WrlNode *node)
+WrlSceneImporter::importPanorama(const WrlNode *nodeRef)
 {
     // In the order of the CubemapBackground constructor: front, right, back, left, down, up
-    const char *const urls[] = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
+    /// BORROW: string constant; never deleted.
+    const char *const urlsRef[] = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
     int given = 0;
     for ( int i = 0; i < 6; i++ ) {
-        given += node->getValue(urls[i]).getStringCount() > 0 ? 1 : 0;
+        given += nodeRef->getValue(urlsRef[i]).getStringCount() > 0 ? 1 : 0;
     }
     if ( given == 0 ) {
         return nullptr;
     }
     if ( given < 6 ) {
-        report(node, java::String("a Background panorama with fewer than six images is left out"));
+        report(nodeRef, java::String("a Background panorama with fewer than six images is left out"));
         return nullptr;
     }
+    /// OWN: ownership of the images passes to the scene with `addImage`; deleted here if one can
+    /// not be read.
     RGBAImageUncompressed *faces[6];
     for ( int i = 0; i < 6; i++ ) {
-        Image *image = readImage(node->getValue(urls[i]));
+        /// OWN: deleted in this function, returned to the caller.
+        Image *image = readImage(nodeRef->getValue(urlsRef[i]));
         if ( image == nullptr ) {
             for ( int j = 0; j < i; j++ ) {
                 delete faces[j];
             }
-            report(node, java::String("the Background panorama is left out: its ") + urls[i] +
+            report(nodeRef, java::String("the Background panorama is left out: its ") + urlsRef[i] +
                 " image can not be read" +
-                (provider == nullptr ? java::String(" (there is no resource provider)") : java::String()));
+                (providerRef == nullptr ? java::String(" (there is no resource provider)") : java::String()));
             return nullptr;
         }
         faces[i] = withAlpha(image);
     }
     for ( int i = 0; i < 6; i++ ) {
-        scene->addImage(faces[i]);
+        sceneRef->addImage(faces[i]);
     }
     // The camera is only kept by the cube map; getActiveCamera does not check for an empty list
-    Camera *camera = scene->getCameras().isEmpty() ? nullptr : scene->getActiveCamera();
-    return new CubemapBackground(camera, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
+    /// BORROW: result of `SimpleScene::getActiveCamera`; valid in this function; never deleted
+    /// here.
+    Camera *cameraRef = sceneRef->getCameras().isEmpty() ? nullptr : sceneRef->getActiveCamera();
+    return new CubemapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
 }
 
 //= Lights, viewpoints, background ============================================
 
 void
-WrlSceneImporter::importLight(const WrlNode *node, const Matrix4x4d &placement, bool topLevel)
+WrlSceneImporter::importLight(const WrlNode *nodeRef, const Matrix4x4d &placement, bool topLevel)
 {
-    if ( !node->getValue("on").getBoolean() ) {
+    if ( !nodeRef->getValue("on").getBoolean() ) {
         return;
     }
-    ColorRgb emission = colorOf(node, "color", numberOf(node, "intensity"));
-    if ( numberOf(node, "ambientIntensity") > 0.0 ) {
-        report(node, java::String("the ambientIntensity of a light is left out"));
+    ColorRgb emission = colorOf(nodeRef, "color", numberOf(nodeRef, "intensity"));
+    if ( numberOf(nodeRef, "ambientIntensity") > 0.0 ) {
+        report(nodeRef, java::String("the ambientIntensity of a light is left out"));
     }
+    /// OWN: handed to list `lights`.
     Light *light = nullptr;
-    const java::String &type = node->getTypeName();
+    const java::String &type = nodeRef->getTypeName();
     if ( type.equals("DirectionalLight") ) {
         if ( !topLevel ) {
-            report(node, java::String("DirectionalLight lights the whole scene, not only its siblings"));
+            report(nodeRef, java::String("DirectionalLight lights the whole scene, not only its siblings"));
         }
-        Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(node, "direction")).normalized();
+        Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(nodeRef, "direction")).normalized();
         light = new DirectionalLight(direction, emission);
     } else {
-        Vector3Dd attenuation = vectorOf(node, "attenuation");
+        Vector3Dd attenuation = vectorOf(nodeRef, "attenuation");
         if ( attenuation.x() != 1.0 || attenuation.y() != 0.0 || attenuation.z() != 0.0 ) {
-            report(node, java::String("the attenuation of a light is left out"));
+            report(nodeRef, java::String("the attenuation of a light is left out"));
         }
-        Vector3Dd position = placement.multiply(vectorOf(node, "location"));
+        Vector3Dd position = placement.multiply(vectorOf(nodeRef, "location"));
         if ( type.equals("PointLight") ) {
             light = new PointLight(position, emission);
         } else {
             // Full light inside beamWidth, none outside cutOffAngle; VITRAL blends the two with a smooth step
-            Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(node, "direction"));
-            double cutOff = numberOf(node, "cutOffAngle");
-            double beam = numberOf(node, "beamWidth");
+            Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(nodeRef, "direction"));
+            double cutOff = numberOf(nodeRef, "cutOffAngle");
+            double beam = numberOf(nodeRef, "beamWidth");
             light = new SpotLight(position, position.add(direction), emission, 0.0,
                 std::cos(beam < cutOff ? beam : cutOff), std::cos(cutOff));
         }
     }
-    light->setName(node->getDefName());
-    light->setId(static_cast<int>(scene->getLights().size()));
-    scene->addLight(light);
+    light->setName(nodeRef->getDefName());
+    light->setId(static_cast<int>(sceneRef->getLights().size()));
+    sceneRef->addLight(light);
 }
 
 void
-WrlSceneImporter::importViewpoint(const WrlNode *node, const Matrix4x4d &placement)
+WrlSceneImporter::importViewpoint(const WrlNode *nodeRef, const Matrix4x4d &placement)
 {
-    WrlFieldValue orientation = node->getValue("orientation");
+    WrlFieldValue orientation = nodeRef->getValue("orientation");
+    /// OWN: handed to list `cameras`.
     Camera *camera = new Camera();
-    WrlCameraMapping::applyViewpoint(vectorOf(node, "position"),
+    WrlCameraMapping::applyViewpoint(vectorOf(nodeRef, "position"),
         Vector3Dd(orientation.getNumber(0), orientation.getNumber(1), orientation.getNumber(2)),
-        orientation.getNumber(3), numberOf(node, "fieldOfView"), placement, camera);
-    WrlFieldValue description = node->getValue("description");
-    camera->setName(node->hasDefName() ? node->getDefName() :
+        orientation.getNumber(3), numberOf(nodeRef, "fieldOfView"), placement, camera);
+    WrlFieldValue description = nodeRef->getValue("description");
+    camera->setName(nodeRef->hasDefName() ? nodeRef->getDefName() :
         (description.getStringCount() > 0 ? description.getString(0) : java::String()));
-    scene->addCamera(camera);
+    sceneRef->addCamera(camera);
 }
 
 /// The first Background is bound (4.6.10); VITRAL takes only one color
 void
-WrlSceneImporter::importBackground(const WrlNode *node)
+WrlSceneImporter::importBackground(const WrlNode *nodeRef)
 {
     if ( backgroundFound ) {
         return;
     }
     backgroundFound = true;
-    WrlFieldValue sky = node->getValue("skyColor");
-    if ( sky.getNumberCount() > 3 || node->getValue("groundColor").getNumberCount() > 0 ) {
-        report(node, java::String("the sky and ground gradients of Background give only the first sky color"));
+    WrlFieldValue sky = nodeRef->getValue("skyColor");
+    if ( sky.getNumberCount() > 3 || nodeRef->getValue("groundColor").getNumberCount() > 0 ) {
+        report(nodeRef, java::String("the sky and ground gradients of Background give only the first sky color"));
     }
-    Background *background = importPanorama(node);
+    /// OWN: handed to list `backgrounds`.
+    Background *background = importPanorama(nodeRef);
     if ( background == nullptr ) {
+        /// OWN: handed to list `backgrounds`.
         SimpleBackground *color = new SimpleBackground();
         color->setColor(sky.getNumber(0), sky.getNumber(1), sky.getNumber(2));
         background = color;
     }
-    scene->addBackground(background);
-    scene->setActiveBackgroundIndex(static_cast<int>(scene->getBackgrounds().size()) - 1);
+    sceneRef->addBackground(background);
+    sceneRef->setActiveBackgroundIndex(static_cast<int>(sceneRef->getBackgrounds().size()) - 1);
 }

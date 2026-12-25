@@ -9,6 +9,7 @@ static int sampleCount(const ClusterEndpoint &endpoint) {
     return endpoint.getCluster() != nullptr ? endpoint.getCluster()->getNumberOfSamples() : 4;
 }
 
+/// ARENA (return): element of the tree of its `PatchMesh`; deleted with the patch mesh.
 static const TriangleElement *sampleTriangle(const ClusterEndpoint &endpoint, int index) {
     return endpoint.getCluster() != nullptr ? endpoint.getCluster()->getSample(index) : endpoint.getTriangle();
 }
@@ -17,18 +18,19 @@ static double surfaceArea(const ClusterEndpoint &endpoint) {
     return endpoint.getCluster() != nullptr ? endpoint.getCluster()->getArea() : endpoint.getTriangle()->getArea();
 }
 
-static Vector3Dd samplePoint(const TriangleElement *triangle, int index) {
+/// BORROW: `triangleRef`: valid during the call; never deleted here.
+static Vector3Dd samplePoint(const TriangleElement *triangleRef, int index) {
     // Distinct interior locations remain distinct when several area samples
     // select the same triangle; repeated centroids hide spatial variation.
     static const double u[] = { 0.2, 0.6, 0.2, 1.0 / 3.0 };
     static const double v[] = { 0.2, 0.2, 0.6, 1.0 / 3.0 };
-    return triangle->spacePointAt(u[index % 4], v[index % 4]);
+    return triangleRef->spacePointAt(u[index % 4], v[index % 4]);
 }
 
 ClusterTransport::ClusterTransport(): formFactor(0.0), minimumFactor(0.0), maximumFactor(0.0),
     coincidentSamples(false) {}
 
-void ClusterTransport::evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQuery, WorkerScratch *scratch,
+void ClusterTransport::evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQueryRef, WorkerScratch *scratchRef,
     double epsilon)
 {
     const ClusterEndpoint &receiver = pair.getReceiver();
@@ -39,12 +41,14 @@ void ClusterTransport::evaluate(const ClusterPair &pair, const GalerkinVisibilit
     coincidentSamples = false;
     if ( nr == 0 || ns == 0 ) return;
     for ( int i = 0; i < nr; i++ ) {
-        const TriangleElement *r = sampleTriangle(receiver, i);
-        const Vector3Dd x = samplePoint(r, i);
+        /// BORROW: result of `sampleTriangle`; valid in this function; never deleted here.
+        const TriangleElement *rRef = sampleTriangle(receiver, i);
+        const Vector3Dd x = samplePoint(rRef, i);
         double point = 0.0;
         for ( int j = 0; j < ns; j++ ) {
-            const TriangleElement *s = sampleTriangle(source, j);
-            const Vector3Dd y = samplePoint(s, j);
+            /// BORROW: result of `sampleTriangle`; valid in this function; never deleted here.
+            const TriangleElement *sRef = sampleTriangle(source, j);
+            const Vector3Dd y = samplePoint(sRef, j);
             Vector3Dd direction = x.subtract(y);
             const double distance = direction.length();
             if ( distance < epsilon || distance == 0.0 ) {
@@ -56,10 +60,10 @@ void ClusterTransport::evaluate(const ClusterPair &pair, const GalerkinVisibilit
             // [SILL1995a]: tried on the cube (decision 15), the isotropic term
             // underestimates the error of the cluster links of flat clusters
             // facing each other and stops their refinement early
-            const double cs = direction.dotProduct(s->getMesh()->getFrame().getNormal());
-            const double cr = -direction.dotProduct(r->getMesh()->getFrame().getNormal());
+            const double cs = direction.dotProduct(sRef->getMesh()->getFrame().getNormal());
+            const double cr = -direction.dotProduct(rRef->getMesh()->getFrame().getNormal());
             if ( cs <= 0.0 || cr <= 0.0 ) continue;
-            if ( TriangleFormFactor::unoccluded(x, y, r, s, visibilityQuery, scratch, epsilon) ) {
+            if ( TriangleFormFactor::unoccluded(x, y, rRef, sRef, visibilityQueryRef, scratchRef, epsilon) ) {
                 point += cr * cs / (M_PI * distance * distance);
             }
         }

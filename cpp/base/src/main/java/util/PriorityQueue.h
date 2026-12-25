@@ -14,6 +14,7 @@ class PriorityQueue final : public Object {
     int currentSize;
     int maxSize;
     int activeLimit;
+    /// OWN: heap of the elements; deleted in `releaseStorage`, called by the destructor.
     T *data;
 
     void init(int initialCapacity);
@@ -28,6 +29,8 @@ class PriorityQueue final : public Object {
 
     PriorityQueue();
     PriorityQueue(int initialCapacity);
+    PriorityQueue(const PriorityQueue&) = delete;
+    PriorityQueue& operator=(const PriorityQueue&) = delete;
     virtual ~PriorityQueue();
 
     bool add(const T& elem);
@@ -48,8 +51,11 @@ class PriorityQueue final : public Object {
 
     bool contains(const T& elem) const;
     bool remove(const T& elem);
+    /// OWN (return): new array of `size()` elements; the caller deletes it with `delete[]`.
     T* toArray() const;
-    T* toArray(T* target) const;
+    /// BORROW: `targetRef`: array of the caller; valid during the call; never deleted here.
+    /// BORROW (return): `targetRef`; never deleted here.
+    T* toArray(T* targetRef) const;
 };
 
 }

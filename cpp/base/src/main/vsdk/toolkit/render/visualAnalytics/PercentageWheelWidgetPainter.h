@@ -81,55 +81,62 @@ public:
 private:
     PercentageWheelWidgetPainter();
 
-    static const ColorRgb& sectorColor(const PercentageWheelWidget* widget,
+    /// BORROW: `widgetRef`: valid during the call; never deleted here.
+    static const ColorRgb& sectorColor(const PercentageWheelWidget* widgetRef,
                                        int i, const ColorRgb& normal,
                                        const ColorRgb& selected,
                                        const ColorRgb& highlighted);
     static Vector3Dd pointAt(double r, double angle);
-    static void addCircle(GizmoPrimitiveSink* out, double delta, double r,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addCircle(GizmoPrimitiveSink* outRef, double delta, double r,
                           const ColorRgb& lineColor);
-    static void addSector(GizmoPrimitiveSink* out, double startAngle,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addSector(GizmoPrimitiveSink* outRef, double startAngle,
                           double endAngle, double innerRadius,
                           double outerRadius, double currentValue,
                           double delta, const ColorRgb& color);
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
     static void layoutSectorText(java::ArrayList<TextPlacement>& placements,
                                  const java::String& msg, double startAngle,
                                  double endAngle, double outerRadius,
                                  double borderWidth,
-                                 const InputGizmo2DPainter::TextMeasurer* measurer);
+                                 const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
 public:
     /**
     Adds the layers of the wheel, in drawing order (see the class
     description).
-    @param out sink receiving the primitives, one pixel wide lines and
+    @param outRef sink receiving the primitives, one pixel wide lines and
     triangle strips
-    @param widget widget to present
+    @param widgetRef widget to present
     */
-    static void paintWheel(GizmoPrimitiveSink* out,
-                           const PercentageWheelWidget* widget);
+    /// BORROW: `outRef`, `widgetRef`: valid during the call; never deleted here.
+    static void paintWheel(GizmoPrimitiveSink* outRef,
+                           const PercentageWheelWidget* widgetRef);
 
     /**
     Lays out the names of the variables, one character at a time, along the
     border of their sectors, from the end angle of each sector backwards,
     each character taking a part of the sector proportional to its width.
-    @param widget widget to present
-    @param measurer measures the characters, with `SECTOR_TEXT_FONT_SIZE`
+    @param widgetRef widget to present
+    @param measurerRef measures the characters, with `SECTOR_TEXT_FONT_SIZE`
     @return the characters, in `SECTOR_TEXT_COLOR` and the small font
     */
+    /// BORROW: `widgetRef`, `measurerRef`: valid during the call; never deleted here.
     static java::ArrayList<TextPlacement> layoutSectorTexts(
-        const PercentageWheelWidget* widget,
-        const InputGizmo2DPainter::TextMeasurer* measurer);
+        const PercentageWheelWidget* widgetRef,
+        const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     Lays out the title at the center of the wheel: the default title of the
     widget when no sector is selected, or else the value, in percent, of the
     selected variable and, under it, the lines of its description.
-    @param widget widget to present
+    @param widgetRef widget to present
     @return the texts, in `TITLE_COLOR`, without rotation
     */
+    /// BORROW: `widgetRef`: valid during the call; never deleted here.
     static java::ArrayList<TextPlacement> layoutTitle(
-        const PercentageWheelWidget* widget);
+        const PercentageWheelWidget* widgetRef);
 };
 
 #endif

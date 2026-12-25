@@ -27,24 +27,26 @@ class PlanarFaceParametrization {
   public:
     static constexpr double EPSILON = 1e-6;
 
-    static bool triangle(double pointA, double pointB, const double *vertices, Vector2Dd *uv);
-    static bool quadrilateral(double pointA, double pointB, const double *vertices, Vector2Dd *uv);
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call; never deleted here.
+    static bool triangle(double pointA, double pointB, const double *verticesRef, Vector2Dd *uvRef);
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call; never deleted here.
+    static bool quadrilateral(double pointA, double pointB, const double *verticesRef, Vector2Dd *uvRef);
 };
 
 /**
 Barycentric (u, v) of a point in the triangle. Didier Badouel, Graphics
 Gems I, p390
-@param vertices the two projected coordinates of each vertex
+@param verticesRef the two projected coordinates of each vertex
 */
 inline bool
-PlanarFaceParametrization::triangle(const double pointA, const double pointB, const double *vertices, Vector2Dd *uv)
+PlanarFaceParametrization::triangle(const double pointA, const double pointB, const double *verticesRef, Vector2Dd *uvRef)
 {
-    const double u0 = vertices[0];
-    const double v0 = vertices[1];
-    const double a1 = vertices[2];
-    const double b1 = vertices[3];
-    const double a2 = vertices[4];
-    const double b2 = vertices[5];
+    const double u0 = verticesRef[0];
+    const double v0 = verticesRef[1];
+    const double a1 = verticesRef[2];
+    const double b1 = verticesRef[3];
+    const double a2 = verticesRef[4];
+    const double b2 = verticesRef[5];
     const Vector2Dd p0(pointA - u0, pointB - v0);
     const Vector2Dd p1(a1 - u0, b1 - v0);
     const Vector2Dd p2(a2 - u0, b2 - v0);
@@ -66,8 +68,8 @@ PlanarFaceParametrization::triangle(const double pointA, const double pointB, co
             return false;
         }
     }
-    uv->setX(alpha);
-    uv->setY(beta);
+    uvRef->setX(alpha);
+    uvRef->setY(beta);
     return !(alpha < 0.0 || (alpha + beta) > 1.0);
 }
 
@@ -75,15 +77,15 @@ PlanarFaceParametrization::triangle(const double pointA, const double pointB, co
 Bi-linear (u, v) of a point in the quadrilateral. Christophe Schlick and
 Gilles Subrenat, "Ray Intersection of Tessellated Surfaces: Quadrangles versus
 Triangles", Graphics Gems V, pages 232-241
-@param vertices the two projected coordinates of each vertex
+@param verticesRef the two projected coordinates of each vertex
 */
 inline bool
-PlanarFaceParametrization::quadrilateral(const double pointA, const double pointB, const double *vertices, Vector2Dd *uv)
+PlanarFaceParametrization::quadrilateral(const double pointA, const double pointB, const double *verticesRef, Vector2Dd *uvRef)
 {
-    const Vector2Dd A(vertices[0], vertices[1]);
-    const Vector2Dd B(vertices[2], vertices[3]);
-    const Vector2Dd C(vertices[4], vertices[5]);
-    const Vector2Dd D(vertices[6], vertices[7]);
+    const Vector2Dd A(verticesRef[0], verticesRef[1]);
+    const Vector2Dd B(verticesRef[2], verticesRef[3]);
+    const Vector2Dd C(verticesRef[4], verticesRef[5]);
+    const Vector2Dd D(verticesRef[6], verticesRef[7]);
     const Vector2Dd M(pointA, pointB);
 
     const Vector2Dd AB(B.x() - A.x(), B.y() - A.y());
@@ -151,8 +153,8 @@ PlanarFaceParametrization::quadrilateral(const double pointA, const double point
         }
     }
 
-    uv->setX(clipToUnitInterval(u));
-    uv->setY(clipToUnitInterval(v));
+    uvRef->setX(clipToUnitInterval(u));
+    uvRef->setY(clipToUnitInterval(v));
     return isInside;
 }
 

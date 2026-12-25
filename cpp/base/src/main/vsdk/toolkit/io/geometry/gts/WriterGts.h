@@ -13,8 +13,9 @@ functional explicit surfaces) to a GTS stream.
 */
 class WriterGts : public FilePersistenceElement {
 public:
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
     static void exportEnvironment(java::OutputStream& outputStream,
-                                  SimpleScene* scene);
+                                  SimpleScene* sceneRef);
 };
 
 #endif

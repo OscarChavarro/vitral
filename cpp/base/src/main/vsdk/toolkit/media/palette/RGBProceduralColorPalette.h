@@ -31,10 +31,12 @@ public:
 
     int selectNearestIndexToRgb(const ColorRgb& c) const;
 
-    virtual void setColorAt(int i, ColorRgb* c) override;
+    /// BORROW: `cRef`: valid during the call; never deleted here.
+    virtual void setColorAt(int i, ColorRgb* cRef) override;
     virtual void setColorAt(int i, double r, double g, double b) override;
 
-    virtual void addColor(ColorRgb* c) override;
+    /// BORROW: `cRef`: valid during the call; never deleted here.
+    virtual void addColor(ColorRgb* cRef) override;
     virtual void addColor(double r, double g, double b) override;
 
     bool isPure() const { return pure; }

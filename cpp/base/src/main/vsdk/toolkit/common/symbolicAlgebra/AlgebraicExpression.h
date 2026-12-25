@@ -23,11 +23,13 @@ exactly, so both ports accept, reject and evaluate the same expressions.
 */
 class AlgebraicExpression {
 private:
+    /// OWN: deleted in the destructor, and in `setExpression` when it is replaced.
     _AlgebraicExpressionNode* root;
     java::HashMap<java::String, double> values;
 
     static bool isOperator(const java::String& cad);
     static java::ArrayList<java::String> tokenize(const java::String& text);
+    /// OWN (return): new object; the caller deletes it.
     _AlgebraicExpressionNode* buildExpressionTree(
         java::ArrayList<java::String>& tokens) const;
 

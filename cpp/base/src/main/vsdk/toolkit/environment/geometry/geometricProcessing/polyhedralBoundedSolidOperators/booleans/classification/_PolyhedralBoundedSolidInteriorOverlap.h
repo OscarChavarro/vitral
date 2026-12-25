@@ -77,48 +77,59 @@ private:
             : startX(startX), startY(startY), endX(endX), endY(endY) {}
     };
 
-    static bool someFaceCellIsInside(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `otherRef`: valid during the call; never deleted here.
+    static bool someFaceCellIsInside(PolyhedralBoundedSolid* solidRef,
         const FaceGeometries& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometries& otherFaces);
-    static void addEdges(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static void addEdges(_PolyhedralBoundedSolidFace* faceRef,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
         java::ArrayList<Cut>& cuts);
-    static void addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
+    /// BORROW: `planeRef`, `otherFaceRef`, `otherPlaneRef`: valid during the call; never deleted
+    /// here.
+    static void addCutsOfFace(InfinitePlane* planeRef, const Vector3Dd& normal,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
-        _PolyhedralBoundedSolidFace* otherFace, InfinitePlane* otherPlane,
+        _PolyhedralBoundedSolidFace* otherFaceRef, InfinitePlane* otherPlaneRef,
         java::ArrayList<Cut>& cuts);
     static void addCut(const Vector3Dd& p, const Vector3Dd& q,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
         java::ArrayList<Cut>& cuts);
-    static bool someCellIsInside(_PolyhedralBoundedSolidFace* face,
-        InfinitePlane* plane, const Vector3Dd& normal,
+    /// BORROW: `faceRef`, `planeRef`, `solidRef`, `otherRef`: valid during the call; never deleted
+    /// here.
+    static bool someCellIsInside(_PolyhedralBoundedSolidFace* faceRef,
+        InfinitePlane* planeRef, const Vector3Dd& normal,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
-        const java::ArrayList<Cut>& cuts, PolyhedralBoundedSolid* solid,
+        const java::ArrayList<Cut>& cuts, PolyhedralBoundedSolid* solidRef,
         const FaceGeometries& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometries& otherFaces);
+    /// BORROW: `solidRef`, `otherRef`: valid during the call; never deleted here.
     static bool isWitness(const Vector3Dd& point, const Vector3Dd& normal,
-        double clearance, PolyhedralBoundedSolid* solid,
+        double clearance, PolyhedralBoundedSolid* solidRef,
         const FaceGeometries& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometries& otherFaces);
     static java::ArrayList<double> stopsAlong(const Cut& cut, int index,
         const java::ArrayList<Cut>& cuts, double eps);
     static void addStopAt(double x, double y, const Cut& cut, double rx,
         double ry, double length, double length2, double eps,
         java::ArrayList<double>& stops);
-    static bool firstVertex(_PolyhedralBoundedSolidFace* face, Vector3Dd* out);
-    static bool unit(const Vector3Dd& vector, Vector3Dd* out);
-    static bool inPlaneAxis(const Vector3Dd& normal, Vector3Dd* out);
+    /// BORROW: `faceRef`, `outRef`: valid during the call; never deleted here.
+    static bool firstVertex(_PolyhedralBoundedSolidFace* faceRef, Vector3Dd* outRef);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static bool unit(const Vector3Dd& vector, Vector3Dd* outRef);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static bool inPlaneAxis(const Vector3Dd& normal, Vector3Dd* outRef);
 
 public:
     /**
     True when some point is strictly inside both solids. The numeric
     context must be the one of the pair (the caller sets it).
     */
-    static bool interiorsOverlap(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static bool interiorsOverlap(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
 };
 
 #endif

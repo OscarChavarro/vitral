@@ -572,9 +572,9 @@ TEST(WrlSceneExporterTest, SharedGeometryMaterialAndTextureAreWrittenOnce)
     ASSERT_NE(a->getTexture(), nullptr);
     RGBPixel pixel;
     a->getTexture()->getPixelRgb(1, 0, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.g), 200);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getG()), 200);
     a->getTexture()->getPixelRgb(1, 1, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.b), 30);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getB()), 30);
     expectMatrixNear(b->getAffinePlacement(), placementOf(2));
 }
 
@@ -973,9 +973,9 @@ TEST(WrlSceneExporterTest, TexturesWithAlphaSurviveARoundTrip)
     ASSERT_NE(read, nullptr) << text;
     RGBAPixel pixel;
     read->getPixelRgba(0, 0, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.r), 1);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.a), 4);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getR()), 1);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getA()), 4);
     read->getPixelRgba(0, 1, &pixel);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.g), 251);
-    EXPECT_EQ(static_cast<unsigned char>(pixel.a), 253);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getG()), 251);
+    EXPECT_EQ(static_cast<unsigned char>(pixel.getA()), 253);
 }

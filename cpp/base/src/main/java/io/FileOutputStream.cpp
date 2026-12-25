@@ -4,21 +4,22 @@
 #include "java/io/IOException.h"
 namespace java {
 
-FileOutputStream::FileOutputStream(const char *fileName):
-    stream(nullptr), ownsStream(true)
+FileOutputStream::FileOutputStream(const char *fileNameRef):
+    ownedStream(nullptr), streamRef(nullptr)
 {
-    if ( fileName != nullptr && fileName[0] != '\0' ) {
-        stream = std::fopen(fileName, "wb");
+    if ( fileNameRef != nullptr && fileNameRef[0] != '\0' ) {
+        ownedStream = std::fopen(fileNameRef, "wb");
+        streamRef = ownedStream;
     }
-    fd.setValid(stream != nullptr);
-    channel.setStream(stream);
+    fd.setValid(streamRef != nullptr);
+    channel.setStream(streamRef);
 }
 
-FileOutputStream::FileOutputStream(FILE *openStream):
-    stream(openStream), ownsStream(false)
+FileOutputStream::FileOutputStream(FILE *openStreamRef):
+    ownedStream(nullptr), streamRef(openStreamRef)
 {
-    fd.setValid(stream != nullptr);
-    channel.setStream(stream);
+    fd.setValid(streamRef != nullptr);
+    channel.setStream(streamRef);
 }
 
 FileOutputStream::~FileOutputStream() {
@@ -27,59 +28,66 @@ FileOutputStream::~FileOutputStream() {
 
 void
 FileOutputStream::write(int value) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == nullptr ) {
         return;
     }
-    if ( fputc(static_cast<unsigned char>(value & 0xFF), fileHandle) == EOF ) {
-        std::clearerr(fileHandle);
+    if ( fputc(static_cast<unsigned char>(value & 0xFF), fileHandleRef) == EOF ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
 
 void
-FileOutputStream::write(const unsigned char *buffer, int offset, int length) {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr || buffer == nullptr || offset < 0 || length < 0 ) {
+FileOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == nullptr || bufferRef == nullptr || offset < 0 || length < 0 ) {
         return;
     }
     if ( length == 0 ) {
         return;
     }
-    if ( fwrite(buffer + offset, 1, static_cast<size_t>(length), fileHandle) != static_cast<size_t>(length) ) {
-        std::clearerr(fileHandle);
+    if ( fwrite(bufferRef + offset, 1, static_cast<size_t>(length), fileHandleRef) != static_cast<size_t>(length) ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
 
 void
 FileOutputStream::flush() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == nullptr ) {
         return;
     }
-    if ( fflush(fileHandle) != 0 ) {
-        std::clearerr(fileHandle);
+    if ( fflush(fileHandleRef) != 0 ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }
 
 void
 FileOutputStream::close() {
-    FILE *fileHandle = stream;
-    if ( fileHandle == nullptr ) {
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
+    if ( fileHandleRef == nullptr ) {
         return;
     }
-    stream = nullptr;
+    /// OWN: the C stream to close, null when it is of the caller; closed in this function.
+    FILE *closingOwned = ownedStream;
+    ownedStream = nullptr;
+    streamRef = nullptr;
     channel.setStream(nullptr);
     fd.setValid(false);
-    if ( ownsStream ) {
-        if ( std::fclose(fileHandle) != 0 ) {
+    if ( closingOwned != nullptr ) {
+        if ( std::fclose(closingOwned) != 0 ) {
             throw IOException("Write error");
         }
     }
-    else if ( fflush(fileHandle) != 0 ) {
-        std::clearerr(fileHandle);
+    else if ( fflush(fileHandleRef) != 0 ) {
+        std::clearerr(fileHandleRef);
         throw IOException("Write error");
     }
 }

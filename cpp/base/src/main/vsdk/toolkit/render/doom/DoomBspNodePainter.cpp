@@ -35,26 +35,26 @@ Vector2Dd toPoint(const Vector2Di& vector)
 
 }
 
-void DoomBspNodePainter::paintNode(Gizmo3DDrawList* out,
+void DoomBspNodePainter::paintNode(Gizmo3DDrawList* outRef,
                                    const DoomBspNode& node,
-                                   const DoomBspPartitionLine* partition,
-                                   double height, const Camera* camera,
-                                   const ColorRgb* rightColor,
-                                   const ColorRgb* leftColor)
+                                   const DoomBspPartitionLine* partitionRef,
+                                   double height, const Camera* cameraRef,
+                                   const ColorRgb* rightColorRef,
+                                   const ColorRgb* leftColorRef)
 {
-    const CameraRaySampler view(*camera);
-    const double near = camera->getNearPlaneDistance();
+    const CameraRaySampler view(*cameraRef);
+    const double near = cameraRef->getNearPlaneDistance();
     java::ArrayList<Vector3Dd> triangles;
 
     addFrame(&triangles, node.getRightBounds(), height, view, near);
-    addAll(out, &triangles, orYellow(rightColor));
+    addAll(outRef, &triangles, orYellow(rightColorRef));
     addFrame(&triangles, node.getLeftBounds(), height, view, near);
-    addAll(out, &triangles, orYellow(leftColor));
+    addAll(outRef, &triangles, orYellow(leftColorRef));
 
-    if ( partition != nullptr ) {
-        addBand(&triangles, partition->getStart(), partition->getEnd(), height,
+    if ( partitionRef != nullptr ) {
+        addBand(&triangles, partitionRef->getStart(), partitionRef->getEnd(), height,
             PARTITION_WIDTH, false, view, near);
-        addAll(out, &triangles, CYAN);
+        addAll(outRef, &triangles, CYAN);
     }
 
     addArrow(&triangles, node, height, view, near);
@@ -66,29 +66,29 @@ void DoomBspNodePainter::paintNode(Gizmo3DDrawList* out,
         Vector2Dd(origin.x() + half, origin.y() - half),
         Vector2Dd(origin.x() + half, origin.y() + half),
         Vector2Dd(origin.x() - half, origin.y() + half));
-    addAll(out, &triangles, MAGENTA);
+    addAll(outRef, &triangles, MAGENTA);
 }
 
-void DoomBspNodePainter::paintLabels(Gizmo2DDrawList* out, int index,
+void DoomBspNodePainter::paintLabels(Gizmo2DDrawList* outRef, int index,
                                      bool root, const DoomBspNode& node,
-                                     double height, Camera* camera,
-                                     const ColorRgb* rightColor,
-                                     const ColorRgb* leftColor)
+                                     double height, Camera* cameraRef,
+                                     const ColorRgb* rightColorRef,
+                                     const ColorRgb* leftColorRef)
 {
     const Vector2Di& origin = node.getPartitionOrigin();
     Vector3Dd pixel;
-    if ( camera->projectPoint(Vector3Dd(origin.x(), origin.y(), height),
+    if ( cameraRef->projectPoint(Vector3Dd(origin.x(), origin.y(), height),
                               &pixel) ) {
-        out->addOverlayLabel(pixel.x() + ORIGIN_SIZE / 2.0 + LABEL_GAP,
+        outRef->addOverlayLabel(pixel.x() + ORIGIN_SIZE / 2.0 + LABEL_GAP,
             pixel.y() + FONT_SIZE / 2.0, getName(index, root), WHITE,
             FONT_SIZE, Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
-    addFrameLabel(out, node.getRightBounds(),
+    addFrameLabel(outRef, node.getRightBounds(),
         java::String("right: ") + getChildName(node.getRightChild()),
-        orYellow(rightColor), height, camera);
-    addFrameLabel(out, node.getLeftBounds(),
+        orYellow(rightColorRef), height, cameraRef);
+    addFrameLabel(outRef, node.getLeftBounds(),
         java::String("left: ") + getChildName(node.getLeftChild()),
-        orYellow(leftColor), height, camera);
+        orYellow(leftColorRef), height, cameraRef);
 }
 
 java::String DoomBspNodePainter::getName(int index, bool root)
@@ -104,36 +104,36 @@ java::String DoomBspNodePainter::getChildName(int child)
         java::String::valueOf(child);
 }
 
-ColorRgb DoomBspNodePainter::orYellow(const ColorRgb* color)
+ColorRgb DoomBspNodePainter::orYellow(const ColorRgb* colorRef)
 {
-    return color == nullptr ? YELLOW : *color;
+    return colorRef == nullptr ? YELLOW : *colorRef;
 }
 
-void DoomBspNodePainter::addFrameLabel(Gizmo2DDrawList* out,
+void DoomBspNodePainter::addFrameLabel(Gizmo2DDrawList* outRef,
                                        const Bounds2Di& bounds,
                                        const java::String& text,
                                        const ColorRgb& color, double height,
-                                       Camera* camera)
+                                       Camera* cameraRef)
 {
     Vector3Dd corner;
-    if ( camera->projectPoint(Vector3Dd(bounds.getMinimum().x(),
+    if ( cameraRef->projectPoint(Vector3Dd(bounds.getMinimum().x(),
                                         bounds.getMaximum().y(), height),
                               &corner) ) {
-        out->addOverlayLabel(corner.x() + LABEL_GAP,
+        outRef->addOverlayLabel(corner.x() + LABEL_GAP,
             corner.y() + LABEL_GAP + FONT_SIZE, text, color, FONT_SIZE,
             Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
 }
 
-void DoomBspNodePainter::addAll(Gizmo3DDrawList* out,
-                                java::ArrayList<Vector3Dd>* triangles,
+void DoomBspNodePainter::addAll(Gizmo3DDrawList* outRef,
+                                java::ArrayList<Vector3Dd>* trianglesRef,
                                 const ColorRgb& color)
 {
-    out->addTriangles(*triangles, color, 1.0);
-    triangles->clear();
+    outRef->addTriangles(*trianglesRef, color, 1.0);
+    trianglesRef->clear();
 }
 
-void DoomBspNodePainter::addFrame(java::ArrayList<Vector3Dd>* triangles,
+void DoomBspNodePainter::addFrame(java::ArrayList<Vector3Dd>* trianglesRef,
                                   const Bounds2Di& bounds, double height,
                                   const CameraRaySampler& view, double near)
 {
@@ -144,12 +144,12 @@ void DoomBspNodePainter::addFrame(java::ArrayList<Vector3Dd>* triangles,
         Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y())
     };
     for ( int i = 0; i < 4; i++ ) {
-        addBand(triangles, corners[i], corners[(i + 1) % 4], height,
+        addBand(trianglesRef, corners[i], corners[(i + 1) % 4], height,
             FRAME_WIDTH, true, view, near);
     }
 }
 
-void DoomBspNodePainter::addArrow(java::ArrayList<Vector3Dd>* triangles,
+void DoomBspNodePainter::addArrow(java::ArrayList<Vector3Dd>* trianglesRef,
                                   const DoomBspNode& node, double height,
                                   const CameraRaySampler& view, double near)
 {
@@ -167,13 +167,13 @@ void DoomBspNodePainter::addArrow(java::ArrayList<Vector3Dd>* triangles,
     const double headHalfWidth = headLength * HEAD_WIDTH / HEAD_LENGTH / 2.0;
     const Vector2Dd base = tip.subtract(along.multiply(headLength));
 
-    addBand(triangles, origin, base, height, ARROW_WIDTH, false, view, near);
-    triangles->add(at(tip, height));
-    triangles->add(at(base.add(across.multiply(headHalfWidth)), height));
-    triangles->add(at(base.subtract(across.multiply(headHalfWidth)), height));
+    addBand(trianglesRef, origin, base, height, ARROW_WIDTH, false, view, near);
+    trianglesRef->add(at(tip, height));
+    trianglesRef->add(at(base.add(across.multiply(headHalfWidth)), height));
+    trianglesRef->add(at(base.subtract(across.multiply(headHalfWidth)), height));
 }
 
-void DoomBspNodePainter::addBand(java::ArrayList<Vector3Dd>* triangles,
+void DoomBspNodePainter::addBand(java::ArrayList<Vector3Dd>* trianglesRef,
                                  const Vector2Dd& from, const Vector2Dd& to,
                                  double height, double width, bool capped,
                                  const CameraRaySampler& view, double near)
@@ -191,7 +191,7 @@ void DoomBspNodePainter::addBand(java::ArrayList<Vector3Dd>* triangles,
         capped ? from.subtract(along.multiply(fromHalf)) : from;
     const Vector2Dd end = capped ? to.add(along.multiply(toHalf)) : to;
 
-    addQuadrilateral(triangles, height,
+    addQuadrilateral(trianglesRef, height,
         start.subtract(across.multiply(fromHalf)),
         end.subtract(across.multiply(toHalf)),
         end.add(across.multiply(toHalf)),
@@ -199,15 +199,15 @@ void DoomBspNodePainter::addBand(java::ArrayList<Vector3Dd>* triangles,
 }
 
 void DoomBspNodePainter::addQuadrilateral(
-    java::ArrayList<Vector3Dd>* triangles, double height, const Vector2Dd& a,
+    java::ArrayList<Vector3Dd>* trianglesRef, double height, const Vector2Dd& a,
     const Vector2Dd& b, const Vector2Dd& c, const Vector2Dd& d)
 {
-    triangles->add(at(a, height));
-    triangles->add(at(b, height));
-    triangles->add(at(c, height));
-    triangles->add(at(a, height));
-    triangles->add(at(c, height));
-    triangles->add(at(d, height));
+    trianglesRef->add(at(a, height));
+    trianglesRef->add(at(b, height));
+    trianglesRef->add(at(c, height));
+    trianglesRef->add(at(a, height));
+    trianglesRef->add(at(c, height));
+    trianglesRef->add(at(d, height));
 }
 
 double DoomBspNodePainter::unitsPerPixel(const Vector2Dd& point,

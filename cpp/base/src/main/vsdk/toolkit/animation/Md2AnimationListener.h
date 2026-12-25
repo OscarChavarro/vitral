@@ -12,10 +12,12 @@ selects the pose `Md2FrameBuilder` builds. The mesh is not owned.
 */
 class Md2AnimationListener : public AnimationListener {
 private:
-    Md2Mesh* md2Mesh;
+    /// BORROW: mesh of the caller; must outlive this listener; never deleted here.
+    Md2Mesh* md2MeshRef;
 
 public:
-    explicit Md2AnimationListener(Md2Mesh* md2Mesh);
+    /// BORROW: `md2MeshRef`: kept in attribute `md2MeshRef` (see its owner); never deleted here.
+    explicit Md2AnimationListener(Md2Mesh* md2MeshRef);
     virtual ~Md2AnimationListener() {}
 
     virtual void tick(const AnimationEvent& e) override;

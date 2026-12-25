@@ -1,6 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
@@ -146,6 +147,7 @@ TEST(PolyhedralBoundedSolidPredicatesTest, given_aFaceWithoutBoundary_when_queri
     // Assert
     EXPECT_EQ(nullptr, between);
     EXPECT_EQ(nullptr, first);
-    EXPECT_EQ(nullptr, solid->cachedFacePlane(-1));
+    InfinitePlane storage(0, 0, 1, 0);
+    EXPECT_EQ(nullptr, solid->cachedFacePlane(-1, storage));
     delete solid;
 }

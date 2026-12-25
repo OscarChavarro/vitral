@@ -205,7 +205,8 @@ def accessor_mismatches(path, lang, class_file):
     for m in GETTER_PATTERNS[lang].finditer(text):
         getter, attribute = m.group(1), m.group(2)
         expected = getter[3:4].lower() + getter[4:]
-        if attribute == expected or attribute in ("null", "nullptr", "true", "false", "this") or \
+        # A pointer to memory of another owner ends in Ref; its getter does not (doc/rustPreparationPlan.md, section 3)
+        if attribute in (expected, expected + "Ref") or attribute in ("null", "nullptr", "true", "false", "this") or \
                 not attribute[:1].islower() or class_file in ACCESSOR_EXEMPTIONS or \
                 class_file + ":" + getter in ACCESSOR_EXEMPTIONS:
             continue

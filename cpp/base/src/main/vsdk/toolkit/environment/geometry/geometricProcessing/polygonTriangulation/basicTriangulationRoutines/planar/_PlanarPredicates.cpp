@@ -150,26 +150,30 @@ public:
 // Coordinates of a point, or of the vector between two points.
 template <class Number>
 class _Coordinates {
-public:
+private:
     Number x;
     Number y;
 
+public:
     explicit _Coordinates(const Vector2Dd& point) : x(point.x()), y(point.y()) {}
 
     _Coordinates(const _Coordinates& from, const _Coordinates& to)
         : x(to.x - from.x), y(to.y - from.y) {}
+
+    Number getX() const { return x; }
+    Number getY() const { return y; }
 };
 
 template <class Number>
 static Number determinant(const _Coordinates<Number>& u, const _Coordinates<Number>& v)
 {
-    return u.x * v.y - u.y * v.x;
+    return u.getX() * v.getY() - u.getY() * v.getX();
 }
 
 template <class Number>
 static Number dotProduct(const _Coordinates<Number>& u, const _Coordinates<Number>& v)
 {
-    return u.x * v.x + u.y * v.y;
+    return u.getX() * v.getX() + u.getY() * v.getY();
 }
 
 template <class Number>

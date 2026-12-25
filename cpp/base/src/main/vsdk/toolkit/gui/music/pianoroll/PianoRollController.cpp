@@ -20,16 +20,16 @@ constexpr double KEY_STEP = 40.0;
 
 constexpr double PianoRollController::CLICK_DISTANCE;
 
-PianoRollController::PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayer)
-    : roll(inRoll), player(inPlayer), outputs(), selectedOutput(-1), moreOutputs(true), listener(nullptr),
+PianoRollController::PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayerRef)
+    : roll(inRoll), playerRef(inPlayerRef), outputs(), selectedOutput(-1), moreOutputs(true), listenerRef(nullptr),
       pressed(PianoRollPartKind::NONE, -1, -1), pressX(0.0), pressY(0.0), lastX(0.0), lastY(0.0), grip(0.0),
       moved(false), resumeAfterSeek(false), pointed(false)
 {
 }
 
-void PianoRollController::setListener(PianoRollListener *inListener)
+void PianoRollController::setListener(PianoRollListener *inListenerRef)
 {
-    listener = inListener;
+    listenerRef = inListenerRef;
 }
 
 void PianoRollController::setOutputs(const java::ArrayList<MidiOutput *> &inOutputs)
@@ -70,12 +70,12 @@ java::String PianoRollController::getOutputName(int index) const
 
 void PianoRollController::selectOutput(int index)
 {
-    if (player == nullptr)
+    if (playerRef == nullptr)
     {
         return;
     }
     selectedOutput = index;
-    player->setOutput(*outputs.get(index));
+    playerRef->setOutput(*outputs.get(index));
     roll.setOutputName(outputs.get(index)->getName());
     update();
 }
@@ -102,9 +102,9 @@ void PianoRollController::setMoreOutputs(bool inMoreOutputs)
 
 void PianoRollController::requestOutputs()
 {
-    if (listener != nullptr)
+    if (listenerRef != nullptr)
     {
-        listener->outputsRequested();
+        listenerRef->outputsRequested();
     }
 }
 
@@ -114,7 +114,7 @@ void PianoRollController::selectNextOutput()
     {
         selectOutput(selectedOutput + 1);
     }
-    else if (listener != nullptr && (moreOutputs || static_cast<int>(outputs.size()) < 2))
+    else if (listenerRef != nullptr && (moreOutputs || static_cast<int>(outputs.size()) < 2))
     {
         requestOutputs();
     }
@@ -126,13 +126,13 @@ void PianoRollController::selectNextOutput()
 
 void PianoRollController::update()
 {
-    if (player == nullptr)
+    if (playerRef == nullptr)
     {
         return;
     }
-    player->update();
-    roll.setPlayback(player->getPosition(), player->getState() == MidiPlayerState::PLAYING,
-                     player->getState() == MidiPlayerState::PAUSED);
+    playerRef->update();
+    roll.setPlayback(playerRef->getPosition(), playerRef->getState() == MidiPlayerState::PLAYING,
+                     playerRef->getState() == MidiPlayerState::PAUSED);
     if (pointed && roll.isPlaying() && pressed.getKind() == PianoRollPartKind::NONE)
     {
         // The notes move under a pointer that does not
@@ -142,39 +142,39 @@ void PianoRollController::update()
 
 bool PianoRollController::isAnimated() const
 {
-    return player != nullptr && (player->getState() == MidiPlayerState::PLAYING || roll.isPlaying());
+    return playerRef != nullptr && (playerRef->getState() == MidiPlayerState::PLAYING || roll.isPlaying());
 }
 
 void PianoRollController::dispose()
 {
-    if (player != nullptr)
+    if (playerRef != nullptr)
     {
-        player->dispose();
+        playerRef->dispose();
     }
 }
 
 void PianoRollController::playOrPause()
 {
-    if (player == nullptr)
+    if (playerRef == nullptr)
     {
         return;
     }
-    if (player->getState() == MidiPlayerState::PLAYING)
+    if (playerRef->getState() == MidiPlayerState::PLAYING)
     {
-        player->pause();
+        playerRef->pause();
     }
     else
     {
-        player->play();
+        playerRef->play();
     }
     update();
 }
 
 void PianoRollController::stop()
 {
-    if (player != nullptr)
+    if (playerRef != nullptr)
     {
-        player->stop();
+        playerRef->stop();
         roll.setFirstSecond(0.0);
         update();
     }
@@ -182,9 +182,9 @@ void PianoRollController::stop()
 
 void PianoRollController::seek(double second)
 {
-    if (player != nullptr)
+    if (playerRef != nullptr)
     {
-        player->seek(second);
+        playerRef->seek(second);
         update();
     }
     else if (roll.isVertical())
@@ -203,10 +203,10 @@ void PianoRollController::moveMusicToTheRoll()
 
 void PianoRollController::holdMusic()
 {
-    if (player != nullptr && player->getState() == MidiPlayerState::PLAYING)
+    if (playerRef != nullptr && playerRef->getState() == MidiPlayerState::PLAYING)
     {
         resumeAfterSeek = true;
-        player->pause();
+        playerRef->pause();
         update();
     }
 }
@@ -281,18 +281,18 @@ void PianoRollController::moveSlider(double x)
 void PianoRollController::setVolume(int track, int value)
 {
     roll.getTrack(track).setVolume(value);
-    if (player != nullptr)
+    if (playerRef != nullptr)
     {
-        player->setVolume(track, value);
+        playerRef->setVolume(track, value);
     }
 }
 
 void PianoRollController::setPan(int track, int value)
 {
     roll.getTrack(track).setPan(value);
-    if (player != nullptr)
+    if (playerRef != nullptr)
     {
-        player->setPan(track, value);
+        playerRef->setPan(track, value);
     }
 }
 
@@ -393,7 +393,7 @@ bool PianoRollController::processMouseReleasedEvent(const MouseEvent &e)
     if (resumeAfterSeek)
     {
         resumeAfterSeek = false;
-        player->play();
+        playerRef->play();
         update();
     }
     if (!moved && roll.findPart(e.getX(), e.getY()).isSameAs(part))
@@ -497,18 +497,18 @@ void PianoRollController::clickTrack(const PianoRollPart &part)
 
 void PianoRollController::mix()
 {
-    for (int i = 0; player != nullptr && i < roll.getTrackCount(); i++)
+    for (int i = 0; playerRef != nullptr && i < roll.getTrackCount(); i++)
     {
-        player->setAudible(i, roll.isAudible(i));
+        playerRef->setAudible(i, roll.isAudible(i));
     }
 }
 
 void PianoRollController::pick(int event)
 {
     roll.selectEvent(event);
-    if (listener != nullptr)
+    if (listenerRef != nullptr)
     {
-        listener->eventPicked(event);
+        listenerRef->eventPicked(event);
     }
 }
 

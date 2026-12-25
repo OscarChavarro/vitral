@@ -368,6 +368,7 @@ java::ArrayList<Vector3Dd> ParametricCurve::calculatePoints(int endingPointForSe
 
 double* ParametricCurve::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
     minmax[0] = minmax[1] = minmax[2] = java::Double::MAX_VALUE;
     minmax[3] = minmax[4] = minmax[5] = (-java::Double::MAX_VALUE);
@@ -424,6 +425,7 @@ int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolera
 
 Calligraphic3DBuffer* ParametricCurve::exportToCalligraphic3DBuffer()
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
     long i, j;
 

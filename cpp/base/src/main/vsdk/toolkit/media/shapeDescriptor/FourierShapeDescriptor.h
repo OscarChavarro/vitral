@@ -10,12 +10,16 @@ around a volume or image.
 class FourierShapeDescriptor : public ShapeDescriptor {
 
 private:
+    /// OWN: deleted in `FourierShapeDescriptor::~FourierShapeDescriptor`.
     double* featureVector;
     static const int numberOfElements = 32;
     static const int numberOfHarmonics = 16;
 
 public:
-    FourierShapeDescriptor(const java::String* label);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    FourierShapeDescriptor(const java::String* labelRef);
+    FourierShapeDescriptor(const FourierShapeDescriptor &) = delete;
+    FourierShapeDescriptor &operator=(const FourierShapeDescriptor &) = delete;
     virtual ~FourierShapeDescriptor();
 
     /**
@@ -23,14 +27,17 @@ public:
     */
     void setFeature(int sphere, int harmonic, double r, double i);
 
+    /// OWN (return): new array, or null when there is none; the caller releases it with `delete[]`.
     virtual double* getFeatureVector() const override;
 
     virtual int getFeatureVectorSize() const override {
         return numberOfElements * numberOfHarmonics;
     }
 
-    virtual void setFeatureVector(double* vector) override;
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    virtual void setFeatureVector(double* vectorRef) override;
 
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 };
 

@@ -34,15 +34,19 @@ FramebufferDialogForm::build(const Widget &context, const WidgetDialogElement &e
         if (!element.getLabelKey().isEmpty()) {
             dialog.add(new FramebufferLabel(context.getMessage(element.getLabelKey())));
         }
+        /// OWN: handed to list `controls`, returned to the caller.
         FramebufferTextField *field = new FramebufferTextField("", 40);
         dialog.add(field);
         fields.put(element.getBinding(), field);
     } else if (kind.equals("tree")) {
+        /// OWN: handed to list `controls`, returned to the caller.
         FramebufferList *list = new FramebufferList(36, 14, true);
         dialog.add(list);
         trees.put(element.getBinding(), list);
     } else if (kind.equals("button") || kind.equals("action")) {
         bool isCancel = element.getAction().equals("cancel") || element.getAction().equals("close");
+        /// OWN: handed to list `buttons`, handed to `defaultButtonRef`, handed to
+        /// `cancelButtonRef`.
         FramebufferButton *button = new FramebufferButton(context.getMessage(element.getLabelKey()),
                                                           element.getAction());
         dialog.addButton(button, buttons.isEmpty() && !isCancel, isCancel);
@@ -54,28 +58,31 @@ FramebufferDialogForm::build(const Widget &context, const WidgetDialogElement &e
 
 FramebufferTextField *
 FramebufferDialogForm::field(const java::String &binding) const {
-    FramebufferTextField * const* i = fields.get(binding);
-    return i == nullptr ? nullptr : (*i);
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    FramebufferTextField * const* iRef = fields.get(binding);
+    return iRef == nullptr ? nullptr : (*iRef);
 }
 
 FramebufferList *
 FramebufferDialogForm::tree(const java::String &binding) const {
-    FramebufferList * const* i = trees.get(binding);
-    return i == nullptr ? nullptr : (*i);
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    FramebufferList * const* iRef = trees.get(binding);
+    return iRef == nullptr ? nullptr : (*iRef);
 }
 
 FramebufferButton *
 FramebufferDialogForm::button(const java::String &action) const {
-    FramebufferButton * const* i = buttons.get(action);
-    return i == nullptr ? nullptr : (*i);
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    FramebufferButton * const* iRef = buttons.get(action);
+    return iRef == nullptr ? nullptr : (*iRef);
 }
 
 java::String
-FramebufferDialogForm::actionOf(const FramebufferControl *control) const {
+FramebufferDialogForm::actionOf(const FramebufferControl *controlRef) const {
     java::ArrayList<java::String > buttonsKeys(buttons.keySet());
     java::ArrayList<FramebufferButton* > buttonsValues = buttons.values();
     for (long i = 0; i < buttonsKeys.size(); i++) {
-        if (buttonsValues.get(i) == control) {
+        if (buttonsValues.get(i) == controlRef) {
             return buttonsKeys.get(i);
         }
     }
@@ -84,45 +91,49 @@ FramebufferDialogForm::actionOf(const FramebufferControl *control) const {
 
 void
 FramebufferDialogForm::flatten(const java::String &binding, const DialogTreeNode &node, int depth) {
-    FramebufferList *list = tree(binding);
+    /// BORROW: result of `FramebufferDialogForm::tree`; valid in this function; never deleted here.
+    FramebufferList *listRef = tree(binding);
     java::ArrayList<const DialogTreeNode *> &bindingRows =
         rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>());
     for ( long childIndex = 0; childIndex < node.getChildren().size(); childIndex++ ) {
         const DialogTreeNode &child = node.getChildren().get(childIndex);
         bindingRows.add(&child);
-        list->add(child.getLabel(), depth, (long)bindingRows.size() - 1);
+        listRef->add(child.getLabel(), depth, (long)bindingRows.size() - 1);
         flatten(binding, child, depth + 1);
     }
 }
 
 void
 FramebufferDialogForm::setTree(const java::String &binding, const DialogTreeNode &root) {
-    FramebufferList *list = tree(binding);
-    if (!list) {
+    /// BORROW: result of `FramebufferDialogForm::tree`; valid in this function; never deleted here.
+    FramebufferList *listRef = tree(binding);
+    if (!listRef) {
         return;
     }
-    list->clear();
+    listRef->clear();
     rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>()).clear();
     flatten(binding, root, 0);
 }
 
 const DialogTreeNode *
 FramebufferDialogForm::node(const java::String &binding, int row) const {
-    const java::ArrayList<const DialogTreeNode *>* i = rows.get(binding);
-    if (i == nullptr || row < 0 || row >= (int)(*i).size()) {
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    const java::ArrayList<const DialogTreeNode *>* iRef = rows.get(binding);
+    if (iRef == nullptr || row < 0 || row >= (int)(*iRef).size()) {
         return nullptr;
     }
-    return (*i).get(row);
+    return (*iRef).get(row);
 }
 
 int
-FramebufferDialogForm::rowOf(const java::String &binding, const DialogTreeNode *target) const {
-    const java::ArrayList<const DialogTreeNode *>* i = rows.get(binding);
-    if (i == nullptr) {
+FramebufferDialogForm::rowOf(const java::String &binding, const DialogTreeNode *targetRef) const {
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    const java::ArrayList<const DialogTreeNode *>* iRef = rows.get(binding);
+    if (iRef == nullptr) {
         return -1;
     }
-    for (int row = 0; row < (int)(*i).size(); row++) {
-        if ((*i).get(row) == target) {
+    for (int row = 0; row < (int)(*iRef).size(); row++) {
+        if ((*iRef).get(row) == targetRef) {
             return row;
         }
     }
@@ -131,7 +142,8 @@ FramebufferDialogForm::rowOf(const java::String &binding, const DialogTreeNode *
 
 java::String
 FramebufferDialogForm::run(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                           FramebufferDialogListener *listener) {
-    FramebufferButton *closer = dialog.run(surface, input, theme, listener);
-    return closer ? actionOf(closer) : java::String("");
+                           FramebufferDialogListener *listenerRef) {
+    /// BORROW: result of `FramebufferDialog::run`; valid in this function; never deleted here.
+    FramebufferButton *closerRef = dialog.run(surface, input, theme, listenerRef);
+    return closerRef ? actionOf(closerRef) : java::String("");
 }

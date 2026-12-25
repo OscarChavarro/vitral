@@ -20,11 +20,14 @@ private:
     static Vector3Dd spherePosition(double theta, double t, double r);
     bool validateSurfaceQuery(const Ray& ray, const RayCrossingQuery& query,
         RayFirstHitStatus& failure) const;
-    void fillSurfaceDetail(const Ray& ray, double t, RayHit* result) const;
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    void fillSurfaceDetail(const Ray& ray, double t, RayHit* resultRef) const;
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nmeridians, int nparalels);
 
 public:
     explicit Sphere(double r);
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override { return new Sphere(radius); }
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
@@ -32,8 +35,9 @@ public:
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = nullptr) const override;
+        RayHit* resultRef, RayBoundary* boundaryRef = nullptr) const override;
 
     // Returns zero, one or two roots in increasing order without allocation.
     static int intersectionRoots(const Vector3Dd& origin, const Vector3Dd& direction,
@@ -43,17 +47,22 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inoutRay) const;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
     // Explicit inclusive interval; the legacy overload queries [0,+infinity).
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
     bool doIntersectionFirstHit(const Ray& inRay, const RayCrossingQuery& query,
-        RayHit* outHit) const;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+        RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
     GeometryContainment classifyPoint(const Vector3Dd& p, double distanceTolerance) const override;
     GeometryContainment classifyPointCertified(const Vector3Dd& p, double distanceTolerance) const override;
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;
     int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
     void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     double getRadius() const;
@@ -66,6 +75,8 @@ public:
     double getRadiusSquared() const;
     void setRadius(double value);
 
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -79,6 +90,7 @@ public:
     @param parallels number of bands from pole to pole (at least 2)
     @return a new boundary representation, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int meridians, int parallels);
 
     Vector3Dd spherePosition(double theta, double phi);

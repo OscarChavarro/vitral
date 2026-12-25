@@ -85,52 +85,59 @@ public:
     Adds the overlays asked for by a configuration, in this order: edges
     (wires), vertices (points), normals, bounding volume (in its configured
     color), selection corners, and the degenerate faces (always).
-    @param out list receiving the primitives
-    @param solid the solid
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param qualityRef the configuration
     */
-    static void paint(Gizmo3DDrawList* out, PolyhedralBoundedSolid* solid,
-                      const RendererConfiguration* quality);
+    /// BORROW: `outRef`, `solidRef`, `qualityRef`: valid during the call; never deleted here.
+    static void paint(Gizmo3DDrawList* outRef, PolyhedralBoundedSolid* solidRef,
+                      const RendererConfiguration* qualityRef);
 
     /**
     Adds the edges of the solid with both half edges, in their debug color.
     */
-    static void paintEdges(Gizmo3DDrawList* out,
-                           PolyhedralBoundedSolid* solid);
+    /// BORROW: `outRef`, `solidRef`: valid during the call; never deleted here.
+    static void paintEdges(Gizmo3DDrawList* outRef,
+                           PolyhedralBoundedSolid* solidRef);
 
     /**
     Adds the vertices of the solid, in their debug color.
     */
-    static void paintVertices(Gizmo3DDrawList* out,
-                              PolyhedralBoundedSolid* solid);
+    /// BORROW: `outRef`, `solidRef`: valid during the call; never deleted here.
+    static void paintVertices(Gizmo3DDrawList* outRef,
+                              PolyhedralBoundedSolid* solidRef);
 
     /**
     Adds, for each vertex of each face with a containing plane, the normal
     of the face.
     */
-    static void paintVertexNormals(Gizmo3DDrawList* out,
-                                   PolyhedralBoundedSolid* solid);
+    /// BORROW: `outRef`, `solidRef`: valid during the call; never deleted here.
+    static void paintVertexNormals(Gizmo3DDrawList* outRef,
+                                   PolyhedralBoundedSolid* solidRef);
 
     /**
-    @param face a face
+    @param faceRef a face
     @return true if the face is drawn as its boundary instead of its surface
     (see `_PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate`)
     */
-    static bool isDrawnAsBoundaryOnly(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static bool isDrawnAsBoundaryOnly(_PolyhedralBoundedSolidFace* faceRef);
 
     /**
     Adds the boundary of the faces drawn as boundary only (see
     `isDrawnAsBoundaryOnly`).
     */
-    static void paintDegenerateFaces(Gizmo3DDrawList* out,
-                                     PolyhedralBoundedSolid* solid);
+    /// BORROW: `outRef`, `solidRef`: valid during the call; never deleted here.
+    static void paintDegenerateFaces(Gizmo3DDrawList* outRef,
+                                     PolyhedralBoundedSolid* solidRef);
 
     /**
     Adds the segments of the loops of a face, as the boundary of a face
     drawn as boundary only.
     */
-    static void paintFaceBoundary(Gizmo3DDrawList* out,
-                                  _PolyhedralBoundedSolidFace* face);
+    /// BORROW: `outRef`, `faceRef`: valid during the call; never deleted here.
+    static void paintFaceBoundary(Gizmo3DDrawList* outRef,
+                                  _PolyhedralBoundedSolidFace* faceRef);
 
     /**
     @param index index of a face in the solid
@@ -140,14 +147,15 @@ public:
 
     /**
     Adds the half edges of the faces as curved arrows.
-    @param out list receiving the segments
-    @param solid the solid
+    @param outRef list receiving the segments
+    @param solidRef the solid
     @param faceIndex index of the only face to add (`SELECTED_FACE_LINE_WIDTH`
     pixels wide), or -1 for all of them (`FACE_LINE_WIDTH` pixels wide);
     nothing is added for less than -1
     */
-    static void paintFaceBoundaries(Gizmo3DDrawList* out,
-                                    PolyhedralBoundedSolid* solid,
+    /// BORROW: `outRef`, `solidRef`: valid during the call; never deleted here.
+    static void paintFaceBoundaries(Gizmo3DDrawList* outRef,
+                                    PolyhedralBoundedSolid* solidRef,
                                     int faceIndex);
 
     /**
@@ -158,22 +166,24 @@ public:
     its two faces at its middle and, if it is not hidden, `EDGE_SAMPLES`
     samples along it, `VISIBLE_SAMPLE_COLOR` where its quantitative
     invisibility is 0 and `HIDDEN_SAMPLE_COLOR` elsewhere.
-    @param out list receiving the primitives
-    @param solid the solid
-    @param camera the camera, or null
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param cameraRef the camera, or null
     @param edgeIndex index of the only edge to add, or -1 for all of them;
     nothing is added for less than -1
     */
-    static void paintEdgeVisibility(Gizmo3DDrawList* out,
-                                    PolyhedralBoundedSolid* solid,
-                                    const Camera* camera, int edgeIndex);
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintEdgeVisibility(Gizmo3DDrawList* outRef,
+                                    PolyhedralBoundedSolid* solidRef,
+                                    const Camera* cameraRef, int edgeIndex);
 
 private:
     PolyhedralBoundedSolidDebugPainter();
 
-    static void addHalfEdgeArrow(Gizmo3DDrawList* out,
-                                 _PolyhedralBoundedSolidHalfEdge* he,
-                                 _PolyhedralBoundedSolidHalfEdge* next,
+    /// BORROW: `outRef`, `heRef`, `nextRef`: valid during the call; never deleted here.
+    static void addHalfEdgeArrow(Gizmo3DDrawList* outRef,
+                                 _PolyhedralBoundedSolidHalfEdge* heRef,
+                                 _PolyhedralBoundedSolidHalfEdge* nextRef,
                                  double invert, const ColorRgb& color,
                                  double width);
 };

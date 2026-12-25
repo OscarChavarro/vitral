@@ -6,26 +6,27 @@
 const char* const _Reader3dsChunk::TYPE =
     "vsdk.toolkit.io.geometry._Reader3dsChunk";
 
-_Reader3dsChunk::_Reader3dsChunk() : data(nullptr), id(0), end(0)
+_Reader3dsChunk::_Reader3dsChunk() : dataRef(nullptr), id(0), end(0)
 {
 }
 
-int _Reader3dsChunk::read(PersistenceElement* data, long limit,
-                          _Reader3dsChunk* outChunk)
+int _Reader3dsChunk::read(PersistenceElement* dataRef, long limit,
+                          _Reader3dsChunk* outChunkRef)
 {
     long start = 0;
     int chunkId = 0;
     unsigned int length = 0;
 
-    PersistenceLabel* label = data->startLabel(TYPE, "header");
-    int status = data->position(&start);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel* labelRef = dataRef->startLabel(TYPE, "header");
+    int status = dataRef->position(&start);
     if ( status == PERSISTENCE_OK ) {
-        status = data->readUInt16LE(&chunkId);
+        status = dataRef->readUInt16LE(&chunkId);
     }
     if ( status == PERSISTENCE_OK ) {
-        status = data->readUInt32LE(&length);
+        status = dataRef->readUInt32LE(&length);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
@@ -34,49 +35,49 @@ int _Reader3dsChunk::read(PersistenceElement* data, long limit,
     if ( chunkEnd < start + HEADER_SIZE ) {
         chunkEnd = start + HEADER_SIZE;
     }
-    outChunk->data = data;
-    outChunk->id = chunkId;
-    outChunk->end = chunkEnd;
+    outChunkRef->dataRef = dataRef;
+    outChunkRef->id = chunkId;
+    outChunkRef->end = chunkEnd;
     return PERSISTENCE_OK;
 }
 
-int _Reader3dsChunk::readMain(PersistenceElement* data,
-                              _Reader3dsChunk* outChunk)
+int _Reader3dsChunk::readMain(PersistenceElement* dataRef,
+                              _Reader3dsChunk* outChunkRef)
 {
     long length = -1;
     long here = 0;
 
-    if ( data->length(&length) != PERSISTENCE_OK ) {
+    if ( dataRef->length(&length) != PERSISTENCE_OK ) {
         length = -1;
     }
-    int status = data->position(&here);
+    int status = dataRef->position(&here);
     if ( status == PERSISTENCE_OK && here != 0 ) {
-        status = data->seek(0);
+        status = dataRef->seek(0);
     }
     if ( status != PERSISTENCE_OK ) {
         return status;
     }
-    return read(data, length < 0 ? LONG_MAX : length, outChunk);
+    return read(dataRef, length < 0 ? LONG_MAX : length, outChunkRef);
 }
 
-int _Reader3dsChunk::hasSubChunk(bool* outHasSubChunk) const
+int _Reader3dsChunk::hasSubChunk(bool* outHasSubChunkRef) const
 {
     long here = 0;
-    int status = data->position(&here);
-    *outHasSubChunk = status == PERSISTENCE_OK && here + HEADER_SIZE <= end;
+    int status = dataRef->position(&here);
+    *outHasSubChunkRef = status == PERSISTENCE_OK && here + HEADER_SIZE <= end;
     return status;
 }
 
-int _Reader3dsChunk::nextSubChunk(_Reader3dsChunk* outChunk) const
+int _Reader3dsChunk::nextSubChunk(_Reader3dsChunk* outChunkRef) const
 {
-    return read(data, end, outChunk);
+    return read(dataRef, end, outChunkRef);
 }
 
-int _Reader3dsChunk::remaining(long* outRemaining) const
+int _Reader3dsChunk::remaining(long* outRemainingRef) const
 {
     long here = 0;
-    int status = data->position(&here);
-    *outRemaining = end - here;
+    int status = dataRef->position(&here);
+    *outRemainingRef = end - here;
     return status;
 }
 
@@ -85,7 +86,7 @@ int _Reader3dsChunk::skipRest() const
     long rest = 0;
     int status = remaining(&rest);
     if ( status == PERSISTENCE_OK && rest > 0 ) {
-        status = data->skip(rest);
+        status = dataRef->skip(rest);
     }
     return status;
 }

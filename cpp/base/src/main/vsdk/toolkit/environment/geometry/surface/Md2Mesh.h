@@ -46,6 +46,8 @@ private:
     int offsetEnd;
 
     java::ArrayList<java::String> skinNames;
+    /// OWN: elements (some may be null) deleted in `Md2Mesh::deleteSkins`, also called by the
+    /// destructor.
     java::ArrayList<Image*> skins;
     java::ArrayList<java::String> frameNames;
     java::ArrayList< java::ArrayList<float> > frameVertices;
@@ -66,11 +68,18 @@ private:
     short currentAnimationInd;
     short maxAnimationInd;
 
+    /// BORROW (return): address of `get`; never deleted by the caller.
     _AnimationInfo* getAniInfo(const java::String& nameAnim);
     void fillAniInfo();
 
 public:
     Md2Mesh();
+    Md2Mesh(const Md2Mesh&) = delete;
+    Md2Mesh& operator=(const Md2Mesh&) = delete;
+    ~Md2Mesh();
+
+    /** Deletes the skins and leaves their list empty */
+    void deleteSkins();
 
     short getMaxAnimationInd() const;
     void setMaxAnimationInd(short maxAnimationInd);
@@ -88,10 +97,13 @@ public:
     @return a new mesh (owned by the caller) with positions and triangles
     only, or null if the model has no such frame or no triangles
     */
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* exportToTriangleMesh(int frame);
 
-    void returnStartEndAnim(short inIndex, short outStartEnd[2]);
-    void returnStartEndAnim(const java::String& inNameAnim, short outStartEnd[2]);
+    /// BORROW: `outStartEndRef`: valid during the call; never deleted here.
+    void returnStartEndAnim(short inIndex, short outStartEndRef[2]);
+    /// BORROW: `outStartEndRef`: valid during the call; never deleted here.
+    void returnStartEndAnim(const java::String& inNameAnim, short outStartEndRef[2]);
     /// The name of an animation, clamped to the existing ones; empty without frame names
     java::String getAnimationName(short index);
 
@@ -133,6 +145,8 @@ public:
     void setOffsetEnd(int value) { offsetEnd = value; }
     const java::ArrayList<java::String> &getSkinNames() const { return skinNames; }
     java::ArrayList<java::String> &getSkinNames() { return skinNames; }
+    /// The mesh owns the images of the list: an image added to it is deleted by the mesh, and one
+    /// that is taken out of it, or replaced, is of the caller
     const java::ArrayList<Image *> &getSkins() const { return skins; }
     java::ArrayList<Image *> &getSkins() { return skins; }
     const java::ArrayList<java::String> &getFrameNames() const { return frameNames; }
@@ -165,6 +179,7 @@ private:
     unsigned char normalIndex;
 
 public:
+    /// BORROW (return): array `v`; never deleted by the caller.
     const unsigned char *getV() const { return v; }
     unsigned char getNormalIndex() const { return normalIndex; }
 };
@@ -187,7 +202,9 @@ private:
     short st[3];
 
 public:
+    /// BORROW (return): array `vertex`; never deleted by the caller.
     const short *getVertex() const { return vertex; }
+    /// BORROW (return): array `st`; never deleted by the caller.
     const short *getSt() const { return st; }
 };
 
@@ -200,8 +217,11 @@ private:
     java::ArrayList<_md2Vertex> verts;
 
 public:
+    /// BORROW (return): array `scale`; never deleted by the caller.
     const float *getScale() const { return scale; }
+    /// BORROW (return): array `translate`; never deleted by the caller.
     const float *getTranslate() const { return translate; }
+    /// BORROW (return): array `name`; never deleted by the caller.
     const unsigned char *getName() const { return name; }
     const java::ArrayList<_md2Vertex> &getVerts() const { return verts; }
 };

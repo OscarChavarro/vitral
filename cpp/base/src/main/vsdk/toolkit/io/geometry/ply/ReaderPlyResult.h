@@ -7,18 +7,27 @@
 
 class ReaderPlyResult {
   private:
+    /// OWN: deleted in `ReaderPlyResult::~ReaderPlyResult`.
     TriangleMesh* triangleMesh;
     java::ArrayList<Vector3Dd> pointCloud;
 
   public:
 
     ReaderPlyResult();
+    ReaderPlyResult(const ReaderPlyResult &) = delete;
+    ReaderPlyResult &operator=(const ReaderPlyResult &) = delete;
     ~ReaderPlyResult();
 
+    /// OWN (return): ownership passes to the caller, which deletes it; may be null.
     TriangleMesh* detachTriangleMesh();
 
+    /// BORROW (return): attribute of this object, or null; valid while it lives or until detached;
+    /// never deleted by the caller.
     TriangleMesh *getTriangleMesh() const { return triangleMesh; }
-    void setTriangleMesh(TriangleMesh *value) { triangleMesh = value; }
+    /** Replaces the mesh, and deletes the previous one unless it is the same */
+    /// OWN: `value`: ownership passes to this object; deleted in the destructor unless detached;
+    /// may be null.
+    void setTriangleMesh(TriangleMesh *value);
     const java::ArrayList<Vector3Dd> &getPointCloud() const { return pointCloud; }
     java::ArrayList<Vector3Dd> &getPointCloud() { return pointCloud; }
     void setPointCloud(const java::ArrayList<Vector3Dd> &value) { pointCloud = value; }

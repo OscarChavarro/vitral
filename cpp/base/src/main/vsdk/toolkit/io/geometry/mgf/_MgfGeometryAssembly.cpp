@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/io/geometry/mgf/_MgfGeometryAssembly.h"
 
-_MgfGeometryAssembly::_MgfGeometryAssembly(MgfSceneBuilder *inSceneBuilder):
-    sceneBuilder(inSceneBuilder),
+_MgfGeometryAssembly::_MgfGeometryAssembly(MgfSceneBuilder *inSceneBuilderRef):
+    sceneBuilderRef(inSceneBuilderRef),
     currentObjectName(),
     inSurface(false),
     inComplex(false)
@@ -10,7 +10,7 @@ _MgfGeometryAssembly::_MgfGeometryAssembly(MgfSceneBuilder *inSceneBuilder):
 
 MgfSceneBuilder *
 _MgfGeometryAssembly::getSceneBuilder() const {
-    return sceneBuilder;
+    return sceneBuilderRef;
 }
 
 const java::String &

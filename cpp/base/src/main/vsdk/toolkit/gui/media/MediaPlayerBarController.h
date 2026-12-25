@@ -28,7 +28,9 @@ when another one is shown (or null): only after that it can be deleted.
 class MediaPlayerBarController : public Controller {
 private:
     MediaPlayerBar& bar;
-    PcmSoundPlayer* player;
+    /// BORROW: player of the caller, may be null; disposed here when replaced, but the caller
+    /// deletes it after that.
+    PcmSoundPlayer* playerRef;
     /// Whether the pointer was pressed on the bar and not released yet
     bool pressed;
     bool resumeAfterScrub;
@@ -45,13 +47,15 @@ public:
     The player of the bar, or null when there is nothing to play, and so no bar
     to draw
     */
+    /// BORROW (return): attribute `playerRef`; never deleted by the caller.
     PcmSoundPlayer* getPlayer() const;
 
     /**
     Shows a player with a title, and disposes the one before; null leaves
     nothing to play
     */
-    void showPlayer(PcmSoundPlayer* inPlayer, const java::String& title);
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef` (see its owner); never deleted here.
+    void showPlayer(PcmSoundPlayer* inPlayerRef, const java::String& title);
 
     /**
     Takes the position and the state of the player to the bar
@@ -93,7 +97,7 @@ inline MediaPlayerBar& MediaPlayerBarController::getBar() const
 
 inline PcmSoundPlayer* MediaPlayerBarController::getPlayer() const
 {
-    return player;
+    return playerRef;
 }
 
 #endif

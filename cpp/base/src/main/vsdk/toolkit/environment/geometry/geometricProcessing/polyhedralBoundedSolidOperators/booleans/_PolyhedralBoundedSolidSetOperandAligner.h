@@ -49,20 +49,23 @@ private:
 
     _PolyhedralBoundedSolidSetOperandAligner() {}
 
-    static bool firstVertex(_PolyhedralBoundedSolidFace* face,
-        Vector3Dd* out);
+    /// BORROW: `faceRef`, `outRef`: valid during the call; never deleted here.
+    static bool firstVertex(_PolyhedralBoundedSolidFace* faceRef,
+        Vector3Dd* outRef);
 
     static Vector3Dd unit(const Vector3Dd& vector);
 
 public:
     /**
-    Moves `solidB` so that its faces inside the band of a parallel face of
-    `solidA` lie on that face's plane.
+    Moves `solidBRef` so that its faces inside the band of a parallel face of
+    `solidARef` lie on that face's plane.
     @return the displacement applied (a new vector, owned by the caller),
     or null when nothing was moved
     */
-    static Vector3Dd* align(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Vector3Dd* align(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
 };
 
 #endif

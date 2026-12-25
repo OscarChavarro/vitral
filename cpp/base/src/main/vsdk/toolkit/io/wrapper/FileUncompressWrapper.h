@@ -16,9 +16,15 @@ program and to 0 otherwise. The close methods close and delete the streams.
 */
 class FileUncompressWrapper {
   public:
-    static java::InputStream *openInputStreamCompressWrapper(const char *fileName, int *isPipe);
-    static java::OutputStream *openOutputStreamCompressWrapper(const char *fileName, int *isPipe);
+    /// BORROW: `fileNameRef`, `isPipeRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static java::InputStream *openInputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef);
+    /// BORROW: `fileNameRef`, `isPipeRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static java::OutputStream *openOutputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef);
+    /// OWN: `stream`: deleted by the callee.
     static void closeInputStream(java::InputStream *stream);
+    /// OWN: `stream`: deleted by the callee.
     static void closeOutputStream(java::OutputStream *stream);
 };
 

@@ -11,7 +11,7 @@ constexpr double LONGEST_ADVANCE = 0.25;
 } // namespace
 
 SampledVoiceMonitor::SampledVoiceMonitor()
-    : region(nullptr), state(), endingWithKey(true), active(false), released(false), speed(0.0), position(0.0),
+    : regionRef(nullptr), state(), endingWithKey(true), active(false), released(false), speed(0.0), position(0.0),
       pressedSeconds(0.0), releasedSeconds(0.0)
 {
 }
@@ -29,7 +29,7 @@ double SampledVoiceMonitor::speedOf(const SampledRegion &region, int key)
 
 void SampledVoiceMonitor::start(const SampledRegion &inRegion, int key, bool percussion)
 {
-    region = &inRegion;
+    regionRef = &inRegion;
     state.start(inRegion.getEnvelope());
     endingWithKey = endsWithKey(inRegion, percussion);
     active = true;
@@ -71,5 +71,5 @@ void SampledVoiceMonitor::advance(double seconds)
     }
     state.advance(advanced);
     position += speed * advanced;
-    active = !state.isEnded() && (region->hasLoop() || position < region->getSamples().size());
+    active = !state.isEnded() && (regionRef->hasLoop() || position < regionRef->getSamples().size());
 }

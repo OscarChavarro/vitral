@@ -6,14 +6,14 @@
 constexpr int CubatureRule::MAXIMUM_NODES;
 
 CubatureRule::RuleTable::RuleTable(
-    const char *description,
+    const char *descriptionRef,
     int degree,
     int numberOfNodes,
     const double (&inNodeU)[MAXIMUM_NODES],
     const double (&inNodeV)[MAXIMUM_NODES],
     const double (&inNodeT)[MAXIMUM_NODES],
     const double (&inWeights)[MAXIMUM_NODES]):
-    description(description), degree(degree), numberOfNodes(numberOfNodes), nodeU(), nodeV(), nodeT(), weights()
+    descriptionRef(descriptionRef), degree(degree), numberOfNodes(numberOfNodes), nodeU(), nodeV(), nodeT(), weights()
 {
     for ( int k = 0; k < MAXIMUM_NODES; k++ ) {
         nodeU[k] = inNodeU[k];
@@ -23,7 +23,7 @@ CubatureRule::RuleTable::RuleTable(
     }
 }
 
-CubatureRule::CubatureRule(): description(""), degree(0), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights() {
+CubatureRule::CubatureRule(): descriptionRef(""), degree(0), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights() {
 }
 
 /**
@@ -31,16 +31,16 @@ Copies the first numberOfNodes nodes and weights; the rule keeps no pointer
 to the given arrays
 */
 CubatureRule::CubatureRule(
-    const char *description,
+    const char *descriptionRef,
     int degree,
     int numberOfNodes,
-    const double inNodeU[],
-    const double inNodeV[],
-    const double inNodeT[],
-    const double inWeights[]):
-    description(description), degree(degree), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights()
+    const double inNodeURef[],
+    const double inNodeVRef[],
+    const double inNodeTRef[],
+    const double inWeightsRef[]):
+    descriptionRef(descriptionRef), degree(degree), numberOfNodes(0), nodeU(), nodeV(), nodeT(), weights()
 {
-    copyNodes(description, degree, numberOfNodes, inNodeU, inNodeV, inNodeT, inWeights);
+    copyNodes(descriptionRef, degree, numberOfNodes, inNodeURef, inNodeVRef, inNodeTRef, inWeightsRef);
 }
 
 void
@@ -51,15 +51,15 @@ CubatureRule::setNodes(const RuleTable &rule) {
 
 void
 CubatureRule::copyNodes(
-    const char *inDescription,
+    const char *inDescriptionRef,
     int inDegree,
     int inNumberOfNodes,
-    const double inNodeU[],
-    const double inNodeV[],
-    const double inNodeT[],
-    const double inWeights[])
+    const double inNodeURef[],
+    const double inNodeVRef[],
+    const double inNodeTRef[],
+    const double inWeightsRef[])
 {
-    description = inDescription;
+    descriptionRef = inDescriptionRef;
     degree = inDegree;
     numberOfNodes = 0;
     if ( inNumberOfNodes < 1 || inNumberOfNodes > MAXIMUM_NODES ) {
@@ -69,9 +69,9 @@ CubatureRule::copyNodes(
     }
     numberOfNodes = inNumberOfNodes;
     for ( int k = 0; k < numberOfNodes; k++ ) {
-        nodeU[k] = inNodeU[k];
-        nodeV[k] = inNodeV[k];
-        nodeT[k] = inNodeT[k];
-        weights[k] = inWeights[k];
+        nodeU[k] = inNodeURef[k];
+        nodeV[k] = inNodeVRef[k];
+        nodeT[k] = inNodeTRef[k];
+        weights[k] = inWeightsRef[k];
     }
 }

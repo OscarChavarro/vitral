@@ -22,6 +22,7 @@ class WrlResourceProvider {
     @return the data, to be deleted by the caller, or nullptr when it can
     not be had
     */
+    /// OWN (return): new element, or null when it can not be had; the caller deletes it.
     virtual PersistenceElement *open(const java::String &url) = 0;
 
     /**
@@ -32,6 +33,7 @@ class WrlResourceProvider {
     @return the image, to be deleted by the caller, or nullptr when it can
     not be had or decoded
     */
+    /// OWN (return): new image, or null when it can not be had; the caller deletes it.
     virtual Image *readImage(const java::String &url);
 
     /**

@@ -82,6 +82,7 @@ PriorityQueue<T>::ensureCapacity(int requiredCapacity)
         newCapacity = (newCapacity * 2) + 1;
     }
 
+    /// OWN: heap that is replaced; deleted in this function.
     T *oldData = data;
     allocateStorage(newCapacity);
     for (int i = 1; i <= currentSize; i++) {
@@ -208,23 +209,26 @@ PriorityQueue<T>::iterator() const
     // The heap array, data[1] to data[currentSize]
     class PriorityQueueIterator : public Iterator<T> {
       public:
-        explicit PriorityQueueIterator(const PriorityQueue<T> *queue)
+        /// BORROW: `queueRef`: queue traversed; must outlive the iterator; never deleted here.
+        explicit PriorityQueueIterator(const PriorityQueue<T> *queueRef)
         {
-            this->source = queue;
+            this->sourceRef = queueRef;
             this->sizeOf = &PriorityQueueIterator::count;
             this->elementAt = &PriorityQueueIterator::at;
         }
 
+        /// BORROW: `queueRef`: queue traversed; must outlive the iterator; never deleted here.
         static long
-        count(const void *queue)
+        count(const void *queueRef)
         {
-            return static_cast<const PriorityQueue<T> *>(queue)->currentSize;
+            return static_cast<const PriorityQueue<T> *>(queueRef)->currentSize;
         }
 
+        /// BORROW: `queueRef`: queue traversed; must outlive the iterator; never deleted here.
         static const T &
-        at(const void *queue, long index)
+        at(const void *queueRef, long index)
         {
-            return static_cast<const PriorityQueue<T> *>(queue)->data[index + 1];
+            return static_cast<const PriorityQueue<T> *>(queueRef)->data[index + 1];
         }
     };
     return PriorityQueueIterator(this);
@@ -295,6 +299,7 @@ template <class T>
 T*
 PriorityQueue<T>::toArray() const
 {
+    /// OWN: returned; the caller deletes it with `delete[]`.
     T* result = new T[currentSize];
     for (int i = 0; i < currentSize; i++) {
         result[i] = data[i + 1];
@@ -304,12 +309,12 @@ PriorityQueue<T>::toArray() const
 
 template <class T>
 T*
-PriorityQueue<T>::toArray(T* target) const
+PriorityQueue<T>::toArray(T* targetRef) const
 {
     for (int i = 0; i < currentSize; i++) {
-        target[i] = data[i + 1];
+        targetRef[i] = data[i + 1];
     }
-    return target;
+    return targetRef;
 }
 
 }

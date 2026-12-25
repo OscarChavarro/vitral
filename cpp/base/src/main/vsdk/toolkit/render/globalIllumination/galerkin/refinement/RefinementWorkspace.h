@@ -36,31 +36,47 @@ class RefinementEvent {
     };
 
   private:
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the `GalerkinElementTable` of the state;
+    /// deleted with its tree by the solver.
+    /// ARENA: `inLinkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     RefinementEvent(
         Kind inKind,
-        const GalerkinElement *inReceiver,
-        const GalerkinElement *inSource,
-        Interaction *inLink,
+        const GalerkinElement *inReceiverRef,
+        const GalerkinElement *inSourceRef,
+        Interaction *inLinkRef,
         long int inTask);
 
     Kind kind;
-    const GalerkinElement *receiver;
-    const GalerkinElement *source;
-    Interaction *link;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    const GalerkinElement *receiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    const GalerkinElement *sourceRef;
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    Interaction *linkRef;
     long int task;
 
   public:
 
     RefinementEvent();
 
+    /// ARENA: `elementRef`: element of the `GalerkinElementTable` of the state; deleted with its
+    /// tree by the solver.
     static RefinementEvent
-    subdivision(GalerkinElement *element);
+    subdivision(GalerkinElement *elementRef);
 
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
+    /// deleted with its tree by the solver.
     static RefinementEvent
-    nodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source);
+    nodesTooClose(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef);
 
+    /// ARENA: `linkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     static RefinementEvent
-    newLink(Interaction *link);
+    newLink(Interaction *linkRef);
 
     static RefinementEvent
     fork(long int task);
@@ -68,29 +84,35 @@ class RefinementEvent {
     Kind getKind() const;
 
     /** The subdivided element, or the receiver of the warning */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     const GalerkinElement *getReceiver() const;
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     const GalerkinElement *getSource() const;
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     Interaction *getLink() const;
     long int getTask() const;
 };
 
 inline
-RefinementEvent::RefinementEvent() : kind(LINK), receiver(nullptr), source(nullptr), link(nullptr), task(0) {
+RefinementEvent::RefinementEvent() : kind(LINK), receiverRef(nullptr), sourceRef(nullptr), linkRef(nullptr), task(0) {
 }
 
 inline RefinementEvent
-RefinementEvent::subdivision(GalerkinElement *element) {
-    return RefinementEvent(SUBDIVISION, element, nullptr, nullptr, 0);
+RefinementEvent::subdivision(GalerkinElement *elementRef) {
+    return RefinementEvent(SUBDIVISION, elementRef, nullptr, nullptr, 0);
 }
 
 inline RefinementEvent
-RefinementEvent::nodesTooClose(const GalerkinElement *receiver, const GalerkinElement *source) {
-    return RefinementEvent(NODES_TOO_CLOSE, receiver, source, nullptr, 0);
+RefinementEvent::nodesTooClose(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef) {
+    return RefinementEvent(NODES_TOO_CLOSE, receiverRef, sourceRef, nullptr, 0);
 }
 
 inline RefinementEvent
-RefinementEvent::newLink(Interaction *link) {
-    return RefinementEvent(LINK, nullptr, nullptr, link, 0);
+RefinementEvent::newLink(Interaction *linkRef) {
+    return RefinementEvent(LINK, nullptr, nullptr, linkRef, 0);
 }
 
 inline RefinementEvent
@@ -105,17 +127,17 @@ RefinementEvent::getKind() const {
 
 inline const GalerkinElement *
 RefinementEvent::getReceiver() const {
-    return receiver;
+    return receiverRef;
 }
 
 inline const GalerkinElement *
 RefinementEvent::getSource() const {
-    return source;
+    return sourceRef;
 }
 
 inline Interaction *
 RefinementEvent::getLink() const {
-    return link;
+    return linkRef;
 }
 
 inline long int
@@ -126,10 +148,10 @@ RefinementEvent::getTask() const {
 inline
 RefinementEvent::RefinementEvent(
     Kind inKind,
-    const GalerkinElement *inReceiver,
-    const GalerkinElement *inSource,
-    Interaction *inLink,
-    long int inTask) : kind(inKind), receiver(inReceiver), source(inSource), link(inLink), task(inTask) {
+    const GalerkinElement *inReceiverRef,
+    const GalerkinElement *inSourceRef,
+    Interaction *inLinkRef,
+    long int inTask) : kind(inKind), receiverRef(inReceiverRef), sourceRef(inSourceRef), linkRef(inLinkRef), task(inTask) {
 }
 
 /**
@@ -139,6 +161,8 @@ the worker refined them
 class RefinementRecord {
   private:
     java::ArrayList<RefinementEvent> events;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
     java::ArrayList<const GalerkinElement *> nodesTooClose;
 
     // Not copyable: declared, not defined
@@ -148,9 +172,11 @@ class RefinementRecord {
   public:
     RefinementRecord();
 
+    /// BORROW (return): address of `events`; never deleted by the caller.
     java::ArrayList<RefinementEvent> *getEvents();
 
     /** Pairs of the "nodes too close" warnings not yet turned into events */
+    /// BORROW (return): address of `nodesTooClose`; never deleted by the caller.
     java::ArrayList<const GalerkinElement *> *getNodesTooClose();
 };
 
@@ -178,10 +204,17 @@ its events in the record of that worker
 */
 class RefinementTask {
   private:
-    Interaction *interaction;
-    GalerkinElement *receiver;
-    GalerkinElement *source;
-    const GalerkinCandidateList *candidatesList;
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
+    Interaction *interactionRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    GalerkinElement *receiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    GalerkinElement *sourceRef;
+    /// BORROW: candidate list of the state; valid during the iteration; never deleted here.
+    const GalerkinCandidateList *candidatesListRef;
     int worker;
     long int firstEvent;
     long int endEvent;
@@ -192,17 +225,30 @@ class RefinementTask {
     RefinementTask &operator=(const RefinementTask &);
 
   public:
-    explicit RefinementTask(Interaction *inInteraction);
+    /// ARENA: `inInteractionRef`: link of the `GalerkinLinkTable` of the state; its row is given
+    /// back with `Interaction::release`.
+    explicit RefinementTask(Interaction *inInteractionRef);
 
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the `GalerkinElementTable` of the state;
+    /// deleted with its tree by the solver.
+    /// BORROW: `inCandidatesListRef`: kept in attribute `candidatesListRef` (see its owner); never
+    /// deleted here.
     RefinementTask(
-        GalerkinElement *inReceiver,
-        GalerkinElement *inSource,
-        const GalerkinCandidateList *inCandidatesList);
+        GalerkinElement *inReceiverRef,
+        GalerkinElement *inSourceRef,
+        const GalerkinCandidateList *inCandidatesListRef);
 
     /** nullptr for a sub-interaction */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction::release`.
     Interaction *getInteraction() const;
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getReceiver() const;
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     GalerkinElement *getSource() const;
+    /// BORROW (return): attribute `candidatesListRef`; never deleted by the caller.
     const GalerkinCandidateList *getCandidatesList() const;
     int getWorker() const;
     long int getFirstEvent() const;
@@ -214,34 +260,34 @@ class RefinementTask {
 };
 
 inline
-RefinementTask::RefinementTask(Interaction *inInteraction) : interaction(inInteraction), receiver(nullptr), source(nullptr), candidatesList(nullptr), worker(-1), firstEvent(0), endEvent(0), refined(false) {
+RefinementTask::RefinementTask(Interaction *inInteractionRef) : interactionRef(inInteractionRef), receiverRef(nullptr), sourceRef(nullptr), candidatesListRef(nullptr), worker(-1), firstEvent(0), endEvent(0), refined(false) {
 }
 
 inline
 RefinementTask::RefinementTask(
-    GalerkinElement *inReceiver,
-    GalerkinElement *inSource,
-    const GalerkinCandidateList *inCandidatesList) : interaction(nullptr), receiver(inReceiver), source(inSource), candidatesList(inCandidatesList), worker(-1), firstEvent(0), endEvent(0), refined(false) {
+    GalerkinElement *inReceiverRef,
+    GalerkinElement *inSourceRef,
+    const GalerkinCandidateList *inCandidatesListRef) : interactionRef(nullptr), receiverRef(inReceiverRef), sourceRef(inSourceRef), candidatesListRef(inCandidatesListRef), worker(-1), firstEvent(0), endEvent(0), refined(false) {
 }
 
 inline Interaction *
 RefinementTask::getInteraction() const {
-    return interaction;
+    return interactionRef;
 }
 
 inline GalerkinElement *
 RefinementTask::getReceiver() const {
-    return receiver;
+    return receiverRef;
 }
 
 inline GalerkinElement *
 RefinementTask::getSource() const {
-    return source;
+    return sourceRef;
 }
 
 inline const GalerkinCandidateList *
 RefinementTask::getCandidatesList() const {
-    return candidatesList;
+    return candidatesListRef;
 }
 
 inline int
@@ -284,12 +330,15 @@ and none runs (a running task may fork more). Owns its tasks.
 */
 class RefinementScheduler {
   private:
+    /// OWN: deleted in `RefinementScheduler::~RefinementScheduler`.
     java::ArrayList<RefinementTask *> *items;
     long int numberOfItems;
     java::AtomicLong nextItem;
     long int chunk;
     java::ReentrantLock lock;
+    /// OWN: deleted in `RefinementScheduler::~RefinementScheduler`.
     java::Condition *condition; // Of lock, owned
+    /// OWN: elements deleted in `RefinementScheduler::~RefinementScheduler`.
     java::ArrayList<RefinementTask *> forked;
     java::ArrayList<int> pending; // Indices of forked tasks (int: ArrayList<long>::remove would be ambiguous)
     java::AtomicLong pendingCount;
@@ -307,6 +356,8 @@ class RefinementScheduler {
     @param inChunk number of items handed out at once
     @param inForkThreshold sub-interactions are forked while fewer tasks wait
     */
+    /// OWN: `inItems`: list and its tasks; ownership passes to this scheduler; deleted in the
+    /// destructor.
     RefinementScheduler(java::ArrayList<RefinementTask *> *inItems, long int inChunk, long int inForkThreshold);
 
     ~RefinementScheduler();
@@ -315,9 +366,11 @@ class RefinementScheduler {
     Hands out the next chunk of items, [*first, *end)
     @return false when all items were handed out
     */
+    /// BORROW: `firstRef`, `endRef`: valid during the call; never deleted here.
     bool
-    takeItems(long int *first, long int *end);
+    takeItems(long int *firstRef, long int *endRef);
 
+    /// BORROW (return): element of `items`; never deleted by the caller.
     RefinementTask *getItem(long int index) const;
 
     bool
@@ -326,6 +379,7 @@ class RefinementScheduler {
     /**
     @return the index of the new forked task
     */
+    /// OWN: `task`: ownership passes to `forked`; deleted in the destructor.
     long int
     fork(RefinementTask *task);
 
@@ -334,6 +388,7 @@ class RefinementScheduler {
     all items were handed out, and done() after running the task)
     @return the task, or nullptr when all are done (or a worker failed)
     */
+    /// BORROW (return): local `taskRef`; never deleted by the caller.
     RefinementTask *
     takeForked();
 
@@ -352,6 +407,7 @@ class RefinementScheduler {
     bool hasFailed() const;
 
     /** After the workers ended */
+    /// BORROW (return): element of `forked`; never deleted by the caller.
     const RefinementTask *getForked(long int index) const;
 };
 
@@ -372,7 +428,7 @@ RefinementScheduler::~RefinementScheduler() {
 }
 
 inline bool
-RefinementScheduler::takeItems(long int *first, long int *end) {
+RefinementScheduler::takeItems(long int *firstRef, long int *endRef) {
     if ( nextItem.get() >= numberOfItems ) {
         return false;
     }
@@ -380,8 +436,8 @@ RefinementScheduler::takeItems(long int *first, long int *end) {
     if ( start >= numberOfItems ) {
         return false;
     }
-    *first = start;
-    *end = start + chunk < numberOfItems ? start + chunk : numberOfItems;
+    *firstRef = start;
+    *endRef = start + chunk < numberOfItems ? start + chunk : numberOfItems;
     return true;
 }
 
@@ -413,9 +469,10 @@ RefinementScheduler::takeForked() {
     while ( pending.isEmpty() && running > 0 && !failed ) {
         condition->await();
     }
-    RefinementTask *task = nullptr;
+    /// BORROW: element of `forked`; valid in this function; never deleted here.
+    RefinementTask *taskRef = nullptr;
     if ( !pending.isEmpty() && !failed ) {
-        task = forked.get(pending.get(pending.size() - 1));
+        taskRef = forked.get(pending.get(pending.size() - 1));
         pending.remove(pending.size() - 1);
         pendingCount.decrementAndGet();
         running++;
@@ -423,7 +480,7 @@ RefinementScheduler::takeForked() {
         condition->signalAll();
     }
     lock.unlock();
-    return task;
+    return taskRef;
 }
 
 inline void
@@ -470,30 +527,36 @@ interaction list when the iteration starts
 */
 class RefinementGroup {
   private:
-    const GalerkinElement *element;
+    /// ARENA: element of the `GalerkinElementTable` of the state; deleted with its tree by the
+    /// solver.
+    const GalerkinElement *elementRef;
     long int firstItem;
     long int numberOfItems;
 
   public:
     RefinementGroup();
-    RefinementGroup(const GalerkinElement *inElement, long int inFirstItem, long int inNumberOfItems);
+    /// ARENA: `inElementRef`: element of the `GalerkinElementTable` of the state; deleted with its
+    /// tree by the solver.
+    RefinementGroup(const GalerkinElement *inElementRef, long int inFirstItem, long int inNumberOfItems);
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; deleted with its tree by
+    /// the solver.
     const GalerkinElement *getElement() const;
     long int getFirstItem() const;
     long int getNumberOfItems() const;
 };
 
 inline
-RefinementGroup::RefinementGroup() : element(nullptr), firstItem(0), numberOfItems(0) {
+RefinementGroup::RefinementGroup() : elementRef(nullptr), firstItem(0), numberOfItems(0) {
 }
 
 inline
-RefinementGroup::RefinementGroup(const GalerkinElement *inElement, long int inFirstItem, long int inNumberOfItems) : element(inElement), firstItem(inFirstItem), numberOfItems(inNumberOfItems) {
+RefinementGroup::RefinementGroup(const GalerkinElement *inElementRef, long int inFirstItem, long int inNumberOfItems) : elementRef(inElementRef), firstItem(inFirstItem), numberOfItems(inNumberOfItems) {
 }
 
 inline const GalerkinElement *
 RefinementGroup::getElement() const {
-    return element;
+    return elementRef;
 }
 
 inline long int
@@ -518,76 +581,105 @@ Nothing is owned.
 */
 class RefinementWorkspace {
   private:
-    GalerkinVisibilityWorkspace *visibilityWorkspace;
-    FormFactorWorkspace *formFactorWorkspace;
-    ScratchVisibilityWorkspace *scratchVisibilityWorkspace;
-    RefinementRecord *record;
-    java::ReentrantLock *subdivisionLock;
-    RefinementScheduler *scheduler;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    GalerkinVisibilityWorkspace *visibilityWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    FormFactorWorkspace *formFactorWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    ScratchVisibilityWorkspace *scratchVisibilityWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    RefinementRecord *recordRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    java::ReentrantLock *subdivisionLockRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it; never
+    /// deleted here.
+    RefinementScheduler *schedulerRef;
 
   public:
+    /// BORROW: `inVisibilityWorkspaceRef`: kept in attribute `visibilityWorkspaceRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `inFormFactorWorkspaceRef`: kept in attribute `formFactorWorkspaceRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `inScratchVisibilityWorkspaceRef`: kept in attribute `scratchVisibilityWorkspaceRef`
+    /// (see its owner); never deleted here.
+    /// BORROW: `inRecordRef`: kept in attribute `recordRef` (see its owner); never deleted here.
+    /// BORROW: `inSubdivisionLockRef`: kept in attribute `subdivisionLockRef` (see its owner);
+    /// never deleted here.
+    /// BORROW: `inSchedulerRef`: kept in attribute `schedulerRef` (see its owner); never deleted
+    /// here.
     RefinementWorkspace(
-        GalerkinVisibilityWorkspace *inVisibilityWorkspace,
-        FormFactorWorkspace *inFormFactorWorkspace,
-        ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
-        RefinementRecord *inRecord,
-        java::ReentrantLock *inSubdivisionLock,
-        RefinementScheduler *inScheduler);
+        GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef,
+        FormFactorWorkspace *inFormFactorWorkspaceRef,
+        ScratchVisibilityWorkspace *inScratchVisibilityWorkspaceRef,
+        RefinementRecord *inRecordRef,
+        java::ReentrantLock *inSubdivisionLockRef,
+        RefinementScheduler *inSchedulerRef);
 
+    /// BORROW (return): attribute `visibilityWorkspaceRef`; never deleted by the caller.
     GalerkinVisibilityWorkspace *getVisibilityWorkspace() const;
+    /// BORROW (return): attribute `formFactorWorkspaceRef`; never deleted by the caller.
     FormFactorWorkspace *getFormFactorWorkspace() const;
 
     /** nullptr unless the clustering strategy is Z-visibility */
+    /// BORROW (return): attribute `scratchVisibilityWorkspaceRef`; never deleted by the caller.
     ScratchVisibilityWorkspace *getScratchVisibilityWorkspace() const;
 
     /** nullptr for the serial solver */
+    /// BORROW (return): attribute `recordRef`; never deleted by the caller.
     RefinementRecord *getRecord() const;
 
     /** nullptr for the serial solver */
+    /// BORROW (return): attribute `subdivisionLockRef`; never deleted by the caller.
     java::ReentrantLock *getSubdivisionLock() const;
 
     /** nullptr for the serial solver */
+    /// BORROW (return): attribute `schedulerRef`; never deleted by the caller.
     RefinementScheduler *getScheduler() const;
 };
 
 inline
 RefinementWorkspace::RefinementWorkspace(
-    GalerkinVisibilityWorkspace *inVisibilityWorkspace,
-    FormFactorWorkspace *inFormFactorWorkspace,
-    ScratchVisibilityWorkspace *inScratchVisibilityWorkspace,
-    RefinementRecord *inRecord,
-    java::ReentrantLock *inSubdivisionLock,
-    RefinementScheduler *inScheduler) : visibilityWorkspace(inVisibilityWorkspace), formFactorWorkspace(inFormFactorWorkspace), scratchVisibilityWorkspace(inScratchVisibilityWorkspace), record(inRecord), subdivisionLock(inSubdivisionLock), scheduler(inScheduler) {
+    GalerkinVisibilityWorkspace *inVisibilityWorkspaceRef,
+    FormFactorWorkspace *inFormFactorWorkspaceRef,
+    ScratchVisibilityWorkspace *inScratchVisibilityWorkspaceRef,
+    RefinementRecord *inRecordRef,
+    java::ReentrantLock *inSubdivisionLockRef,
+    RefinementScheduler *inSchedulerRef) : visibilityWorkspaceRef(inVisibilityWorkspaceRef), formFactorWorkspaceRef(inFormFactorWorkspaceRef), scratchVisibilityWorkspaceRef(inScratchVisibilityWorkspaceRef), recordRef(inRecordRef), subdivisionLockRef(inSubdivisionLockRef), schedulerRef(inSchedulerRef) {
 }
 
 inline GalerkinVisibilityWorkspace *
 RefinementWorkspace::getVisibilityWorkspace() const {
-    return visibilityWorkspace;
+    return visibilityWorkspaceRef;
 }
 
 inline FormFactorWorkspace *
 RefinementWorkspace::getFormFactorWorkspace() const {
-    return formFactorWorkspace;
+    return formFactorWorkspaceRef;
 }
 
 inline ScratchVisibilityWorkspace *
 RefinementWorkspace::getScratchVisibilityWorkspace() const {
-    return scratchVisibilityWorkspace;
+    return scratchVisibilityWorkspaceRef;
 }
 
 inline RefinementRecord *
 RefinementWorkspace::getRecord() const {
-    return record;
+    return recordRef;
 }
 
 inline java::ReentrantLock *
 RefinementWorkspace::getSubdivisionLock() const {
-    return subdivisionLock;
+    return subdivisionLockRef;
 }
 
 inline RefinementScheduler *
 RefinementWorkspace::getScheduler() const {
-    return scheduler;
+    return schedulerRef;
 }
 
 #endif

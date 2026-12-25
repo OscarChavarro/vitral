@@ -25,11 +25,11 @@ Pixmap XlibRGBAImageUncompressedRenderer::exportToPixmap(
     for ( int y = 0; y < height; y++ ) {
         for ( int x = 0; x < width; x++ ) {
             source.getPixelRgba(x, y, &pixel);
-            int alpha = static_cast<unsigned char>(pixel.a);
+            int alpha = static_cast<unsigned char>(pixel.getA());
             int rgb[3] = {
-                static_cast<unsigned char>(pixel.r),
-                static_cast<unsigned char>(pixel.g),
-                static_cast<unsigned char>(pixel.b)
+                static_cast<unsigned char>(pixel.getR()),
+                static_cast<unsigned char>(pixel.getG()),
+                static_cast<unsigned char>(pixel.getB())
             };
             for ( int c = 0; c < 3; c++ ) {
                 rgb[c] = (rgb[c] * alpha + backgroundRgb[c] * (255 - alpha)) /

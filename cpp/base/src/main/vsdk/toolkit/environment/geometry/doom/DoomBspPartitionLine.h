@@ -46,6 +46,7 @@ class DoomBspPartitionLine {
     @return the part of the line inside the window, owned by the caller, or nullptr when the line does not touch the
     window or the node has no direction
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomBspPartitionLine *clip(const DoomBspNode &node, const Bounds2Di &window);
 };
 

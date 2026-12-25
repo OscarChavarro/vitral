@@ -22,7 +22,7 @@ char signedByte(int value)
 
 int grayLevel(const RGBPixel& p)
 {
-    return (unsignedValue(p.r) + unsignedValue(p.g) + unsignedValue(p.b)) / 3;
+    return (unsignedValue(p.getR()) + unsignedValue(p.getG()) + unsignedValue(p.getB())) / 3;
 }
 
 }
@@ -40,23 +40,23 @@ int ImageProcessing::gammaCorrection8bits(int in, double gamma)
     return out;
 }
 
-void ImageProcessing::gammaCorrection(IndexedColorImageUncompressed* img,
+void ImageProcessing::gammaCorrection(IndexedColorImageUncompressed* imgRef,
                                       double gamma)
 {
     int x;
     int y;
     int val;
 
-    for ( x = 0; x < img->getXSize(); x++ ) {
-        for ( y = 0; y < img->getYSize(); y++ ) {
-            val = unsignedValue(img->getPixel(x, y));
+    for ( x = 0; x < imgRef->getXSize(); x++ ) {
+        for ( y = 0; y < imgRef->getYSize(); y++ ) {
+            val = unsignedValue(imgRef->getPixel(x, y));
             val = gammaCorrection8bits(val, gamma);
-            img->putPixel(x, y, signedByte(val));
+            imgRef->putPixel(x, y, signedByte(val));
         }
     }
 }
 
-void ImageProcessing::gammaCorrection(RGBImageUncompressed* img, double gamma)
+void ImageProcessing::gammaCorrection(RGBImageUncompressed* imgRef, double gamma)
 {
     int x;
     int y;
@@ -65,26 +65,26 @@ void ImageProcessing::gammaCorrection(RGBImageUncompressed* img, double gamma)
     int g;
     int b;
 
-    for ( x = 0; x < img->getXSize(); x++ ) {
-        for ( y = 0; y < img->getYSize(); y++ ) {
-            img->getPixelRgb(x, y, &p);
-            r = gammaCorrection8bits(unsignedValue(p.r), gamma);
-            g = gammaCorrection8bits(unsignedValue(p.g), gamma);
-            b = gammaCorrection8bits(unsignedValue(p.b), gamma);
-            p.r = signedByte(r);
-            p.g = signedByte(g);
-            p.b = signedByte(b);
-            img->putPixelRgb(x, y, &p);
+    for ( x = 0; x < imgRef->getXSize(); x++ ) {
+        for ( y = 0; y < imgRef->getYSize(); y++ ) {
+            imgRef->getPixelRgb(x, y, &p);
+            r = gammaCorrection8bits(unsignedValue(p.getR()), gamma);
+            g = gammaCorrection8bits(unsignedValue(p.getG()), gamma);
+            b = gammaCorrection8bits(unsignedValue(p.getB()), gamma);
+            p.setR(signedByte(r));
+            p.setG(signedByte(g));
+            p.setB(signedByte(b));
+            imgRef->putPixelRgb(x, y, &p);
         }
     }
 }
 
-void ImageProcessing::resize(Image* input, Image* output)
+void ImageProcessing::resize(Image* inputRef, Image* outputRef)
 {
-    int xSizeIn = input->getXSize();
-    int ySizeIn = input->getYSize();
-    int xSizeOut = output->getXSize();
-    int ySizeOut = output->getYSize();
+    int xSizeIn = inputRef->getXSize();
+    int ySizeIn = inputRef->getYSize();
+    int xSizeOut = outputRef->getXSize();
+    int ySizeOut = outputRef->getYSize();
     double u;
     double v;
     int x;
@@ -93,24 +93,25 @@ void ImageProcessing::resize(Image* input, Image* output)
     RGBPixel acum;
 
     if ( xSizeOut == xSizeIn && ySizeOut == ySizeIn ) {
-        copy(input, output);
+        copy(inputRef, outputRef);
     }
     else if ( xSizeOut > xSizeIn && ySizeOut > ySizeIn ) {
         for ( x = 0; x < xSizeOut; x++ ) {
             for ( y = 0; y < ySizeOut; y++ ) {
                 u = ((double)x)/((double)(xSizeOut));
                 v = ((double)y)/((double)(ySizeOut));
-                ColorRgb* source = input->getColorRgbBiLinear(u, v);
-                target.r = signedByte((int)(source->r()*255));
-                target.g = signedByte((int)(source->g()*255));
-                target.b = signedByte((int)(source->b()*255));
+                /// OWN: deleted in this function.
+                ColorRgb* source = inputRef->getColorRgbBiLinear(u, v);
+                target.setR(signedByte((int)(source->r()*255)));
+                target.setG(signedByte((int)(source->g()*255)));
+                target.setB(signedByte((int)(source->b()*255)));
                 delete source;
-                output->putPixelRgb(x, y, &target);
+                outputRef->putPixelRgb(x, y, &target);
             }
         }
     }
     else {
-        output->init(xSizeOut, ySizeOut);
+        outputRef->init(xSizeOut, ySizeOut);
         double xf = (((double)xSizeIn) / ((double)xSizeOut));
         double yf = (((double)ySizeIn) / ((double)ySizeOut));
         // A dimension that grows takes one input pixel
@@ -137,44 +138,44 @@ void ImageProcessing::resize(Image* input, Image* output)
                     y0 = (int)(((double)yy)*yf);
                     y1 = y0 + yfi;
                     for ( y = y0; y < y1 && y < ySizeIn; y++ ) {
-                        input->getPixelRgb(x, y, &target);
-                        acumr += unsignedValue(target.r);
-                        acumg += unsignedValue(target.g);
-                        acumb += unsignedValue(target.b);
+                        inputRef->getPixelRgb(x, y, &target);
+                        acumr += unsignedValue(target.getR());
+                        acumg += unsignedValue(target.getG());
+                        acumb += unsignedValue(target.getB());
                     }
                 }
 
-                acum.r = signedByte((int)(acumr / w));
-                acum.g = signedByte((int)(acumg / w));
-                acum.b = signedByte((int)(acumb / w));
+                acum.setR(signedByte((int)(acumr / w)));
+                acum.setG(signedByte((int)(acumg / w)));
+                acum.setB(signedByte((int)(acumb / w)));
 
-                output->putPixelRgb(xx, yy, &acum);
+                outputRef->putPixelRgb(xx, yy, &acum);
             }
         }
     }
 }
 
-void ImageProcessing::copy(Image* input, Image* output)
+void ImageProcessing::copy(Image* inputRef, Image* outputRef)
 {
-    int xSize = input->getXSize();
-    int ySize = input->getYSize();
+    int xSize = inputRef->getXSize();
+    int ySize = inputRef->getYSize();
     int x;
     int y;
     RGBPixel target;
 
-    output->init(xSize, ySize);
+    outputRef->init(xSize, ySize);
     for ( x = 0; x < xSize; x++ ) {
         for ( y = 0; y < ySize; y++ ) {
-            input->getPixelRgb(x, y, &target);
-            output->putPixelRgb(x, y, &target);
+            inputRef->getPixelRgb(x, y, &target);
+            outputRef->putPixelRgb(x, y, &target);
         }
     }
 }
 
-void ImageProcessing::squareFill(Image* input, Image* output)
+void ImageProcessing::squareFill(Image* inputRef, Image* outputRef)
 {
-    int xSize = input->getXSize();
-    int ySize = input->getYSize();
+    int xSize = inputRef->getXSize();
+    int ySize = inputRef->getYSize();
     int x;
     int y;
     RGBPixel target;
@@ -183,7 +184,7 @@ void ImageProcessing::squareFill(Image* input, Image* output)
     if ( ySize > maxSize ) {
         maxSize = ySize;
     }
-    output->init(maxSize, maxSize);
+    outputRef->init(maxSize, maxSize);
 
     int dx;
     int dy;
@@ -191,31 +192,31 @@ void ImageProcessing::squareFill(Image* input, Image* output)
     dy = (maxSize-ySize)/2;
     for ( x = 0; x < xSize; x++ ) {
         for ( y = 0; y < ySize; y++ ) {
-            input->getPixelRgb(x, y, &target);
-            output->putPixelRgb(x+dx, y+dy, &target);
+            inputRef->getPixelRgb(x, y, &target);
+            outputRef->putPixelRgb(x+dx, y+dy, &target);
         }
     }
 }
 
-void ImageProcessing::frame(Image* input, Image* output, int border)
+void ImageProcessing::frame(Image* inputRef, Image* outputRef, int border)
 {
-    int xSize = input->getXSize();
-    int ySize = input->getYSize();
+    int xSize = inputRef->getXSize();
+    int ySize = inputRef->getYSize();
     int x;
     int y;
     RGBPixel target;
 
-    output->init(xSize+2*border, ySize+2*border);
+    outputRef->init(xSize+2*border, ySize+2*border);
 
     for ( x = 0; x < xSize; x++ ) {
         for ( y = 0; y < ySize; y++ ) {
-            input->getPixelRgb(x, y, &target);
-            output->putPixelRgb(x+border, y+border, &target);
+            inputRef->getPixelRgb(x, y, &target);
+            outputRef->putPixelRgb(x+border, y+border, &target);
         }
     }
 }
 
-void ImageProcessing::extractRoi(Image* source, Image* roi,
+void ImageProcessing::extractRoi(Image* sourceRef, Image* roiRef,
     int x0Roi, int y0Roi, int x1Roi, int y1Roi)
 {
     int tmp;
@@ -235,10 +236,10 @@ void ImageProcessing::extractRoi(Image* source, Image* roi,
     }
     if ( x0Roi < 0 ) x0Roi = 0;
     if ( y0Roi < 0 ) y0Roi = 0;
-    if ( x1Roi >= source->getXSize() ) x1Roi = source->getXSize()-1;
-    if ( y1Roi >= source->getYSize() ) y1Roi = source->getYSize()-1;
-    if ( x0Roi >= source->getXSize() ||
-         y0Roi >= source->getYSize()) {
+    if ( x1Roi >= sourceRef->getXSize() ) x1Roi = sourceRef->getXSize()-1;
+    if ( y1Roi >= sourceRef->getYSize() ) y1Roi = sourceRef->getYSize()-1;
+    if ( x0Roi >= sourceRef->getXSize() ||
+         y0Roi >= sourceRef->getYSize()) {
         return;
     }
     dx = x1Roi - x0Roi + 1;
@@ -249,26 +250,26 @@ void ImageProcessing::extractRoi(Image* source, Image* roi,
     int x;
     int y;
 
-    roi->init(dx, dy);
+    roiRef->init(dx, dy);
     for ( x = 0; x < dx; x++ ) {
         for ( y = 0; y < dy; y++ ) {
-            source->getPixelRgb(x0Roi+x, y0Roi+y, &target);
-            roi->putPixelRgb(x, y, &target);
+            sourceRef->getPixelRgb(x0Roi+x, y0Roi+y, &target);
+            roiRef->putPixelRgb(x, y, &target);
         }
     }
 }
 
-bool ImageProcessing::processDistanceField(Image* inInput,
-    IndexedColorImageUncompressed* outOutput, int threshold)
+bool ImageProcessing::processDistanceField(Image* inInputRef,
+    IndexedColorImageUncompressed* outOutputRef, int threshold)
 {
-    if ( inInput == nullptr || outOutput == nullptr ) {
+    if ( inInputRef == nullptr || outOutputRef == nullptr ) {
         return false;
     }
 
-    int dx = inInput->getXSize();
-    int dy = inInput->getYSize();
+    int dx = inInputRef->getXSize();
+    int dy = inInputRef->getYSize();
 
-    if ( dx != outOutput->getXSize() || dy != outOutput->getYSize() ) {
+    if ( dx != outOutputRef->getXSize() || dy != outOutputRef->getYSize() ) {
         return false;
     }
 
@@ -290,7 +291,7 @@ bool ImageProcessing::processDistanceField(Image* inInput,
 
             for ( xx = 0; xx < dx; xx++ ) {
                 for ( yy = 0; yy < dy; yy++ ) {
-                    inInput->getPixelRgb(xx, yy, &p);
+                    inInputRef->getPixelRgb(xx, yy, &p);
                     val = grayLevel(p);
 
                     if ( val >= threshold ) {
@@ -307,24 +308,24 @@ bool ImageProcessing::processDistanceField(Image* inInput,
 
             // Set output value to current mindistance
             val = (int)((std::sqrt(mindist2) / maxdist)*255.0);
-            outOutput->putPixel(x, y, signedByte(val));
+            outOutputRef->putPixel(x, y, signedByte(val));
         }
     }
 
     return true;
 }
 
-bool ImageProcessing::processDistanceFieldWithArray(Image* inInput,
-    IndexedColorImageUncompressed* outOutput, int threshold)
+bool ImageProcessing::processDistanceFieldWithArray(Image* inInputRef,
+    IndexedColorImageUncompressed* outOutputRef, int threshold)
 {
-    if ( inInput == nullptr || outOutput == nullptr ) {
+    if ( inInputRef == nullptr || outOutputRef == nullptr ) {
         return false;
     }
 
-    int dx = inInput->getXSize();
-    int dy = inInput->getYSize();
+    int dx = inInputRef->getXSize();
+    int dy = inInputRef->getYSize();
 
-    if ( dx != outOutput->getXSize() || dy != outOutput->getYSize() ) {
+    if ( dx != outOutputRef->getXSize() || dy != outOutputRef->getYSize() ) {
         return false;
     }
 
@@ -338,7 +339,7 @@ bool ImageProcessing::processDistanceFieldWithArray(Image* inInput,
     java::ArrayList<int> ycoords;
     for ( x = 0; x < dx; x++ ) {
         for ( y = 0; y < dy; y++ ) {
-            inInput->getPixelRgb(x, y, &p);
+            inInputRef->getPixelRgb(x, y, &p);
             val = grayLevel(p);
             if ( val >= threshold ) {
                 xcoords.add(x);
@@ -372,7 +373,7 @@ bool ImageProcessing::processDistanceFieldWithArray(Image* inInput,
             }
             // Set output value to current mindistance
             val = (int)((std::sqrt(mindist2) / maxdist)*255.0);
-            outOutput->putPixel(x, y, signedByte(val));
+            outOutputRef->putPixel(x, y, signedByte(val));
         }
     }
     return true;

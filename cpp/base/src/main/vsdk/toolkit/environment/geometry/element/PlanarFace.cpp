@@ -102,7 +102,7 @@ Builds the face of the given three or four positions, in order. The face is
 invalid (see getStatus) for any other vertex count or when the polygon is
 degenerate (its normal cannot be computed)
 */
-PlanarFace::PlanarFace(const int inNumberOfVertices, const Vector3Dd *inPositions):
+PlanarFace::PlanarFace(const int inNumberOfVertices, const Vector3Dd *inPositionsRef):
     PlanarFace()
 {
     if ( inNumberOfVertices != 3 && inNumberOfVertices != 4 ) {
@@ -111,9 +111,9 @@ PlanarFace::PlanarFace(const int inNumberOfVertices, const Vector3Dd *inPosition
     }
     numberOfVertices = inNumberOfVertices;
     for ( int i = 0; i < numberOfVertices; i++ ) {
-        positionX[i] = inPositions[i].x();
-        positionY[i] = inPositions[i].y();
-        positionZ[i] = inPositions[i].z();
+        positionX[i] = inPositionsRef[i].x();
+        positionY[i] = inPositionsRef[i].y();
+        positionZ[i] = inPositionsRef[i].z();
     }
 
     if ( !computeNormal() ) {
@@ -271,7 +271,7 @@ one. Returns false when there is no real solution, or both or none are in the
 interval (numerical inaccuracy); a best guess is returned then
 */
 bool
-PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C, double *x) {
+PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C, double *xRef) {
     double D = B * B - 4.0 * A * C;
     double x1;
     double x2;
@@ -282,8 +282,8 @@ PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C,
         x2 = -C / B;
     } else {
         if ( D < -TOLERANCE * TOLERANCE ) {
-            *x = -B / (2. * A);
-            Logger::reportMessage("Patch", Logger::ERROR, "", java::String::format("Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, *x));
+            *xRef = -B / (2. * A);
+            Logger::reportMessage("Patch", Logger::ERROR, "", java::String::format("Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, *xRef));
             return false;
         }
 
@@ -293,14 +293,14 @@ PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C,
         x2 = (-B - D) * A;
 
         if ( x1 > -TOLERANCE && x1 < 1.0 + TOLERANCE ) {
-            *x = x1;
+            *xRef = x1;
             // Both in the interval: ambiguous, x1 taken
             return !(x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE);
         }
     }
 
     if ( x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE ) {
-        *x = x2;
+        *xRef = x2;
         return true;
     }
 
@@ -311,22 +311,22 @@ PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C,
     } else {
         d = -x1;
     }
-    *x = x1;
+    *xRef = x1;
     if ( x2 > 1.0 ) {
         if ( x2 - 1.0 < d ) {
-            *x = x2;
+            *xRef = x2;
         }
     } else {
         if ( 0.0 - x2 < d ) {
-            *x = x2;
+            *xRef = x2;
         }
     }
 
-    if ( *x < 0.0 ) {
-        *x = 0.0;
+    if ( *xRef < 0.0 ) {
+        *xRef = 0.0;
     }
-    if ( *x > 1.0 ) {
-        *x = 1.0;
+    if ( *xRef > 1.0 ) {
+        *xRef = 1.0;
     }
     return false;
 }
@@ -335,19 +335,19 @@ PlanarFace::solveQuadraticUnitInterval(double A, const double B, const double C,
 Position i projected along the dominant axis
 */
 void
-PlanarFace::projectedPosition(const int i, double *a, double *b) const {
+PlanarFace::projectedPosition(const int i, double *aRef, double *bRef) const {
     switch ( dominantAxis ) {
         case 0:
-            *a = positionY[i];
-            *b = positionZ[i];
+            *aRef = positionY[i];
+            *bRef = positionZ[i];
             break;
         case 1:
-            *a = positionX[i];
-            *b = positionZ[i];
+            *aRef = positionX[i];
+            *bRef = positionZ[i];
             break;
         default:
-            *a = positionX[i];
-            *b = positionY[i];
+            *aRef = positionX[i];
+            *bRef = positionY[i];
             break;
     }
 }
@@ -356,25 +356,25 @@ PlanarFace::projectedPosition(const int i, double *a, double *b) const {
 A point projected along the dominant axis
 */
 inline void
-PlanarFace::projectedPoint(const Vector3Dd &point, double *a, double *b) const {
+PlanarFace::projectedPoint(const Vector3Dd &point, double *aRef, double *bRef) const {
     switch ( dominantAxis ) {
         case 0:
-            *a = point.y();
-            *b = point.z();
+            *aRef = point.y();
+            *bRef = point.z();
             break;
         case 1:
-            *a = point.x();
-            *b = point.z();
+            *aRef = point.x();
+            *bRef = point.z();
             break;
         default:
-            *a = point.x();
-            *b = point.y();
+            *aRef = point.x();
+            *bRef = point.y();
             break;
     }
 }
 
 bool
-PlanarFace::triangleParameters(const Vector3Dd &point, Vector2Dd *uv) const {
+PlanarFace::triangleParameters(const Vector3Dd &point, Vector2Dd *uvRef) const {
     double vertices[6];
     for ( int i = 0; i < 3; i++ ) {
         projectedPosition(i, &vertices[2 * i], &vertices[2 * i + 1]);
@@ -382,11 +382,11 @@ PlanarFace::triangleParameters(const Vector3Dd &point, Vector2Dd *uv) const {
     double pointA;
     double pointB;
     projectedPoint(point, &pointA, &pointB);
-    return PlanarFaceParametrization::triangle(pointA, pointB, vertices, uv);
+    return PlanarFaceParametrization::triangle(pointA, pointB, vertices, uvRef);
 }
 
 bool
-PlanarFace::quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uv) const {
+PlanarFace::quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uvRef) const {
     double vertices[8];
     for ( int i = 0; i < 4; i++ ) {
         projectedPosition(i, &vertices[2 * i], &vertices[2 * i + 1]);
@@ -394,15 +394,15 @@ PlanarFace::quadrilateralParameters(const Vector3Dd &point, Vector2Dd *uv) const
     double pointA;
     double pointB;
     projectedPoint(point, &pointA, &pointB);
-    return PlanarFaceParametrization::quadrilateral(pointA, pointB, vertices, uv);
+    return PlanarFaceParametrization::quadrilateral(pointA, pointB, vertices, uvRef);
 }
 
 bool
-PlanarFace::parameters(const Vector3Dd &point, double *u, double *v) const {
+PlanarFace::parameters(const Vector3Dd &point, double *uRef, double *vRef) const {
     Vector2Dd uv;
     const bool inside = numberOfVertices == 3 ? triangleParameters(point, &uv) : quadrilateralParameters(point, &uv);
-    *u = uv.x();
-    *v = uv.y();
+    *uRef = uv.x();
+    *vRef = uv.y();
     return inside;
 }
 
@@ -423,28 +423,28 @@ Uniform coordinates are such that the area left of the line of points with
 u-coordinate u is u.A and the area under the line with v-coordinate v is v.A
 */
 void
-PlanarFace::biLinearToUniform(double *u, double *v) const {
+PlanarFace::biLinearToUniform(double *uRef, double *vRef) const {
     const double a = jacobianA;
     const double b = jacobianB;
     const double c = jacobianC;
-    *u = ((a + 0.5 * c) + 0.5 * b * (*u)) * (*u) / area;
-    *v = ((a + 0.5 * b) + 0.5 * c * (*v)) * (*v) / area;
+    *uRef = ((a + 0.5 * c) + 0.5 * b * (*uRef)) * (*uRef) / area;
+    *vRef = ((a + 0.5 * b) + 0.5 * c * (*vRef)) * (*vRef) / area;
 }
 
 void
-PlanarFace::uniformToBiLinear(double *u, double *v) const {
+PlanarFace::uniformToBiLinear(double *uRef, double *vRef) const {
     const double a = jacobianA;
     const double b = jacobianB;
     const double c = jacobianC;
     double A = 0.5 * b / area;
     double B = (a + 0.5 * c) / area;
-    double C = -(*u);
-    solveQuadraticUnitInterval(A, B, C, u);
+    double C = -(*uRef);
+    solveQuadraticUnitInterval(A, B, C, uRef);
 
     A = 0.5 * c / area;
     B = (a + 0.5 * b) / area;
-    C = -(*v);
-    solveQuadraticUnitInterval(A, B, C, v);
+    C = -(*vRef);
+    solveQuadraticUnitInterval(A, B, C, vRef);
 }
 
 Vector3Dd
@@ -456,10 +456,10 @@ PlanarFace::uniformPointAt(double u, double v) const {
 }
 
 bool
-PlanarFace::uniformParameters(const Vector3Dd &point, double *u, double *v) const {
-    const bool inside = parameters(point, u, v);
+PlanarFace::uniformParameters(const Vector3Dd &point, double *uRef, double *vRef) const {
+    const bool inside = parameters(point, uRef, vRef);
     if ( jacobianPresent ) {
-        biLinearToUniform(u, v);
+        biLinearToUniform(uRef, vRef);
     }
     return inside;
 }
@@ -489,9 +489,9 @@ PlanarFace::planeDistance(const Vector3Dd &point) const {
 }
 
 PlanarFace::Side
-PlanarFace::sideFacing(const Vector3Dd &direction, double *normalDotDirection) const {
+PlanarFace::sideFacing(const Vector3Dd &direction, double *normalDotDirectionRef) const {
     const double d = normalX * direction.x() + normalY * direction.y() + normalZ * direction.z();
-    *normalDotDirection = d;
+    *normalDotDirectionRef = d;
     if ( d > EPSILON ) {
         return Side::BACK;
     }
@@ -514,7 +514,7 @@ PlanarFace::rayHit(
     const bool acceptBack,
     const double minimumDistance,
     const double maximumDistance,
-    RayHit *hit) const
+    RayHit *hitRef) const
 {
     double normalDotDirection;
     const Side side = sideFacing(direction, &normalDotDirection);
@@ -530,12 +530,12 @@ PlanarFace::rayHit(
     const double pointX = origin.x() + distance * direction.x();
     const double pointY = origin.y() + distance * direction.y();
     const double pointZ = origin.z() + distance * direction.z();
-    hit->setSide(side);
-    hit->setDistance(distance);
-    hit->setPoint(pointX, pointY, pointZ);
+    hitRef->setSide(side);
+    hitRef->setDistance(distance);
+    hitRef->setPoint(pointX, pointY, pointZ);
     double u;
     double v;
     const bool inside = parameters(Vector3Dd(pointX, pointY, pointZ), &u, &v);
-    hit->setParameters(u, v);
+    hitRef->setParameters(u, v);
     return inside;
 }

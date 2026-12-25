@@ -123,7 +123,9 @@ MusPersistence::MusPersistence()
 
 MidiSequence *MusPersistence::importMus(PersistenceElement &in, int length)
 {
+    /// OWN: deleted in this function.
     const MusScore *score = importScore(in, length);
+    /// OWN: returned to the caller.
     MidiSequence *sequence = score == nullptr ? nullptr : new MidiSequence(score->getSequence());
     delete score;
     return sequence;
@@ -162,7 +164,9 @@ MusScore *MusPersistence::importScore(PersistenceElement &in, int length)
 
 MusHeader MusPersistence::importHeader(PersistenceElement &in, int length)
 {
-    PersistenceLabel *label = in.startLabel(HEADER_TYPE, "header");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(HEADER_TYPE, "header");
     try
     {
         java::String id;
@@ -176,15 +180,15 @@ MusHeader MusPersistence::importHeader(PersistenceElement &in, int length)
         readUInt16LE(in);
         const java::ArrayList<int> instruments = importInstruments(
             in, java::Math::min(instrumentCount, (java::Math::min(scoreStart, length) - HEADER_SIZE) / 2));
-        in.endLabel(label);
-        label = nullptr;
+        in.endLabel(labelRef);
+        labelRef = nullptr;
         return MusHeader(scoreLength, scoreStart, primaryChannels, secondaryChannels, instruments);
     }
     catch (...)
     {
-        if (label != nullptr)
+        if (labelRef != nullptr)
         {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         throw;
     }
@@ -197,7 +201,9 @@ java::ArrayList<int> MusPersistence::importInstruments(PersistenceElement &in, i
     {
         return instruments;
     }
-    PersistenceLabel *label = in.startLabel(INSTRUMENTS_TYPE, "instruments");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(INSTRUMENTS_TYPE, "instruments");
     try
     {
         for (int i = 0; i < count; i++)
@@ -208,16 +214,18 @@ java::ArrayList<int> MusPersistence::importInstruments(PersistenceElement &in, i
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return instruments;
 }
 
 void MusPersistence::importTrack(PersistenceElement &in, Conversion &conversion)
 {
-    PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *trackLabelRef = in.startLabel(TRACK_TYPE, "track");
     try
     {
         while (conversion.valid && !conversion.ended)
@@ -227,15 +235,15 @@ void MusPersistence::importTrack(PersistenceElement &in, Conversion &conversion)
     }
     catch (...)
     {
-        in.endLabel(trackLabel);
+        in.endLabel(trackLabelRef);
         throw;
     }
-    in.endLabel(trackLabel);
+    in.endLabel(trackLabelRef);
 }
 
-void MusPersistence::describe(PersistenceLabel *label, const Conversion &conversion)
+void MusPersistence::describe(PersistenceLabel *labelRef, const Conversion &conversion)
 {
-    if (label == &PersistenceLabel::NONE)
+    if (labelRef == &PersistenceLabel::NONE)
     {
         return;
     }
@@ -245,25 +253,27 @@ void MusPersistence::describe(PersistenceLabel *label, const Conversion &convers
     {
         text = text + ", then " + java::String::valueOf(static_cast<long>(conversion.delay)) + " ticks";
     }
-    label->setText(text);
+    labelRef->setText(text);
 }
 
 void MusPersistence::importEvent(PersistenceElement &in, Conversion &conversion)
 {
-    PersistenceLabel *label = in.startLabel(EVENT_TYPE, "event");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(EVENT_TYPE, "event");
     try
     {
-        importEventFields(in, label, conversion);
+        importEventFields(in, labelRef, conversion);
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
 }
 
-void MusPersistence::importEventFields(PersistenceElement &in, PersistenceLabel *label, Conversion &conversion)
+void MusPersistence::importEventFields(PersistenceElement &in, PersistenceLabel *labelRef, Conversion &conversion)
 {
     conversion.delay = 0;
     if (!conversion.take(1))
@@ -361,7 +371,7 @@ void MusPersistence::importEventFields(PersistenceElement &in, PersistenceLabel 
     }
     if (conversion.valid)
     {
-        describe(label, conversion);
+        describe(labelRef, conversion);
     }
 }
 

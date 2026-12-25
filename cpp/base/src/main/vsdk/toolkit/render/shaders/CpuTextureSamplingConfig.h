@@ -15,8 +15,10 @@ private:
 
 public:
     static void setTextureOffsetTexels(double uTexels, double vTexels);
-    static ColorRgb sample(Image* texture, double u, double v);
-    static Vector3Dd sampleNormal(NormalMap* normalMap, double u, double v);
+    /// BORROW: `textureRef`: valid during the call; never deleted here.
+    static ColorRgb sample(Image* textureRef, double u, double v);
+    /// BORROW: `normalMapRef`: valid during the call; never deleted here.
+    static Vector3Dd sampleNormal(NormalMap* normalMapRef, double u, double v);
 };
 
 #endif

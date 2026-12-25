@@ -115,24 +115,24 @@ int PlanarHalfSpace::doContainmentTest(const Vector3Dd& point, double tolerance)
 }
 
 RayFirstHitStatus PlanarHalfSpace::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (boundary) *boundary = RayBoundary();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     RayBoundary planeBoundary;
-    const RayFirstHitStatus status = plane.queryFirstHit(ray, query, hit,
-        boundary ? &planeBoundary : nullptr);
-    if (status == RayFirstHitStatus::Hit && boundary) *boundary = RayBoundary(planeBoundary.getT(), this);
+    const RayFirstHitStatus status = plane.queryFirstHit(ray, query, hitRef,
+        boundaryRef ? &planeBoundary : nullptr);
+    if (status == RayFirstHitStatus::Hit && boundaryRef) *boundaryRef = RayBoundary(planeBoundary.getT(), this);
     return status;
 }
 
 RayFirstHitStatus PlanarHalfSpace::querySurfaceDetail(const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !java::Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    return plane.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &plane, boundary.isNormalReversed()), hit);
+    return plane.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &plane, boundary.isNormalReversed()), hitRef);
 }
 
 RayCrossingSupport PlanarHalfSpace::emitRayCrossings(const Ray& ray,
@@ -188,14 +188,14 @@ RaySolidQueryStatus PlanarHalfSpace::classifyRay(const Ray& ray,
     return RaySolidQueryStatus::Supported;
 }
 
-bool PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+bool PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), hit) == RayFirstHitStatus::Hit;
+    return queryFirstHit(ray, RayCrossingQuery(0, java::Double::POSITIVE_INFINITY), hitRef) == RayFirstHitStatus::Hit;
 }
 
-void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    plane.doExtraInformation(ray, t, hit);
+    plane.doExtraInformation(ray, t, hitRef);
 }
 
 //= Boundary representation =============================================
@@ -231,6 +231,7 @@ PolyhedralBoundedSolid* PlanarHalfSpace::exportToPolyhedralBoundedSolid(
     };
     Matrix4x4d frame(frameValues);
 
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid = Box(
         Vector3Dd(-halfSize, -halfSize, -depth),
         Vector3Dd(halfSize, halfSize, 0)).exportToPolyhedralBoundedSolid();

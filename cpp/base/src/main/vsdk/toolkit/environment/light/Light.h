@@ -33,11 +33,15 @@ class Light : public Entity {
 
     virtual bool isAmbient() const;
 
+    /// BORROW: `directionOutRef`, `maxShadowDistanceOutRef`: valid during the call; never deleted
+    /// here.
     virtual void getDirectionAndDistance(const Vector3Dd &surfacePoint,
-        Vector3Dd *directionOut, double *maxShadowDistanceOut) const = 0;
+        Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const = 0;
 
-    virtual double evaluateLightResponseFactor(const Ray *lightSourceRay) const = 0;
+    /// BORROW: `lightSourceRayRef`: valid during the call; never deleted here.
+    virtual double evaluateLightResponseFactor(const Ray *lightSourceRayRef) const = 0;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Light *copy() const = 0;
 };
 

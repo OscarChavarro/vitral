@@ -5,43 +5,45 @@
 
 //= _WrlScope ================================================================
 
-_WrlScope::_WrlScope(const java::ArrayList<WrlFieldDeclaration> *inInterfaceDeclarations):
+_WrlScope::_WrlScope(const java::ArrayList<WrlFieldDeclaration> *inInterfaceDeclarationsRef):
     names(),
     types(),
-    interfaceDeclarations(inInterfaceDeclarations)
+    interfaceDeclarationsRef(inInterfaceDeclarationsRef)
 {
 }
 
 void
-_WrlScope::define(const java::String &name, const WrlNode *node)
+_WrlScope::define(const java::String &name, const WrlNode *nodeRef)
 {
-    names.put(name, node);
+    names.put(name, nodeRef);
 }
 
 const WrlNode *
 _WrlScope::findName(const java::String &name) const
 {
-    const WrlNode *const *node = names.get(name);
-    return node == nullptr ? nullptr : *node;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *nodeRef = names.get(name);
+    return nodeRef == nullptr ? nullptr : *nodeRef;
 }
 
 void
-_WrlScope::declareType(const WrlNodeType *type)
+_WrlScope::declareType(const WrlNodeType *typeRef)
 {
-    types.put(type->getName(), type);
+    types.put(typeRef->getName(), typeRef);
 }
 
 const WrlNodeType *
 _WrlScope::findType(const java::String &name) const
 {
-    const WrlNodeType *const *type = types.get(name);
-    return type == nullptr ? nullptr : *type;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNodeType *const *typeRef = types.get(name);
+    return typeRef == nullptr ? nullptr : *typeRef;
 }
 
 const java::ArrayList<WrlFieldDeclaration> *
 _WrlScope::getInterfaceDeclarations() const
 {
-    return interfaceDeclarations;
+    return interfaceDeclarationsRef;
 }
 
 //= Helpers ===================================================================
@@ -81,13 +83,14 @@ isMappable(WrlFieldAccess inner, WrlFieldAccess outer)
     return inner == outer;
 }
 
+/// BORROW: `accessRef`: valid during the call; never deleted here.
 bool
-accessFromName(const java::String &name, WrlFieldAccess *access)
+accessFromName(const java::String &name, WrlFieldAccess *accessRef)
 {
     for ( int i = WRL_FIELD; i <= WRL_EVENT_OUT; i++ ) {
         WrlFieldAccess candidate = static_cast<WrlFieldAccess>(i);
         if ( name.equals(WrlFieldDeclaration::getAccessName(candidate)) ) {
-            *access = candidate;
+            *accessRef = candidate;
             return true;
         }
     }
@@ -119,9 +122,9 @@ hexDigit(char c)
 
 //= _WrlParser ================================================================
 
-_WrlParser::_WrlParser(PersistenceElement *source, java::ArrayList<WrlDiagnostic> *inDiagnostics):
-    tokenizer(source),
-    diagnostics(inDiagnostics),
+_WrlParser::_WrlParser(PersistenceElement *sourceRef, java::ArrayList<WrlDiagnostic> *inDiagnosticsRef):
+    tokenizer(sourceRef),
+    diagnosticsRef(inDiagnosticsRef),
     failed(false),
     nodes(),
     prototypes(),
@@ -158,8 +161,8 @@ _WrlParser::deleteOwned()
 void
 _WrlParser::report(WrlDiagnosticSeverity severity, int line, const java::String &message)
 {
-    if ( diagnostics != nullptr ) {
-        diagnostics->add(WrlDiagnostic(severity, line, message));
+    if ( diagnosticsRef != nullptr ) {
+        diagnosticsRef->add(WrlDiagnostic(severity, line, message));
     }
 }
 
@@ -183,25 +186,25 @@ _WrlParser::failAt(const _WrlToken &token, const java::String &expected)
 }
 
 bool
-_WrlParser::expect(const char *symbol, const char *context)
+_WrlParser::expect(const char *symbolRef, const char *contextRef)
 {
     _WrlToken token = tokenizer.next();
-    if ( token.is(symbol) ) {
+    if ( token.is(symbolRef) ) {
         return true;
     }
-    failAt(token, java::String("\"") + symbol + "\" expected " + context);
+    failAt(token, java::String("\"") + symbolRef + "\" expected " + contextRef);
     return false;
 }
 
 bool
-_WrlParser::expectWord(java::String *word, const char *what)
+_WrlParser::expectWord(java::String *wordRef, const char *whatRef)
 {
     _WrlToken token = tokenizer.next();
     if ( token.getKind() == WRL_TOKEN_WORD ) {
-        *word = token.getText();
+        *wordRef = token.getText();
         return true;
     }
-    failAt(token, java::String(what) + " expected");
+    failAt(token, java::String(whatRef) + " expected");
     return false;
 }
 
@@ -215,9 +218,10 @@ const WrlNodeType *
 _WrlParser::findType(const java::String &name) const
 {
     for ( long i = scopes.size() - 1; i >= 0; i-- ) {
-        const WrlNodeType *type = scopes.get(i)->findType(name);
-        if ( type != nullptr ) {
-            return type;
+        /// BORROW: result of `_WrlScope::findType`; valid in this function; never deleted here.
+        const WrlNodeType *typeRef = scopes.get(i)->findType(name);
+        if ( typeRef != nullptr ) {
+            return typeRef;
         }
     }
     return WrlBuiltInNodeTypes::find(name);
@@ -248,6 +252,7 @@ _WrlParser::parseDocument()
         deleteOwned();
         return nullptr;
     }
+    /// OWN: returned to the caller.
     WrlDocument *document = new WrlDocument(header, statements, nodes, prototypes, routes);
     nodes.clear();
     prototypes.clear();
@@ -256,7 +261,7 @@ _WrlParser::parseDocument()
 }
 
 bool
-_WrlParser::parseInterfaceTable(java::ArrayList<WrlNodeType *> *types)
+_WrlParser::parseInterfaceTable(java::ArrayList<WrlNodeType *> *typesRef)
 {
     scopes.add(new _WrlScope(nullptr));
     while ( !failed && tokenizer.peek().getKind() != WRL_TOKEN_END ) {
@@ -270,7 +275,7 @@ _WrlParser::parseInterfaceTable(java::ArrayList<WrlNodeType *> *types)
             parseDeclaration(access, &declarations, true, false, true);
         }
         if ( !failed && expect("]", "at the end of the interface") ) {
-            types->add(new WrlNodeType(name, declarations, nullptr, name.equals("Script")));
+            typesRef->add(new WrlNodeType(name, declarations, nullptr, name.equals("Script")));
         }
     }
     deleteOwned();
@@ -278,7 +283,7 @@ _WrlParser::parseInterfaceTable(java::ArrayList<WrlNodeType *> *types)
 }
 
 void
-_WrlParser::parseStatements(java::ArrayList<WrlStatement> *statements, bool inProtoBody)
+_WrlParser::parseStatements(java::ArrayList<WrlStatement> *statementsRef, bool inProtoBody)
 {
     while ( !failed ) {
         _WrlToken token = tokenizer.peek();
@@ -294,39 +299,41 @@ _WrlParser::parseStatements(java::ArrayList<WrlStatement> *statements, bool inPr
             }
             return;
         }
-        parseStatement(statements);
+        parseStatement(statementsRef);
     }
 }
 
 void
-_WrlParser::parseStatement(java::ArrayList<WrlStatement> *statements)
+_WrlParser::parseStatement(java::ArrayList<WrlStatement> *statementsRef)
 {
     _WrlToken token = tokenizer.peek();
     if ( token.is("PROTO") ) {
         tokenizer.next();
-        parseProto(token.getLine(), statements);
+        parseProto(token.getLine(), statementsRef);
     } else if ( token.is("EXTERNPROTO") ) {
         tokenizer.next();
-        parseExternProto(token.getLine(), statements);
+        parseExternProto(token.getLine(), statementsRef);
     } else if ( token.is("ROUTE") ) {
         tokenizer.next();
-        parseRoute(token.getLine(), statements);
+        parseRoute(token.getLine(), statementsRef);
     } else {
-        const WrlNode *node = nullptr;
-        if ( parseNodeStatement(&node) && node != nullptr ) {
-            statements->add(WrlStatement::ofNode(node));
+        /// ARENA: node of the `nodes` list of this parser; deleted with the document; null if
+        /// skipped.
+        const WrlNode *nodeRef = nullptr;
+        if ( parseNodeStatement(&nodeRef) && nodeRef != nullptr ) {
+            statementsRef->add(WrlStatement::ofNode(nodeRef));
         }
     }
 }
 
 /**
-`node`, `DEF name node` or `USE name`. *node is nullptr (and true is
+`nodeRef`, `DEF name node` or `USE name`. *node is nullptr (and true is
 returned) for a node that was reported and skipped
 */
 bool
-_WrlParser::parseNodeStatement(const WrlNode **node)
+_WrlParser::parseNodeStatement(const WrlNode **nodeRef)
 {
-    *node = nullptr;
+    *nodeRef = nullptr;
     _WrlToken token = tokenizer.next();
     if ( token.is("DEF") ) {
         java::String name;
@@ -334,11 +341,11 @@ _WrlParser::parseNodeStatement(const WrlNode **node)
             return false;
         }
         _WrlToken typeToken = tokenizer.next();
-        if ( !parseNode(name, typeToken, node) ) {
+        if ( !parseNode(name, typeToken, nodeRef) ) {
             return false;
         }
-        if ( *node != nullptr ) {
-            currentScope()->define(name, *node);
+        if ( *nodeRef != nullptr ) {
+            currentScope()->define(name, *nodeRef);
         }
         return true;
     }
@@ -347,28 +354,29 @@ _WrlParser::parseNodeStatement(const WrlNode **node)
         if ( !expectWord(&name, "a name after USE") ) {
             return false;
         }
-        *node = currentScope()->findName(name);
-        if ( *node == nullptr ) {
+        *nodeRef = currentScope()->findName(name);
+        if ( *nodeRef == nullptr ) {
             report(WRL_ERROR, token.getLine(), java::String("USE of the undefined name ") + name);
         }
         return true;
     }
-    return parseNode(java::String(), token, node);
+    return parseNode(java::String(), token, nodeRef);
 }
 
 bool
-_WrlParser::parseNode(const java::String &defName, const _WrlToken &typeToken, const WrlNode **node)
+_WrlParser::parseNode(const java::String &defName, const _WrlToken &typeToken, const WrlNode **nodeRef)
 {
-    *node = nullptr;
+    *nodeRef = nullptr;
     if ( typeToken.getKind() != WRL_TOKEN_WORD || typeToken.is("NULL") || typeToken.is("IS") ) {
         failAt(typeToken, java::String("a node expected"));
         return false;
     }
-    const WrlNodeType *type = findType(typeToken.getText());
+    /// BORROW: result of `_WrlParser::findType`; valid in this function; never deleted here.
+    const WrlNodeType *typeRef = findType(typeToken.getText());
     if ( !expect("{", "after the node type") ) {
         return false;
     }
-    if ( type == nullptr ) {
+    if ( typeRef == nullptr ) {
         report(WRL_ERROR, typeToken.getLine(), java::String("unknown node type ") + typeToken.getText());
         skipBlock("{", "}");
         return !failed;
@@ -384,55 +392,58 @@ _WrlParser::parseNode(const java::String &defName, const _WrlToken &typeToken, c
             break;
         }
         if ( token.getKind() == WRL_TOKEN_END ) {
-            fail(token.getLine(), java::String("end of file inside the node ") + type->getName());
+            fail(token.getLine(), java::String("end of file inside the node ") + typeRef->getName());
             break;
         }
-        parseNodeBodyElement(type, &fields, &interfaceDeclarations, &statements);
+        parseNodeBodyElement(typeRef, &fields, &interfaceDeclarations, &statements);
     }
     if ( failed ) {
         return false;
     }
-    WrlNode *created = new WrlNode(type, defName, fields, interfaceDeclarations, statements,
+    /// OWN: ownership passes to the `nodes` list, and then to the document.
+    WrlNode *created = new WrlNode(typeRef, defName, fields, interfaceDeclarations, statements,
         typeToken.getLine());
     nodes.add(created);
-    *node = created;
+    *nodeRef = created;
     return true;
 }
 
 void
 _WrlParser::parseNodeBodyElement(
-    const WrlNodeType *type,
-    java::ArrayList<WrlNodeField> *fields,
-    java::ArrayList<WrlFieldDeclaration> *interfaceDeclarations,
-    java::ArrayList<WrlStatement> *statements)
+    const WrlNodeType *typeRef,
+    java::ArrayList<WrlNodeField> *fieldsRef,
+    java::ArrayList<WrlFieldDeclaration> *interfaceDeclarationsRef,
+    java::ArrayList<WrlStatement> *statementsRef)
 {
     _WrlToken token = tokenizer.next();
     if ( token.getKind() != WRL_TOKEN_WORD ) {
-        failAt(token, java::String("a field of ") + type->getName() + " expected");
+        failAt(token, java::String("a field of ") + typeRef->getName() + " expected");
         return;
     }
     if ( token.is("PROTO") ) {
-        parseProto(token.getLine(), statements);
+        parseProto(token.getLine(), statementsRef);
         return;
     }
     if ( token.is("EXTERNPROTO") ) {
-        parseExternProto(token.getLine(), statements);
+        parseExternProto(token.getLine(), statementsRef);
         return;
     }
     if ( token.is("ROUTE") ) {
-        parseRoute(token.getLine(), statements);
+        parseRoute(token.getLine(), statementsRef);
         return;
     }
     WrlFieldAccess access;
-    if ( type->isScript() && accessFromName(token.getText(), &access) ) {
-        parseDeclaration(token, interfaceDeclarations, true, true, false);
+    if ( typeRef->isScript() && accessFromName(token.getText(), &access) ) {
+        parseDeclaration(token, interfaceDeclarationsRef, true, true, false);
         return;
     }
 
     const java::String &name = token.getText();
-    const WrlFieldDeclaration *declaration = type->findDeclaration(name);
-    if ( declaration == nullptr ) {
-        declaration = WrlNodeType::findIn(*interfaceDeclarations, name);
+    /// BORROW: result of `WrlNodeType::findDeclaration`, result of `WrlNodeType::findEventIn`,
+    /// result of `WrlNodeType::findEventOut`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *declarationRef = typeRef->findDeclaration(name);
+    if ( declarationRef == nullptr ) {
+        declarationRef = WrlNodeType::findIn(*interfaceDeclarationsRef, name);
     }
     if ( tokenizer.peek().is("IS") ) {
         tokenizer.next();
@@ -440,41 +451,41 @@ _WrlParser::parseNodeBodyElement(
         if ( !expectWord(&target, "an interface name after IS") ) {
             return;
         }
-        if ( declaration == nullptr ) {
-            declaration = type->findEventIn(name);
+        if ( declarationRef == nullptr ) {
+            declarationRef = typeRef->findEventIn(name);
         }
-        if ( declaration == nullptr ) {
-            declaration = type->findEventOut(name);
+        if ( declarationRef == nullptr ) {
+            declarationRef = typeRef->findEventOut(name);
         }
-        if ( declaration == nullptr ) {
-            report(WRL_ERROR, token.getLine(), type->getName() + " has no field or event " + name);
-        } else if ( checkIsTarget(*declaration, name, token.getLine(), target) ) {
-            fields->add(WrlNodeField(name, target));
+        if ( declarationRef == nullptr ) {
+            report(WRL_ERROR, token.getLine(), typeRef->getName() + " has no field or event " + name);
+        } else if ( checkIsTarget(*declarationRef, name, token.getLine(), target) ) {
+            fieldsRef->add(WrlNodeField(name, target));
         }
         return;
     }
-    if ( declaration == nullptr ) {
-        report(WRL_ERROR, token.getLine(), type->getName() + " has no field " + name);
+    if ( declarationRef == nullptr ) {
+        report(WRL_ERROR, token.getLine(), typeRef->getName() + " has no field " + name);
         skipValue();
         return;
     }
-    if ( !declaration->holdsValue() ) {
-        fail(token.getLine(), java::String(WrlFieldDeclaration::getAccessName(declaration->getAccess())) +
-            " " + name + " of " + type->getName() + " can not have a value");
+    if ( !declarationRef->holdsValue() ) {
+        fail(token.getLine(), java::String(WrlFieldDeclaration::getAccessName(declarationRef->getAccess())) +
+            " " + name + " of " + typeRef->getName() + " can not have a value");
         return;
     }
     WrlFieldValue value;
-    if ( !parseValue(declaration->getType(), &value) ) {
+    if ( !parseValue(declarationRef->getType(), &value) ) {
         return;
     }
-    for ( long i = 0; i < fields->size(); i++ ) {
-        if ( fields->get(i).getName().equals(name) ) {
+    for ( long i = 0; i < fieldsRef->size(); i++ ) {
+        if ( fieldsRef->get(i).getName().equals(name) ) {
             report(WRL_WARNING, token.getLine(), java::String("field ") + name +
                 " is written twice; the last value is used");
             break;
         }
     }
-    fields->add(WrlNodeField(name, value));
+    fieldsRef->add(WrlNodeField(name, value));
 }
 
 /**
@@ -485,7 +496,7 @@ name value`, `eventIn type name`, and in a Script inside a PROTO body
 bool
 _WrlParser::parseDeclaration(
     const _WrlToken &accessToken,
-    java::ArrayList<WrlFieldDeclaration> *declarations,
+    java::ArrayList<WrlFieldDeclaration> *declarationsRef,
     bool withValues,
     bool mayMap,
     bool exposedAllowed)
@@ -511,7 +522,7 @@ _WrlParser::parseDeclaration(
     if ( !expectWord(&name, "a field name") ) {
         return false;
     }
-    if ( WrlNodeType::findIn(*declarations, name) != nullptr ) {
+    if ( WrlNodeType::findIn(*declarationsRef, name) != nullptr ) {
         report(WRL_ERROR, accessToken.getLine(), java::String("the interface declares ") + name + " twice");
     }
     if ( mayMap && tokenizer.peek().is("IS") ) {
@@ -522,7 +533,7 @@ _WrlParser::parseDeclaration(
         }
         WrlFieldDeclaration inner(access, type, name, false, WrlFieldValue(), java::String());
         if ( checkIsTarget(inner, name, accessToken.getLine(), target) ) {
-            declarations->add(WrlFieldDeclaration(access, type, name, false, WrlFieldValue(), target));
+            declarationsRef->add(WrlFieldDeclaration(access, type, name, false, WrlFieldValue(), target));
         }
         return !failed;
     }
@@ -534,7 +545,7 @@ _WrlParser::parseDeclaration(
         }
         hasValue = true;
     }
-    declarations->add(WrlFieldDeclaration(access, type, name, hasValue, value, java::String()));
+    declarationsRef->add(WrlFieldDeclaration(access, type, name, hasValue, value, java::String()));
     return true;
 }
 
@@ -546,35 +557,38 @@ _WrlParser::checkIsTarget(
     int line,
     const java::String &target)
 {
-    const java::ArrayList<WrlFieldDeclaration> *interfaceDeclarations =
+    /// BORROW: result of `_WrlScope::getInterfaceDeclarations`; valid in this function; never
+    /// deleted here.
+    const java::ArrayList<WrlFieldDeclaration> *interfaceDeclarationsRef =
         currentScope()->getInterfaceDeclarations();
-    if ( interfaceDeclarations == nullptr ) {
+    if ( interfaceDeclarationsRef == nullptr ) {
         report(WRL_ERROR, line, java::String("IS outside a PROTO body"));
         return false;
     }
-    const WrlFieldDeclaration *outer = WrlNodeType::findIn(*interfaceDeclarations, target);
-    if ( outer == nullptr ) {
+    /// BORROW: result of `WrlNodeType::findIn`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *outerRef = WrlNodeType::findIn(*interfaceDeclarationsRef, target);
+    if ( outerRef == nullptr ) {
         report(WRL_ERROR, line, java::String("IS refers to ") + target +
             ", which the PROTO interface does not declare");
         return false;
     }
-    if ( outer->getType() != inner.getType() ) {
+    if ( outerRef->getType() != inner.getType() ) {
         report(WRL_ERROR, line, java::String("IS maps ") + WrlFieldType::getName(inner.getType()) + " " +
-            innerName + " to the " + WrlFieldType::getName(outer->getType()) + " " +
-            WrlFieldDeclaration::getAccessName(outer->getAccess()) + " " + target);
+            innerName + " to the " + WrlFieldType::getName(outerRef->getType()) + " " +
+            WrlFieldDeclaration::getAccessName(outerRef->getAccess()) + " " + target);
         return false;
     }
-    if ( !isMappable(inner.getAccess(), outer->getAccess()) ) {
+    if ( !isMappable(inner.getAccess(), outerRef->getAccess()) ) {
         report(WRL_ERROR, line, java::String("IS can not map the ") +
             WrlFieldDeclaration::getAccessName(inner.getAccess()) + " " + innerName + " to the " +
-            WrlFieldDeclaration::getAccessName(outer->getAccess()) + " " + target);
+            WrlFieldDeclaration::getAccessName(outerRef->getAccess()) + " " + target);
         return false;
     }
     return true;
 }
 
 void
-_WrlParser::parseProto(int line, java::ArrayList<WrlStatement> *statements)
+_WrlParser::parseProto(int line, java::ArrayList<WrlStatement> *statementsRef)
 {
     java::String name;
     if ( !expectWord(&name, "a PROTO name") || !expect("[", "after the PROTO name") ) {
@@ -589,6 +603,7 @@ _WrlParser::parseProto(int line, java::ArrayList<WrlStatement> *statements)
          !expect("{", "at the start of the PROTO body") ) {
         return;
     }
+    /// OWN: handed to list `scopes`, deleted in this function.
     _WrlScope *scope = new _WrlScope(&declarations);
     scopes.add(scope);
     java::ArrayList<WrlStatement> body;
@@ -607,14 +622,15 @@ _WrlParser::parseProto(int line, java::ArrayList<WrlStatement> *statements)
     if ( !hasNode ) {
         report(WRL_ERROR, line, java::String("the PROTO ") + name + " has no node in its body");
     }
+    /// OWN: handed to list `prototypes`, handed to `prototypeRef`.
     WrlPrototype *prototype = new WrlPrototype(name, declarations, body, line);
     prototypes.add(prototype);
     currentScope()->declareType(prototype->getNodeType());
-    statements->add(WrlStatement::ofPrototype(prototype));
+    statementsRef->add(WrlStatement::ofPrototype(prototype));
 }
 
 void
-_WrlParser::parseExternProto(int line, java::ArrayList<WrlStatement> *statements)
+_WrlParser::parseExternProto(int line, java::ArrayList<WrlStatement> *statementsRef)
 {
     java::String name;
     if ( !expectWord(&name, "an EXTERNPROTO name") || !expect("[", "after the EXTERNPROTO name") ) {
@@ -636,14 +652,15 @@ _WrlParser::parseExternProto(int line, java::ArrayList<WrlStatement> *statements
     for ( int i = 0; i < urls.getStringCount(); i++ ) {
         urlList.add(urls.getString(i));
     }
+    /// OWN: handed to list `prototypes`, handed to `prototypeRef`.
     WrlPrototype *prototype = new WrlPrototype(name, declarations, urlList, line);
     prototypes.add(prototype);
     currentScope()->declareType(prototype->getNodeType());
-    statements->add(WrlStatement::ofPrototype(prototype));
+    statementsRef->add(WrlStatement::ofPrototype(prototype));
 }
 
 void
-_WrlParser::parseRoute(int line, java::ArrayList<WrlStatement> *statements)
+_WrlParser::parseRoute(int line, java::ArrayList<WrlStatement> *statementsRef)
 {
     java::String fromName;
     java::String fromEvent;
@@ -655,44 +672,49 @@ _WrlParser::parseRoute(int line, java::ArrayList<WrlStatement> *statements)
          !expectWord(&toEvent, "an eventIn name") ) {
         return;
     }
-    const WrlNode *from = currentScope()->findName(fromName);
-    const WrlNode *to = currentScope()->findName(toName);
-    if ( from == nullptr ) {
+    /// BORROW: result of `_WrlScope::findName`; valid in this function; never deleted here.
+    const WrlNode *fromRef = currentScope()->findName(fromName);
+    /// BORROW: result of `_WrlScope::findName`; valid in this function; never deleted here.
+    const WrlNode *toRef = currentScope()->findName(toName);
+    if ( fromRef == nullptr ) {
         report(WRL_ERROR, line, java::String("ROUTE from the undefined node ") + fromName);
     }
-    if ( to == nullptr ) {
+    if ( toRef == nullptr ) {
         report(WRL_ERROR, line, java::String("ROUTE to the undefined node ") + toName);
     }
-    if ( from == nullptr || to == nullptr ) {
+    if ( fromRef == nullptr || toRef == nullptr ) {
         return;
     }
-    const WrlFieldDeclaration *out = from->findEventOut(fromEvent);
-    const WrlFieldDeclaration *in = to->findEventIn(toEvent);
-    if ( out == nullptr ) {
+    /// BORROW: result of `WrlNode::findEventOut`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *outRef = fromRef->findEventOut(fromEvent);
+    /// BORROW: result of `WrlNode::findEventIn`; valid in this function; never deleted here.
+    const WrlFieldDeclaration *inRef = toRef->findEventIn(toEvent);
+    if ( outRef == nullptr ) {
         report(WRL_ERROR, line, java::String("ROUTE from ") + fromName + "." + fromEvent +
-            ", which is not an eventOut of " + from->getTypeName());
+            ", which is not an eventOut of " + fromRef->getTypeName());
     }
-    if ( in == nullptr ) {
+    if ( inRef == nullptr ) {
         report(WRL_ERROR, line, java::String("ROUTE to ") + toName + "." + toEvent +
-            ", which is not an eventIn of " + to->getTypeName());
+            ", which is not an eventIn of " + toRef->getTypeName());
     }
-    if ( out == nullptr || in == nullptr ) {
+    if ( outRef == nullptr || inRef == nullptr ) {
         return;
     }
-    if ( out->getType() != in->getType() ) {
-        report(WRL_ERROR, line, java::String("ROUTE from ") + WrlFieldType::getName(out->getType()) +
-            " to " + WrlFieldType::getName(in->getType()));
+    if ( outRef->getType() != inRef->getType() ) {
+        report(WRL_ERROR, line, java::String("ROUTE from ") + WrlFieldType::getName(outRef->getType()) +
+            " to " + WrlFieldType::getName(inRef->getType()));
         return;
     }
-    WrlRoute *route = new WrlRoute(from, fromEvent, to, toEvent, line);
+    /// OWN: handed to list `routes`, handed to `routeRef`.
+    WrlRoute *route = new WrlRoute(fromRef, fromEvent, toRef, toEvent, line);
     routes.add(route);
-    statements->add(WrlStatement::ofRoute(route));
+    statementsRef->add(WrlStatement::ofRoute(route));
 }
 
 //= Values ====================================================================
 
 bool
-_WrlParser::parseValue(WrlFieldTypeId type, WrlFieldValue *value)
+_WrlParser::parseValue(WrlFieldTypeId type, WrlFieldValue *valueRef)
 {
     java::ArrayList<double> numbers;
     java::ArrayList<java::String> strings;
@@ -720,25 +742,26 @@ _WrlParser::parseValue(WrlFieldTypeId type, WrlFieldValue *value)
     } else if ( !parseSingle(type, &numbers, &strings, &nodeList, false) ) {
         return false;
     }
-    *value = WrlFieldValue(type, numbers, strings, nodeList);
+    *valueRef = WrlFieldValue(type, numbers, strings, nodeList);
     return !failed;
 }
 
 bool
 _WrlParser::parseSingle(
     WrlFieldTypeId single,
-    java::ArrayList<double> *numbers,
-    java::ArrayList<java::String> *strings,
-    java::ArrayList<const WrlNode *> *nodeList,
+    java::ArrayList<double> *numbersRef,
+    java::ArrayList<java::String> *stringsRef,
+    java::ArrayList<const WrlNode *> *nodeListRef,
     bool inList)
 {
-    const char *typeName = WrlFieldType::getName(single);
+    /// BORROW: result of `WrlFieldType::getName`; valid in this function; never deleted here.
+    const char *typeNameRef = WrlFieldType::getName(single);
     double number = 0.0;
     switch ( single ) {
       case WRL_SFBOOL: {
         _WrlToken token = tokenizer.next();
         if ( token.is("TRUE") || token.is("FALSE") ) {
-            numbers->add(token.is("TRUE") ? 1.0 : 0.0);
+            numbersRef->add(token.is("TRUE") ? 1.0 : 0.0);
             return true;
         }
         failAt(token, java::String("SFBool value expected (TRUE or FALSE)"));
@@ -747,7 +770,7 @@ _WrlParser::parseSingle(
       case WRL_SFSTRING: {
         _WrlToken token = tokenizer.next();
         if ( token.getKind() == WRL_TOKEN_STRING ) {
-            strings->add(token.getText());
+            stringsRef->add(token.getText());
             return true;
         }
         failAt(token, java::String("SFString value expected"));
@@ -761,12 +784,14 @@ _WrlParser::parseSingle(
             }
             return true;
         }
-        const WrlNode *node = nullptr;
-        if ( !parseNodeStatement(&node) ) {
+        /// ARENA: node of the `nodes` list of this parser; deleted with the document; null if
+        /// skipped.
+        const WrlNode *nodeRef = nullptr;
+        if ( !parseNodeStatement(&nodeRef) ) {
             return false;
         }
-        if ( node != nullptr ) {
-            nodeList->add(node);
+        if ( nodeRef != nullptr ) {
+            nodeListRef->add(nodeRef);
         }
         return true;
       }
@@ -774,10 +799,10 @@ _WrlParser::parseSingle(
         double size[3];
         int line = tokenizer.peek().getLine();
         for ( int i = 0; i < 3; i++ ) {
-            if ( !parseNumber(true, typeName, &size[i]) ) {
+            if ( !parseNumber(true, typeNameRef, &size[i]) ) {
                 return false;
             }
-            numbers->add(size[i]);
+            numbersRef->add(size[i]);
         }
         if ( size[0] < 0 || size[1] < 0 || size[2] < 0 || size[2] > 4 ) {
             fail(line, java::String("SFImage needs a width, a height and 0 to 4 components"));
@@ -792,89 +817,90 @@ _WrlParser::parseSingle(
                     java::String::valueOf(i) + " pixel values");
                 return false;
             }
-            if ( !parseNumber(true, typeName, &number) ) {
+            if ( !parseNumber(true, typeNameRef, &number) ) {
                 return false;
             }
-            numbers->add(number);
+            numbersRef->add(number);
         }
         return true;
       }
       case WRL_SFINT32:
-        if ( !parseNumber(true, typeName, &number) ) {
+        if ( !parseNumber(true, typeNameRef, &number) ) {
             return false;
         }
-        numbers->add(number);
+        numbersRef->add(number);
         return true;
       default:
         for ( int i = 0; i < WrlFieldType::getComponents(single); i++ ) {
-            if ( !parseNumber(false, typeName, &number) ) {
+            if ( !parseNumber(false, typeNameRef, &number) ) {
                 return false;
             }
-            numbers->add(number);
+            numbersRef->add(number);
         }
         return true;
     }
 }
 
 bool
-_WrlParser::parseNumber(bool integer, const char *typeName, double *value)
+_WrlParser::parseNumber(bool integer, const char *typeNameRef, double *valueRef)
 {
     _WrlToken token = tokenizer.next();
-    if ( token.getKind() == WRL_TOKEN_NUMBER && convertNumber(token.getText(), integer, value) ) {
+    if ( token.getKind() == WRL_TOKEN_NUMBER && convertNumber(token.getText(), integer, valueRef) ) {
         return true;
     }
-    failAt(token, java::String(typeName) + " value expected");
+    failAt(token, java::String(typeNameRef) + " value expected");
     return false;
 }
 
 bool
-_WrlParser::convertNumber(const java::String &text, bool integer, double *value)
+_WrlParser::convertNumber(const java::String &text, bool integer, double *valueRef)
 {
-    const char *s = text.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sRef = text.c_str();
     int n = text.length();
     int i = 0;
     bool negative = false;
-    if ( i < n && (s[i] == '+' || s[i] == '-') ) {
-        negative = s[i] == '-';
+    if ( i < n && (sRef[i] == '+' || sRef[i] == '-') ) {
+        negative = sRef[i] == '-';
         i++;
     }
     if ( integer ) {
         double accumulated = 0.0;
         int digits = 0;
-        if ( i + 1 < n && s[i] == '0' && (s[i + 1] == 'x' || s[i + 1] == 'X') ) {
-            for ( i += 2; i < n && hexDigit(s[i]) >= 0; i++, digits++ ) {
-                accumulated = accumulated * 16.0 + hexDigit(s[i]);
+        if ( i + 1 < n && sRef[i] == '0' && (sRef[i + 1] == 'x' || sRef[i + 1] == 'X') ) {
+            for ( i += 2; i < n && hexDigit(sRef[i]) >= 0; i++, digits++ ) {
+                accumulated = accumulated * 16.0 + hexDigit(sRef[i]);
             }
         } else {
-            for ( ; i < n && isDigit(s[i]); i++, digits++ ) {
-                accumulated = accumulated * 10.0 + (s[i] - '0');
+            for ( ; i < n && isDigit(sRef[i]); i++, digits++ ) {
+                accumulated = accumulated * 10.0 + (sRef[i] - '0');
             }
         }
         if ( digits == 0 || i != n ) {
             return false;
         }
-        *value = negative ? -accumulated : accumulated;
+        *valueRef = negative ? -accumulated : accumulated;
         return true;
     }
     int digits = 0;
-    for ( ; i < n && isDigit(s[i]); i++ ) {
+    for ( ; i < n && isDigit(sRef[i]); i++ ) {
         digits++;
     }
-    if ( i < n && s[i] == '.' ) {
-        for ( i++; i < n && isDigit(s[i]); i++ ) {
+    if ( i < n && sRef[i] == '.' ) {
+        for ( i++; i < n && isDigit(sRef[i]); i++ ) {
             digits++;
         }
     }
     if ( digits == 0 ) {
         return false;
     }
-    if ( i < n && (s[i] == 'e' || s[i] == 'E') ) {
+    if ( i < n && (sRef[i] == 'e' || sRef[i] == 'E') ) {
         i++;
-        if ( i < n && (s[i] == '+' || s[i] == '-') ) {
+        if ( i < n && (sRef[i] == '+' || sRef[i] == '-') ) {
             i++;
         }
         int exponentDigits = 0;
-        for ( ; i < n && isDigit(s[i]); i++ ) {
+        for ( ; i < n && isDigit(sRef[i]); i++ ) {
             exponentDigits++;
         }
         if ( exponentDigits == 0 ) {
@@ -884,9 +910,10 @@ _WrlParser::convertNumber(const java::String &text, bool integer, double *value)
     if ( i != n ) {
         return false;
     }
-    char *end = nullptr;
-    *value = std::strtod(s, &end);
-    return end == s + n;
+    /// BORROW: position inside the parsed text; valid during this call.
+    char *endRef = nullptr;
+    *valueRef = std::strtod(sRef, &endRef);
+    return endRef == sRef + n;
 }
 
 /// Skips the value of an unknown field: a list, a node, or a run of atoms
@@ -925,18 +952,18 @@ _WrlParser::skipValue()
 
 /// Skips up to the close that matches an open already read
 void
-_WrlParser::skipBlock(const char *open, const char *close)
+_WrlParser::skipBlock(const char *openRef, const char *closeRef)
 {
     int depth = 1;
     while ( depth > 0 && !failed ) {
         _WrlToken token = tokenizer.next();
         if ( token.getKind() == WRL_TOKEN_END ) {
-            fail(token.getLine(), java::String("end of file inside a skipped \"") + open + "\" block");
+            fail(token.getLine(), java::String("end of file inside a skipped \"") + openRef + "\" block");
         } else if ( token.getKind() == WRL_TOKEN_ERROR ) {
             fail(token.getLine(), token.getText());
-        } else if ( token.is(open) ) {
+        } else if ( token.is(openRef) ) {
             depth++;
-        } else if ( token.is(close) ) {
+        } else if ( token.is(closeRef) ) {
             depth--;
         }
     }

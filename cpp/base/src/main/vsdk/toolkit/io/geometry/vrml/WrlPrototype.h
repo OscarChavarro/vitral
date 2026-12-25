@@ -39,6 +39,8 @@ class WrlPrototype {
     WrlPrototype &operator=(const WrlPrototype &) = delete;
 
     const java::String &getName() const;
+    /// BORROW (return): type held by value in this prototype; valid while it lives; never deleted
+    /// by the caller.
     const WrlNodeType *getNodeType() const;
     bool isExternal() const;
     int getLine() const;
@@ -46,6 +48,7 @@ class WrlPrototype {
     int getBodyStatementCount() const;
     const WrlStatement &getBodyStatement(int index) const;
     /// The first node of the body, or nullptr (always for an EXTERNPROTO)
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`; may be null.
     const WrlNode *getFirstNode() const;
 
     int getUrlCount() const;

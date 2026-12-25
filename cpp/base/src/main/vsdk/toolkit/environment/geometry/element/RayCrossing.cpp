@@ -1,3 +1,3 @@
 #include "vsdk/toolkit/environment/geometry/element/RayCrossing.h"
-RayCrossing::RayCrossing(double t, const Geometry* geometry, Kind kind)
-    : RayBoundary(t, geometry), kind(kind), body(nullptr), material(nullptr) {}
+RayCrossing::RayCrossing(double t, const Geometry* geometryRef, Kind kind)
+    : RayBoundary(t, geometryRef), kind(kind), bodyRef(nullptr), materialRef(nullptr) {}

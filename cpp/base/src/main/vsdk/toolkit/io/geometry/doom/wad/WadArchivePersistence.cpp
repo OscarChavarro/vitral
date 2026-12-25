@@ -13,11 +13,11 @@ constexpr int WadArchivePersistence::ENTRY_SIZE;
 constexpr int WadArchivePersistence::NAME_SIZE;
 constexpr int WadArchivePersistence::IDENTIFICATION_SIZE;
 
-void WadArchivePersistence::check(int status, const char *what)
+void WadArchivePersistence::check(int status, const char *whatRef)
 {
     if (status != PERSISTENCE_OK)
     {
-        throw java::IOException(java::String("WadArchivePersistence: can not ") + what + " (status " +
+        throw java::IOException(java::String("WadArchivePersistence: can not ") + whatRef + " (status " +
                                 java::String::valueOf(static_cast<long>(status)) + ")");
     }
 }
@@ -47,12 +47,13 @@ WadDirectory WadArchivePersistence::importDirectory(PersistenceElement &in)
 WadHeader WadArchivePersistence::importHeader(PersistenceElement &in)
 {
     check(in.seek(0), "seek the header");
-    PersistenceLabel *directoryLabel = in.startLabel(DIRECTORY_TYPE, "header");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *directoryLabelRef = in.startLabel(DIRECTORY_TYPE, "header");
     java::String identification;
     check(in.readFixedSizeAsciiString(IDENTIFICATION_SIZE, &identification), "read the header");
     const int count = readInt(in);
     const int directoryPosition = readInt(in);
-    in.endLabel(directoryLabel);
+    in.endLabel(directoryLabelRef);
     if (count < 0 || directoryPosition < 0)
     {
         throw java::IOException("WadArchivePersistence: not a WAD file");
@@ -65,18 +66,20 @@ WadDirectory WadArchivePersistence::importEntries(PersistenceElement &in, const 
     const int count = header.getLumpCount();
     const java::String &identification = header.getIdentification();
     java::ArrayList<WadLump> lumps(count);
-    PersistenceLabel *lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpsLabelRef = in.startLabel(DIRECTORY_TYPE, "lumps");
     for (int i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(LUMP_TYPE, "lump");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(LUMP_TYPE, "lump");
         const int position = readInt(in);
         const int size = readInt(in);
         java::String name;
         check(in.readFixedSizeAsciiString(NAME_SIZE, &name), "read the directory");
         lumps.add(WadLump(name, position, size));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpsLabel);
+    in.endLabel(lumpsLabelRef);
     return WadDirectory(identification, lumps);
 }
 
@@ -87,6 +90,7 @@ java::ArrayList<unsigned char> WadArchivePersistence::importLump(PersistenceElem
     {
         return bytes;
     }
+    /// OWN: deleted in this function.
     unsigned char *data = new unsigned char[lump.getSize()];
     const int seek = in.seek(lump.getPosition());
     const int read = seek == PERSISTENCE_OK ? in.readBytes(data, 0, lump.getSize()) : seek;

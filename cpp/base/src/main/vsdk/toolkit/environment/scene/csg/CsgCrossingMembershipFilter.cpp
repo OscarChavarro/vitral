@@ -35,18 +35,24 @@ GeometryContainment CsgCrossingMembershipFilter::signContainment(const CsgOperan
     if (operand.queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid)
         return GeometryContainment::Indeterminate;
     const Vector3Dd local=inverse.multiply(point);
-    const CsgExpression* child=operand.getChildExpression();
-    if (!child) {
-        const Geometry* geometry=operand.getGeometry();
-        return geometry ? geometry->classifyPoint(local,0) : GeometryContainment::Indeterminate;
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childRef=operand.getChildExpression();
+    if (!childRef) {
+        /// BORROW: result of `CsgOperandView::getGeometry`; valid in this function; never deleted
+        /// here.
+        const Geometry* geometryRef=operand.getGeometry();
+        return geometryRef ? geometryRef->classifyPoint(local,0) : GeometryContainment::Indeterminate;
     }
-    const CsgOperation operation=child->getOperation();
+    const CsgOperation operation=childRef->getOperation();
     bool inside=false;
-    for (long int j=0;j<child->getOperandCount();++j) {
+    for (long int j=0;j<childRef->getOperandCount();++j) {
         if (j>0 && CsgMembershipRule::isDecided(operation,inside)) break;
-        const CsgOperandView* next=child->getOperand(j);
-        if (!next) return GeometryContainment::Indeterminate;
-        const GeometryContainment c=signContainment(*next,local,depth+1);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* nextRef=childRef->getOperand(j);
+        if (!nextRef) return GeometryContainment::Indeterminate;
+        const GeometryContainment c=signContainment(*nextRef,local,depth+1);
         if (c!=GeometryContainment::Inside && c!=GeometryContainment::Outside &&
             c!=GeometryContainment::Boundary) return GeometryContainment::Indeterminate;
         const bool operandInside=c!=GeometryContainment::Outside;
@@ -116,9 +122,11 @@ RaySolidQueryStatus CsgCrossingMembershipFilter::decide(const CsgExpression& exp
     for (long int j=0;j<expression.getOperandCount() && !excluded;++j) {
         if (j==operandIndex) continue;
         const bool mustContain=CsgMembershipRule::requiresContainment(operation,operandIndex,j);
-        const CsgOperandView* sibling=expression.getOperand(j);
-        const GeometryContainment c=sibling ?
-            classifySibling(*sibling,point,tolerance,workspace) :
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* siblingRef=expression.getOperand(j);
+        const GeometryContainment c=siblingRef ?
+            classifySibling(*siblingRef,point,tolerance,workspace) :
             GeometryContainment::InvalidInput;
         if (c==GeometryContainment::InvalidInput) return RaySolidQueryStatus::InvalidInput;
         if (c==GeometryContainment::Boundary) continue;
@@ -140,24 +148,30 @@ RaySolidQueryStatus CsgCrossingMembershipFilter::select(const CsgExpression& exp
     const CsgOperation operation=expression.getOperation();
     java::ArrayList<CsgRayEventReference>& events=workspace.getEvents();
     for (long int i=0;i<expression.getOperandCount();++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
-        const CsgExpression* child=operand->getChildExpression();
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef->getChildExpression();
         // This operand's events occupy the stack from `first` on.
         const long int first=events.size();
-        if (child) {
+        if (childRef) {
             // The leaf query has already validated this placement.
             Matrix4x4d forward,inverse;
-            if (operand->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid)
+            if (operandRef->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid)
                 return RaySolidQueryStatus::Indeterminate;
             const Ray childRay=Ray::fromAffine(inverse.multiply(ray.getOrigin()),
                 inverse.withoutTranslation().multiply(ray.getDirection()),ray.getT());
-            const RaySolidQueryStatus status=select(*child,childRay,tolerance,leaves,leafIndex,workspace);
+            const RaySolidQueryStatus status=select(*childRef,childRay,tolerance,leaves,leafIndex,workspace);
             if (status!=RaySolidQueryStatus::Supported) return status;
         }
         else {
-            const CsgRayLeaf* leaf=leaves.get(leafIndex);
-            if (!leaf) return RaySolidQueryStatus::Indeterminate;
-            for (long int k=0;k<leaf->getClassification().getBoundaries().size();++k)
+            /// BORROW: result of `CsgRayLeafBatch::get`; valid in this function; never deleted
+            /// here.
+            const CsgRayLeaf* leafRef=leaves.get(leafIndex);
+            if (!leafRef) return RaySolidQueryStatus::Indeterminate;
+            for (long int k=0;k<leafRef->getClassification().getBoundaries().size();++k)
                 if (!events.add(CsgRayEventReference(leafIndex,k))) return RaySolidQueryStatus::Indeterminate;
             ++leafIndex;
         }

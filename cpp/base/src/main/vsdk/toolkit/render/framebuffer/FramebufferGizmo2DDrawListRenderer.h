@@ -44,7 +44,8 @@ public:
 private:
     FramebufferGizmo2DDrawListRenderer();
 
-    static void fillTranslucentPolygon(Framebuffer& surface, const int* xy,
+    /// BORROW: `xyRef`: valid during the call; never deleted here.
+    static void fillTranslucentPolygon(Framebuffer& surface, const int* xyRef,
                                        int count, uint32_t color,
                                        double opacity);
 

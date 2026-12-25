@@ -39,6 +39,7 @@ public:
     inline bool operator!=(const Bounds2Di& other) const { return !(*this == other); }
     inline bool equals(const Bounds2Di& other) const { return (*this) == other; }
     inline int hashCode() const { return 31 * minimum.hashCode() + maximum.hashCode(); }
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 };
 

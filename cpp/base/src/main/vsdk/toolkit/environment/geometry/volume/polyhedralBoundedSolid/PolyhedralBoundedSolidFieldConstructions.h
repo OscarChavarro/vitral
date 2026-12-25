@@ -45,6 +45,7 @@ public:
     @return the polyhedral approximation of the solid inside the box (owned
     by the caller), or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromScalarField(
         const ScalarField& field, const Vector3Dd& minimum,
         const Vector3Dd& maximum, int divisions);
@@ -58,6 +59,7 @@ public:
     @param divisions number of grid cells along the largest side of the box
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromBoundedScalarField(
         const ScalarField& field, const Vector3Dd& minimum,
         const Vector3Dd& maximum, int divisions);
@@ -73,6 +75,7 @@ public:
     nodes on the border of the grid are taken as outside
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromSampledField(
         int nodesX, int nodesY, int nodesZ, const Vector3Dd& origin,
         const Vector3Dd& spacing, const java::ArrayList<double>& values);

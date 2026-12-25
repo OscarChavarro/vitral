@@ -17,6 +17,7 @@ public:
     double getT() const;
     bool add(const CsgRayEventReference& reference);
     long int size() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayEventReference* get(long int index) const;
 };
 #endif

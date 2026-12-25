@@ -33,7 +33,8 @@ class AudioCompressed : public Audio
     int frameCount;
     java::ArrayList<unsigned char> data;
 
-    static bool startsWith(const java::ArrayList<unsigned char> &bytes, const char *text);
+    /// BORROW: `textRef`: valid during the call; never deleted here.
+    static bool startsWith(const java::ArrayList<unsigned char> &bytes, const char *textRef);
 
   public:
     /**
@@ -63,6 +64,7 @@ class AudioCompressed : public Audio
     java::IOException when the decoder does not take this format or the bytes
     are wrong.
     */
+    /// OWN (return): new sound of the decoder; the caller deletes it.
     PcmSound *decompress(AudioDecoder &decoder) const;
 };
 

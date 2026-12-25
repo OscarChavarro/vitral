@@ -15,10 +15,12 @@ class FlagOption : public CommandLineOption {
     bool negatable;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    FlagOption(const char *name, const char *description, bool defaultValue, bool negatable);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    FlagOption(const char *nameRef, const char *descriptionRef, bool defaultValue, bool negatable);
 
     bool getValue() const;
     bool getDefaultValue() const;

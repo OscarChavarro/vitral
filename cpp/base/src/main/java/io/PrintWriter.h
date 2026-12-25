@@ -15,12 +15,15 @@ bytes. As in Java, it never throws: write errors are reported by
 */
 class PrintWriter {
   private:
-    OutputStream *out;
+    /// BORROW: stream of the caller; must outlive this writer; never closed nor deleted here.
+    OutputStream *outRef;
     bool autoFlush;
     bool error;
 
   public:
-    PrintWriter(OutputStream *out, bool autoFlush);
+    /// BORROW: `outRef`: stream of the caller; must outlive this writer; never closed nor deleted
+    /// here.
+    PrintWriter(OutputStream *outRef, bool autoFlush);
 
     void
     print(const java::String &text);

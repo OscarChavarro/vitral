@@ -32,6 +32,8 @@ class LabelImageCache : public InputGizmo2DPainter::TextMeasurer {
 private:
     struct ImageEntry {
         java::String key;
+        /// OWN: deleted in `LabelImageCache::~LabelImageCache`, or given to the caller by
+        /// `releaseUnused` or `releaseAll`.
         RGBAImageUncompressed* image;
     };
     struct SizeEntry {
@@ -40,7 +42,8 @@ private:
         int height;
     };
 
-    LabelImageProvider* provider;
+    /// BORROW: provider of the caller; must outlive this cache; never deleted here.
+    LabelImageProvider* providerRef;
     java::ArrayList<ImageEntry> images;
     java::ArrayList<ImageEntry> usedImages;
     // Measuring is a const query of the TextMeasurer that fills the caches
@@ -57,15 +60,18 @@ private:
 
 public:
     /**
-    @param provider rasterizer of the texts (not owned)
+    @param providerRef rasterizer of the texts (not owned)
     */
-    explicit LabelImageCache(LabelImageProvider* provider);
+    /// BORROW: `providerRef`: kept in attribute `providerRef` (see its owner); never deleted here.
+    explicit LabelImageCache(LabelImageProvider* providerRef);
     virtual ~LabelImageCache();
 
     /**
     @return the image of a label, created the first time it is asked for
     (owned by the cache)
     */
+    /// BORROW (return): image of this cache; valid until `releaseUnused` or `releaseAll` gives it
+    /// away; never deleted by the caller.
     RGBAImageUncompressed* get(const java::String& text, const ColorRgb& color,
                                int fontSize);
 

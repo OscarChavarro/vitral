@@ -68,7 +68,11 @@ class BinnedSahInstanceHierarchy {
 
     /** The allocator of the arrays of the hierarchy built by the next
     `build` (not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
+    /// BORROW (return): result of `BinnedSahHierarchy::getArrayAllocator`; never deleted by the
+    /// caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the hierarchy, for memory accounting (`Entity::getSizeInBytes`):
@@ -101,10 +105,11 @@ class BinnedSahInstanceHierarchy {
     `traverseClosest` with the stacks of the instance level of a caller-owned
     workspace (a temporary one when it is nullptr); the visitor queries the
     meshes of the instances with the deeper levels of the same workspace.
-    @param workspace scratch of the calling thread, or nullptr
+    @param workspaceRef scratch of the calling thread, or nullptr
     */
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     void traverseClosest(const Ray &worldRay, BinnedSahInstanceVisitor &visitor,
-        double &inOutBestT, BinnedSahTraversalWorkspace *workspace) const;
+        double &inOutBestT, BinnedSahTraversalWorkspace *workspaceRef) const;
 
     /** The world ray in the object space of an instance (see the visitor) */
     Ray toObjectSpace(int instance, const Ray &worldRay) const;
@@ -114,7 +119,8 @@ class BinnedSahInstanceHierarchy {
     const Matrix4x4d &getObjectToWorld(int instance) const;
     const Matrix4x4d &getWorldToObject(int instance) const;
     /** Padded world box of an instance: six values */
-    void getWorldBox(int instance, double *outBox) const;
+    /// BORROW: `outBoxRef`: valid during the call; never deleted here.
+    void getWorldBox(int instance, double *outBoxRef) const;
 
     /** `m * (p, 1)`, upper 3x4 part */
     static Vector3Dd transformPoint(const Matrix4x4d &m, const Vector3Dd &p);
@@ -122,8 +128,9 @@ class BinnedSahInstanceHierarchy {
     static Vector3Dd transformVector(const Matrix4x4d &m, const Vector3Dd &v);
     /** Box enclosing the eight transformed corners (unpadded); an empty box
     stays empty */
-    static void transformBox(const double *objectBox, const Matrix4x4d &objectToWorld,
-        double *outWorldBox);
+    /// BORROW: `objectBoxRef`, `outWorldBoxRef`: valid during the call; never deleted here.
+    static void transformBox(const double *objectBoxRef, const Matrix4x4d &objectToWorld,
+        double *outWorldBoxRef);
 };
 
 #endif

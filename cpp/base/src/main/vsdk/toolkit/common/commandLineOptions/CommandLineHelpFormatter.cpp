@@ -144,9 +144,12 @@ CommandLineHelpFormatter::groupCondition(const CommandLineParser &parser, int gr
     if ( !group.hasRequirement() ) {
         return java::String("");
     }
-    const ChoiceOption *selector = group.getRequirementSelector();
-    const char *value = selector->getChoiceName(group.getRequirementValue());
-    return java::String(" (with ") + selector->getSpelling() + " " + (value == nullptr ? "" : value) + ")";
+    /// BORROW: result of `CommandLineOptionGroup::getRequirementSelector`; valid in this function;
+    /// never deleted here.
+    const ChoiceOption *selectorRef = group.getRequirementSelector();
+    /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted here.
+    const char *valueRef = selectorRef->getChoiceName(group.getRequirementValue());
+    return java::String(" (with ") + selectorRef->getSpelling() + " " + (valueRef == nullptr ? "" : valueRef) + ")";
 }
 
 void
@@ -203,12 +206,16 @@ CommandLineHelpFormatter::appendMarkdown(const CommandLineParser &parser, java::
         out.append(group.getTitle());
         out.append("\n\n");
         if ( group.hasRequirement() ) {
-            const ChoiceOption *selector = group.getRequirementSelector();
-            const char *value = selector->getChoiceName(group.getRequirementValue());
+            /// BORROW: result of `CommandLineOptionGroup::getRequirementSelector`; valid in this
+            /// function; never deleted here.
+            const ChoiceOption *selectorRef = group.getRequirementSelector();
+            /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never
+            /// deleted here.
+            const char *valueRef = selectorRef->getChoiceName(group.getRequirementValue());
             out.append("Only with `");
-            out.append(selector->getSpelling());
+            out.append(selectorRef->getSpelling());
             out.append(' ');
-            out.append(value == nullptr ? "" : value);
+            out.append(valueRef == nullptr ? "" : valueRef);
             out.append("`.\n\n");
         }
         for ( int i = 0; i < group.getOptionCount(); i++ ) {

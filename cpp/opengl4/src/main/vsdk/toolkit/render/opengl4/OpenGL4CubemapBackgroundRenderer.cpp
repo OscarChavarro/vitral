@@ -77,7 +77,7 @@ RGBImageUncompressed *OpenGL4CubemapBackgroundRenderer::rgbOf(const RGBAImageUnc
         {
             RGBPixel pixel;
             image->getPixelRgb(x, y, &pixel);
-            copy->putPixel(x, y, pixel.r, pixel.g, pixel.b);
+            copy->putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB());
         }
     }
     return copy;

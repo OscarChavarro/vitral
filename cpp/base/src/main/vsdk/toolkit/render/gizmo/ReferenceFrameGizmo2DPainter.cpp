@@ -11,49 +11,49 @@ ReferenceFrameGizmo2DPainter::ReferenceFrameGizmo2DPainter()
 }
 
 Matrix4x4d ReferenceFrameGizmo2DPainter::calculateAreaProjection(
-    const ReferenceFrameGizmo* gizmo, int viewportWidth, int viewportHeight)
+    const ReferenceFrameGizmo* gizmoRef, int viewportWidth, int viewportHeight)
 {
-    double sx = (double)gizmo->getSizeInPixels() / viewportWidth;
-    double sy = (double)gizmo->getSizeInPixels() / viewportHeight;
+    double sx = (double)gizmoRef->getSizeInPixels() / viewportWidth;
+    double sy = (double)gizmoRef->getSizeInPixels() / viewportHeight;
 
     return Matrix4x4d::identityMatrix()
         .withVal(0, 0, sx).withVal(0, 3, sx - 1.0)
         .withVal(1, 1, sy).withVal(1, 3, sy - 1.0);
 }
 
-void ReferenceFrameGizmo2DPainter::paint(Gizmo2DDrawList* out,
-    const ReferenceFrameGizmo* gizmo, const Matrix4x4d& cameraRotation,
+void ReferenceFrameGizmo2DPainter::paint(Gizmo2DDrawList* outRef,
+    const ReferenceFrameGizmo* gizmoRef, const Matrix4x4d& cameraRotation,
     int viewportWidth, int viewportHeight,
-    const ViewportElementScaler* scaler)
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == nullptr || gizmo == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr ) {
         return;
     }
     Gizmo2DProjector projector(
-        calculateAreaProjection(gizmo, viewportWidth, viewportHeight),
-        viewportWidth, viewportHeight, out);
+        calculateAreaProjection(gizmoRef, viewportWidth, viewportHeight),
+        viewportWidth, viewportHeight, outRef);
 
-    ReferenceFrameGizmo3DPainter::paint(&projector, gizmo, cameraRotation);
-    paintLabels(out, gizmo, cameraRotation, viewportHeight, scaler);
+    ReferenceFrameGizmo3DPainter::paint(&projector, gizmoRef, cameraRotation);
+    paintLabels(outRef, gizmoRef, cameraRotation, viewportHeight, scalerRef);
 }
 
-void ReferenceFrameGizmo2DPainter::paintLabels(Gizmo2DDrawList* out,
-    const ReferenceFrameGizmo* gizmo, const Matrix4x4d& cameraRotation,
-    int viewportHeight, const ViewportElementScaler* scaler)
+void ReferenceFrameGizmo2DPainter::paintLabels(Gizmo2DDrawList* outRef,
+    const ReferenceFrameGizmo* gizmoRef, const Matrix4x4d& cameraRotation,
+    int viewportHeight, const ViewportElementScaler* scalerRef)
 {
-    if ( out == nullptr || gizmo == nullptr || !gizmo->isVisible() ) {
+    if ( outRef == nullptr || gizmoRef == nullptr || !gizmoRef->isVisible() ) {
         return;
     }
-    Matrix4x4d orientation = gizmo->estimateOrientation(cameraRotation);
-    int size = gizmo->getSizeInPixels();
-    int fontSize = scaler->scaleSize(BASE_LABEL_FONT_SIZE);
+    Matrix4x4d orientation = gizmoRef->estimateOrientation(cameraRotation);
+    int size = gizmoRef->getSizeInPixels();
+    int fontSize = scalerRef->scaleSize(BASE_LABEL_FONT_SIZE);
 
     for ( int axis = 0; axis < ReferenceFrameGizmo::NUMBER_OF_AXES; axis++ ) {
-        Vector3Dd p = orientation.multiply(gizmo->getLabelPosition(axis));
+        Vector3Dd p = orientation.multiply(gizmoRef->getLabelPosition(axis));
         // Canonical space [-1, 1] covers the area of the gizmo
-        out->addOverlayLabel((p.x() + 1) * size / 2,
+        outRef->addOverlayLabel((p.x() + 1) * size / 2,
             viewportHeight - (p.y() + 1) * size / 2,
-            gizmo->getAxisLabel(axis), gizmo->getAxisColor(axis), fontSize,
+            gizmoRef->getAxisLabel(axis), gizmoRef->getAxisColor(axis), fontSize,
             Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
 }

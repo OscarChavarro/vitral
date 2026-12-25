@@ -87,12 +87,12 @@ int OplRegisters::connectionOf(const FmVoice &voice)
     return (voice.getFeedback() << 1) | (voice.isAdditive() ? ADDITIVE : 0);
 }
 
-int OplRegisters::indexOf(const double *table, int length, double value)
+int OplRegisters::indexOf(const double *tableRef, int length, double value)
 {
     int nearest = 0;
     for (int i = 1; i < length; i++)
     {
-        if (java::Math::abs(table[i] - value) < java::Math::abs(table[nearest] - value))
+        if (java::Math::abs(tableRef[i] - value) < java::Math::abs(tableRef[nearest] - value))
         {
             nearest = i;
         }

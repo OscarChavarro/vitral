@@ -9,14 +9,17 @@
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
 
-static int findText(const java::String& text, const char* needle, int fromIndex = 0)
+/// BORROW: `needleRef`: valid during the call; never deleted here.
+static int findText(const java::String& text, const char* needleRef, int fromIndex = 0)
 {
-    const char* base = text.c_str();
-    const char* p = std::strstr(base + fromIndex, needle);
-    if ( p == 0 ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* baseRef = text.c_str();
+    /// BORROW: result of `strstr`; valid in this function; never deleted here.
+    const char* pRef = std::strstr(baseRef + fromIndex, needleRef);
+    if ( pRef == 0 ) {
         return -1;
     }
-    return static_cast<int>(p - base);
+    return static_cast<int>(pRef - baseRef);
 }
 
 /// Java's `\s` white space
@@ -41,9 +44,10 @@ Finds, as Java's `Matcher.find`, the pattern `"key"\s*:\s*<open>([^<close>]*)<cl
 in the text.
 @return TRUE and the group of the first match, or FALSE if there is none
 */
-static bool findField(const java::String& text, const char* key, char open, char close, java::String* out)
+/// BORROW: `keyRef`, `outRef`: valid during the call; never deleted here.
+static bool findField(const java::String& text, const char* keyRef, char open, char close, java::String* outRef)
 {
-    java::String needle = java::String("\"") + key + "\"";
+    java::String needle = java::String("\"") + keyRef + "\"";
     int from = 0;
     int p;
     while ( (p = findText(text, needle.c_str(), from)) != -1 ) {
@@ -60,7 +64,7 @@ static bool findField(const java::String& text, const char* key, char open, char
         if ( end == -1 ) {
             continue;
         }
-        *out = text.substring(q + 1, end);
+        *outRef = text.substring(q + 1, end);
         return true;
     }
     return false;
@@ -71,22 +75,25 @@ Java's `Double.parseDouble`, without its exception: leading and trailing
 white space is ignored, and a float or double suffix accepted.
 @return FALSE if the text is not a number
 */
-static bool parseNumber(const java::String& text, double* outValue)
+/// BORROW: `outValueRef`: valid during the call; never deleted here.
+static bool parseNumber(const java::String& text, double* outValueRef)
 {
     java::String trimmed = text.trim();
-    const char* start = trimmed.c_str();
-    if ( *start == '\0' ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = trimmed.c_str();
+    if ( *startRef == '\0' ) {
         return false;
     }
-    char* end = nullptr;
-    *outValue = std::strtod(start, &end);
-    if ( end == start ) {
+    /// BORROW: points into the parsed text; valid during this call.
+    char* endRef = nullptr;
+    *outValueRef = std::strtod(startRef, &endRef);
+    if ( endRef == startRef ) {
         return false;
     }
-    if ( *end == 'd' || *end == 'D' || *end == 'f' || *end == 'F' ) {
-        end++;
+    if ( *endRef == 'd' || *endRef == 'D' || *endRef == 'f' || *endRef == 'F' ) {
+        endRef++;
     }
-    return *end == '\0';
+    return *endRef == '\0';
 }
 
 TangibleInterfaceNetworkClient::TangibleInterfaceNetworkClient(const java::String& serviceUrl)
@@ -104,21 +111,21 @@ TangibleInterfaceNetworkClient::~TangibleInterfaceNetworkClient()
     pthread_mutex_destroy(&listenersMutex);
 }
 
-void TangibleInterfaceNetworkClient::addListener(TangibleInterfaceListener* listener)
+void TangibleInterfaceNetworkClient::addListener(TangibleInterfaceListener* listenerRef)
 {
-    if ( listener == 0 ) {
+    if ( listenerRef == 0 ) {
         return;
     }
 
     pthread_mutex_lock(&listenersMutex);
-    listeners.add(listener);
+    listeners.add(listenerRef);
     pthread_mutex_unlock(&listenersMutex);
 }
 
-void TangibleInterfaceNetworkClient::removeListener(TangibleInterfaceListener* listener)
+void TangibleInterfaceNetworkClient::removeListener(TangibleInterfaceListener* listenerRef)
 {
     pthread_mutex_lock(&listenersMutex);
-    listeners.remove(listener);
+    listeners.remove(listenerRef);
     pthread_mutex_unlock(&listenersMutex);
 }
 
@@ -152,11 +159,12 @@ void TangibleInterfaceNetworkClient::disconnect()
     webSocket = 0;
 }
 
-void* TangibleInterfaceNetworkClient::threadEntry(void* arg)
+void* TangibleInterfaceNetworkClient::threadEntry(void* argRef)
 {
-    TangibleInterfaceNetworkClient* client = static_cast<TangibleInterfaceNetworkClient*>(arg);
-    if ( client != 0 ) {
-        client->connectAndListen();
+    /// BORROW: parameter `argRef`; valid in this function; never deleted here.
+    TangibleInterfaceNetworkClient* clientRef = static_cast<TangibleInterfaceNetworkClient*>(argRef);
+    if ( clientRef != 0 ) {
+        clientRef->connectAndListen();
     }
     return 0;
 }
@@ -206,9 +214,10 @@ void TangibleInterfaceNetworkClient::notifyListeners(const TangibleInterfaceEven
     pthread_mutex_unlock(&listenersMutex);
 
     for ( long i = 0; i < snapshot.size(); i++ ) {
-        TangibleInterfaceListener* listener = snapshot.get(i);
-        if ( listener != 0 ) {
-            listener->tangibleInterfaceEventReceived(event);
+        /// BORROW: element of `snapshot`; valid in this function; never deleted here.
+        TangibleInterfaceListener* listenerRef = snapshot.get(i);
+        if ( listenerRef != 0 ) {
+            listenerRef->tangibleInterfaceEventReceived(event);
         }
     }
 }
@@ -244,7 +253,7 @@ bool TangibleInterfaceNetworkClient::processMessage(const java::String& message)
     return true;
 }
 
-int TangibleInterfaceNetworkClient::parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEvent)
+int TangibleInterfaceNetworkClient::parseEvent(const java::String& groupJson, TangibleInterfaceEvent* outEventRef)
 {
     java::String id;
     double positionValues[3];
@@ -266,19 +275,19 @@ int TangibleInterfaceNetworkClient::parseEvent(const java::String& groupJson, Ta
     Vector3Dd positionVector(positionValues[0], positionValues[1], positionValues[2]);
     Vector3Dd direction(quaternionValues[1], quaternionValues[2], quaternionValues[3]);
     Quaterniond rotation(direction, quaternionValues[0]);
-    *outEvent = TangibleInterfaceEvent(id, positionVector, rotation);
+    *outEventRef = TangibleInterfaceEvent(id, positionVector, rotation);
     return 1;
 }
 
-bool TangibleInterfaceNetworkClient::extractString(const java::String& text, const char* key, java::String* out)
+bool TangibleInterfaceNetworkClient::extractString(const java::String& text, const char* keyRef, java::String* outRef)
 {
-    return findField(text, key, '"', '"', out);
+    return findField(text, keyRef, '"', '"', outRef);
 }
 
-int TangibleInterfaceNetworkClient::extractNumbers(const java::String& text, const char* key, double* values, int count)
+int TangibleInterfaceNetworkClient::extractNumbers(const java::String& text, const char* keyRef, double* valuesRef, int count)
 {
     java::String list;
-    if ( !findField(text, key, '[', ']', &list) ) {
+    if ( !findField(text, keyRef, '[', ']', &list) ) {
         return 0;
     }
 
@@ -308,7 +317,7 @@ int TangibleInterfaceNetworkClient::extractNumbers(const java::String& text, con
         if ( end == -1 || end > last ) {
             end = last;
         }
-        if ( !parseNumber(list.substring(start, end), &values[i]) ) {
+        if ( !parseNumber(list.substring(start, end), &valuesRef[i]) ) {
             // Java ends the stream with a NumberFormatException
             return -1;
         }

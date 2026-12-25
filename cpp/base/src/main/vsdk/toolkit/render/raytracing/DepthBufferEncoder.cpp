@@ -6,40 +6,40 @@
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferEncoder.h"
 
-DepthBufferEncoder::DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* camera)
+DepthBufferEncoder::DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* cameraRef)
 {
-    init(mode, camera, 0.0, 1.0);
+    init(mode, cameraRef, 0.0, 1.0);
 }
 
-DepthBufferEncoder::DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* camera,
+DepthBufferEncoder::DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* cameraRef,
                                        double depthRangeNear, double depthRangeFar)
 {
-    init(mode, camera, depthRangeNear, depthRangeFar);
+    init(mode, cameraRef, depthRangeNear, depthRangeFar);
 }
 
-void DepthBufferEncoder::init(DepthBufferMode modeIn, const CameraSnapshot* camera,
+void DepthBufferEncoder::init(DepthBufferMode modeIn, const CameraSnapshot* cameraRef,
                               double depthRangeNearIn, double depthRangeFarIn)
 {
-    if ( camera == 0 ) {
+    if ( cameraRef == 0 ) {
         Logger::reportMessage("DepthBufferEncoder", Logger::ERROR, "DepthBufferEncoder",
             "camera can not be null");
         throw VSDKFatalException("camera can not be null");
     }
     if ( modeIn == DepthBufferMode::OPENGL_DEPTH &&
-         !(camera->getNearPlaneDistance() < camera->getFarPlaneDistance()) ) {
+         !(cameraRef->getNearPlaneDistance() < cameraRef->getFarPlaneDistance()) ) {
         Logger::reportMessage("DepthBufferEncoder", Logger::ERROR, "DepthBufferEncoder",
             "OPENGL_DEPTH needs a camera with near plane distance < far plane distance");
         throw VSDKFatalException(
             "OPENGL_DEPTH needs a camera with near plane distance < far plane distance");
     }
     mode = modeIn;
-    projectionMode = camera->getProjectionMode();
-    nearPlaneDistance = camera->getNearPlaneDistance();
-    farPlaneDistance = camera->getFarPlaneDistance();
+    projectionMode = cameraRef->getProjectionMode();
+    nearPlaneDistance = cameraRef->getNearPlaneDistance();
+    farPlaneDistance = cameraRef->getFarPlaneDistance();
     depthRangeNear = depthRangeNearIn;
     depthRangeFar = depthRangeFarIn;
-    eyePosition = camera->getEyePosition();
-    front = camera->getFront();
+    eyePosition = cameraRef->getEyePosition();
+    front = cameraRef->getFront();
 }
 
 DepthBufferMode DepthBufferEncoder::getMode() const

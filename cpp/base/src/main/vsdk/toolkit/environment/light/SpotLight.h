@@ -23,9 +23,13 @@ class SpotLight : public Light {
     double getRadius() const;
     double getFalloff() const;
 
+    /// BORROW: `directionOutRef`, `maxShadowDistanceOutRef`: valid during the call; never deleted
+    /// here.
     void getDirectionAndDistance(const Vector3Dd &surfacePoint,
-        Vector3Dd *directionOut, double *maxShadowDistanceOut) const override;
-    double evaluateLightResponseFactor(const Ray *lightSourceRay) const override;
+        Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const override;
+    /// BORROW: `lightSourceRayRef`: valid during the call; never deleted here.
+    double evaluateLightResponseFactor(const Ray *lightSourceRayRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     Light *copy() const override;
 };
 

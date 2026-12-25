@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
 
-FlagOption::FlagOption(const char *name, const char *description, bool defaultValue, bool negatable):
-    CommandLineOption(name, 0, "", description),
+FlagOption::FlagOption(const char *nameRef, const char *descriptionRef, bool defaultValue, bool negatable):
+    CommandLineOption(nameRef, 0, "", descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     negatable(negatable)

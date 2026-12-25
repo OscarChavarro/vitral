@@ -48,21 +48,22 @@ namespace {
     small ones are taken one turn further), and gives the poles the mean
     angle of the other corners.
     */
-    void makeContinuous(double theta[3], const bool pole[3])
+    /// BORROW: `thetaRef`, `poleRef`: valid during the call; never deleted here.
+    void makeContinuous(double thetaRef[3], const bool poleRef[3])
     {
         double min = 1.0e300;
         double max = -1.0e300;
 
         for (int k = 0; k < 3; k++) {
-            if (!pole[k]) {
-                min = std::fmin(min, theta[k]);
-                max = std::fmax(max, theta[k]);
+            if (!poleRef[k]) {
+                min = std::fmin(min, thetaRef[k]);
+                max = std::fmax(max, thetaRef[k]);
             }
         }
         if (max - min > M_PI) {
             for (int k = 0; k < 3; k++) {
-                if (!pole[k] && theta[k] < M_PI) {
-                    theta[k] += 2 * M_PI;
+                if (!poleRef[k] && thetaRef[k] < M_PI) {
+                    thetaRef[k] += 2 * M_PI;
                 }
             }
         }
@@ -71,14 +72,14 @@ namespace {
         int count = 0;
 
         for (int k = 0; k < 3; k++) {
-            if (!pole[k]) {
-                sum += theta[k];
+            if (!poleRef[k]) {
+                sum += thetaRef[k];
                 count++;
             }
         }
         for (int k = 0; k < 3; k++) {
-            if (pole[k]) {
-                theta[k] = count > 0 ? sum / count : 0;
+            if (poleRef[k]) {
+                thetaRef[k] = count > 0 ? sum / count : 0;
             }
         }
     }
@@ -88,30 +89,39 @@ namespace {
     face, from its outer loop), three consecutive per triangle, each one
     counterclockwise seen from outside the sphere
     */
-    java::ArrayList<Vector3Dd> collectTriangles(PolyhedralBoundedSolid* solid)
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    java::ArrayList<Vector3Dd> collectTriangles(PolyhedralBoundedSolid* solidRef)
     {
         java::ArrayList<Vector3Dd> triangles;
-        CircularArrayList<_PolyhedralBoundedSolidFace*>& faces = solid->getPolygonsList();
+        CircularArrayList<_PolyhedralBoundedSolidFace*>& faces = solidRef->getPolygonsList();
 
         for (long int f = 0; f < faces.size(); f++) {
-            _PolyhedralBoundedSolidFace* face = faces.get(f);
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidFace* faceRef = faces.get(f);
 
-            if (face == nullptr || face->getBoundariesList().size() < 1) {
+            if (faceRef == nullptr || faceRef->getBoundariesList().size() < 1) {
                 continue;
             }
-            _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
-            _PolyhedralBoundedSolidHalfEdge* start =
-                loop != nullptr ? loop->getBoundaryStartHalfEdge() : nullptr;
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(0);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in
+            /// this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* startRef =
+                loopRef != nullptr ? loopRef->getBoundaryStartHalfEdge() : nullptr;
             java::ArrayList<Vector3Dd> polygon;
 
-            if (start == nullptr) {
+            if (startRef == nullptr) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge* he = start;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+            /// function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
             do {
-                polygon.add(he->getStartingVertex()->getPosition());
-                he = he->next();
-            } while (he != start && he != nullptr);
+                polygon.add(heRef->getStartingVertex()->getPosition());
+                heRef = heRef->next();
+            } while (heRef != startRef && heRef != nullptr);
 
             for (std::size_t i = 1; i + 1 < static_cast<std::size_t>(polygon.size()); i++) {
                 const Vector3Dd& a = polygon.get(0);
@@ -169,18 +179,20 @@ const java::ArrayList<float>& SpherePolyhedralCache::Entry::getTangents() const 
 const java::ArrayList<float>& SpherePolyhedralCache::Entry::getBiNormals() const { return biNormals; }
 
 const SpherePolyhedralCache::Entry* SpherePolyhedralCache::obtain(
-    const Sphere* sphere, int meridians, int parallels)
+    const Sphere* sphereRef, int meridians, int parallels)
 {
     ReentrantLockGuard guard(cacheLock());
     java::TreeMap<java::String, Entry*>& map = entries();
-    java::String key = java::String::format("%f", sphere->getRadius()) + "/" +
+    java::String key = java::String::format("%f", sphereRef->getRadius()) + "/" +
         java::String::valueOf(meridians) + "/" + java::String::valueOf(parallels);
-    Entry** it = map.get(key);
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    Entry** itRef = map.get(key);
 
-    if (it != nullptr) {
-        return (*it);
+    if (itRef != nullptr) {
+        return (*itRef);
     }
-    Entry* entry = build(sphere, meridians, parallels);
+    /// OWN: handed to `entries`.
+    Entry* entry = build(sphereRef, meridians, parallels);
     if (static_cast<size_t>(map.size()) >= MAX_CACHED_ENTRIES) {
         releaseAll(map);
     }
@@ -195,15 +207,16 @@ void SpherePolyhedralCache::clear()
 }
 
 SpherePolyhedralCache::Entry* SpherePolyhedralCache::build(
-    const Sphere* sphere, int meridians, int parallels)
+    const Sphere* sphereRef, int meridians, int parallels)
 {
     // The parametric evaluators of Sphere are not const qualified
-    Sphere parametric(sphere->getRadius());
+    Sphere parametric(sphereRef->getRadius());
+    /// OWN: handed to `solid`.
     PolyhedralBoundedSolid* solid =
         parametric.exportToPolyhedralBoundedSolid(meridians, parallels);
     java::ArrayList<Vector3Dd> triangles = collectTriangles(solid);
     std::size_t vertexCount = triangles.size();
-    double radius = sphere->getRadius();
+    double radius = sphereRef->getRadius();
     // The attributes are filled before the entry is made, so the entry
     // has no setters
     java::ArrayList<float> positions;

@@ -37,6 +37,7 @@ class MidiPlayer
     int volumes[GeneralMidi::CHANNELS];
     int pans[GeneralMidi::CHANNELS];
     bool audible[GeneralMidi::CHANNELS];
+    /// OWN: deleted in `MidiPlayer::setOutput`, `MidiPlayer::~MidiPlayer`.
     MidiEngine *engine;
     MidiPlayerState state;
     /// The second where it plays from when it does not play

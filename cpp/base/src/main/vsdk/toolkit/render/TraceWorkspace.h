@@ -30,6 +30,7 @@ public:
     TraceWorkspace();
     explicit TraceWorkspace(int maxRecursionLevel);
 
+    /// BORROW (return): address of `shadowCandidateHitObj`; never deleted by the caller.
     RayHit* shadowCandidateHit();
 
     const RayHit &getTraversalCandidateHit() const { return traversalCandidateHit; }

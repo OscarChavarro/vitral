@@ -34,27 +34,32 @@ public:
     only, and the faces that it joins can have different normals, so some
     faces of the result need to be divided in triangles.
     */
-    static void triangulateNonPlanarFaces(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static void triangulateNonPlanarFaces(PolyhedralBoundedSolid* solidRef);
 
     /**
     Answer of the operation when the surfaces of the solids do not cross
     ([MANT1988] Sec. 15.4): the shells of each one that the result takes.
     The solids must not have been edited.
     */
-    static void finishWithoutCurve(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB, PolyhedralBoundedSolid* outRes,
+    /// BORROW: `solidARef`, `solidBRef`, `outResRef`: solid of the caller, read or edited in place;
+    /// never deleted here.
+    static void finishWithoutCurve(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef, PolyhedralBoundedSolid* outResRef,
         int op);
 
     /**
     Answer integrator for the set operations ([MANT1988] Program 15.15):
     separates the solids along the null faces left by connect, takes from
     each one the parts that belong to the result and glues them.
-    @param originalA solid A before the operation edited it
-    @param originalB solid B before the operation edited it
+    @param originalARef solid A before the operation edited it
+    @param originalBRef solid B before the operation edited it
     */
-    static void finish(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* originalA,
-        PolyhedralBoundedSolid* originalB, PolyhedralBoundedSolid* outRes,
+    /// BORROW: `inSolidARef`, `inSolidBRef`, `originalARef`, `originalBRef`, `outResRef`: solid of
+    /// the caller, read or edited in place; never deleted here.
+    static void finish(PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef, PolyhedralBoundedSolid* originalARef,
+        PolyhedralBoundedSolid* originalBRef, PolyhedralBoundedSolid* outResRef,
         int op, _SetOperationContext& ctx);
 
 private:
@@ -68,27 +73,40 @@ private:
 
     _PolyhedralBoundedSolidSetFinisher();
 
-    static void flood(_PolyhedralBoundedSolidFace* seed, FaceSet& reached,
-        FaceList* component);
+    /// ARENA: `seedRef`: face of the solid's `polygonsList`; deleted with the solid.
+    /// BORROW: `componentRef`: valid during the call; never deleted here.
+    static void flood(_PolyhedralBoundedSolidFace* seedRef, FaceSet& reached,
+        FaceList* componentRef);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// BORROW: `otherRef`: solid of the caller, read or edited in place; never deleted here.
     static FaceList shellsToKeep(
-        int which, PolyhedralBoundedSolid* solid,
+        int which, PolyhedralBoundedSolid* solidRef,
         FaceList& cutFaces,
-        PolyhedralBoundedSolid* other, int op);
+        PolyhedralBoundedSolid* otherRef, int op);
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
     static bool shellCountsAsInside(int which,
         FaceList& shell,
-        PolyhedralBoundedSolid* other, const FaceGeometries& otherFaces, int op);
-    static int orientationOfSharedSurface(_PolyhedralBoundedSolidFace* face,
-        const Vector3Dd& point, PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef, const FaceGeometries& otherFaces, int op);
+    /// BORROW: `faceRef`, `otherRef`: valid during the call; never deleted here.
+    static int orientationOfSharedSurface(_PolyhedralBoundedSolidFace* faceRef,
+        const Vector3Dd& point, PolyhedralBoundedSolid* otherRef,
         const FaceGeometries& otherFaces);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `nullFaceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     static _PolyhedralBoundedSolidFace* openNullFace(int which,
-        PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* nullFace,
+        PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidFace* nullFaceRef,
         _SetOperationContext& ctx, int op,
         FaceList& cutFaces);
-    static void glue(PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
-    static bool isSegmentOf(_PolyhedralBoundedSolidHalfEdge* he,
-        _PolyhedralBoundedSolidHalfEdge* back);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `faceARef`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA: `faceBRef`: face of `solid`; retired here, it can be read until the solid is deleted.
+    static void glue(PolyhedralBoundedSolid* solidRef,
+        _PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `heRef`, `backRef`: valid during the call; never deleted here.
+    static bool isSegmentOf(_PolyhedralBoundedSolidHalfEdge* heRef,
+        _PolyhedralBoundedSolidHalfEdge* backRef);
 };
 
 #endif

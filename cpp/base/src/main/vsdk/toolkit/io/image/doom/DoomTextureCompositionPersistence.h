@@ -33,6 +33,7 @@ class DoomTextureCompositionPersistence
     @param texture the place of the texture in that lump
     @return the composition, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureComposition *importComposition(PersistenceElement &wad, const WadDirectory &directory,
                                                      const java::String &lump, int texture);
 };

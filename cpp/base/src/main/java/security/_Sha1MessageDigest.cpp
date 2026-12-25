@@ -9,13 +9,14 @@ rotateLeft(uint32_t value, int distance)
     return (value << distance) | (value >> (32 - distance));
 }
 
+/// BORROW: `bytesRef`: valid during the call; never deleted here.
 static void
-putWord(unsigned char *bytes, uint32_t value)
+putWord(unsigned char *bytesRef, uint32_t value)
 {
-    bytes[0] = (unsigned char)(value >> 24);
-    bytes[1] = (unsigned char)(value >> 16);
-    bytes[2] = (unsigned char)(value >> 8);
-    bytes[3] = (unsigned char)value;
+    bytesRef[0] = (unsigned char)(value >> 24);
+    bytesRef[1] = (unsigned char)(value >> 16);
+    bytesRef[2] = (unsigned char)(value >> 8);
+    bytesRef[3] = (unsigned char)value;
 }
 
 _Sha1MessageDigest::_Sha1MessageDigest(const String &algorithm) : MessageDigest(algorithm)
@@ -45,12 +46,12 @@ _Sha1MessageDigest::appendToBlock(unsigned char value)
 }
 
 void
-_Sha1MessageDigest::processBlock(const unsigned char *bytes)
+_Sha1MessageDigest::processBlock(const unsigned char *bytesRef)
 {
     int t;
     for ( t = 0; t < 16; t++ ) {
-        schedule[t] = ((uint32_t)bytes[4 * t] << 24) | ((uint32_t)bytes[4 * t + 1] << 16) |
-                      ((uint32_t)bytes[4 * t + 2] << 8) | (uint32_t)bytes[4 * t + 3];
+        schedule[t] = ((uint32_t)bytesRef[4 * t] << 24) | ((uint32_t)bytesRef[4 * t + 1] << 16) |
+                      ((uint32_t)bytesRef[4 * t + 2] << 8) | (uint32_t)bytesRef[4 * t + 3];
     }
     for ( t = 16; t < 80; t++ ) {
         schedule[t] = rotateLeft(schedule[t - 3] ^ schedule[t - 8] ^ schedule[t - 14] ^ schedule[t - 16], 1);
@@ -101,7 +102,7 @@ _Sha1MessageDigest::engineUpdate(unsigned char input)
 }
 
 void
-_Sha1MessageDigest::engineUpdate(const unsigned char *input, int offset, int length)
+_Sha1MessageDigest::engineUpdate(const unsigned char *inputRef, int offset, int length)
 {
     uint32_t previousLow = byteCountLow;
     byteCountLow += (uint32_t)length;
@@ -113,18 +114,18 @@ _Sha1MessageDigest::engineUpdate(const unsigned char *input, int offset, int len
     int end = offset + length;
     while ( index < end ) {
         if ( blockLength == 0 && end - index >= 64 ) {
-            processBlock(input + index);
+            processBlock(inputRef + index);
             index += 64;
         }
         else {
-            appendToBlock(input[index]);
+            appendToBlock(inputRef[index]);
             index++;
         }
     }
 }
 
 int
-_Sha1MessageDigest::engineDigest(unsigned char *output, int offset, int length)
+_Sha1MessageDigest::engineDigest(unsigned char *outputRef, int offset, int length)
 {
     if ( length < DIGEST_LENGTH ) {
         throw DigestException("Length must be at least 20 for SHA-1 digests");
@@ -142,7 +143,7 @@ _Sha1MessageDigest::engineDigest(unsigned char *output, int offset, int length)
 
     int i;
     for ( i = 0; i < 5; i++ ) {
-        putWord(output + offset + 4 * i, state[i]);
+        putWord(outputRef + offset + 4 * i, state[i]);
     }
     engineReset();
     return DIGEST_LENGTH;

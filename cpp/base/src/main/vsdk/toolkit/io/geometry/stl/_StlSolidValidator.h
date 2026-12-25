@@ -17,31 +17,38 @@ Checks that a solid can be exported to STL. Internal collaborator of
 */
 class _StlSolidValidator {
 public:
-    static void validate(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void validate(PolyhedralBoundedSolid* solidRef);
 
 private:
     _StlSolidValidator() {}
 
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static void validateNoDegenerateEdges(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static void validateFacesHaveTriangulableLoops(
-        PolyhedralBoundedSolid* solid,
+        PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static void validateFaceLoops(
-        _PolyhedralBoundedSolidFace* face,
+        _PolyhedralBoundedSolidFace* faceRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext);
+    /// BORROW: `faceRef`, `loopRef`: valid during the call; never deleted here.
     static java::ArrayList<Vector3Dd> collectLoopPoints(
-        _PolyhedralBoundedSolidFace* face,
-        _PolyhedralBoundedSolidLoop* loop,
+        _PolyhedralBoundedSolidFace* faceRef,
+        _PolyhedralBoundedSolidLoop* loopRef,
         int loopIndex);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static double projectedLoopAreaMagnitude(
         const java::ArrayList<Vector3Dd>& points,
-        _PolyhedralBoundedSolidFace* face);
+        _PolyhedralBoundedSolidFace* faceRef);
     static Vector3Dd chooseReferenceAxis(const Vector3Dd& normal);
+    /// BORROW: `faceRef`, `loopRef`: valid during the call; never deleted here.
     static java::String buildLoopDiagnostics(
-        _PolyhedralBoundedSolidFace* face,
-        _PolyhedralBoundedSolidLoop* loop,
+        _PolyhedralBoundedSolidFace* faceRef,
+        _PolyhedralBoundedSolidLoop* loopRef,
         int loopIndex,
         double projectedArea,
         double areaTolerance);

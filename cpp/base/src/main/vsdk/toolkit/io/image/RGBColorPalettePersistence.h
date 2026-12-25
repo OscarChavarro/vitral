@@ -26,6 +26,7 @@ class RGBColorPalettePersistence : public FilePersistenceElement {
     `#` to the end of the line, are ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBColorPalette* importGimpPalette(java::Reader& source);
 
     /**
@@ -34,6 +35,7 @@ class RGBColorPalettePersistence : public FilePersistenceElement {
     is ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBColorPalette* importRawPalette(java::InputStream& source);
 };
 

@@ -72,27 +72,30 @@ public:
     The whole factor that the enlarged picture has: the largest one that fits in the room at the left of the column, at
     least 1
     */
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
     static int getScale(const DoomTextureLump& texture, int viewportWidth, int viewportHeight,
-                        const InputGizmo2DPainter::TextMeasurer* measurer);
+                        const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The place of a picture in the viewport
     @param image MINI, BIG or ANIMATION
     @param tic the tic of the animation, from 0
-    @param outRectangle receives its left, top, right and bottom, in whole pixels from the upper left corner of the
+    @param outRectangleRef receives its left, top, right and bottom, in whole pixels from the upper left corner of the
     viewport
     */
+    /// BORROW: `measurerRef`, `outRectangleRef`: valid during the call; never deleted here.
     static void calculateRectangle(const DoomTextureLump& texture, int image, long long tic, int viewportWidth,
-                                   int viewportHeight, const InputGizmo2DPainter::TextMeasurer* measurer,
-                                   int outRectangle[4]);
+                                   int viewportHeight, const InputGizmo2DPainter::TextMeasurer* measurerRef,
+                                   int outRectangleRef[4]);
 
     /**
     Adds the frames of the pictures and the labels
     @param tic the tic of the animation, from 0
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
-    static void paint(Gizmo2DDrawList* out, const DoomTextureLump& texture, long long tic, int viewportWidth,
-                      int viewportHeight, const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const DoomTextureLump& texture, long long tic, int viewportWidth,
+                      int viewportHeight, const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
 private:
     DoomTextureLumpPainter();
@@ -104,43 +107,50 @@ private:
     */
     static void addSpriteLabels(java::ArrayList<java::String>& labels, const DoomTextureLump& texture);
 
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
     static double widestLabel(const java::ArrayList<java::String>& labels,
-                              const InputGizmo2DPainter::TextMeasurer* measurer);
+                              const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The width of MINI and its lines: the picture at its own size or its widest line
     */
-    static int getMiniWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
+    static int getMiniWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The width of ANIMATION and its lines: its widest frame or line, over all the frames, so that it does not change
     while the animation plays; 0 without an animation
     */
-    static int getAnimationWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
+    static int getAnimationWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The box of all the frames of a sprite placed by their origins
-    @param outBounds receives the distance from its left side to the origin and from its top to the origin, its width
+    @param outBoundsRef receives the distance from its left side to the origin and from its top to the origin, its width
     and its height
     */
-    static void getSpriteBounds(const DoomTextureLump& texture, int outBounds[4]);
+    /// BORROW: `outBoundsRef`: valid during the call; never deleted here.
+    static void getSpriteBounds(const DoomTextureLump& texture, int outBoundsRef[4]);
 
     /**
     The origin of the frames of the animation of a sprite in the viewport, so that the box of all its frames is at the
     right side of the column, under the lines of ANIMATION
-    @param outOrigin receives its x and its y
+    @param outOriginRef receives its x and its y
     */
-    static void getAnimationOrigin(const DoomTextureLump& texture, int viewportWidth, int outOrigin[2]);
+    /// BORROW: `outOriginRef`: valid during the call; never deleted here.
+    static void getAnimationOrigin(const DoomTextureLump& texture, int viewportWidth, int outOriginRef[2]);
 
     /**
     Adds a cyan cross at a point
     */
-    static void addOrigin(Gizmo2DDrawList* out, double x, double y);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addOrigin(Gizmo2DDrawList* outRef, double x, double y);
 
     /**
     The width of the column at the right: MINI and ANIMATION with their lines
     */
-    static int getColumnWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
+    static int getColumnWidth(const DoomTextureLump& texture, const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The top of the lines of ANIMATION, under MINI
@@ -149,21 +159,24 @@ private:
 
     /**
     The room of the enlarged picture
-    @param outRoom receives its left, top, right and bottom, in pixels from the upper left corner of the viewport
+    @param outRoomRef receives its left, top, right and bottom, in pixels from the upper left corner of the viewport
     */
+    /// BORROW: `measurerRef`, `outRoomRef`: valid during the call; never deleted here.
     static void getRoom(const DoomTextureLump& texture, int viewportWidth, int viewportHeight,
-                        const InputGizmo2DPainter::TextMeasurer* measurer, int outRoom[4]);
+                        const InputGizmo2DPainter::TextMeasurer* measurerRef, int outRoomRef[4]);
 
     /**
     Adds a line of text over black, at its left or right side
     */
-    static void addLabel(Gizmo2DDrawList* out, const java::String& text, double x, double top, bool alignRight,
-                         const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void addLabel(Gizmo2DDrawList* outRef, const java::String& text, double x, double top, bool alignRight,
+                         const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     Adds a white frame just outside a rectangle
     */
-    static void addFrame(Gizmo2DDrawList* out, const int r[4]);
+    /// BORROW: `outRef`, `rRef`: valid during the call; never deleted here.
+    static void addFrame(Gizmo2DDrawList* outRef, const int rRef[4]);
 };
 
 #endif

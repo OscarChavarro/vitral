@@ -13,6 +13,7 @@
 namespace {
 
 // Extension, program that reads and program that writes
+/// BORROW: string constants; never deleted.
 const char *const COMPRESSORS[][3] = {
     {".gz", "gunzip", "gzip"},
     {".Z", "uncompress", "compress"},
@@ -21,42 +22,48 @@ const char *const COMPRESSORS[][3] = {
 };
 const int NUMBER_OF_COMPRESSORS = 4;
 
+/// BORROW: `isPipeRef`: valid during the call; never deleted here.
 void
-setPipeFlag(int *isPipe, bool pipe) {
-    if ( isPipe != nullptr ) {
-        *isPipe = pipe ? 1 : 0;
+setPipeFlag(int *isPipeRef, bool pipe) {
+    if ( isPipeRef != nullptr ) {
+        *isPipeRef = pipe ? 1 : 0;
     }
 }
 
+/// BORROW: `fileNameRef`, `actionRef`: valid during the call; never deleted here.
 void
-reportOpenFailure(const char *fileName, const char *action) {
+reportOpenFailure(const char *fileNameRef, const char *actionRef) {
     Logger::reportMessage("FileUncompressWrapper", Logger::ERROR, "",
-        java::String::format("Can't open file '%s' for %s", fileName, action));
+        java::String::format("Can't open file '%s' for %s", fileNameRef, actionRef));
 }
 
+/// BORROW: `fileNameRef`: valid during the call; never deleted here.
 bool
-isInvalidFileName(const char *fileName) {
-    return fileName == nullptr || fileName[0] == '\0' ||
-        fileName[std::strlen(fileName) - 1] == '/';
+isInvalidFileName(const char *fileNameRef) {
+    return fileNameRef == nullptr || fileNameRef[0] == '\0' ||
+        fileNameRef[std::strlen(fileNameRef) - 1] == '/';
 }
 
+/// BORROW: `textRef`, `suffixRef`: valid during the call; never deleted here.
 bool
-endsWith(const char *text, const char *suffix) {
-    const size_t textLength = std::strlen(text);
-    const size_t suffixLength = std::strlen(suffix);
+endsWith(const char *textRef, const char *suffixRef) {
+    const size_t textLength = std::strlen(textRef);
+    const size_t suffixLength = std::strlen(suffixRef);
     return suffixLength <= textLength &&
-        std::strcmp(text + textLength - suffixLength, suffix) == 0;
+        std::strcmp(textRef + textLength - suffixLength, suffixRef) == 0;
 }
 
 // The text as one word of a POSIX shell, between single quotes
+/// BORROW: `textRef`: valid during the call; never deleted here.
 void
-appendShellQuoted(java::StringBuilder &command, const char *text) {
+appendShellQuoted(java::StringBuilder &command, const char *textRef) {
     command.append('\'');
-    for ( const char *c = text; *c != '\0'; c++ ) {
-        if ( *c == '\'' ) {
+    /// BORROW: parameter `textRef`; valid in this function; never deleted here.
+    for ( const char *cRef = textRef; *cRef != '\0'; cRef++ ) {
+        if ( *cRef == '\'' ) {
             command.append("'\\''");
         } else {
-            command.append(*c);
+            command.append(*cRef);
         }
     }
     command.append('\'');
@@ -64,14 +71,15 @@ appendShellQuoted(java::StringBuilder &command, const char *text) {
 
 // The shell command that reads or writes the file, if it is not opened
 // directly
+/// BORROW: `fileNameRef`: valid during the call; never deleted here.
 bool
-pipeCommand(const char *fileName, StreamOpenMode openMode, java::String &command) {
-    if ( fileName[0] == '|' ) {
-        command = java::String(fileName + 1);
+pipeCommand(const char *fileNameRef, StreamOpenMode openMode, java::String &command) {
+    if ( fileNameRef[0] == '|' ) {
+        command = java::String(fileNameRef + 1);
         return true;
     }
     for ( int i = 0; i < NUMBER_OF_COMPRESSORS; i++ ) {
-        if ( endsWith(fileName, COMPRESSORS[i][0]) ) {
+        if ( endsWith(fileNameRef, COMPRESSORS[i][0]) ) {
             java::StringBuilder text;
             if ( openMode == StreamOpenMode::READ ) {
                 text.append(COMPRESSORS[i][1]);
@@ -80,7 +88,7 @@ pipeCommand(const char *fileName, StreamOpenMode openMode, java::String &command
                 text.append(COMPRESSORS[i][2]);
                 text.append(" > ");
             }
-            appendShellQuoted(text, fileName);
+            appendShellQuoted(text, fileNameRef);
             command = text.toString();
             return true;
         }
@@ -88,8 +96,10 @@ pipeCommand(const char *fileName, StreamOpenMode openMode, java::String &command
     return false;
 }
 
+/// OWN (return): new object; the caller deletes it.
 java::InputStream *
 openPipeInputStream(const java::String &command) {
+    /// OWN: deleted in this function, returned to the caller.
     PipeInputStream *pipeStream = new PipeInputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
@@ -98,8 +108,10 @@ openPipeInputStream(const java::String &command) {
     return pipeStream;
 }
 
+/// OWN (return): new object; the caller deletes it.
 java::OutputStream *
 openPipeOutputStream(const java::String &command) {
+    /// OWN: deleted in this function, returned to the caller.
     PipeOutputStream *pipeStream = new PipeOutputStream(command.c_str());
     if ( !pipeStream->isOpen() ) {
         delete pipeStream;
@@ -111,46 +123,49 @@ openPipeOutputStream(const java::String &command) {
 } // namespace
 
 java::InputStream *
-FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    setPipeFlag(isPipe, false);
-    if ( isInvalidFileName(fileName) ) {
+FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef) {
+    setPipeFlag(isPipeRef, false);
+    if ( isInvalidFileName(fileNameRef) ) {
         return nullptr;
     }
 
     java::String command;
-    const bool pipe = pipeCommand(fileName, StreamOpenMode::READ, command);
+    const bool pipe = pipeCommand(fileNameRef, StreamOpenMode::READ, command);
+    /// OWN: returned to the caller.
     java::InputStream *stream = nullptr;
     if ( pipe ) {
         stream = openPipeInputStream(command);
     } else {
-        java::File file(fileName);
+        java::File file(fileNameRef);
         if ( file.isFile() && file.canRead() ) {
-            stream = new java::FileInputStream(fileName);
+            stream = new java::FileInputStream(fileNameRef);
         }
     }
 
     if ( stream == nullptr ) {
-        reportOpenFailure(fileName, "reading");
+        reportOpenFailure(fileNameRef, "reading");
         return nullptr;
     }
-    setPipeFlag(isPipe, pipe);
+    setPipeFlag(isPipeRef, pipe);
     return stream;
 }
 
 java::OutputStream *
-FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int *isPipe) {
-    setPipeFlag(isPipe, false);
-    if ( isInvalidFileName(fileName) ) {
+FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileNameRef, int *isPipeRef) {
+    setPipeFlag(isPipeRef, false);
+    if ( isInvalidFileName(fileNameRef) ) {
         return nullptr;
     }
 
     java::String command;
-    const bool pipe = pipeCommand(fileName, StreamOpenMode::WRITE, command);
+    const bool pipe = pipeCommand(fileNameRef, StreamOpenMode::WRITE, command);
+    /// OWN: returned to the caller.
     java::OutputStream *stream = nullptr;
     if ( pipe ) {
         stream = openPipeOutputStream(command);
-    } else if ( !java::File(fileName).isDirectory() ) {
-        java::FileOutputStream *file = new java::FileOutputStream(fileName);
+    } else if ( !java::File(fileNameRef).isDirectory() ) {
+        /// OWN: deleted in this function, returned to the caller.
+        java::FileOutputStream *file = new java::FileOutputStream(fileNameRef);
         if ( file->getFD().valid() ) {
             stream = file;
         } else {
@@ -159,10 +174,10 @@ FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileName, int
     }
 
     if ( stream == nullptr ) {
-        reportOpenFailure(fileName, "writing");
+        reportOpenFailure(fileNameRef, "writing");
         return nullptr;
     }
-    setPipeFlag(isPipe, pipe);
+    setPipeFlag(isPipeRef, pipe);
     return stream;
 }
 

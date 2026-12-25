@@ -17,32 +17,39 @@ draw too (see `paintLabels`).
 class TranslateGizmo2DPainter {
 private:
     TranslateGizmo2DPainter();
-    static void paintLabels(Gizmo2DProjector& projector, TranslateGizmo* gizmo,
-                            const ViewportElementScaler* scaler);
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DProjector& projector, TranslateGizmo* gizmoRef,
+                            const ViewportElementScaler* scalerRef);
 
 public:
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    static void paint(Gizmo2DDrawList* out, TranslateGizmo* gizmo,
-                      const Camera* camera,
-                      const ViewportElementScaler* scaler);
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, TranslateGizmo* gizmoRef,
+                      const Camera* cameraRef,
+                      const ViewportElementScaler* scalerRef);
 
     /**
     Adds only the labels of the axes, a little beyond the tip of each one
     (yellow when the axis is highlighted), for the presentations that draw
     the gizmo in 3D (see `TranslateGizmo3DPainter`).
-    @param out list receiving the labels
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the labels
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    static void paintLabels(Gizmo2DDrawList* out, TranslateGizmo* gizmo,
-                            const Camera* camera,
-                            const ViewportElementScaler* scaler);
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList* outRef, TranslateGizmo* gizmoRef,
+                            const Camera* cameraRef,
+                            const ViewportElementScaler* scalerRef);
 };
 
 #endif

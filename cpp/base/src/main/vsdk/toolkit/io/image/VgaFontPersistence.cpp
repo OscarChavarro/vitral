@@ -21,9 +21,11 @@ VgaFont *VgaFontPersistence::importFont(PersistenceElement &in, int length)
     {
         rows.add(0);
     }
-    PersistenceLabel *label = in.startLabel(FONT_TYPE, "font");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FONT_TYPE, "font");
     const int status = in.readBytes(&rows.get(0), 0, length);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         throw java::IOException("VgaFontPersistence: can not read the font");

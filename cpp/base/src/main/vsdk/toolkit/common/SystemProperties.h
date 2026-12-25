@@ -12,9 +12,10 @@ class SystemProperties {
     `-Dkey=value` (or `-Dkey`, which means `true`) command line arguments;
     the others are ignored.
     @param argc number of arguments
-    @param argv arguments
+    @param argvRef arguments
     */
-    static void setFromArguments(int argc, char* argv[]);
+    /// BORROW: `argvRef`: valid during the call; never deleted here.
+    static void setFromArguments(int argc, char* argvRef[]);
 
   private:
     SystemProperties();

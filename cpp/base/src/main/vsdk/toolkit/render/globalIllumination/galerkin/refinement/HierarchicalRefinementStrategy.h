@@ -15,211 +15,276 @@ Shaft culling stuff for hierarchical refinement
 */
 class HierarchicalRefinementStrategy {
   private:
-    static void prepareRefinementIterationState(GalerkinState *galerkinState);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    static void prepareRefinementIterationState(GalerkinState *galerkinStateRef);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`: valid during the call;
+    /// never deleted here.
     static void
     hierarchicRefinementCull(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
         bool isClusteredGeometry,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     hierarchicRefinementUnCull(
-        const GalerkinCandidateList **candidatesList,
-        const GalerkinState *galerkinState);
+        const GalerkinCandidateList **candidatesListRef,
+        const GalerkinState *galerkinStateRef);
 
     static double
     hierarchicRefinementColorToError(ColorRgb radiance);
 
+    /// BORROW: `interactionRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static double
     hierarchicRefinementLinkErrorThreshold(
-        const Interaction *interaction,
+        const Interaction *interactionRef,
         double receiverArea,
-        const GalerkinState *galerkinState);
+        const GalerkinState *galerkinStateRef);
 
+    /// BORROW: `interactionRef`, `scratchRef`, `galerkinStateRef`: valid during the call; never
+    /// deleted here.
     static double
     hierarchicRefinementApproximationError(
-        Interaction *interaction,
+        Interaction *interactionRef,
         ColorRgb srcRho,
         ColorRgb rcvRho,
-        ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState,
+        ScratchVisibilityWorkspace *scratchRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `interactionRef`, `scratchRef`, `galerkinStateRef`: valid during the call; never
+    /// deleted here.
     static double
     sourceClusterRadianceVariationError(
-        Interaction *interaction,
+        Interaction *interactionRef,
         ColorRgb rcvRho,
         double receiverArea,
-        ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState,
+        ScratchVisibilityWorkspace *scratchRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `interactionRef`, `scratchRef`, `galerkinStateRef`: valid during the call; never
+    /// deleted here.
     static InteractionEvaluationCode
     hierarchicRefinementEvaluateInteraction(
-        Interaction *interaction,
-        ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState,
+        Interaction *interactionRef,
+        ScratchVisibilityWorkspace *scratchRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// ARENA: `interactionRef`: link of the `GalerkinLinkTable` of the state; its row is given back
+    /// with `Interaction::release`.
+    /// BORROW: `scratchRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     hierarchicRefinementComputeLightTransport(
-        Interaction *interaction,
-        ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState,
+        Interaction *interactionRef,
+        ScratchVisibilityWorkspace *scratchRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid
+    /// during the call; never deleted here.
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the hierarchy of its patch or
+    /// cluster, kept in the new link; deleted with the hierarchy.
     static int
     hierarchicRefinementCreateSubdivisionLink(
-        const GalerkinCandidateList *candidatesList,
-        GalerkinElement *receiverElement,
-        GalerkinElement *sourceElement,
-        Interaction *interaction,
-        const GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        const GalerkinCandidateList *candidatesListRef,
+        GalerkinElement *receiverElementRef,
+        GalerkinElement *sourceElementRef,
+        Interaction *interactionRef,
+        const GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
     static void
     hierarchicRefinementStoreInteraction(
-        Interaction *interaction,
-        const GalerkinState *galerkinState,
-        RefinementWorkspace *workspace);
+        Interaction *interactionRef,
+        const GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef);
 
-    static void regularSubDivide(GalerkinElement *element, RefinementWorkspace *workspace, double epsilon);
+    /// ARENA: `elementRef`: element of the `GalerkinElementTable` of the state; deleted with its
+    /// tree by the solver.
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
+    static void regularSubDivide(GalerkinElement *elementRef, RefinementWorkspace *workspaceRef, double epsilon);
 
+    /// BORROW: `candidatesListRef`: kept in attribute `candidatesListRef` (see its owner); never
+    /// deleted here.
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
+    /// the state; deleted with its tree by the solver.
+    /// BORROW: `galerkinStateRef`, `workspaceRef`: valid during the call; never deleted here.
     static void
     refineOrForkSubInteraction(
-        const GalerkinCandidateList *candidatesList,
-        GalerkinElement *receiverElement,
-        GalerkinElement *sourceElement,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        const GalerkinCandidateList *candidatesListRef,
+        GalerkinElement *receiverElementRef,
+        GalerkinElement *sourceElementRef,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `receiverElementRef`, `sourceElementRef`, `galerkinStateRef`,
+    /// `workspaceRef`: valid during the call; never deleted here.
     static void
     refineSubInteraction(
-        const GalerkinCandidateList *candidatesList,
-        GalerkinElement *receiverElement,
-        GalerkinElement *sourceElement,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        const GalerkinCandidateList *candidatesListRef,
+        GalerkinElement *receiverElementRef,
+        GalerkinElement *sourceElementRef,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid
+    /// during the call; never deleted here.
     static void
     hierarchicRefinementRegularSubdivideSource(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
         bool isClusteredGeometry,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid
+    /// during the call; never deleted here.
     static void
     hierarchicRefinementRegularSubdivideReceiver(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
         bool isClusteredGeometry,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid
+    /// during the call; never deleted here.
     static void
     hierarchicRefinementSubdivideSourceCluster(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
         bool isClusteredGeometry,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `interactionRef`, `galerkinStateRef`, `workspaceRef`: valid
+    /// during the call; never deleted here.
     static void
     hierarchicRefinementSubdivideReceiverCluster(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
         bool isClusteredGeometry,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `candidatesListRef`, `galerkinStateRef`, `workspaceRef`: valid during the call;
+    /// never deleted here.
+    /// ARENA: `interactionRef`: link of the `GalerkinLinkTable` of the state; its row is given back
+    /// with `Interaction::release`.
     static bool
     refineRecursive(
-        const GalerkinCandidateList **candidatesList,
-        Interaction *interaction,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        const GalerkinCandidateList **candidatesListRef,
+        Interaction *interactionRef,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// ARENA: `interactionRef`: link of the `GalerkinLinkTable` of the state; its row is given back
+    /// with `Interaction::release`.
+    /// BORROW: `galerkinStateRef`, `workspaceRef`: valid during the call; never deleted here.
     static bool
     refineInteraction(
-        Interaction *interaction,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        Interaction *interactionRef,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
+    /// BORROW: `parentElementRef`, `galerkinStateRef`, `workspaceRef`: valid during the call; never
+    /// deleted here.
     static void
     refineInteractionsRecursive(
-        const GalerkinElement *parentElement,
-        GalerkinState *galerkinState,
-        RefinementWorkspace *workspace,
+        const GalerkinElement *parentElementRef,
+        GalerkinState *galerkinStateRef,
+        RefinementWorkspace *workspaceRef,
         double epsilon);
 
-    static bool parallelRefinementSupported(const GalerkinState *galerkinState);
-    static int numberOfRefinementThreads(const GalerkinState *galerkinState);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    static bool parallelRefinementSupported(const GalerkinState *galerkinStateRef);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    static int numberOfRefinementThreads(const GalerkinState *galerkinStateRef);
 
+    /// ARENA: `parentElementRef`: element of the `GalerkinElementTable` of the state; deleted with
+    /// its tree by the solver.
+    /// BORROW: `groupsRef`, `itemsRef`: valid during the call; never deleted here.
     static void
     collectRefinementItems(
-        const GalerkinElement *parentElement,
-        java::ArrayList<RefinementGroup> *groups,
-        java::ArrayList<Interaction *> *items);
+        const GalerkinElement *parentElementRef,
+        java::ArrayList<RefinementGroup> *groupsRef,
+        java::ArrayList<Interaction *> *itemsRef);
 
+    /// BORROW: `schedulerRef`, `taskRef`, `recordsRef`, `transportsRef`, `nextElementIdRef`: valid
+    /// during the call; never deleted here.
     static bool
     commitRefinementTask(
-        const RefinementScheduler *scheduler,
-        const RefinementTask *task,
-        RefinementRecord *records,
-        java::ArrayList<Interaction *> *transports,
-        int *nextElementId);
+        const RefinementScheduler *schedulerRef,
+        const RefinementTask *taskRef,
+        RefinementRecord *recordsRef,
+        java::ArrayList<Interaction *> *transportsRef,
+        int *nextElementIdRef);
 
+    /// BORROW: `transportsRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     applyLightTransports(
-        const java::ArrayList<Interaction *> *transports,
-        GalerkinState *galerkinState,
+        const java::ArrayList<Interaction *> *transportsRef,
+        GalerkinState *galerkinStateRef,
         int numberOfThreads,
         double epsilon);
 
     template<class F>
     static void runWorkers(int numberOfThreads, const F &body);
-    static int ownerOf(const GalerkinElement *element, int numberOfThreads);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static int ownerOf(const GalerkinElement *elementRef, int numberOfThreads);
 
+    /// ARENA: `interactionRef`: link of the `GalerkinLinkTable` of the state; its row is given back
+    /// with `Interaction::release`.
+    /// BORROW: `scratchRef`, `planRef`, `samplePoolsRef`, `galerkinStateRef`: valid during the
+    /// call; never deleted here.
     static void receiverLightTransport(
-        const Interaction *interaction,
-        ScratchVisibilityWorkspace *scratch,
-        const ClusterTransportPlan *plan,
-        const java::ArrayList<ElementSamples> *samplePools,
-        GalerkinState *galerkinState,
+        const Interaction *interactionRef,
+        ScratchVisibilityWorkspace *scratchRef,
+        const ClusterTransportPlan *planRef,
+        const java::ArrayList<ElementSamples> *samplePoolsRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
+    /// BORROW: `interactionRef`, `scratchRef`, `galerkinStateRef`, `samplePoolRef`, `planRef`:
+    /// valid during the call; never deleted here.
     static void planClusterTransport(
-        const Interaction *interaction,
-        ScratchVisibilityWorkspace *scratch,
-        GalerkinState *galerkinState,
+        const Interaction *interactionRef,
+        ScratchVisibilityWorkspace *scratchRef,
+        GalerkinState *galerkinStateRef,
         int pool,
-        java::ArrayList<ElementSamples> *samplePool,
-        ClusterTransportPlan *plan,
+        java::ArrayList<ElementSamples> *samplePoolRef,
+        ClusterTransportPlan *planRef,
         double epsilon);
+    /// BORROW: `transportsRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void applyClusterLightTransports(
-        const java::ArrayList<Interaction *> *transports,
-        GalerkinState *galerkinState,
+        const java::ArrayList<Interaction *> *transportsRef,
+        GalerkinState *galerkinStateRef,
         int numberOfThreads,
         double epsilon);
-    static void sourceLightTransport(const Interaction *interaction, const GalerkinState *galerkinState);
+    /// BORROW: `interactionRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static void sourceLightTransport(const Interaction *interactionRef, const GalerkinState *galerkinStateRef);
 
   public:
+    /// BORROW: `parentElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
     static void
     refineInteractions(
-        const GalerkinElement *parentElement,
-        GalerkinState *galerkinState,
+        const GalerkinElement *parentElementRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
     /**
@@ -231,10 +296,13 @@ class HierarchicalRefinementStrategy {
     scratch (non isotropic clustering, shaft culling, multi-resolution
     visibility) are refined serially
     */
+    /// ARENA: `parentElementRef`: element of the `GalerkinElementTable` of the state; deleted with
+    /// its tree by the solver.
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
     static void
     refineInteractionsInParallel(
-        const GalerkinElement *parentElement,
-        GalerkinState *galerkinState,
+        const GalerkinElement *parentElementRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 };
 

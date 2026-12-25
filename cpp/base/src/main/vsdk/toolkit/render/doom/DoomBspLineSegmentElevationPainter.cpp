@@ -23,7 +23,7 @@ const ColorRgb BLACK(0.0, 0.0, 0.0);
 
 void DoomBspLineSegmentElevationPainter::calculateSpanRectangle(
     const DoomBspLineSegmentElevation& elevation, int viewportWidth,
-    int viewportHeight, double outRectangle[4])
+    int viewportHeight, double outRectangleRef[4])
 {
     const DoomLineSideElevation& side = elevation.getSide();
     const double scale = DoomLineSideElevationPainter::getScale(
@@ -32,16 +32,16 @@ void DoomBspLineSegmentElevationPainter::calculateSpanRectangle(
         side, viewportWidth, scale);
     const double top = DoomLineSideElevationPainter::MARGIN +
         DoomLineSideElevationPainter::NAME_HEIGHT;
-    outRectangle[0] = left + elevation.getSpanStart() * scale;
-    outRectangle[1] = top;
-    outRectangle[2] = left + elevation.getSpanEnd() * scale;
-    outRectangle[3] = top + side.getHeight() * scale;
+    outRectangleRef[0] = left + elevation.getSpanStart() * scale;
+    outRectangleRef[1] = top;
+    outRectangleRef[2] = left + elevation.getSpanEnd() * scale;
+    outRectangleRef[3] = top + side.getHeight() * scale;
 }
 
 void DoomBspLineSegmentElevationPainter::paintSpan(
-    Gizmo2DDrawList* out, const DoomBspLineSegmentElevation& elevation,
+    Gizmo2DDrawList* outRef, const DoomBspLineSegmentElevation& elevation,
     int viewportWidth, int viewportHeight,
-    const InputGizmo2DPainter::TextMeasurer* measurer)
+    const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const DoomLineSideElevation& side = elevation.getSide();
     const double scale = DoomLineSideElevationPainter::getScale(
@@ -52,30 +52,30 @@ void DoomBspLineSegmentElevationPainter::paintSpan(
     double span[4];
     calculateSpanRectangle(elevation, viewportWidth, viewportHeight, span);
 
-    addVeil(out, left, span[1], span[0], span[3]);
-    addVeil(out, span[2], span[1], right, span[3]);
+    addVeil(outRef, left, span[1], span[0], span[3]);
+    addVeil(outRef, span[2], span[1], right, span[3]);
     for ( int i = 0; i < elevation.getCuts().size(); i++ ) {
         const double x = left + elevation.getCuts().get(i) * scale;
-        out->addOverlayLine(x, span[1], x, span[3], CYAN, CUT_WIDTH);
+        outRef->addOverlayLine(x, span[1], x, span[3], CYAN, CUT_WIDTH);
     }
-    out->addOverlayLine(span[0], span[1], span[2], span[1], WHITE, SPAN_WIDTH);
-    out->addOverlayLine(span[2], span[1], span[2], span[3], WHITE, SPAN_WIDTH);
-    out->addOverlayLine(span[2], span[3], span[0], span[3], WHITE, SPAN_WIDTH);
-    out->addOverlayLine(span[0], span[3], span[0], span[1], WHITE, SPAN_WIDTH);
+    outRef->addOverlayLine(span[0], span[1], span[2], span[1], WHITE, SPAN_WIDTH);
+    outRef->addOverlayLine(span[2], span[1], span[2], span[3], WHITE, SPAN_WIDTH);
+    outRef->addOverlayLine(span[2], span[3], span[0], span[3], WHITE, SPAN_WIDTH);
+    outRef->addOverlayLine(span[0], span[3], span[0], span[1], WHITE, SPAN_WIDTH);
 
     const java::String name = getName(elevation);
-    const double half = measurer->getTextWidth(
+    const double half = measurerRef->getTextWidth(
         name, DoomLineSideElevationPainter::FONT_SIZE) / 2.0;
     const double center = (span[0] + span[2]) / 2.0;
     const double limit = viewportWidth - DoomLineSideElevationPainter::MARGIN;
-    out->addOverlayLabel(center + half > limit ? limit - half : center,
-        span[3] + NAME_GAP + measurer->getTextHeight(
+    outRef->addOverlayLabel(center + half > limit ? limit - half : center,
+        span[3] + NAME_GAP + measurerRef->getTextHeight(
             DoomLineSideElevationPainter::FONT_SIZE) / 2.0,
         name, WHITE, DoomLineSideElevationPainter::FONT_SIZE,
         Gizmo2DDrawList::Alignment::CENTER);
 }
 
-void DoomBspLineSegmentElevationPainter::addVeil(Gizmo2DDrawList* out,
+void DoomBspLineSegmentElevationPainter::addVeil(Gizmo2DDrawList* outRef,
                                                  double left, double top,
                                                  double right, double bottom)
 {
@@ -92,7 +92,7 @@ void DoomBspLineSegmentElevationPainter::addVeil(Gizmo2DDrawList* out,
     ys.add(top);
     ys.add(bottom);
     ys.add(bottom);
-    out->addPolygon(xs, ys, 0.0, BLACK, VEIL_OPACITY);
+    outRef->addPolygon(xs, ys, 0.0, BLACK, VEIL_OPACITY);
 }
 
 java::String DoomBspLineSegmentElevationPainter::getName(

@@ -11,41 +11,43 @@
 namespace java {
 
 bool
-File::isValidPath(const char *rawPath) {
-    return rawPath != nullptr && rawPath[0] != '\0';
+File::isValidPath(const char *rawPathRef) {
+    return rawPathRef != nullptr && rawPathRef[0] != '\0';
 }
 
 bool
-File::canOpenWithMode(const char *rawPath, const char *mode, int *errorCode) {
+File::canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef) {
     errno = 0;
-    FILE *probe = std::fopen(rawPath, mode);
-    if ( probe == nullptr ) {
-        if ( errorCode != nullptr ) {
-            *errorCode = errno;
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE *probeRef = std::fopen(rawPathRef, modeRef);
+    if ( probeRef == nullptr ) {
+        if ( errorCodeRef != nullptr ) {
+            *errorCodeRef = errno;
         }
         return false;
     }
-    std::fclose(probe);
-    if ( errorCode != nullptr ) {
-        *errorCode = 0;
+    std::fclose(probeRef);
+    if ( errorCodeRef != nullptr ) {
+        *errorCodeRef = 0;
     }
     return true;
 }
 
 bool
-File::isDirectoryByReadProbe(const char *rawPath) {
+File::isDirectoryByReadProbe(const char *rawPathRef) {
     int openError = 0;
-    if ( canOpenWithMode(rawPath, "rb", &openError) ) {
+    if ( canOpenWithMode(rawPathRef, "rb", &openError) ) {
         errno = 0;
-        FILE *probe = std::fopen(rawPath, "rb");
-        if ( probe == nullptr ) {
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE *probeRef = std::fopen(rawPathRef, "rb");
+        if ( probeRef == nullptr ) {
             return false;
         }
         unsigned char byteProbe = 0;
         errno = 0;
-        const std::size_t readCount = std::fread(&byteProbe, 1, 1, probe);
-        const bool isDirectory = (readCount == 0) && (std::ferror(probe) != 0) && (errno == EISDIR);
-        std::fclose(probe);
+        const std::size_t readCount = std::fread(&byteProbe, 1, 1, probeRef);
+        const bool isDirectory = (readCount == 0) && (std::ferror(probeRef) != 0) && (errno == EISDIR);
+        std::fclose(probeRef);
         return isDirectory;
     }
 
@@ -53,9 +55,10 @@ File::isDirectoryByReadProbe(const char *rawPath) {
         return true;
     }
 
-    const std::size_t pathLength = std::strlen(rawPath);
+    const std::size_t pathLength = std::strlen(rawPathRef);
+    /// OWN: deleted in this function.
     char *slashPath = new char[pathLength + 2];
-    std::memcpy(slashPath, rawPath, pathLength);
+    std::memcpy(slashPath, rawPathRef, pathLength);
     slashPath[pathLength] = '/';
     slashPath[pathLength + 1] = '\0';
 
@@ -68,8 +71,8 @@ File::isDirectoryByReadProbe(const char *rawPath) {
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
 }
 
-File::File(const char *path):
-    path(path)
+File::File(const char *pathRef):
+    path(pathRef)
 {
 }
 
@@ -129,29 +132,31 @@ File::getName() const {
 
 bool
 File::exists() const {
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return false;
     }
 
     int readError = 0;
-    if ( canOpenWithMode(rawPath, "rb", &readError) ) {
+    if ( canOpenWithMode(rawPathRef, "rb", &readError) ) {
         return true;
     }
     if ( readError == EACCES || readError == EPERM || readError == EISDIR ) {
         return true;
     }
-    return isDirectoryByReadProbe(rawPath);
+    return isDirectoryByReadProbe(rawPathRef);
 }
 
 bool
 File::isDirectory() const {
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return false;
     }
 
-    return isDirectoryByReadProbe(rawPath);
+    return isDirectoryByReadProbe(rawPathRef);
 }
 
 bool
@@ -164,39 +169,43 @@ File::isFile() const {
 
 bool
 File::canRead() const {
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return false;
     }
     // As Java, the permission of the file or the directory, which must exist
-    return access(rawPath, R_OK) == 0;
+    return access(rawPathRef, R_OK) == 0;
 }
 
 bool
 File::canWrite() const {
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return false;
     }
     // As Java, the permission of the file or the directory, which must
     // exist. Opening it to append would create it, and fails on a directory
-    return access(rawPath, W_OK) == 0;
+    return access(rawPathRef, W_OK) == 0;
 }
 
 bool
 File::mkdirs() const {
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return false;
     }
 
-    if ( isDirectoryByReadProbe(rawPath) ) {
+    if ( isDirectoryByReadProbe(rawPathRef) ) {
         return true;
     }
 
-    const std::size_t len = std::strlen(rawPath);
+    const std::size_t len = std::strlen(rawPathRef);
+    /// OWN: deleted in this function.
     char *tmp = new char[len + 1];
-    std::memcpy(tmp, rawPath, len + 1);
+    std::memcpy(tmp, rawPathRef, len + 1);
 
     for ( std::size_t i = 1; i < len; i++ ) {
         if ( tmp[i] == '/' ) {
@@ -210,7 +219,7 @@ File::mkdirs() const {
     const bool created = (mkdir(tmp, 0775) == 0);
     delete[] tmp;
 
-    return created || isDirectoryByReadProbe(rawPath);
+    return created || isDirectoryByReadProbe(rawPathRef);
 }
 
 bool
@@ -228,22 +237,25 @@ File::toPath() const {
 java::ArrayList<java::String>
 File::list() const {
     java::ArrayList<java::String> names;
-    const char *rawPath = path.c_str();
-    if ( !isValidPath(rawPath) ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
         return names;
     }
-    DIR *dir = opendir(rawPath);
-    if ( dir == nullptr ) {
+    /// BORROW: result of `opendir`; valid in this function; never deleted here.
+    DIR *dirRef = opendir(rawPathRef);
+    if ( dirRef == nullptr ) {
         return names;
     }
-    struct dirent *entry;
-    while ( (entry = readdir(dir)) != nullptr ) {
-        if ( std::strcmp(entry->d_name, ".") == 0 || std::strcmp(entry->d_name, "..") == 0 ) {
+    /// BORROW: result of `readdir`; valid in this function; never deleted here.
+    struct dirent *entryRef;
+    while ( (entryRef = readdir(dirRef)) != nullptr ) {
+        if ( std::strcmp(entryRef->d_name, ".") == 0 || std::strcmp(entryRef->d_name, "..") == 0 ) {
             continue;
         }
-        names.add(java::String(entry->d_name));
+        names.add(java::String(entryRef->d_name));
     }
-    closedir(dir);
+    closedir(dirRef);
     return names;
 }
 
@@ -255,6 +267,7 @@ File::listFiles() const {
     const bool needsSlash = base.length() > 0 && base.charAt(base.length() - 1) != '/';
     for ( long int i = 0; i < names.size(); i++ ) {
         std::size_t total = std::strlen(base.c_str()) + std::strlen(names.get(i).c_str()) + 2;
+        /// OWN: deleted in this function.
         char *full = new char[total];
         std::snprintf(full, total, "%s%s%s", base.c_str(), needsSlash ? "/" : "", names.get(i).c_str());
         files.add(new File(full));

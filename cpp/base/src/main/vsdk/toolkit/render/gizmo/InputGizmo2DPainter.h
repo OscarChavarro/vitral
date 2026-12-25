@@ -42,21 +42,23 @@ public:
 private:
     InputGizmo2DPainter();
 
-    static void addFrame(Gizmo2DDrawList* out, int x, int y, int width,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addFrame(Gizmo2DDrawList* outRef, int x, int y, int width,
                          int height, int thickness, const ColorRgb& c);
 
 public:
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo to present
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo to present
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     @param measurer measures the texts as the backend draws them
     */
-    static void paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
+    /// BORROW: `outRef`, `gizmoRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const InputGizmo* gizmoRef,
                       int viewportWidth, int viewportHeight,
-                      const ViewportElementScaler* scaler,
+                      const ViewportElementScaler* scalerRef,
                       const TextMeasurer& measurer);
 };
 

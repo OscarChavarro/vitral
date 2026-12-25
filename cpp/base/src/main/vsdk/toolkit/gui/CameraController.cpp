@@ -62,51 +62,51 @@ double CameraController::narrowFov(double fov, int steps)
     return fov;
 }
 
-void CameraController::changeViewVolume(Camera* camera, int clicks)
+void CameraController::changeViewVolume(Camera* cameraRef, int clicks)
 {
     bool orthogonal =
-        camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL;
+        cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL;
     if ( clicks > 0 ) {
         if ( orthogonal ) {
-            camera->setOrthogonalZoom(camera->getOrthogonalZoom() / (2 * clicks));
+            cameraRef->setOrthogonalZoom(cameraRef->getOrthogonalZoom() / (2 * clicks));
         }
         else {
-            camera->setFov(widenFov(camera->getFov(), clicks));
+            cameraRef->setFov(widenFov(cameraRef->getFov(), clicks));
         }
     }
     else if ( clicks < 0 ) {
         if ( orthogonal ) {
-            camera->setOrthogonalZoom(camera->getOrthogonalZoom() * (-2 * clicks));
+            cameraRef->setOrthogonalZoom(cameraRef->getOrthogonalZoom() * (-2 * clicks));
         }
         else {
-            camera->setFov(narrowFov(camera->getFov(), -clicks));
+            cameraRef->setFov(narrowFov(cameraRef->getFov(), -clicks));
         }
     }
 }
 
-bool CameraController::changeViewVolumeWithKey(Camera* camera, int keycode)
+bool CameraController::changeViewVolumeWithKey(Camera* cameraRef, int keycode)
 {
     switch ( keycode ) {
       case KeyEvent::KEY_A:
-        changeViewVolume(camera, 1);
+        changeViewVolume(cameraRef, 1);
         return true;
       case KeyEvent::KEY_a:
-        changeViewVolume(camera, -1);
+        changeViewVolume(cameraRef, -1);
         return true;
       case KeyEvent::KEY_N:
-        camera->setNearPlaneDistance(augmentLogarithmic(camera->getNearPlaneDistance()));
+        cameraRef->setNearPlaneDistance(augmentLogarithmic(cameraRef->getNearPlaneDistance()));
         return true;
       case KeyEvent::KEY_n:
-        camera->setNearPlaneDistance(diminishLogarithmic(camera->getNearPlaneDistance()));
+        cameraRef->setNearPlaneDistance(diminishLogarithmic(cameraRef->getNearPlaneDistance()));
         return true;
       case KeyEvent::KEY_F:
-        camera->setFarPlaneDistance(augmentLogarithmic(camera->getFarPlaneDistance()));
+        cameraRef->setFarPlaneDistance(augmentLogarithmic(cameraRef->getFarPlaneDistance()));
         return true;
       case KeyEvent::KEY_f:
-        camera->setFarPlaneDistance(diminishLogarithmic(camera->getFarPlaneDistance()));
+        cameraRef->setFarPlaneDistance(diminishLogarithmic(cameraRef->getFarPlaneDistance()));
         return true;
       case KeyEvent::KEY_p:
-        camera->setProjectionMode(otherProjectionMode(camera->getProjectionMode()));
+        cameraRef->setProjectionMode(otherProjectionMode(cameraRef->getProjectionMode()));
         return true;
       default:
         return false;
@@ -142,23 +142,23 @@ Vector3Dd CameraController::axis(const Matrix4x4d& R, int column)
     return Vector3Dd(R.get(0, column), R.get(1, column), R.get(2, column));
 }
 
-void CameraController::setPose(Camera* camera, const Vector3Dd& eyePosition,
+void CameraController::setPose(Camera* cameraRef, const Vector3Dd& eyePosition,
     const Vector3Dd& focusedPosition, const Matrix4x4d& R)
 {
-    camera->setPosition(eyePosition);
-    camera->setFocusedPositionMaintainingOrthogonality(focusedPosition);
-    camera->setRotation(R);
+    cameraRef->setPosition(eyePosition);
+    cameraRef->setFocusedPositionMaintainingOrthogonality(focusedPosition);
+    cameraRef->setRotation(R);
 }
 
-Vector3Dd CameraController::translate(Camera* camera, double dx, double dy, double dz)
+Vector3Dd CameraController::translate(Camera* cameraRef, double dx, double dy, double dz)
 {
-    Vector3Dd eyePosition = camera->getPosition();
-    Vector3Dd focusedPosition = camera->getFocusedPosition();
+    Vector3Dd eyePosition = cameraRef->getPosition();
+    Vector3Dd focusedPosition = cameraRef->getFocusedPosition();
     eyePosition = Vector3Dd(eyePosition.x() + dx,
         eyePosition.y() + dy, eyePosition.z() + dz);
     focusedPosition = Vector3Dd(focusedPosition.x() + dx,
         focusedPosition.y() + dy, focusedPosition.z() + dz);
-    setPose(camera, eyePosition, focusedPosition, camera->getRotation());
+    setPose(cameraRef, eyePosition, focusedPosition, cameraRef->getRotation());
     return focusedPosition;
 }
 
@@ -169,29 +169,29 @@ int CameraController::clampDragDelta(int delta)
     return delta;
 }
 
-Vector3Dd CameraController::moveWithDrag(Camera* camera, int deltaX, int deltaY, double step)
+Vector3Dd CameraController::moveWithDrag(Camera* cameraRef, int deltaX, int deltaY, double step)
 {
-    Matrix4x4d R = camera->getRotation();
+    Matrix4x4d R = cameraRef->getRotation();
     Vector3Dd left = axis(R, 1);
     Vector3Dd up = axis(R, 2);
-    Vector3Dd eyePosition = camera->getPosition()
+    Vector3Dd eyePosition = cameraRef->getPosition()
         .subtract(left.multiply(step * deltaX))
         .subtract(up.multiply(step * deltaY));
-    Vector3Dd focusedPosition = camera->getFocusedPosition()
+    Vector3Dd focusedPosition = cameraRef->getFocusedPosition()
         .subtract(left.multiply(step * deltaX))
         .subtract(up.multiply(step * deltaY));
-    setPose(camera, eyePosition, focusedPosition, R);
+    setPose(cameraRef, eyePosition, focusedPosition, R);
     return focusedPosition;
 }
 
-void CameraController::advanceWithDrag(Camera* camera, int deltaX, int deltaY, double step)
+void CameraController::advanceWithDrag(Camera* cameraRef, int deltaX, int deltaY, double step)
 {
-    Matrix4x4d R = camera->getRotation();
+    Matrix4x4d R = cameraRef->getRotation();
     Vector3Dd front = axis(R, 0);
-    Vector3Dd eyePosition = camera->getPosition()
+    Vector3Dd eyePosition = cameraRef->getPosition()
         .subtract(front.multiply(step * deltaY));
     Matrix4x4d roll = Matrix4x4d().axisRotation(0.01 * deltaX,
         front.x(), front.y(), front.z());
-    setPose(camera, eyePosition, camera->getFocusedPosition(),
+    setPose(cameraRef, eyePosition, cameraRef->getFocusedPosition(),
         roll.multiply(R));
 }

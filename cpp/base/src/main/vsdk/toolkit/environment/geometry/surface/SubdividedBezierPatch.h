@@ -40,7 +40,8 @@ private:
     java::ArrayList<Vector3Dd> gridSmoothNormals;
     java::ArrayList<SubdividedBezierPatchNode> nodes;
 
-    static void sphereAround(int count, const Vector3Dd* points, Vector3Dd& center, double& radiusSquared);
+    /// BORROW: `pointsRef`: valid during the call; never deleted here.
+    static void sphereAround(int count, const Vector3Dd* pointsRef, Vector3Dd& center, double& radiusSquared);
     static void netSphere(const Vector3Dd (&net)[4][4], Vector3Dd& center, double& radiusSquared);
     static bool trianglePlane(const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3,
         Vector3Dd& normal, double& offset);
@@ -51,10 +52,11 @@ private:
     static void splitUpDown(const Vector3Dd (&net)[4][4], Vector3Dd (&top)[4][4], Vector3Dd (&bottom)[4][4]);
     static double netFlatness(const Vector3Dd (&net)[4][4]);
     bool isFlatEnough(const Vector3Dd (&net)[4][4]) const;
+    /// BORROW: `n1Ref`, `n2Ref`, `n3Ref`: valid during the call; never deleted here.
     bool intersectTriangle(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
         bool orientNormal,
         const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3, const Vector3Dd& n, double d,
-        const Vector3Dd* n1, const Vector3Dd* n2, const Vector3Dd* n3,
+        const Vector3Dd* n1Ref, const Vector3Dd* n2Ref, const Vector3Dd* n3Ref,
         double& depth, Vector3Dd& point, Vector3Dd& normal) const;
     long buildTree(const Vector3Dd (&net)[4][4], int depth);
     void precompute();
@@ -67,16 +69,22 @@ private:
         int used;
         int maximum;
         int count;
-        double* depths;
-        Vector3Dd* points;
-        Vector3Dd* normals;
+        /// BORROW: output array of the caller; valid during the query.
+        double* depthsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        Vector3Dd* pointsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        Vector3Dd* normalsRef;
         bool orientNormals;
         bool add(double depth, const Vector3Dd& point, const Vector3Dd& normal);
         bool isFull() const { return used + count >= maximum; }
     };
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersectWith(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        bool orient, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-        Vector3Dd* normals) const;
+        bool orient, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+        Vector3Dd* normalsRef) const;
     int intersectUniform(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
     int intersectGrid(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
     int intersectSmooth(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
@@ -86,8 +94,10 @@ private:
         const Vector3Dd& c0, const Vector3Dd& c1, const Vector3Dd& c2, const Vector3Dd& c3, HitList& hits) const;
     void walkTree(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
         long node, HitList& hits) const;
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     RayFirstHitStatus collectHits(const Ray& ray, const RayCrossingQuery& query, int& count,
-        double* depths, Vector3Dd* normals) const;
+        double* depthsRef, Vector3Dd* normalsRef) const;
 public:
     // Throws java::IllegalArgumentException for steps below 1 (or, for the
     // adaptive subdivisions, below 0) or a non-finite control point.
@@ -111,26 +121,38 @@ public:
     // SmoothGrid, interpolated) normal. alreadyUsed hits of a shared budget of
     // maximumHits are already spent; returns how many were added, at most
     // maximumHits - alreadyUsed, written from index 0 of the arrays.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersect(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points, Vector3Dd* normals) const;
+        int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef, Vector3Dd* normalsRef) const;
     // As intersect, with every normal turned to the u x v side of its
     // triangle; the PovRay SmoothGrid interpolation can leave it reversed or,
     // dividing by zero, not finite, and then the triangle normal is used.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersectOriented(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points, Vector3Dd* normals) const;
+        int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef, Vector3Dd* normalsRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     void getBounds(GeometryBounds& result) const override;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = nullptr) const override;
+        RayHit* hitRef, RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const override;
+        RayHit* hitRef) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 };
 #endif

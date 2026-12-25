@@ -22,6 +22,7 @@ constexpr double NARROW_ARROW_WIDTH = 22.0;
 /// The pixels over the boxes of the diagram, for the feedback, and under them, for a modulator that is heard
 constexpr double FEEDBACK_HEIGHT = 26.0;
 constexpr double BELOW_BOXES = 18.0;
+/// BORROW: string constant; never deleted.
 const char *const FIELD_TITLES[] = {"Flags", "Attack, decay", "Sustain, release", "Waveform", "Scaling", "Level"};
 
 } // namespace

@@ -29,7 +29,7 @@ DebuggerModel::DebuggerModel()
 DebuggerModel::~DebuggerModel()
 {
     setSelection(nullptr);
-    deleteMesh(md2Mesh);
+    delete md2Mesh;
     md2Mesh = nullptr;
     for ( long i = 0; i < lights.size(); i++ ) {
         delete lights.get(i);
@@ -42,7 +42,7 @@ void DebuggerModel::setMd2Mesh(Md2Mesh* mesh)
     if ( mesh == md2Mesh ) {
         return;
     }
-    deleteMesh(md2Mesh);
+    delete md2Mesh;
     md2Mesh = mesh;
 }
 
@@ -53,16 +53,4 @@ void DebuggerModel::setSelection(Md2ViewerSelection* newSelection)
     }
     delete selection;
     selection = newSelection;
-}
-
-void DebuggerModel::deleteMesh(Md2Mesh* mesh)
-{
-    if ( mesh == nullptr ) {
-        return;
-    }
-    for ( long i = 0; i < mesh->getSkins().size(); i++ ) {
-        delete mesh->getSkins().get(i);
-    }
-    mesh->getSkins().clear();
-    delete mesh;
 }

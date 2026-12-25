@@ -21,35 +21,45 @@ class PersistenceWrl {
     PersistenceWrl() = delete;
 
     /**
-    Reads a VRML 97 document and adds its scene to `scene`
+    Reads a VRML 97 document and adds its scene to `sceneRef`
     (`WrlSceneImporter`). A document with an error adds nothing.
     @param baseUrl the URL of the document, for the URLs it names
-    @param provider gives the files and images the document names; may be
+    @param providerRef gives the files and images the document names; may be
     nullptr: then they are reported and left out
-    @param diagnostics where problems and losses are added, with their
+    @param diagnosticsRef where problems and losses are added, with their
     lines; may be nullptr
     @return false when the document has an error and the scene was left as
     it was
     */
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the import; never
+    /// deleted here.
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    /// BORROW: `diagnosticsRef`: valid during the call; never deleted here.
     static bool importEnvironment(
-        PersistenceElement *source,
+        PersistenceElement *sourceRef,
         const java::String &baseUrl,
-        WrlResourceProvider *provider,
-        SimpleScene *scene,
-        java::ArrayList<WrlDiagnostic> *diagnostics);
+        WrlResourceProvider *providerRef,
+        SimpleScene *sceneRef,
+        java::ArrayList<WrlDiagnostic> *diagnosticsRef);
 
     /**
     Writes the scene as a VRML 97 document (`WrlSceneExporter`, then
     `WriterWrl` with the significant digits of the configuration).
-    @param diagnostics where the losses of the export are added; may be
+    @param diagnosticsRef where the losses of the export are added; may be
     nullptr
     @return false when the destination can not be written
     */
+    /// BORROW: `destinationRef`: destination of the caller; valid during the write; never deleted
+    /// here.
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
     static bool exportEnvironment(
-        PersistenceElement *destination,
+        PersistenceElement *destinationRef,
         const SimpleScene &scene,
         const WrlExportConfiguration &configuration,
-        java::ArrayList<WrlDiagnostic> *diagnostics);
+        java::ArrayList<WrlDiagnostic> *diagnosticsRef);
 };
 
 #endif

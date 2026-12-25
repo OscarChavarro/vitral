@@ -31,6 +31,7 @@ public:
     void addPoint(const java::ArrayList<Vector3Dd>& point, int type);
     void addPointAt(const java::ArrayList<Vector3Dd>& point, int type, int position);
     const java::ArrayList<Vector3Dd>& getPointVector(int pos) const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     virtual const Vector3Dd* getPoint(int idx) const;
     int getPointSize() const;
     /**
@@ -48,6 +49,7 @@ public:
     bool evaluate(int endingSegment, double t, Vector3Dd& outPoint) const;
     java::ArrayList<Vector3Dd> calculatePoints(int endingPointForSegment, bool withBrokenRects) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
@@ -59,6 +61,7 @@ public:
     piece of the curve.
     @return a new buffer with the segments approximating the curve
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer() override;
 
 private:

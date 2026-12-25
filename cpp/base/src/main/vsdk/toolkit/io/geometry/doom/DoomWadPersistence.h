@@ -59,27 +59,49 @@ Java gives null.
 class DoomWadPersistence
 {
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *GEOMETRY_TYPE = "mapGeometry";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BSP_2D_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspTree";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LEVELS_TYPE = "maps";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FLAT_TEXTURES_TYPE = "flats";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *WALL_TEXTURES_TYPE = "wallPatches";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SPRITES_TYPE = "sprites";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *HUD_TYPE = "hudPictures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *GUI_TYPE = "guiPictures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FONT_TYPE = "fontPictures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *DEMOS_TYPE = "demos";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SOUNDS_TYPE = "sounds";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MIDI_TYPE = "songs";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PATCHES_TYPE = "patchTables";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TEXTURE_DEFINITIONS_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MUSIC_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *INSTRUMENT_BANK_TYPE = "vsdk.toolkit.media.music.synthesis.FmInstrumentBank";
 
     DoomWadPersistence();
@@ -143,18 +165,31 @@ class DoomWadPersistence
     static void importMapLumps(PersistenceElement &wad, const WadDirectory &directory, int marker);
 
   public:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *GEOMETRY = "Geometry";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BSP_2D = "Bsp2D";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LEVELS = "Levels";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FLAT_TEXTURES = "FlatTextures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *WALL_TEXTURES = "WallTextures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SPRITES = "Sprites";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *HUD = "HUD";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *GUI = "GUI";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FONT = "FONT";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *DEMOS = "Demos";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SOUNDS = "Sounds";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MIDI = "MIDI";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PATCHES = "Patches";
 
     /**

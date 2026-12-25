@@ -13,10 +13,10 @@ modified by one thread while other threads access it.
 template<class T>
 class SharedPointer {
   private:
+    /// OWN: shared by the counted copies; deleted in `release` by the last one.
     T *pointer;
+    /// OWN: counter shared by the copies; deleted in `release` by the last one.
     java::AtomicLong *references;
-    /// False for the pointers to objects owned by someone else
-    bool owning;
 
     void
     retain()
@@ -30,9 +30,7 @@ class SharedPointer {
     release()
     {
         if ( references != nullptr && references->decrementAndGet() == 0 ) {
-            if ( owning ) {
-                delete pointer;
-            }
+            delete pointer;
             delete references;
         }
         pointer = nullptr;
@@ -40,32 +38,20 @@ class SharedPointer {
     }
 
   public:
-    SharedPointer() : pointer(nullptr), references(nullptr), owning(true) {}
+    SharedPointer() : pointer(nullptr), references(nullptr) {}
 
+    /// OWN: `inPointer`: ownership passes to this counted pointer and its copies; the last one
+    /// deletes it.
     explicit SharedPointer(T *inPointer) :
         pointer(inPointer),
-        references(inPointer != nullptr ? new java::AtomicLong(1) : nullptr),
-        owning(true)
+        references(inPointer != nullptr ? new java::AtomicLong(1) : nullptr)
     {
     }
 
     SharedPointer(const SharedPointer<T> &other) :
-        pointer(other.pointer), references(other.references),
-        owning(other.owning)
+        pointer(other.pointer), references(other.references)
     {
         retain();
-    }
-
-    /**
-    @return a pointer that never deletes its object, owned by someone else
-    that must outlive every copy of the pointer
-    */
-    static SharedPointer<T>
-    notOwning(T *inPointer)
-    {
-        SharedPointer<T> result(inPointer);
-        result.owning = false;
-        return result;
     }
 
     ~SharedPointer()
@@ -81,7 +67,6 @@ class SharedPointer {
             release();
             pointer = copy.pointer;
             references = copy.references;
-            owning = copy.owning;
             copy.pointer = nullptr;
             copy.references = nullptr;
         }
@@ -94,12 +79,16 @@ class SharedPointer {
         release();
     }
 
+    /// BORROW (return): the pointed object; valid while a counted pointer to it lives; never
+    /// deleted by the caller.
     T *
     get() const
     {
         return pointer;
     }
 
+    /// BORROW (return): the pointed object; valid while a counted pointer to it lives; never
+    /// deleted by the caller.
     T *
     operator->() const
     {

@@ -28,6 +28,7 @@ class DoomColorMap
     /**
     C++ port note: the new palette is owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBColorPalette *remap(const RGBColorPalette &palette) const;
 };
 
@@ -58,11 +59,13 @@ under this light
 */
 inline RGBColorPalette *DoomColorMap::remap(const RGBColorPalette &palette) const
 {
+    /// OWN: returned to the caller.
     RGBColorPalette *remapped = new RGBColorPalette();
     const int count = static_cast<int>(indexes.size());
     remapped->init(count);
     for (int i = 0; i < count; i++)
     {
+        /// OWN: deleted in this function.
         const ColorRgb *color = palette.getColorAt(getIndex(i));
         remapped->setColorAt(i, color->r(), color->g(), color->b());
         delete color;

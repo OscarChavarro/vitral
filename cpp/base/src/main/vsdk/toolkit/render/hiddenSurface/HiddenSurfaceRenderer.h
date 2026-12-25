@@ -33,6 +33,7 @@ C++ port: it owns its polygon; the areas are owned by the
 */
 class _WeilerAthertonArea : public RenderingElement {
 private:
+    /// OWN: deleted in `_WeilerAthertonArea::~_WeilerAthertonArea`.
     Polygon2D* const polygon;
     double minX;
     double minY;
@@ -45,16 +46,19 @@ private:
 
 public:
 
+    /// OWN: `polygon`: ownership passes to this area; deleted in the destructor.
     explicit _WeilerAthertonArea(Polygon2D* polygon);
     virtual ~_WeilerAthertonArea();
 
-    bool overlapsBox(const _WeilerAthertonArea* other) const;
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    bool overlapsBox(const _WeilerAthertonArea* otherRef) const;
 
 private:
     _WeilerAthertonArea(const _WeilerAthertonArea&);
     _WeilerAthertonArea& operator=(const _WeilerAthertonArea&);
 
 public:
+    /// BORROW (return): attribute `polygon`; never deleted by the caller.
     Polygon2D *getPolygon() const { return polygon; }
     double getMinX() const { return minX; }
     double getMinY() const { return minY; }
@@ -73,7 +77,8 @@ original polygon, not the pieces left of it after previous clips.
 class _WeilerAthertonSourcePolygon : public RenderingElement {
 private:
     /// Area of the polygon on the x-y plane of the viewing space
-    _WeilerAthertonArea* templateArea;
+    /// ARENA: area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea* templateAreaRef;
     /// Plane of the polygon in the viewing space, as depth =
     /// depthSlopeX * x + depthSlopeY * y + depthOffset,
     /// where a smaller depth is closer to the observer
@@ -82,16 +87,20 @@ private:
     double depthOffset;
     /// Key of the preliminary depth sort: the nearest depth of the polygon
     double nearestDepth;
-    SimpleBody* body;
-    _PolyhedralBoundedSolidFace* face;
+    /// BORROW: body of the scene of the caller; must outlive this object; never deleted here.
+    SimpleBody* bodyRef;
+    /// ARENA: face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace* faceRef;
     /// C++ port: owned by the renderer that created the source
-    InfinitePlane* worldPlane;
+    /// ARENA: plane kept in `ownedPlanes`; deleted with the renderer.
+    InfinitePlane* worldPlaneRef;
     /// False if the near, far or window clips of the view removed part of
     /// the face
     bool complete;
     /// Polygon of the whole view this one was clipped from by the screen
     /// subdivision (itself if it was not clipped)
-    _WeilerAthertonSourcePolygon* original;
+    /// ARENA: source kept in `ownedSources`; deleted with the renderer.
+    _WeilerAthertonSourcePolygon* originalRef;
 
 public:
 
@@ -99,8 +108,10 @@ public:
 
     double depthAt(double x, double y) const;
 
-    _WeilerAthertonArea *getTemplateArea() const { return templateArea; }
-    void setTemplateArea(_WeilerAthertonArea *value) { templateArea = value; }
+    /// ARENA (return): area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea *getTemplateArea() const { return templateAreaRef; }
+    /// ARENA: `valueRef`: area kept in `ownedAreas`; deleted with the renderer.
+    void setTemplateArea(_WeilerAthertonArea *valueRef) { templateAreaRef = valueRef; }
     double getDepthSlopeX() const { return depthSlopeX; }
     void setDepthSlopeX(double value) { depthSlopeX = value; }
     double getDepthSlopeY() const { return depthSlopeY; }
@@ -109,16 +120,24 @@ public:
     void setDepthOffset(double value) { depthOffset = value; }
     double getNearestDepth() const { return nearestDepth; }
     void setNearestDepth(double value) { nearestDepth = value; }
-    SimpleBody *getBody() const { return body; }
-    void setBody(SimpleBody *value) { body = value; }
-    _PolyhedralBoundedSolidFace *getFace() const { return face; }
-    void setFace(_PolyhedralBoundedSolidFace *value) { face = value; }
-    InfinitePlane *getWorldPlane() const { return worldPlane; }
-    void setWorldPlane(InfinitePlane *value) { worldPlane = value; }
+    /// BORROW (return): attribute `bodyRef`; never deleted by the caller.
+    SimpleBody *getBody() const { return bodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    void setBody(SimpleBody *valueRef) { bodyRef = valueRef; }
+    /// ARENA (return): face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getFace() const { return faceRef; }
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; deleted with the solid.
+    void setFace(_PolyhedralBoundedSolidFace *valueRef) { faceRef = valueRef; }
+    /// ARENA (return): plane kept in `ownedPlanes`; deleted with the renderer.
+    InfinitePlane *getWorldPlane() const { return worldPlaneRef; }
+    /// ARENA: `valueRef`: plane kept in `ownedPlanes`; deleted with the renderer.
+    void setWorldPlane(InfinitePlane *valueRef) { worldPlaneRef = valueRef; }
     bool isComplete() const { return complete; }
     void setComplete(bool value) { complete = value; }
-    _WeilerAthertonSourcePolygon *getOriginal() const { return original; }
-    void setOriginal(_WeilerAthertonSourcePolygon *value) { original = value; }
+    /// ARENA (return): source kept in `ownedSources`; deleted with the renderer.
+    _WeilerAthertonSourcePolygon *getOriginal() const { return originalRef; }
+    /// ARENA: `valueRef`: source kept in `ownedSources`; deleted with the renderer.
+    void setOriginal(_WeilerAthertonSourcePolygon *valueRef) { originalRef = valueRef; }
 };
 
 /**
@@ -127,16 +146,22 @@ elements of the inside and outside lists of [WEIL1977].216, figure 2.
 */
 class _WeilerAthertonPiece : public RenderingElement {
 private:
-    _WeilerAthertonArea* const area;
-    _WeilerAthertonSourcePolygon* const source;
+    /// ARENA: area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea* const areaRef;
+    /// ARENA: source kept in `ownedSources`; deleted with the renderer.
+    _WeilerAthertonSourcePolygon* const sourceRef;
 
 public:
 
-    _WeilerAthertonPiece(_WeilerAthertonArea* area,
-                         _WeilerAthertonSourcePolygon* source);
+    /// ARENA: `inAreaRef`: area kept in `ownedAreas`; deleted with the renderer.
+    /// ARENA: `inSourceRef`: source kept in `ownedSources`; deleted with the renderer.
+    _WeilerAthertonPiece(_WeilerAthertonArea* inAreaRef,
+                         _WeilerAthertonSourcePolygon* inSourceRef);
 
-    _WeilerAthertonArea *getArea() const { return area; }
-    _WeilerAthertonSourcePolygon *getSource() const { return source; }
+    /// ARENA (return): area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea *getArea() const { return areaRef; }
+    /// ARENA (return): source kept in `ownedSources`; deleted with the renderer.
+    _WeilerAthertonSourcePolygon *getSource() const { return sourceRef; }
 };
 
 /**
@@ -185,7 +210,8 @@ private:
     int row(double y) const;
 
 public:
-    _WeilerAthertonEdgeGrid(Polygon2D* polygon, double tolerance);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    _WeilerAthertonEdgeGrid(Polygon2D* polygonRef, double tolerance);
 
     /**
     @return true if the point is at a distance from the border of the
@@ -199,17 +225,21 @@ Part of a visible area of a face, with the lights that reach it.
 */
 class _WeilerAthertonShadedPart : public RenderingElement {
 private:
-    _WeilerAthertonArea* area;
+    /// ARENA: area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea* areaRef;
+    /// BORROW: lights of the scene of the caller; never deleted here.
     java::ArrayList<Light*> lights;
 
 public:
 
     // Only used by ArrayList
     _WeilerAthertonShadedPart();
-    _WeilerAthertonShadedPart(_WeilerAthertonArea* area,
+    /// ARENA: `areaRef`: area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonShadedPart(_WeilerAthertonArea* areaRef,
                               const java::ArrayList<Light*>& lights);
 
-    _WeilerAthertonArea *getArea() const { return area; }
+    /// ARENA (return): area kept in `ownedAreas`; deleted with the renderer.
+    _WeilerAthertonArea *getArea() const { return areaRef; }
     const java::ArrayList<Light *> &getLights() const { return lights; }
 };
 
@@ -315,20 +345,28 @@ public:
         /// of the camera (from <-1, -1> at the lower left corner of the view
         /// to <1, 1> at its upper right corner). Main contours are
         /// counterclockwise and holes clockwise.
+        /// OWN: deleted in `VisiblePolygon::~VisiblePolygon`.
         Polygon2D* const area;
         /// Body the face belongs to
-        SimpleBody* const body;
+        /// BORROW: body of the scene of the caller; must outlive this object; never deleted here.
+        SimpleBody* const bodyRef;
         /// Face whose visible area is given
-        _PolyhedralBoundedSolidFace* const face;
+        /// ARENA: face of the B-rep solid of its body; deleted with the solid.
+        _PolyhedralBoundedSolidFace* const faceRef;
         /// Plane of the face in world coordinates, with an outward normal
         const InfinitePlane worldPlane;
         /// Lights reaching the area (ambient lights included), or null if
         /// shadows were not computed
+        /// OWN: deleted in `VisiblePolygon::~VisiblePolygon`.
         java::ArrayList<Light*>* const lights;
 
     public:
 
-        VisiblePolygon(Polygon2D* area, _WeilerAthertonSourcePolygon* source,
+        /// OWN: `area`: ownership passes to this object; deleted in the destructor.
+        /// BORROW: `sourceRef`: valid during the call; never deleted here.
+        /// OWN: `lights`: list; ownership passes to this object; deleted in the destructor; its
+        /// lights belong to the scene.
+        VisiblePolygon(Polygon2D* area, _WeilerAthertonSourcePolygon* sourceRef,
                        java::ArrayList<Light*>* lights);
         virtual ~VisiblePolygon();
 
@@ -337,10 +375,14 @@ public:
         VisiblePolygon& operator=(const VisiblePolygon&);
 
     public:
+        /// BORROW (return): attribute `area`; never deleted by the caller.
         Polygon2D *getArea() const { return area; }
-        SimpleBody *getBody() const { return body; }
-        _PolyhedralBoundedSolidFace *getFace() const { return face; }
+        /// BORROW (return): attribute `bodyRef`; never deleted by the caller.
+        SimpleBody *getBody() const { return bodyRef; }
+        /// ARENA (return): face of the B-rep solid of its body; deleted with the solid.
+        _PolyhedralBoundedSolidFace *getFace() const { return faceRef; }
         const InfinitePlane &getWorldPlane() const { return worldPlane; }
+        /// BORROW (return): attribute `lights`; never deleted by the caller.
         java::ArrayList<Light *> *getLights() const { return lights; }
     };
 
@@ -388,25 +430,38 @@ private:
     static const int LIGHT_VIEW_SIZE = 256;
 
     WeilerAthertonPolygonClipper clipper;
+    /// ARENA: source kept in `ownedSources`; deleted with the renderer.
     java::ArrayList<_WeilerAthertonSourcePolygon*> clipStack;
     /// Visible polygons, in the viewing space
+    /// ARENA: piece kept in `ownedPieces`; deleted with the renderer.
     java::ArrayList<_WeilerAthertonPiece*> output;
 
     /// C++ port: the objects created by this renderer, freed with it
+    /// OWN: elements deleted in `HiddenSurfaceRenderer::~HiddenSurfaceRenderer`.
     java::ArrayList<_WeilerAthertonArea*> ownedAreas;
+    /// OWN: elements deleted in `HiddenSurfaceRenderer::~HiddenSurfaceRenderer`.
     java::ArrayList<_WeilerAthertonSourcePolygon*> ownedSources;
+    /// OWN: elements deleted in `HiddenSurfaceRenderer::~HiddenSurfaceRenderer`.
     java::ArrayList<_WeilerAthertonPiece*> ownedPieces;
+    /// OWN: elements deleted in `HiddenSurfaceRenderer::~HiddenSurfaceRenderer`.
     java::ArrayList<InfinitePlane*> ownedPlanes;
 
     HiddenSurfaceRenderer();
     HiddenSurfaceRenderer(const HiddenSurfaceRenderer&);
     HiddenSurfaceRenderer& operator=(const HiddenSurfaceRenderer&);
 
+    /// OWN: `polygon`: ownership passes to the new area; deleted with it.
+    /// ARENA (return): area kept in `ownedAreas`; deleted with the renderer.
     _WeilerAthertonArea* newArea(Polygon2D* polygon);
+    /// ARENA (return): source kept in `ownedSources`; deleted with the renderer.
     _WeilerAthertonSourcePolygon* newSource();
-    _WeilerAthertonPiece* newPiece(_WeilerAthertonArea* area,
-                                   _WeilerAthertonSourcePolygon* source);
+    /// ARENA: `areaRef`: area kept in `ownedAreas`; deleted with the renderer.
+    /// ARENA: `sourceRef`: source kept in `ownedSources`; deleted with the renderer.
+    /// ARENA (return): piece kept in `ownedPieces`; deleted with the renderer.
+    _WeilerAthertonPiece* newPiece(_WeilerAthertonArea* areaRef,
+                                   _WeilerAthertonSourcePolygon* sourceRef);
 
+    /// OWN (return): new object; the caller deletes it.
     static HiddenSurfaceRenderer* solve(java::ArrayList<SimpleBody*>& solids,
                                         const Camera& camera);
 
@@ -414,108 +469,152 @@ private:
     void solveWindow(double minX, double minY, double maxX, double maxY,
                      const java::ArrayList<_WeilerAthertonSourcePolygon*>& sources,
                      int depth);
+    /// ARENA: `sourceRef`: source kept in `ownedSources`; deleted with the renderer.
+    /// ARENA (return): source kept in `ownedSources`, or null; deleted with the renderer.
     _WeilerAthertonSourcePolygon* clippedToWindow(
-        _WeilerAthertonSourcePolygon* source, double minX, double minY,
+        _WeilerAthertonSourcePolygon* sourceRef, double minX, double minY,
         double maxX, double maxY);
     void solveArea(const java::ArrayList<_WeilerAthertonSourcePolygon*>& sources);
 
     //= Shadows ===========================================================
+    /// BORROW: `lightRef`, `boundsRef`: valid during the call; never deleted here.
     static void litFacesFromLight(java::ArrayList<SimpleBody*>& solids,
-                                  Light* light, const double bounds[4],
+                                  Light* lightRef, const double boundsRef[4],
                                   LitFaces& lit);
     static bool isInsideASolid(java::ArrayList<SimpleBody*>& solids,
                                const Vector3Dd& p);
     static bool unprojectToPlane(const Matrix4x4d& inverseProjection,
                                  double x, double y,
                                  const InfinitePlane& plane, Vector3Dd& out);
-    static java::ArrayList<Camera> lightCameras(Light* light,
-                                                const double bounds[4]);
+    /// BORROW: `lightRef`, `boundsRef`: valid during the call; never deleted here.
+    static java::ArrayList<Camera> lightCameras(Light* lightRef,
+                                                const double boundsRef[4]);
     static Camera lightCamera(const Vector3Dd& position, const Vector3Dd& front);
+    /// BORROW: `boundsRef`: valid during the call; never deleted here.
     static bool boundingSphere(java::ArrayList<SimpleBody*>& solids,
-                               double bounds[4]);
+                               double boundsRef[4]);
+    /// BORROW: `litRef`: valid during the call; never deleted here.
+    /// BORROW: `lightRef`: light of the scene of the caller; never deleted here.
     java::ArrayList<_WeilerAthertonShadedPart> divideByLitArea(
         const java::ArrayList<_WeilerAthertonShadedPart>& parts,
-        _WeilerAthertonLitFace* lit, Light* light,
+        _WeilerAthertonLitFace* litRef, Light* lightRef,
         const Matrix4x4d& projection);
+    /// BORROW: `lightRef`: light of the scene of the caller; never deleted here.
     static java::ArrayList<Light*> withLight(
-        const java::ArrayList<Light*>& lights, Light* light);
+        const java::ArrayList<Light*>& lights, Light* lightRef);
+    /// ARENA (return): area kept in `ownedAreas`, or null; deleted with the renderer.
     _WeilerAthertonArea* projectRegion(
         const java::ArrayList<java::ArrayList<Vector3Dd> >& region,
         const Matrix4x4d& projection);
-    static Polygon2D* toNormalizedDeviceCoordinates(Polygon2D* polygon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Polygon2D* toNormalizedDeviceCoordinates(Polygon2D* polygonRef);
 
     //= Hidden surface algorithm ==========================================
+    /// ARENA: `clipPolygonRef`: source kept in `ownedSources`; deleted with the renderer.
     java::ArrayList<_WeilerAthertonPiece*> subdivide(
-        _WeilerAthertonSourcePolygon* clipPolygon,
+        _WeilerAthertonSourcePolygon* clipPolygonRef,
         const java::ArrayList<_WeilerAthertonPiece*>& polygonList);
-    void clipPiece(_WeilerAthertonSourcePolygon* clipPolygon,
-                   _WeilerAthertonPiece* piece,
+    /// BORROW: `clipPolygonRef`: valid during the call; never deleted here.
+    /// ARENA: `pieceRef`: piece kept in `ownedPieces`; deleted with the renderer.
+    void clipPiece(_WeilerAthertonSourcePolygon* clipPolygonRef,
+                   _WeilerAthertonPiece* pieceRef,
                    java::ArrayList<_WeilerAthertonPiece*>& insideList,
                    java::ArrayList<_WeilerAthertonPiece*>& outsideList);
+    /// BORROW: `clipPolygonRef`: valid during the call; never deleted here.
     java::ArrayList<_WeilerAthertonPiece*> removePolygonsBehind(
-        _WeilerAthertonSourcePolygon* clipPolygon,
+        _WeilerAthertonSourcePolygon* clipPolygonRef,
         const java::ArrayList<_WeilerAthertonPiece*>& insideList);
-    static int classifyDepth(_WeilerAthertonSourcePolygon* clipPolygon,
-                             _WeilerAthertonPiece* piece);
-    void addFrontPart(_WeilerAthertonSourcePolygon* clipPolygon,
-                      _WeilerAthertonPiece* piece,
+    /// BORROW: `clipPolygonRef`, `pieceRef`: valid during the call; never deleted here.
+    static int classifyDepth(_WeilerAthertonSourcePolygon* clipPolygonRef,
+                             _WeilerAthertonPiece* pieceRef);
+    /// BORROW: `clipPolygonRef`, `pieceRef`: valid during the call; never deleted here.
+    void addFrontPart(_WeilerAthertonSourcePolygon* clipPolygonRef,
+                      _WeilerAthertonPiece* pieceRef,
                       java::ArrayList<_WeilerAthertonPiece*>& remaining);
-    void display(_WeilerAthertonPiece* piece);
+    /// ARENA: `pieceRef`: piece kept in `ownedPieces`; deleted with the renderer.
+    void display(_WeilerAthertonPiece* pieceRef);
 
     //= Verified clips ====================================================
-    void verifiedClip(_WeilerAthertonArea* clip, _WeilerAthertonArea* subject,
+    /// BORROW: `clipRef`: valid during the call; never deleted here.
+    /// ARENA: `subjectRef`: area kept in `ownedAreas`; deleted with the renderer.
+    void verifiedClip(_WeilerAthertonArea* clipRef, _WeilerAthertonArea* subjectRef,
                       java::ArrayList<_WeilerAthertonArea*>& inside,
                       java::ArrayList<_WeilerAthertonArea*>& outside);
-    static java::ArrayList<Polygon2D*> trapezoids(Polygon2D* polygon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static java::ArrayList<Polygon2D*> trapezoids(Polygon2D* polygonRef);
     static void addDistinct(java::ArrayList<Vector3Dd>& points, double x,
                             double y);
-    void clipByConvexPolygon(Polygon2D* clip, _WeilerAthertonArea* subject,
+    /// BORROW: `clipRef`, `subjectRef`: valid during the call; never deleted here.
+    void clipByConvexPolygon(Polygon2D* clipRef, _WeilerAthertonArea* subjectRef,
                              java::ArrayList<_WeilerAthertonArea*>& inside,
                              java::ArrayList<_WeilerAthertonArea*>& outside);
-    static Polygon2D* clipByHalfPlane(Polygon2D* polygon, double a, double b,
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Polygon2D* clipByHalfPlane(Polygon2D* polygonRef, double a, double b,
                                       double c);
-    static bool isConvex(Polygon2D* polygon);
-    static bool isConsistentClip(_WeilerAthertonArea* clip,
-                                 Polygon2D* clipPolygon,
-                                 _WeilerAthertonArea* subject,
-                                 Polygon2D* inside, Polygon2D* outside,
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static bool isConvex(Polygon2D* polygonRef);
+    /// BORROW: `clipRef`, `clipPolygonRef`, `subjectRef`, `insideRef`, `outsideRef`: valid during
+    /// the call; never deleted here.
+    static bool isConsistentClip(_WeilerAthertonArea* clipRef,
+                                 Polygon2D* clipPolygonRef,
+                                 _WeilerAthertonArea* subjectRef,
+                                 Polygon2D* insideRef, Polygon2D* outsideRef,
                                  double shift);
-    static bool isOnExpectedSide(Polygon2D* part,
-                                 const _WeilerAthertonEdgeGrid* border,
+    /// BORROW: `partRef`, `borderRef`: valid during the call; never deleted here.
+    static bool isOnExpectedSide(Polygon2D* partRef,
+                                 const _WeilerAthertonEdgeGrid* borderRef,
                                  double x, double y, bool expected);
-    static java::ArrayList<Vector3Dd> samplePoints(Polygon2D* polygon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static java::ArrayList<Vector3Dd> samplePoints(Polygon2D* polygonRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
     void addWithoutSlivers(java::ArrayList<_WeilerAthertonArea*>& list,
-                           Polygon2D* polygon);
+                           Polygon2D* polygonRef);
 
     //= Input polygons ====================================================
     java::ArrayList<_WeilerAthertonSourcePolygon*> buildInputPolygons(
         java::ArrayList<SimpleBody*>& solids, const Camera& camera);
+    /// ARENA: `faceRef`: face of the B-rep solid of its body; deleted with the solid.
+    /// BORROW: `bodyRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    /// BORROW: `windowRef`: valid during the call; never deleted here.
+    /// ARENA (return): source kept in `ownedSources`, or null; deleted with the renderer.
     _WeilerAthertonSourcePolygon* buildInputPolygon(
-        _PolyhedralBoundedSolidFace* face, SimpleBody* body,
+        _PolyhedralBoundedSolidFace* faceRef, SimpleBody* bodyRef,
         const Matrix4x4d& transform, const Camera& camera,
         const Matrix4x4d& projection, double depthSign,
-        _WeilerAthertonArea* window);
+        _WeilerAthertonArea* windowRef);
     static java::ArrayList<Vector4Dd> clipAgainstPlane(
         const java::ArrayList<Vector4Dd>& loop, double side);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
     static bool fitDepthPlane(const java::ArrayList<Vector3Dd>& loop,
-                              _WeilerAthertonSourcePolygon* source);
+                              _WeilerAthertonSourcePolygon* sourceRef);
     static double depthSign(const Camera& camera, const Matrix4x4d& projection);
     static bool isFrontFace(const InfinitePlane& worldPlane,
                             const Camera& camera);
+    /// BORROW: `faceRef`, `bodyRef`: valid during the call; never deleted here.
+    /// OWN (return): new plane, or null; the caller keeps it in `ownedPlanes`.
     static InfinitePlane* worldContainingPlane(
-        _PolyhedralBoundedSolidFace* face, SimpleBody* body,
+        _PolyhedralBoundedSolidFace* faceRef, SimpleBody* bodyRef,
         const Matrix4x4d& transform);
 
     //= 2D polygon utilities ==============================================
+    /// OWN (return): new object; the caller deletes it.
     static Polygon2D* emptyPolygon();
-    static void addLoop(Polygon2D* polygon,
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static void addLoop(Polygon2D* polygonRef,
                         const java::ArrayList<Vector3Dd>& loop);
-    static void copyLoop(Polygon2D* polygon, _Polygon2DContour* loop);
-    static Polygon2D* translated(Polygon2D* polygon, double dx, double dy);
+    /// BORROW: `polygonRef`, `loopRef`: valid during the call; never deleted here.
+    static void copyLoop(Polygon2D* polygonRef, _Polygon2DContour* loopRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Polygon2D* translated(Polygon2D* polygonRef, double dx, double dy);
+    /// ARENA (return): area kept in `ownedAreas`; deleted with the renderer.
     _WeilerAthertonArea* merged(
         const java::ArrayList<_WeilerAthertonArea*>& areas);
     static double signedArea(const java::ArrayList<Vector3Dd>& loop);
-    static bool containsInLoop(_Polygon2DContour* loop, double x, double y);
+    /// BORROW: `loopRef`: valid during the call; never deleted here.
+    static bool containsInLoop(_Polygon2DContour* loopRef, double x, double y);
 
 public:
     virtual ~HiddenSurfaceRenderer();
@@ -550,13 +649,21 @@ public:
         const java::ArrayList<Light*>& lights);
 
     // Package level helpers of the Java port, used by the classes above
-    static void boundingBox(Polygon2D* polygon, double box[4]);
-    static double signedArea(_Polygon2DContour* loop);
-    static double perimeter(_Polygon2DContour* loop);
-    static double perimeter(Polygon2D* polygon);
-    static double enclosedArea(Polygon2D* polygon);
-    static Polygon2D* withoutDegenerateContours(Polygon2D* polygon);
-    static bool contains(Polygon2D* polygon, double x, double y);
+    /// BORROW: `polygonRef`, `boxRef`: valid during the call; never deleted here.
+    static void boundingBox(Polygon2D* polygonRef, double boxRef[4]);
+    /// BORROW: `loopRef`: valid during the call; never deleted here.
+    static double signedArea(_Polygon2DContour* loopRef);
+    /// BORROW: `loopRef`: valid during the call; never deleted here.
+    static double perimeter(_Polygon2DContour* loopRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static double perimeter(Polygon2D* polygonRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static double enclosedArea(Polygon2D* polygonRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Polygon2D* withoutDegenerateContours(Polygon2D* polygonRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    static bool contains(Polygon2D* polygonRef, double x, double y);
 };
 
 #endif

@@ -24,32 +24,57 @@ class DoomMapPersistence
 {
   private:
     // Type names of the labels, as the classes are named in VITRAL
+    /// BORROW: string constant; never deleted.
     static constexpr const char *THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SIDE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LINE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *LINE_DEF_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLine";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SEGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SEG_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SUB_SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_LISTS_TYPE = "blockMapLists";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_LIST_TYPE = "blockMapList";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *REJECT_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSectorReachRejectionTable";
 
-    static void check(int status, const char *what);
+    /// BORROW: `whatRef`: valid during the call; never deleted here.
+    static void check(int status, const char *whatRef);
 
     static int readShort(PersistenceElement &in);
 
@@ -67,12 +92,14 @@ class DoomMapPersistence
     /**
     A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    static Bounds2Di readBox(PersistenceElement &in, const char *name);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static Bounds2Di readBox(PersistenceElement &in, const char *nameRef);
 
     /**
     A point or a vector of two shorts, labeled with a name
     */
-    static Vector2Di readPoint(PersistenceElement &in, const char *name);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static Vector2Di readPoint(PersistenceElement &in, const char *nameRef);
 
     static void writeBox(PersistenceElement &out, const Bounds2Di &box);
 
@@ -85,7 +112,8 @@ class DoomMapPersistence
     /**
     Whether 0 <= index < size; throws java::IOException otherwise
     */
-    static void checkIndex(long index, long size, const char *what, long element);
+    /// BORROW: `whatRef`: valid during the call; never deleted here.
+    static void checkIndex(long index, long size, const char *whatRef, long element);
 
     /**
     The indices that the elements of the map hold are in the lists they refer

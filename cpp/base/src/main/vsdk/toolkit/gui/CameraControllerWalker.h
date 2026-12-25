@@ -49,8 +49,10 @@ class CameraControllerWalker : public CameraController
     static constexpr int RUN = 1;
 
   private:
-    Camera *camera;
-    SceneWalker *walker;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera *cameraRef;
+    /// BORROW: walker of the caller; must outlive this controller; never deleted here.
+    SceneWalker *walkerRef;
 
     // The camera while the one who walks has no ground
     CameraControllerAquynza flying;
@@ -72,7 +74,9 @@ class CameraControllerWalker : public CameraController
     bool started;
     double startTime;
     long int ticsDone;
-    WalkCommandSource *commandSource;
+    /// BORROW: command source of the caller, null for the keys and the mouse; must outlive its use
+    /// here; never deleted here.
+    WalkCommandSource *commandSourceRef;
 
     bool isFlying() const;
     bool setKey(const KeyEvent &keyEvent, bool down);
@@ -83,13 +87,18 @@ class CameraControllerWalker : public CameraController
     /**
     The controller of the camera of the one who walks, which must outlive it
     */
-    CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker);
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef`, `cameraRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inWalkerRef`: kept in attribute `walkerRef` (see its owner); never deleted here.
+    CameraControllerWalker(Camera *inCameraRef, SceneWalker *inWalkerRef);
 
     /**
-    @param source where the commands of the next tics come from, or null for
+    @param sourceRef where the commands of the next tics come from, or null for
     the keys and the mouse (not owned: it must outlive its use here)
     */
-    void setCommandSource(WalkCommandSource *source);
+    /// BORROW: `sourceRef`: kept in attribute `commandSourceRef` (see its owner); never deleted
+    /// here.
+    void setCommandSource(WalkCommandSource *sourceRef);
 
     bool processKeyPressedEvent(const KeyEvent &keyEvent) override;
     bool processKeyReleasedEvent(const KeyEvent &keyEvent) override;
@@ -99,15 +108,19 @@ class CameraControllerWalker : public CameraController
     bool processMouseMovedEvent(const MouseEvent &e) override;
     bool processMouseDraggedEvent(const MouseEvent &e) override;
     bool processMouseWheelEvent(const MouseEvent &e) override;
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera *getCamera() override;
-    void setCamera(Camera *inCamera) override;
+    /// BORROW: `inCameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera *inCameraRef) override;
     void setDeltaMovement(double factor) override;
     void tick(double inCurrentTime) override;
 };
 
 inline Camera *CameraControllerWalker::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
 #endif

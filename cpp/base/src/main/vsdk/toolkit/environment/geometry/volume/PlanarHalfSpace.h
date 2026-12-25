@@ -37,6 +37,7 @@ public:
     void setB(double b) { plane.setB(b); }
     void setC(double c) { plane.setC(c); }
     void setD(double d) { plane.setD(d); }
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     const InfinitePlane& getBoundaryPlane() const { return plane; }
     InfinitePlane& getBoundaryPlane() { return plane; }
@@ -47,13 +48,18 @@ public:
     int doContainmentTest(const Vector3Dd& point, double tolerance) override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
-    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const override;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = nullptr) const override;
+        RayHit* hitRef, RayBoundary* boundaryRef = nullptr) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     //= Boundary representation =============================================
@@ -62,6 +68,8 @@ public:
     Bounded part of the half space with the default size (see
     `exportToPolyhedralBoundedSolid(double, double)`).
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -75,6 +83,7 @@ public:
     @param depth thickness of the slab, below the plane
     @return a new polyhedral solid, or null if the plane is not valid
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(double halfSize,
         double depth);
 };

@@ -14,7 +14,9 @@ public:
     public:
         unsigned int getCount() const { return count; }
         void setCount(unsigned int value) { count = value; }
+        /// BORROW (return): array `rgb`; never deleted by the caller.
         const int *getRgb() const { return rgb; }
+        /// BORROW (return): array `rgb`; never deleted by the caller.
         int *getRgb() { return rgb; }
     };
 
@@ -26,22 +28,28 @@ public:
     */
     static int orderedThreshold(unsigned x, unsigned y);
 
-    static void orderedRgb565(uint8_t *rgb, unsigned width, unsigned height);
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    static void orderedRgb565(uint8_t *rgbRef, unsigned width, unsigned height);
 
-    static bool optimizePalette(const uint8_t *rgb, unsigned width, unsigned height, unsigned colors, Palette *out);
+    /// BORROW: `rgbRef`, `outRef`: valid during the call; never deleted here.
+    static bool optimizePalette(const uint8_t *rgbRef, unsigned width, unsigned height, unsigned colors, Palette *outRef);
 
-    static bool convert(Method method, const uint8_t *rgb, unsigned width, unsigned height, const Palette &palette,
-                        uint8_t *indices);
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call; never deleted here.
+    static bool convert(Method method, const uint8_t *rgbRef, unsigned width, unsigned height, const Palette &palette,
+                        uint8_t *indicesRef);
 
 private:
     class Finder;
     static constexpr unsigned BAYER_SIZE = 8;
 
-    static void convertNearest(Finder &finder, const uint8_t *rgb, unsigned width, unsigned height, uint8_t *indices);
-    static void convertOrdered(Finder &finder, const uint8_t *rgb, unsigned width, unsigned height,
-                               unsigned spread, uint8_t *indices);
-    static bool convertFloydSteinberg(Finder &finder, const uint8_t *rgb, unsigned width, unsigned height,
-                                      uint8_t *indices);
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call; never deleted here.
+    static void convertNearest(Finder &finder, const uint8_t *rgbRef, unsigned width, unsigned height, uint8_t *indicesRef);
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call; never deleted here.
+    static void convertOrdered(Finder &finder, const uint8_t *rgbRef, unsigned width, unsigned height,
+                               unsigned spread, uint8_t *indicesRef);
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call; never deleted here.
+    static bool convertFloydSteinberg(Finder &finder, const uint8_t *rgbRef, unsigned width, unsigned height,
+                                      uint8_t *indicesRef);
     static int bayer(unsigned x, unsigned y);
     static unsigned spreadOf(unsigned colors);
     static int clamp(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }

@@ -15,9 +15,9 @@ subtractPixels(const RGBImageUncompressed &a, const RGBImageUncompressed &b, int
     RGBPixel q;
     a.getPixelRgb(x, y, &p);
     b.getPixelRgb(x, y, &q);
-    outDifference[0] = std::abs(static_cast<unsigned char>(p.r) - static_cast<unsigned char>(q.r));
-    outDifference[1] = std::abs(static_cast<unsigned char>(p.g) - static_cast<unsigned char>(q.g));
-    outDifference[2] = std::abs(static_cast<unsigned char>(p.b) - static_cast<unsigned char>(q.b));
+    outDifference[0] = std::abs(static_cast<unsigned char>(p.getR()) - static_cast<unsigned char>(q.getR()));
+    outDifference[1] = std::abs(static_cast<unsigned char>(p.getG()) - static_cast<unsigned char>(q.getG()));
+    outDifference[2] = std::abs(static_cast<unsigned char>(p.getB()) - static_cast<unsigned char>(q.getB()));
 }
 
 ImageDifference::ImageDifference(
@@ -100,12 +100,12 @@ ImageDifference::createImage(const RGBImageUncompressed &expected,
         for (int x = 0; x < expected.getXSize(); x++) {
             int difference[3];
             subtractPixels(expected, actual, x, y, difference);
-            RGBPixel pixel;
-            char *channels[3] = {&pixel.r, &pixel.g, &pixel.b};
+            char channels[3];
             for (int i = 0; i < 3; i++) {
                 const int value = difference[i] * AMPLIFICATION;
-                *channels[i] = static_cast<char>(value > 255 ? 255 : value);
+                channels[i] = static_cast<char>(value > 255 ? 255 : value);
             }
+            RGBPixel pixel(channels[0], channels[1], channels[2]);
             outDifference.putPixelRgb(x, y, &pixel);
         }
     }

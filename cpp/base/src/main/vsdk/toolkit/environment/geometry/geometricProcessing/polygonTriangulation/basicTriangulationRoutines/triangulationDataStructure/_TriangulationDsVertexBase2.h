@@ -35,8 +35,12 @@ public:
   // For use by the _CompactContainer.
   long getTimeStamp() const { return timeStamp; }
   void setTimeStamp(long stamp) { timeStamp = stamp; }
+  /// ARENA (return): place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
   void *   forCompactContainer() const { return incidentFace.forCompactContainer(); }
-  void forCompactContainer(void* p) { incidentFace.forCompactContainer(p); }
+  /// ARENA: `pRef`: place of a block with marks in its low bits; only for the `_CompactContainer`
+  /// that owns it.
+  void forCompactContainer(void* pRef) { incidentFace.forCompactContainer(pRef); }
 
 private:
   FaceHandle incidentFace;

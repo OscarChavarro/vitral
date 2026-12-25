@@ -13,21 +13,26 @@ order given.
 */
 class ChoiceListOption : public CommandLineOption {
   private:
-    const CommandLineChoice *choices;
+    /// BORROW: static table of the program; must outlive this option; never deleted here.
+    const CommandLineChoice *choicesRef;
     int choiceCount;
     java::ArrayList<int> values;
 
     int findChoice(const java::String &name) const;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
+    /// BORROW: `nameRef`, `valueNameRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    /// BORROW: `choicesRef`: kept in attribute `choicesRef` (see its owner); never deleted here.
     ChoiceListOption(
-        const char *name,
-        const char *valueName,
-        const char *description,
-        const CommandLineChoice *choices,
+        const char *nameRef,
+        const char *valueNameRef,
+        const char *descriptionRef,
+        const CommandLineChoice *choicesRef,
         int choiceCount);
     // Out of line: the `ArrayList` member is instantiated in the .cpp
     ~ChoiceListOption() override;

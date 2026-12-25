@@ -41,7 +41,8 @@ class MidiSynthesizer
     right
     @param firstFrame the first frame of samples to write
     */
-    virtual void render(short *samples, int firstFrame, int frames) = 0;
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void render(short *samplesRef, int firstFrame, int frames) = 0;
 };
 
 #endif

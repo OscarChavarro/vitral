@@ -20,7 +20,10 @@ inserted elements are removed (from the last position to the first one) and
 then the removed elements are inserted again (from the first position to the
 last one). Redo does the opposite.
 
-C++ port note: elements are referenced, not owned (see `Scene`).
+C++ port note: the elements that are out of the scene belong to the last
+operation that took them out: the removed ones, or the inserted ones once it
+is undone. When the operation is deleted nobody can put them back, and it
+gives them to the scene (see `Scene::retire`).
 */
 class SceneMembershipOperation : public UndoableOperation {
 public:
@@ -60,6 +63,12 @@ private:
     /// Elements not present before the operation, with their positions
     /// after it
     java::ArrayList<Entry> inserted;
+    /// True after `undo`, until `redo`
+    bool undone;
+
+    // Not implemented: two copies would retire the same elements
+    SceneMembershipOperation(const SceneMembershipOperation& other);
+    SceneMembershipOperation& operator=(const SceneMembershipOperation& other);
 
     void apply(const java::ArrayList<Entry>& toRemove,
                const java::ArrayList<Entry>& toInsert);
@@ -78,7 +87,7 @@ public:
                              SceneElementKind::Value kind,
                              const java::ArrayList<Entry>& removed,
                              const java::ArrayList<Entry>& inserted);
-    virtual ~SceneMembershipOperation() {}
+    virtual ~SceneMembershipOperation();
 
     virtual void undo() override;
     virtual void redo() override;

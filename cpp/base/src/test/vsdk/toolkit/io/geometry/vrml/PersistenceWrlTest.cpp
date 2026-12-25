@@ -117,8 +117,8 @@ colorAt(const Image *image, int x, int y)
 {
     RGBPixel pixel;
     image->getPixelRgb(x, y, &pixel);
-    return static_cast<unsigned char>(pixel.r) << 16 | static_cast<unsigned char>(pixel.g) << 8 |
-        static_cast<unsigned char>(pixel.b);
+    return static_cast<unsigned char>(pixel.getR()) << 16 | static_cast<unsigned char>(pixel.getG()) << 8 |
+        static_cast<unsigned char>(pixel.getB());
 }
 
 bool

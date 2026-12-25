@@ -85,8 +85,9 @@ private:
     Point, normal (interpolated from the vertex normals when there are any)
     and texture coordinates of the hit at `t` on face `face`.
     */
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     void fillDetail(const Ray& ray, double t, int face, bool normalReversed,
-        RayHit* hit) const;
+        RayHit* hitRef) const;
 
     /**
     @return the status of a query that cannot be answered, or `Hit` when it
@@ -134,10 +135,13 @@ public:
     double getCreaseAngle() const;
     bool isValid() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
 
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const override;
 
     /**
     The face that a ray crosses at a distance known up to its rounding.
@@ -153,14 +157,17 @@ public:
     */
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = nullptr) const override;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const override;
+        const RayBoundary& boundary, RayHit* hitRef) const override;
 
     /** Bounds of the vertices used by the faces. */
     void getBounds(GeometryBounds& result) const override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     /**
@@ -180,6 +187,7 @@ public:
     not valid, has no faces or is not an oriented 2-manifold (with or
     without border)
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

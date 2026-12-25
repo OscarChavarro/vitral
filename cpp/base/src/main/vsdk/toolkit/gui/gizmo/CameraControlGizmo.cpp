@@ -59,7 +59,7 @@ CameraControlGizmo::CameraControlGizmo() :
 {
     buildModel();
 
-    camera = nullptr;
+    cameraRef = nullptr;
     hudCamera.setProjectionMode(Camera::PROJECTION_MODE_ORTHOGONAL);
     hudCamera.setOrthogonalZoom(1.0 / HUD_HALF_EXTENT);
     hudCamera.setNearPlaneDistance(0.1);
@@ -90,23 +90,23 @@ CameraControlGizmo::~CameraControlGizmo()
 //= Model construction ====================================================
 
 void
-CameraControlGizmo::band(int v, double out[2])
+CameraControlGizmo::band(int v, double outRef[2])
 {
     double c = 2 * CORNER_FRACTION;
     double g = GAP / 2;
 
     switch ( v ) {
       case -1:
-        out[0] = -1;
-        out[1] = -1 + c - g;
+        outRef[0] = -1;
+        outRef[1] = -1 + c - g;
         return;
       case 1:
-        out[0] = 1 - c + g;
-        out[1] = 1;
+        outRef[0] = 1 - c + g;
+        outRef[1] = 1;
         return;
       default:
-        out[0] = -1 + c + g;
-        out[1] = 1 - c - g;
+        outRef[0] = -1 + c + g;
+        outRef[1] = 1 - c - g;
         return;
     }
 }
@@ -135,6 +135,7 @@ CameraControlGizmo::buildModel()
                 // (renderers tessellate boxes centered at the origin)
                 Vector3Dd half((bx[1] - bx[0]) / 2, (by[1] - by[0]) / 2,
                     (bz[1] - bz[0]) / 2);
+                /// OWN: handed to `geometry`.
                 Box* box = new Box(half.multiply(-1), half);
                 parts.add(createPart(box, Vector3Dd(
                     (bx[0] + bx[1]) / 2, (by[0] + by[1]) / 2,
@@ -144,6 +145,7 @@ CameraControlGizmo::buildModel()
         }
     }
 
+    /// OWN: handed to `geometry`.
     Tube* compass = new Tube(COMPASS_INTERNAL_RADIUS,
         COMPASS_EXTERNAL_RADIUS, COMPASS_HEIGHT);
     parts.add(createPart(compass, Vector3Dd(0, 0, COMPASS_BASE_Z),
@@ -154,6 +156,7 @@ SimpleBody*
 CameraControlGizmo::createPart(Geometry* geometry, const Vector3Dd& position,
     const java::String& name)
 {
+    /// OWN: returned to the caller.
     SimpleBody* body = new SimpleBody();
 
     body->setGeometry(geometry);
@@ -177,16 +180,19 @@ CameraControlGizmo::getParts() const
 PolyhedralBoundedSolid*
 CameraControlGizmo::exportPartToPolyhedralBoundedSolid(int part)
 {
-    SimpleBody* body = parts.get(part);
+    /// BORROW: element of `parts`; valid in this function; never deleted here.
+    SimpleBody* bodyRef = parts.get(part);
+    /// OWN: new solid; returned to the caller, who deletes it.
     PolyhedralBoundedSolid* brep;
-    Tube* tube = dynamic_cast<Tube*>(body->getGeometry());
+    /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+    Tube* tubeRef = dynamic_cast<Tube*>(bodyRef->getGeometry());
 
-    if ( tube != nullptr ) {
-        brep = tube->exportToPolyhedralBoundedSolid(COMPASS_SLICES);
+    if ( tubeRef != nullptr ) {
+        brep = tubeRef->exportToPolyhedralBoundedSolid(COMPASS_SLICES);
     }
     else {
         brep = static_cast<Volume*>(
-            body->getGeometry())->exportToPolyhedralBoundedSolid();
+            bodyRef->getGeometry())->exportToPolyhedralBoundedSolid();
     }
     return brep;
 }
@@ -196,14 +202,17 @@ CameraControlGizmo::getEdgeSegments(int part)
 {
     if ( edgeSegments.size() == 0 ) {
         for ( int p = 0; p < NUMBER_OF_PARTS; p++ ) {
+            /// OWN: new solid; deleted at the end of the loop step.
             PolyhedralBoundedSolid* brep = exportPartToPolyhedralBoundedSolid(p);
             Vector3Dd offset = parts.get(p)->getPosition();
             long n = brep->getEdgesList().size();
             java::ArrayList<float> positions;
             for ( long e = 0; e < n; e++ ) {
-                _PolyhedralBoundedSolidEdge* edge = brep->getEdgesList().get(e);
-                Vector3Dd a = edge->getRightHalf()->getStartingVertex()->getPosition().add(offset);
-                Vector3Dd b = edge->getLeftHalf()->getStartingVertex()->getPosition().add(offset);
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidEdge* edgeRef = brep->getEdgesList().get(e);
+                Vector3Dd a = edgeRef->getRightHalf()->getStartingVertex()->getPosition().add(offset);
+                Vector3Dd b = edgeRef->getLeftHalf()->getStartingVertex()->getPosition().add(offset);
                 positions.add((float)a.x());
                 positions.add((float)a.y());
                 positions.add((float)a.z());
@@ -219,26 +228,28 @@ CameraControlGizmo::getEdgeSegments(int part)
 }
 
 void
-CameraControlGizmo::getRegionDirectionComponents(int region, int out[3]) const
+CameraControlGizmo::getRegionDirectionComponents(int region, int outRef[3]) const
 {
-    out[0] = regionDirections[region][0];
-    out[1] = regionDirections[region][1];
-    out[2] = regionDirections[region][2];
+    outRef[0] = regionDirections[region][0];
+    outRef[1] = regionDirections[region][1];
+    outRef[2] = regionDirections[region][2];
 }
 
 Vector3Dd
 CameraControlGizmo::getRegionDirection(int region) const
 {
-    const int* d = regionDirections[region];
-    return Vector3Dd(d[0], d[1], d[2]).normalized();
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
+    return Vector3Dd(dRef[0], dRef[1], dRef[2]).normalized();
 }
 
 int
 CameraControlGizmo::findRegion(int i, int j, int k) const
 {
     for ( int r = 0; r < NUMBER_OF_CUBE_REGIONS; r++ ) {
-        const int* d = regionDirections[r];
-        if ( d[0] == i && d[1] == j && d[2] == k ) {
+        /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+        const int* dRef = regionDirections[r];
+        if ( dRef[0] == i && dRef[1] == j && dRef[2] == k ) {
             return r;
         }
     }
@@ -254,9 +265,10 @@ CameraControlGizmo::getRegionKind(int region) const
     if ( region < 0 || region >= NUMBER_OF_CUBE_REGIONS ) {
         return KIND_NONE;
     }
-    const int* d = regionDirections[region];
-    int nonZero = java::Math::abs(d[0]) + java::Math::abs(d[1]) +
-        java::Math::abs(d[2]);
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
+    int nonZero = java::Math::abs(dRef[0]) + java::Math::abs(dRef[1]) +
+        java::Math::abs(dRef[2]);
     switch ( nonZero ) {
       case 1:
         return KIND_FACE;
@@ -273,10 +285,11 @@ CameraControlGizmo::getFaceLabel(int region) const
     if ( getRegionKind(region) != KIND_FACE ) {
         return java::String();
     }
-    const int* d = regionDirections[region];
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
     for ( int axis = 0; axis < 3; axis++ ) {
-        if ( d[axis] != 0 ) {
-            return java::String(FACE_LABELS[2 * axis + (d[axis] > 0 ? 1 : 0)]);
+        if ( dRef[axis] != 0 ) {
+            return java::String(FACE_LABELS[2 * axis + (dRef[axis] > 0 ? 1 : 0)]);
         }
     }
     return java::String();
@@ -291,29 +304,30 @@ CameraControlGizmo::regionName(int region) const
     if ( region < 0 || region >= NUMBER_OF_CUBE_REGIONS ) {
         return java::String("None");
     }
-    const int* d = regionDirections[region];
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
     java::String sb;
     // Vertical first, as in "TOP FRONT RIGHT"
     const int order[3] = {2, 1, 0};
     for ( int o = 0; o < 3; o++ ) {
         int axis = order[o];
-        if ( d[axis] != 0 ) {
+        if ( dRef[axis] != 0 ) {
             if ( sb.length() > 0 ) {
                 sb = sb + " ";
             }
-            sb = sb + FACE_LABELS[2 * axis + (d[axis] > 0 ? 1 : 0)];
+            sb = sb + FACE_LABELS[2 * axis + (dRef[axis] > 0 ? 1 : 0)];
         }
     }
     return sb;
 }
 
 void
-CameraControlGizmo::getFaceRegions(int faces[6]) const
+CameraControlGizmo::getFaceRegions(int facesRef[6]) const
 {
     int n = 0;
     for ( int r = 0; r < NUMBER_OF_CUBE_REGIONS; r++ ) {
         if ( getRegionKind(r) == KIND_FACE ) {
-            faces[n++] = r;
+            facesRef[n++] = r;
         }
     }
 }
@@ -321,15 +335,16 @@ CameraControlGizmo::getFaceRegions(int faces[6]) const
 Vector3Dd
 CameraControlGizmo::getFaceLabelPosition(int region) const
 {
-    const int* d = regionDirections[region];
-    return Vector3Dd(d[0], d[1], d[2]);
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
+    return Vector3Dd(dRef[0], dRef[1], dRef[2]);
 }
 
 //= Views =================================================================
 
 bool
 CameraControlGizmo::createCameraRotation(const Vector3Dd& front,
-    const Vector3Dd& upHint, Matrix4x4d* result)
+    const Vector3Dd& upHint, Matrix4x4d* resultRef)
 {
     Vector3Dd f = front.normalized();
     Vector3Dd left = upHint.crossProduct(f);
@@ -340,7 +355,7 @@ CameraControlGizmo::createCameraRotation(const Vector3Dd& front,
     left = left.normalized();
     Vector3Dd up = f.crossProduct(left).normalized();
 
-    *result = Matrix4x4d()
+    *resultRef = Matrix4x4d()
         .withVal(0, 0, f.x()).withVal(0, 1, left.x()).withVal(0, 2, up.x())
         .withVal(1, 0, f.y()).withVal(1, 1, left.y()).withVal(1, 2, up.y())
         .withVal(2, 0, f.z()).withVal(2, 1, left.z()).withVal(2, 2, up.z());
@@ -349,13 +364,14 @@ CameraControlGizmo::createCameraRotation(const Vector3Dd& front,
 
 bool
 CameraControlGizmo::calculateViewRotation(int region,
-    const Matrix4x4d& currentRotation, Matrix4x4d* result) const
+    const Matrix4x4d& currentRotation, Matrix4x4d* resultRef) const
 {
     Vector3Dd front = getRegionDirection(region).multiply(-1);
-    const int* d = regionDirections[region];
+    /// BORROW: element of `regionDirections`; valid in this function; never deleted here.
+    const int* dRef = regionDirections[region];
 
-    if ( d[0] != 0 || d[1] != 0 ) {
-        return createCameraRotation(front, Vector3Dd(0, 0, 1), result);
+    if ( dRef[0] != 0 || dRef[1] != 0 ) {
+        return createCameraRotation(front, Vector3Dd(0, 0, 1), resultRef);
     }
 
     Vector3Dd currentFront(currentRotation.get(0, 0),
@@ -364,7 +380,7 @@ CameraControlGizmo::calculateViewRotation(int region,
         currentRotation.get(1, 2), currentRotation.get(2, 2));
     // Tilting down to look at the TOP, what was ahead goes up on the
     // screen; tilting up to look at the BOTTOM, it goes down
-    Vector3Dd hint = currentUp.add(currentFront.multiply(d[2]));
+    Vector3Dd hint = currentUp.add(currentFront.multiply(dRef[2]));
     const Vector3Dd candidates[4] = {
         Vector3Dd(1, 0, 0), Vector3Dd(-1, 0, 0),
         Vector3Dd(0, 1, 0), Vector3Dd(0, -1, 0)
@@ -380,22 +396,22 @@ CameraControlGizmo::calculateViewRotation(int region,
             best = c;
         }
     }
-    return createCameraRotation(front, best, result);
+    return createCameraRotation(front, best, resultRef);
 }
 
 //= Presentation ==========================================================
 
 void
-CameraControlGizmo::setCamera(Camera* camera)
+CameraControlGizmo::setCamera(Camera* cameraRef)
 {
-    this->camera = camera;
+    this->cameraRef = cameraRef;
     updateHudCamera();
 }
 
 Camera*
 CameraControlGizmo::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 Camera*
@@ -408,8 +424,8 @@ void
 CameraControlGizmo::updateHudCamera()
 {
     Matrix4x4d rotation;
-    if ( camera != nullptr ) {
-        rotation = camera->getRotation();
+    if ( cameraRef != nullptr ) {
+        rotation = cameraRef->getRotation();
     }
     else {
         createCameraRotation(Vector3Dd(1, 1, -1), Vector3Dd(0, 0, 1),
@@ -426,11 +442,11 @@ CameraControlGizmo::updateHudCamera()
 
 void
 CameraControlGizmo::placeInViewport(int viewportSizeX, int titleAreaEndX,
-    int titleAreaEndY, const ViewportElementScaler* scaler)
+    int titleAreaEndY, const ViewportElementScaler* scalerRef)
 {
-    if ( scaler != nullptr ) {
-        sizeInPixels = java::Math::max(16, scaler->scaleSize(baseSizeInPixels));
-        marginInPixels = scaler->scaleSize(baseMarginInPixels);
+    if ( scalerRef != nullptr ) {
+        sizeInPixels = java::Math::max(16, scalerRef->scaleSize(baseSizeInPixels));
+        marginInPixels = scalerRef->scaleSize(baseMarginInPixels);
     }
     else {
         sizeInPixels = baseSizeInPixels;
@@ -445,14 +461,14 @@ CameraControlGizmo::placeInViewport(int viewportSizeX, int titleAreaEndX,
 }
 
 void
-CameraControlGizmo::placeInViewport(Viewport* viewport,
-    const ViewportElementScaler* scaler)
+CameraControlGizmo::placeInViewport(Viewport* viewportRef,
+    const ViewportElementScaler* scalerRef)
 {
-    camera = viewport->getActiveCamera();
-    placeInViewport(viewport->getPixelSizeX(),
-        viewport->getTitleAreaStartX() + viewport->getTitleAreaSizeX(),
-        viewport->getTitleAreaStartY() + viewport->getTitleAreaSizeY(),
-        scaler);
+    cameraRef = viewportRef->getActiveCamera();
+    placeInViewport(viewportRef->getPixelSizeX(),
+        viewportRef->getTitleAreaStartX() + viewportRef->getTitleAreaSizeX(),
+        viewportRef->getTitleAreaStartY() + viewportRef->getTitleAreaSizeY(),
+        scalerRef);
 }
 
 int
@@ -505,13 +521,13 @@ CameraControlGizmo::setVisible(bool visible)
 }
 
 void
-CameraControlGizmo::projectToViewport(const Vector3Dd& p, double out[2]) const
+CameraControlGizmo::projectToViewport(const Vector3Dd& p, double outRef[2]) const
 {
     Vector4Dd clip = hudCamera.calculateProjectionMatrix().multiply(Vector4Dd(p));
     Vector4Dd ndc = clip.dividedByW();
 
-    out[0] = hudX + (ndc.x() + 1.0) / 2.0 * sizeInPixels;
-    out[1] = hudY + (1.0 - ndc.y()) / 2.0 * sizeInPixels;
+    outRef[0] = hudX + (ndc.x() + 1.0) / 2.0 * sizeInPixels;
+    outRef[1] = hudY + (1.0 - ndc.y()) / 2.0 * sizeInPixels;
 }
 
 double

@@ -14,8 +14,8 @@ static constexpr long FILE_ROW = 2;
 FramebufferFileDialog::FramebufferFileDialog(const java::String &text, bool saving)
     : title(text), save(saving), folder("."), filterIndex(-1), acceptLabel(saving ? "Save" : "Open"),
       cancelLabel("Cancel"), folderLabel("Folder:"), fileNameLabel("File name:"), filterLabel("Filter:"),
-      dialog(nullptr), owner(nullptr), folderText(nullptr), filterButton(nullptr), entries(nullptr),
-      nameField(nullptr), acceptButton(nullptr) {}
+      dialogRef(nullptr), ownerRef(nullptr), folderTextRef(nullptr), filterButtonRef(nullptr), entriesRef(nullptr),
+      nameFieldRef(nullptr), acceptButtonRef(nullptr) {}
 
 FramebufferFileDialog::~FramebufferFileDialog() {
     for (long i = 0; i < filters.size(); i++) {
@@ -122,30 +122,30 @@ FramebufferFileDialog::fill() {
     }
     sortNames(folders);
     sortNames(files);
-    entries->clear();
+    entriesRef->clear();
     if (!folder.equals("/")) {
-        entries->add("../", 0, PARENT_ROW);
+        entriesRef->add("../", 0, PARENT_ROW);
     }
     for (long nameIndex = 0; nameIndex < folders.size(); nameIndex++) {
         const java::String &name = folders.get(nameIndex);
-        entries->add(name + "/", 0, FOLDER_ROW);
+        entriesRef->add(name + "/", 0, FOLDER_ROW);
     }
     for (long nameIndex = 0; nameIndex < files.size(); nameIndex++) {
         const java::String &name = files.get(nameIndex);
-        entries->add(name, 0, FILE_ROW);
+        entriesRef->add(name, 0, FILE_ROW);
     }
-    folderText->setText(folder);
-    filterButton->setLabel(filterText());
+    folderTextRef->setText(folder);
+    filterButtonRef->setLabel(filterText());
 }
 
 void
 FramebufferFileDialog::enter(const java::String &path) {
     folder = normalize(path);
     fill();
-    nameField->setText("");
-    dialog->redraw(folderText);
-    dialog->redraw(entries);
-    dialog->redraw(nameField);
+    nameFieldRef->setText("");
+    dialogRef->redraw(folderTextRef);
+    dialogRef->redraw(entriesRef);
+    dialogRef->redraw(nameFieldRef);
 }
 
 // Returns true when the name was accepted as the chosen file.
@@ -170,25 +170,25 @@ FramebufferFileDialog::enterOrAccept(const java::String &name) {
 
 void
 FramebufferFileDialog::redrawBehind() {
-    if (owner) {
-        owner->redrawBehind();
+    if (ownerRef) {
+        ownerRef->redrawBehind();
     }
 }
 
 bool
-FramebufferFileDialog::controlResponded(FramebufferDialog &box, FramebufferControl *control,
+FramebufferFileDialog::controlResponded(FramebufferDialog &box, FramebufferControl *controlRef,
                                         FramebufferResponse response) {
-    if (control == entries) {
-        int row = entries->getLead();
+    if (controlRef == entriesRef) {
+        int row = entriesRef->getLead();
         if (row < 0) {
             return true;
         }
-        long kind = entries->tagAt(row);
-        java::String name = entries->textAt(row);
+        long kind = entriesRef->tagAt(row);
+        java::String name = entriesRef->textAt(row);
         if (response == FramebufferResponse::Changed) {
             if (kind == FILE_ROW) {
-                nameField->setText(name);
-                box.redraw(nameField);
+                nameFieldRef->setText(name);
+                box.redraw(nameFieldRef);
             }
             return true;
         }
@@ -197,21 +197,21 @@ FramebufferFileDialog::controlResponded(FramebufferDialog &box, FramebufferContr
         } else if (kind == FOLDER_ROW) {
             enter(folder + "/" + name.substring(0, name.length() - 1));
         } else if (enterOrAccept(name)) {
-            box.close(acceptButton);
+            box.close(acceptButtonRef);
         }
         return true;
     }
-    if (control == filterButton && response == FramebufferResponse::Activated) {
+    if (controlRef == filterButtonRef && response == FramebufferResponse::Activated) {
         // Every file, then each filter.
         filterIndex = filterIndex + 1 < (int)filters.size() ? filterIndex + 1 : -1;
         fill();
-        box.redraw(filterButton);
-        box.redraw(entries);
+        box.redraw(filterButtonRef);
+        box.redraw(entriesRef);
         return true;
     }
-    if ((control == nameField || control == acceptButton) && response == FramebufferResponse::Activated) {
-        if (enterOrAccept(nameField->getText())) {
-            box.close(acceptButton);
+    if ((controlRef == nameFieldRef || controlRef == acceptButtonRef) && response == FramebufferResponse::Activated) {
+        if (enterOrAccept(nameFieldRef->getText())) {
+            box.close(acceptButtonRef);
         }
         return true;
     }
@@ -220,28 +220,37 @@ FramebufferFileDialog::controlResponded(FramebufferDialog &box, FramebufferContr
 
 bool
 FramebufferFileDialog::run(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                           FramebufferDialogListener *listener, java::String &path) {
+                           FramebufferDialogListener *listenerRef, java::String &path) {
     FramebufferDialog box(title);
-    dialog = &box;
-    owner = listener;
+    dialogRef = &box;
+    ownerRef = listenerRef;
     box.setMinimumSize(56, 27);
     box.add(new FramebufferLabel(folderLabel));
     // The path alone, without its beginning when it is too long.
-    folderText = static_cast<FramebufferLabel *>(box.add(new FramebufferLabel("")));
-    folderText->setElideLeft(true);
-    filterButton = new FramebufferButton(filterText(), "filter");
-    box.add(filterButton);
-    entries = static_cast<FramebufferList *>(box.add(new FramebufferList(50, 12, false)));
+    folderTextRef = static_cast<FramebufferLabel *>(box.add(new FramebufferLabel("")));
+    folderTextRef->setElideLeft(true);
+    filterButtonRef = new FramebufferButton(filterText(), "filter");
+    box.add(filterButtonRef);
+    entriesRef = static_cast<FramebufferList *>(box.add(new FramebufferList(50, 12, false)));
     box.add(new FramebufferLabel(fileNameLabel));
-    nameField = static_cast<FramebufferTextField *>(box.add(new FramebufferTextField("", 50)));
-    acceptButton = box.addButton(new FramebufferButton(acceptLabel, "accept"), true);
+    nameFieldRef = static_cast<FramebufferTextField *>(box.add(new FramebufferTextField("", 50)));
+    acceptButtonRef = box.addButton(new FramebufferButton(acceptLabel, "accept"), true);
     box.addButton(new FramebufferButton(cancelLabel, "cancel"), false, true);
     fill();
-    box.setFocus(save ? static_cast<FramebufferControl *>(nameField) : entries);
+    box.setFocus(save ? static_cast<FramebufferControl *>(nameFieldRef) : entriesRef);
     chosen = "";
-    FramebufferButton *answer = box.run(surface, input, theme, this);
-    dialog = nullptr;
-    if (answer != acceptButton || chosen.isEmpty()) {
+    /// BORROW: result of `FramebufferDialog::run`; valid in this function; never deleted here.
+    FramebufferButton *answerRef = box.run(surface, input, theme, this);
+    const bool accepted = answerRef == acceptButtonRef;
+    // The dialog and its controls end with this call
+    dialogRef = nullptr;
+    ownerRef = nullptr;
+    folderTextRef = nullptr;
+    filterButtonRef = nullptr;
+    entriesRef = nullptr;
+    nameFieldRef = nullptr;
+    acceptButtonRef = nullptr;
+    if (!accepted || chosen.isEmpty()) {
         return false;
     }
     path = chosen;

@@ -30,12 +30,19 @@ private:
     Vector3Dd start;
     Vector3Dd end;
     Vector3Dd direction;
-    SimpleBody* ownerBody;
-    PolyhedralBoundedSolid* ownerSolid;
-    _PolyhedralBoundedSolidFace* visibleEdgeForContourLine;
-    SimpleBody* visibleEdgeBody;
-    _PolyhedralBoundedSolidFace* leftFace;
-    _PolyhedralBoundedSolidFace* rightFace;
+    /// BORROW: body of the scene of the caller; must outlive the rendering; never deleted here.
+    SimpleBody* ownerBodyRef;
+    /// BORROW: solid of the `solids` of the generation; valid while the generation lives; never
+    /// deleted here.
+    PolyhedralBoundedSolid* ownerSolidRef;
+    /// ARENA: face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace* visibleEdgeForContourLineRef;
+    /// BORROW: body of the scene of the caller; must outlive the rendering; never deleted here.
+    SimpleBody* visibleEdgeBodyRef;
+    /// ARENA: face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace* leftFaceRef;
+    /// ARENA: face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace* rightFaceRef;
     int edgeIndex;
     /// Position of the edge in the edge cache of its rendering: unlike
     /// `edgeIndex`, which counts the edges of one body, it is unique in the
@@ -51,12 +58,12 @@ public:
           start(),
           end(),
           direction(),
-          ownerBody(0),
-          ownerSolid(0),
-          visibleEdgeForContourLine(0),
-          visibleEdgeBody(0),
-          leftFace(0),
-          rightFace(0),
+          ownerBodyRef(0),
+          ownerSolidRef(0),
+          visibleEdgeForContourLineRef(0),
+          visibleEdgeBodyRef(0),
+          leftFaceRef(0),
+          rightFaceRef(0),
           edgeIndex(-1),
           ordinal(-1)
     {
@@ -73,18 +80,31 @@ public:
     const Vector3Dd &getEnd() const { return end; }
     const Vector3Dd &getDirection() const { return direction; }
     void setDirection(const Vector3Dd &value) { direction = value; }
-    SimpleBody *getOwnerBody() const { return ownerBody; }
-    void setOwnerBody(SimpleBody *value) { ownerBody = value; }
-    PolyhedralBoundedSolid *getOwnerSolid() const { return ownerSolid; }
-    void setOwnerSolid(PolyhedralBoundedSolid *value) { ownerSolid = value; }
-    _PolyhedralBoundedSolidFace *getVisibleEdgeForContourLine() const { return visibleEdgeForContourLine; }
-    void setVisibleEdgeForContourLine(_PolyhedralBoundedSolidFace *value) { visibleEdgeForContourLine = value; }
-    SimpleBody *getVisibleEdgeBody() const { return visibleEdgeBody; }
-    void setVisibleEdgeBody(SimpleBody *value) { visibleEdgeBody = value; }
-    _PolyhedralBoundedSolidFace *getLeftFace() const { return leftFace; }
-    void setLeftFace(_PolyhedralBoundedSolidFace *value) { leftFace = value; }
-    _PolyhedralBoundedSolidFace *getRightFace() const { return rightFace; }
-    void setRightFace(_PolyhedralBoundedSolidFace *value) { rightFace = value; }
+    /// BORROW (return): attribute `ownerBodyRef`; never deleted by the caller.
+    SimpleBody *getOwnerBody() const { return ownerBodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `ownerBodyRef` (see its owner); never deleted here.
+    void setOwnerBody(SimpleBody *valueRef) { ownerBodyRef = valueRef; }
+    /// BORROW (return): attribute `ownerSolidRef`; never deleted by the caller.
+    PolyhedralBoundedSolid *getOwnerSolid() const { return ownerSolidRef; }
+    /// BORROW: `valueRef`: kept in attribute `ownerSolidRef` (see its owner); never deleted here.
+    void setOwnerSolid(PolyhedralBoundedSolid *valueRef) { ownerSolidRef = valueRef; }
+    /// ARENA (return): face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getVisibleEdgeForContourLine() const { return visibleEdgeForContourLineRef; }
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; deleted with the solid.
+    void setVisibleEdgeForContourLine(_PolyhedralBoundedSolidFace *valueRef) { visibleEdgeForContourLineRef = valueRef; }
+    /// BORROW (return): attribute `visibleEdgeBodyRef`; never deleted by the caller.
+    SimpleBody *getVisibleEdgeBody() const { return visibleEdgeBodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `visibleEdgeBodyRef` (see its owner); never deleted
+    /// here.
+    void setVisibleEdgeBody(SimpleBody *valueRef) { visibleEdgeBodyRef = valueRef; }
+    /// ARENA (return): face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getLeftFace() const { return leftFaceRef; }
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; deleted with the solid.
+    void setLeftFace(_PolyhedralBoundedSolidFace *valueRef) { leftFaceRef = valueRef; }
+    /// ARENA (return): face of the B-rep solid of its body; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getRightFace() const { return rightFaceRef; }
+    /// ARENA: `valueRef`: face of the B-rep solid of its body; deleted with the solid.
+    void setRightFace(_PolyhedralBoundedSolidFace *valueRef) { rightFaceRef = valueRef; }
     int getEdgeIndex() const { return edgeIndex; }
     void setEdgeIndex(int value) { edgeIndex = value; }
     int getOrdinal() const { return ordinal; }
@@ -99,7 +119,7 @@ prepared, the edges only read it, so several threads may process disjoint
 ranges of edges over one generation (see `ParallelHiddenLineRenderer`).
 
 It owns its cached edges, its projection and the boundary representations
-exported for its bodies (`HiddenLineQuerySolid::ownsSolid`), and deletes them:
+exported for its bodies (`ownedSolids`), and deletes them:
 it must outlive every thread that processes its edges.
 */
 class _AppelRenderGeneration {
@@ -110,11 +130,19 @@ private:
 
 private:
     java::ArrayList<HiddenLineQuerySolid> solids;
+    /// The solids exported for the bodies whose geometry is not a B-rep
+    /// OWN: elements deleted in `_AppelRenderGeneration::~_AppelRenderGeneration`.
+    java::ArrayList<PolyhedralBoundedSolid*> ownedSolids;
     /// The edges, in the order of their `ordinal`
+    /// OWN: elements deleted in `_AppelRenderGeneration::~_AppelRenderGeneration`.
     java::ArrayList<_AppelEdgeCache*> cache;
+    /// ARENA: edges of `cache` that are contours; deleted with `cache`.
     java::ArrayList<_AppelEdgeCache*> contourCache;
-    const Camera* camera;
+    /// BORROW: camera of the caller; must stay unchanged while this generation is used; never
+    /// deleted here.
+    const Camera* cameraRef;
     /// Projection of `camera`, computed once for every segment
+    /// OWN: deleted in `_AppelRenderGeneration::~_AppelRenderGeneration`.
     ClipSpaceLineProjector* projector;
     bool collectDiagnostics;
     /// `HiddenLineRenderer::debugEdgeIndex` when the generation was prepared
@@ -131,13 +159,19 @@ public:
 
     const java::ArrayList<HiddenLineQuerySolid> &getSolids() const { return solids; }
     java::ArrayList<HiddenLineQuerySolid> &getSolids() { return solids; }
+    /// OWN: `solid`: kept in `ownedSolids`; deleted in the destructor.
+    void ownSolid(PolyhedralBoundedSolid *solid) { ownedSolids.add(solid); }
     const java::ArrayList<_AppelEdgeCache *> &getCache() const { return cache; }
     java::ArrayList<_AppelEdgeCache *> &getCache() { return cache; }
     const java::ArrayList<_AppelEdgeCache *> &getContourCache() const { return contourCache; }
     java::ArrayList<_AppelEdgeCache *> &getContourCache() { return contourCache; }
-    const Camera *getCamera() const { return camera; }
-    void setCamera(const Camera *value) { camera = value; }
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
+    const Camera *getCamera() const { return cameraRef; }
+    /// BORROW: `valueRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(const Camera *valueRef) { cameraRef = valueRef; }
+    /// BORROW (return): attribute `projector`; never deleted by the caller.
     ClipSpaceLineProjector *getProjector() const { return projector; }
+    /// OWN: `value`: ownership passes to `projector`; deleted in the destructor.
     void setProjector(ClipSpaceLineProjector *value) { projector = value; }
     bool isCollectDiagnostics() const { return collectDiagnostics; }
     void setCollectDiagnostics(bool value) { collectDiagnostics = value; }
@@ -154,36 +188,57 @@ messages of `HiddenLineRenderer::debugEdgeIndex`. It does not own them.
 */
 class _AppelEdgeOutput {
 private:
-    Calligraphic2DBuffer* visibleContourLines;
-    Calligraphic2DBuffer* visibleNonContourLines;
-    Calligraphic2DBuffer* hiddenLines;
+    /// BORROW: line set of the caller or of a block; must outlive this output; never deleted here.
+    Calligraphic2DBuffer* visibleContourLinesRef;
+    /// BORROW: line set of the caller or of a block; must outlive this output; never deleted here.
+    Calligraphic2DBuffer* visibleNonContourLinesRef;
+    /// BORROW: line set of the caller or of a block; must outlive this output; never deleted here.
+    Calligraphic2DBuffer* hiddenLinesRef;
     /// Diagnostics of each processed edge, in order, or null to not collect
     /// them
-    java::ArrayList<HiddenLineRenderer::AppelEdgeDump>* edgeDumps;
+    /// BORROW: list of the caller or of a block, or null; must outlive this output; never deleted
+    /// here.
+    java::ArrayList<HiddenLineRenderer::AppelEdgeDump>* edgeDumpsRef;
     /// Messages of the edge `debugEdgeIndex`, in order, or null to print
     /// them right away
-    java::ArrayList<java::String>* debugMessages;
+    /// BORROW: list of the caller or of a block, or null; must outlive this output; never deleted
+    /// here.
+    java::ArrayList<java::String>* debugMessagesRef;
 
 public:
 
-    _AppelEdgeOutput(Calligraphic2DBuffer* visibleContourLines,
-                     Calligraphic2DBuffer* visibleNonContourLines,
-                     Calligraphic2DBuffer* hiddenLines)
-        : visibleContourLines(visibleContourLines),
-          visibleNonContourLines(visibleNonContourLines),
-          hiddenLines(hiddenLines),
-          edgeDumps(0),
-          debugMessages(0)
+    /// BORROW: `visibleContourLinesRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `visibleNonContourLinesRef`: kept in attribute `visibleNonContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `hiddenLinesRef`: kept in attribute `hiddenLinesRef` (see its owner); never deleted
+    /// here.
+    _AppelEdgeOutput(Calligraphic2DBuffer* visibleContourLinesRef,
+                     Calligraphic2DBuffer* visibleNonContourLinesRef,
+                     Calligraphic2DBuffer* hiddenLinesRef)
+        : visibleContourLinesRef(visibleContourLinesRef),
+          visibleNonContourLinesRef(visibleNonContourLinesRef),
+          hiddenLinesRef(hiddenLinesRef),
+          edgeDumpsRef(0),
+          debugMessagesRef(0)
     {
     }
 
-    Calligraphic2DBuffer *getVisibleContourLines() const { return visibleContourLines; }
-    Calligraphic2DBuffer *getVisibleNonContourLines() const { return visibleNonContourLines; }
-    Calligraphic2DBuffer *getHiddenLines() const { return hiddenLines; }
-    java::ArrayList<HiddenLineRenderer::AppelEdgeDump> *getEdgeDumps() const { return edgeDumps; }
-    void setEdgeDumps(java::ArrayList<HiddenLineRenderer::AppelEdgeDump> *value) { edgeDumps = value; }
-    java::ArrayList<java::String> *getDebugMessages() const { return debugMessages; }
-    void setDebugMessages(java::ArrayList<java::String> *value) { debugMessages = value; }
+    /// BORROW (return): attribute `visibleContourLinesRef`; never deleted by the caller.
+    Calligraphic2DBuffer *getVisibleContourLines() const { return visibleContourLinesRef; }
+    /// BORROW (return): attribute `visibleNonContourLinesRef`; never deleted by the caller.
+    Calligraphic2DBuffer *getVisibleNonContourLines() const { return visibleNonContourLinesRef; }
+    /// BORROW (return): attribute `hiddenLinesRef`; never deleted by the caller.
+    Calligraphic2DBuffer *getHiddenLines() const { return hiddenLinesRef; }
+    /// BORROW (return): attribute `edgeDumpsRef`; never deleted by the caller.
+    java::ArrayList<HiddenLineRenderer::AppelEdgeDump> *getEdgeDumps() const { return edgeDumpsRef; }
+    /// BORROW: `valueRef`: kept in attribute `edgeDumpsRef` (see its owner); never deleted here.
+    void setEdgeDumps(java::ArrayList<HiddenLineRenderer::AppelEdgeDump> *valueRef) { edgeDumpsRef = valueRef; }
+    /// BORROW (return): attribute `debugMessagesRef`; never deleted by the caller.
+    java::ArrayList<java::String> *getDebugMessages() const { return debugMessagesRef; }
+    /// BORROW: `valueRef`: kept in attribute `debugMessagesRef` (see its owner); never deleted
+    /// here.
+    void setDebugMessages(java::ArrayList<java::String> *valueRef) { debugMessagesRef = valueRef; }
 };
 
 #endif

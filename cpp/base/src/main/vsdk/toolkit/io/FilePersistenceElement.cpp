@@ -48,11 +48,11 @@ with information readed from the given input stream.  If it is not
 enough information to read (or a read fails), the rest of the array is
 zero-filled and the error is logged.
 @param is
-@param bytesBuffer
+@param bytesBufferRef
 */
 void
-FilePersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBuffer, int length) {
-    if ( bytesBuffer == nullptr || length < 0 ) {
+FilePersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBufferRef, int length) {
+    if ( bytesBufferRef == nullptr || length < 0 ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readBytes", "invalid buffer");
         return;
     }
@@ -60,7 +60,7 @@ FilePersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBuf
     int numRead = 0;
     try {
         do {
-            numRead = is.read(bytesBuffer, offset, (length - offset));
+            numRead = is.read(bytesBufferRef, offset, (length - offset));
             if ( numRead <= 0 ) {
                 break;
             }
@@ -72,7 +72,7 @@ FilePersistenceElement::readBytes(java::InputStream &is, unsigned char *bytesBuf
     }
 
     if ( offset < length ) {
-        std::memset(bytesBuffer + offset, 0, static_cast<size_t>(length - offset));
+        std::memset(bytesBufferRef + offset, 0, static_cast<size_t>(length - offset));
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readBytes", "could not read requested length");
     }
 }
@@ -82,11 +82,11 @@ Given a previously initialized array of bytes, this method writes it
 to the given output stream.  A failed write is logged (use
 `writeBytesChecked` to know about it).
 @param os
-@param bytesBuffer
+@param bytesBufferRef
 */
 void
-FilePersistenceElement::writeBytes(java::OutputStream &os, const unsigned char *bytesBuffer, int length) {
-    if ( bytesBuffer == nullptr || length < 0 ) {
+FilePersistenceElement::writeBytes(java::OutputStream &os, const unsigned char *bytesBufferRef, int length) {
+    if ( bytesBufferRef == nullptr || length < 0 ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "writeBytes", "invalid arguments");
         return;
     }
@@ -94,7 +94,7 @@ FilePersistenceElement::writeBytes(java::OutputStream &os, const unsigned char *
         return;
     }
     try {
-        os.write(bytesBuffer, 0, length);
+        os.write(bytesBufferRef, 0, length);
     }
     catch ( const java::IOException & ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "writeBytes", "write error");
@@ -104,7 +104,7 @@ FilePersistenceElement::writeBytes(java::OutputStream &os, const unsigned char *
 /**
 Receives an signed 16 bits integer (C++ short) and exports its data to a
 signed 8 bit byte array in direct endianess order.
-@param outArrayToBeExported     byte array to be exported
+@param outArrayToBeExportedRef     byte array to be exported
 @param inStartIndexInsideArray  index inside byte array to export data from
 @param inNumberToConvert        signed 16 bits integer
 
@@ -113,7 +113,7 @@ of short type.
 */
 void
 FilePersistenceElement::signedShort2byteArrayDirect(
-    unsigned char *outArrayToBeExported,
+    unsigned char *outArrayToBeExportedRef,
     const int inStartIndexInsideArray,
     const int inNumberToConvert)
 {
@@ -129,14 +129,14 @@ FilePersistenceElement::signedShort2byteArrayDirect(
     for ( i = inStartIndexInsideArray, cnt = 0;
           i < (inStartIndexInsideArray + length);
           i++, cnt++ ) {
-        outArrayToBeExported[i] = byteBuffer2byte[cnt];
+        outArrayToBeExportedRef[i] = byteBuffer2byte[cnt];
     }
 }
 
 /**
 Receives an signed 16 bits integer (C++ short) and exports its data to a
 signed 8 bit byte array in reverse endianess order.
-@param outArrayToBeExported     byte array to be exported
+@param outArrayToBeExportedRef     byte array to be exported
 @param inStartIndexInsideArray  index inside byte array to export data from
 @param inNumberToConvert        signed 16 bits integer
 
@@ -145,7 +145,7 @@ of short type.
 */
 void
 FilePersistenceElement::signedShort2byteArrayInvert(
-    unsigned char *outArrayToBeExported,
+    unsigned char *outArrayToBeExportedRef,
     int inStartIndexInsideArray,
     int inNumberToConvert)
 {
@@ -161,33 +161,33 @@ FilePersistenceElement::signedShort2byteArrayInvert(
     for ( i = inStartIndexInsideArray, cnt = 0;
           i < (inStartIndexInsideArray + length);
           i++, cnt++ ) {
-        outArrayToBeExported[i] = byteBuffer2byte[cnt];
+        outArrayToBeExportedRef[i] = byteBuffer2byte[cnt];
     }
 }
 
 int
-FilePersistenceElement::byteArray2signedShortDirect(const unsigned char *arr, int start) {
-    const int low = arr[start] & 0xff;
-    const int high = arr[start + 1] & 0xff;
+FilePersistenceElement::byteArray2signedShortDirect(const unsigned char *arrRef, int start) {
+    const int low = arrRef[start] & 0xff;
+    const int high = arrRef[start + 1] & 0xff;
     return (high << 8 | low);
 }
 
 int
-FilePersistenceElement::byteArray2signedShortInvert(const unsigned char *arr, int start) {
-    const int low = arr[start] & 0xff;
-    const int high = arr[start + 1] & 0xff;
+FilePersistenceElement::byteArray2signedShortInvert(const unsigned char *arrRef, int start) {
+    const int low = arrRef[start] & 0xff;
+    const int high = arrRef[start + 1] & 0xff;
     return (low << 8 | high);
 }
 
 long
-FilePersistenceElement::byteArray2longDirect(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2longDirect(const unsigned char *arrRef, int start) {
     int i;
     const int len = 4;
     int cnt = 0;
     unsigned char tmp[len];
 
     for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
         cnt++;
     }
 
@@ -201,7 +201,7 @@ FilePersistenceElement::byteArray2longDirect(const unsigned char *arr, int start
 }
 
 void
-FilePersistenceElement::signedInt2byteArrayDirect(unsigned char *arr, int start, long num) {
+FilePersistenceElement::signedInt2byteArrayDirect(unsigned char *arrRef, int start, long num) {
     int i;
     const int len = 4;
     unsigned char tmp[len];
@@ -212,12 +212,12 @@ FilePersistenceElement::signedInt2byteArrayDirect(unsigned char *arr, int start,
 
     int cnt;
     for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        arr[i] = tmp[cnt];
+        arrRef[i] = tmp[cnt];
     }
 }
 
 void
-FilePersistenceElement::signedInt2byteArrayInvert(unsigned char *arr, int start, long num) {
+FilePersistenceElement::signedInt2byteArrayInvert(unsigned char *arrRef, int start, long num) {
     int i;
     const int len = 4;
     unsigned char tmp[len];
@@ -228,19 +228,19 @@ FilePersistenceElement::signedInt2byteArrayInvert(unsigned char *arr, int start,
 
     int cnt;
     for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        arr[i] = tmp[cnt];
+        arrRef[i] = tmp[cnt];
     }
 }
 
 long
-FilePersistenceElement::byteArray2longInvert(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2longInvert(const unsigned char *arrRef, int start) {
     int i;
     const int len = 4;
     int cnt = 3;
     unsigned char tmp[len];
 
     for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
         cnt--;
     }
 
@@ -254,14 +254,14 @@ FilePersistenceElement::byteArray2longInvert(const unsigned char *arr, int start
 }
 
 float
-FilePersistenceElement::byteArray2floatDirect(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2floatDirect(const unsigned char *arrRef, int start) {
     int i;
     const int len = 4;
     int cnt;
     unsigned char tmp[len];
 
     for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
     }
 
     unsigned int accum = 0;
@@ -277,14 +277,14 @@ FilePersistenceElement::byteArray2floatDirect(const unsigned char *arr, int star
 }
 
 double
-FilePersistenceElement::byteArray2doubleDirect(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2doubleDirect(const unsigned char *arrRef, int start) {
     int i;
     const int len = 8;
     int cnt;
     unsigned char tmp[len];
 
     for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
     }
 
     unsigned long long accum = 0;
@@ -300,13 +300,13 @@ FilePersistenceElement::byteArray2doubleDirect(const unsigned char *arr, int sta
 }
 
 float
-FilePersistenceElement::byteArray2floatInvert(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2floatInvert(const unsigned char *arrRef, int start) {
     int i;
     const int len = 4;
     int cnt = 3;
     unsigned char tmp[len];
     for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
         cnt--;
     }
 
@@ -323,13 +323,13 @@ FilePersistenceElement::byteArray2floatInvert(const unsigned char *arr, int star
 }
 
 double
-FilePersistenceElement::byteArray2doubleInvert(const unsigned char *arr, int start) {
+FilePersistenceElement::byteArray2doubleInvert(const unsigned char *arrRef, int start) {
     int i;
     const int len = 8;
     int cnt = 7;
     unsigned char tmp[len];
     for ( i = start; i < (start + len); i++ ) {
-        tmp[cnt] = arr[i];
+        tmp[cnt] = arrRef[i];
         cnt--;
     }
 
@@ -346,69 +346,69 @@ FilePersistenceElement::byteArray2doubleInvert(const unsigned char *arr, int sta
 }
 
 int
-FilePersistenceElement::byteArray2signedShortBE(const unsigned char *arr, int start) {
-    return byteArray2signedShortInvert(arr, start);
+FilePersistenceElement::byteArray2signedShortBE(const unsigned char *arrRef, int start) {
+    return byteArray2signedShortInvert(arrRef, start);
 }
 
 void
-FilePersistenceElement::signedShort2byteArrayBE(unsigned char *arr, int start, int num) {
-    signedShort2byteArrayInvert(arr, start, num);
+FilePersistenceElement::signedShort2byteArrayBE(unsigned char *arrRef, int start, int num) {
+    signedShort2byteArrayInvert(arrRef, start, num);
 }
 
 void
-FilePersistenceElement::signedShort2byteArrayLE(unsigned char *arr, int start, int num) {
-    signedShort2byteArrayDirect(arr, start, num);
+FilePersistenceElement::signedShort2byteArrayLE(unsigned char *arrRef, int start, int num) {
+    signedShort2byteArrayDirect(arrRef, start, num);
 }
 
 int
-FilePersistenceElement::byteArray2signedShortLE(const unsigned char *arr, int start) {
-    return byteArray2signedShortDirect(arr, start);
+FilePersistenceElement::byteArray2signedShortLE(const unsigned char *arrRef, int start) {
+    return byteArray2signedShortDirect(arrRef, start);
 }
 
 long
-FilePersistenceElement::byteArray2longBE(const unsigned char *arr, int start) {
-    return byteArray2longInvert(arr, start);
+FilePersistenceElement::byteArray2longBE(const unsigned char *arrRef, int start) {
+    return byteArray2longInvert(arrRef, start);
 }
 
 long
-FilePersistenceElement::byteArray2longLE(const unsigned char *arr, int start) {
-    return byteArray2longDirect(arr, start);
+FilePersistenceElement::byteArray2longLE(const unsigned char *arrRef, int start) {
+    return byteArray2longDirect(arrRef, start);
 }
 
 float
-FilePersistenceElement::byteArray2floatBE(const unsigned char *arr, int start) {
-    return byteArray2floatInvert(arr, start);
+FilePersistenceElement::byteArray2floatBE(const unsigned char *arrRef, int start) {
+    return byteArray2floatInvert(arrRef, start);
 }
 
 void
-FilePersistenceElement::float2byteArrayBE(unsigned char *arr, int start, float num) {
+FilePersistenceElement::float2byteArrayBE(unsigned char *arrRef, int start, float num) {
     unsigned int bits = 0;
     std::memcpy(&bits, &num, sizeof(unsigned int));
     const long a = static_cast<long>(bits);
-    signedInt2byteArrayInvert(arr, start, a);
+    signedInt2byteArrayInvert(arrRef, start, a);
 }
 
 void
-FilePersistenceElement::float2byteArrayLE(unsigned char *arr, int start, float num) {
+FilePersistenceElement::float2byteArrayLE(unsigned char *arrRef, int start, float num) {
     unsigned int bits = 0;
     std::memcpy(&bits, &num, sizeof(unsigned int));
     const long a = static_cast<long>(bits);
-    signedInt2byteArrayDirect(arr, start, a);
+    signedInt2byteArrayDirect(arrRef, start, a);
 }
 
 float
-FilePersistenceElement::byteArray2floatLE(const unsigned char *arr, int start) {
-    return byteArray2floatDirect(arr, start);
+FilePersistenceElement::byteArray2floatLE(const unsigned char *arrRef, int start) {
+    return byteArray2floatDirect(arrRef, start);
 }
 
 double
-FilePersistenceElement::byteArray2doubleLE(const unsigned char *arr, int start) {
-    return byteArray2doubleDirect(arr, start);
+FilePersistenceElement::byteArray2doubleLE(const unsigned char *arrRef, int start) {
+    return byteArray2doubleDirect(arrRef, start);
 }
 
 double
-FilePersistenceElement::byteArray2doubleBE(const unsigned char *arr, int start) {
-    return byteArray2doubleInvert(arr, start);
+FilePersistenceElement::byteArray2doubleBE(const unsigned char *arrRef, int start) {
+    return byteArray2doubleInvert(arrRef, start);
 }
 
 int
@@ -546,6 +546,7 @@ FilePersistenceElement::readAsciiFixedSizeString(java::InputStream &is, int size
         return duplicateCString("");
     }
 
+    /// OWN: returned to the caller.
     char *msg = static_cast<char *>(std::malloc(static_cast<size_t>(size) + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readAsciiFixedSizeString", "allocation failure");
@@ -576,6 +577,7 @@ FilePersistenceElement::readAsciiString(java::InputStream &is) {
     } while ( character[0] != 0x00 );
 
     const size_t length = static_cast<size_t>(bytes.size());
+    /// OWN: returned to the caller.
     char *msg = static_cast<char *>(std::malloc(length + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readAsciiString", "allocation failure");
@@ -614,6 +616,7 @@ FilePersistenceElement::readAsciiLine(java::InputStream &is) {
     }
 
     const size_t length = static_cast<size_t>(bytes.size());
+    /// OWN: returned to the caller.
     char *msg = static_cast<char *>(std::malloc(length + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readAsciiLine", "allocation failure");
@@ -627,9 +630,9 @@ FilePersistenceElement::readAsciiLine(java::InputStream &is) {
 }
 
 bool
-FilePersistenceElement::isInSet(unsigned char key, const unsigned char *set, int setLength) {
+FilePersistenceElement::isInSet(unsigned char key, const unsigned char *setRef, int setLength) {
     for ( int i = 0; i < setLength; i++ ) {
-        if ( key == set[i] ) {
+        if ( key == setRef[i] ) {
             return true;
         }
     }
@@ -637,7 +640,7 @@ FilePersistenceElement::isInSet(unsigned char key, const unsigned char *set, int
 }
 
 char *
-FilePersistenceElement::readAsciiToken(java::InputStream &is, const unsigned char *separators, int separatorsLength) {
+FilePersistenceElement::readAsciiToken(java::InputStream &is, const unsigned char *separatorsRef, int separatorsLength) {
     unsigned char character[1] = {0};
     java::ArrayList<unsigned char> bytes(64);
 
@@ -646,15 +649,16 @@ FilePersistenceElement::readAsciiToken(java::InputStream &is, const unsigned cha
         if ( character[0] == 0x00 ) {
             break;
         }
-        if ( !isInSet(character[0], separators, separatorsLength) ) {
+        if ( !isInSet(character[0], separatorsRef, separatorsLength) ) {
             if ( !bytes.add(character[0]) ) {
                 Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readAsciiToken", "allocation failure");
                 return duplicateCString("");
             }
         }
-    } while ( !isInSet(character[0], separators, separatorsLength) );
+    } while ( !isInSet(character[0], separatorsRef, separatorsLength) );
 
     const size_t length = static_cast<size_t>(bytes.size());
+    /// OWN: returned to the caller.
     char *msg = static_cast<char *>(std::malloc(length + 1));
     if ( msg == nullptr ) {
         Logger::reportMessage("FilePersistenceElement", Logger::ERROR, "readAsciiToken", "allocation failure");
@@ -668,79 +672,89 @@ FilePersistenceElement::readAsciiToken(java::InputStream &is, const unsigned cha
 }
 
 void
-FilePersistenceElement::writeAsciiString(java::OutputStream &writer, const char *cad) {
-    const char *text = cad == nullptr ? "" : cad;
-    const int textLength = static_cast<int>(std::strlen(text));
+FilePersistenceElement::writeAsciiString(java::OutputStream &writer, const char *cadRef) {
+    /// BORROW: parameter `cadRef`, string constant; valid in this function; never deleted here.
+    const char *textRef = cadRef == nullptr ? "" : cadRef;
+    const int textLength = static_cast<int>(std::strlen(textRef));
     if ( textLength > 0 ) {
-        writeBytes(writer, reinterpret_cast<const unsigned char *>(text), textLength);
+        writeBytes(writer, reinterpret_cast<const unsigned char *>(textRef), textLength);
     }
     unsigned char end[1] = {'\0'};
     writeBytes(writer, end, 1);
 }
 
 void
-FilePersistenceElement::writeUtf8String(java::OutputStream &writer, const char *cad) {
-    const char *text = cad == nullptr ? "" : cad;
-    const int textLength = static_cast<int>(std::strlen(text));
+FilePersistenceElement::writeUtf8String(java::OutputStream &writer, const char *cadRef) {
+    /// BORROW: parameter `cadRef`, string constant; valid in this function; never deleted here.
+    const char *textRef = cadRef == nullptr ? "" : cadRef;
+    const int textLength = static_cast<int>(std::strlen(textRef));
     if ( textLength > 0 ) {
-        writeBytes(writer, reinterpret_cast<const unsigned char *>(text), textLength);
+        writeBytes(writer, reinterpret_cast<const unsigned char *>(textRef), textLength);
     }
     unsigned char end[1] = {'\0'};
     writeBytes(writer, end, 1);
 }
 
 void
-FilePersistenceElement::writeAsciiLine(java::OutputStream &writer, const char *cad) {
-    const char *text = cad == nullptr ? "" : cad;
-    const int textLength = static_cast<int>(std::strlen(text));
+FilePersistenceElement::writeAsciiLine(java::OutputStream &writer, const char *cadRef) {
+    /// BORROW: parameter `cadRef`, string constant; valid in this function; never deleted here.
+    const char *textRef = cadRef == nullptr ? "" : cadRef;
+    const int textLength = static_cast<int>(std::strlen(textRef));
     if ( textLength > 0 ) {
-        writeBytes(writer, reinterpret_cast<const unsigned char *>(text), textLength);
+        writeBytes(writer, reinterpret_cast<const unsigned char *>(textRef), textLength);
     }
     unsigned char end[1] = {'\n'};
     writeBytes(writer, end, 1);
 }
 
 void
-FilePersistenceElement::writeUtf8Line(java::OutputStream &writer, const char *cad) {
-    const char *text = cad == nullptr ? "" : cad;
-    const int textLength = static_cast<int>(std::strlen(text));
+FilePersistenceElement::writeUtf8Line(java::OutputStream &writer, const char *cadRef) {
+    /// BORROW: parameter `cadRef`, string constant; valid in this function; never deleted here.
+    const char *textRef = cadRef == nullptr ? "" : cadRef;
+    const int textLength = static_cast<int>(std::strlen(textRef));
     if ( textLength > 0 ) {
-        writeBytes(writer, reinterpret_cast<const unsigned char *>(text), textLength);
+        writeBytes(writer, reinterpret_cast<const unsigned char *>(textRef), textLength);
     }
     unsigned char end[1] = {'\n'};
     writeBytes(writer, end, 1);
 }
 
 char *
-FilePersistenceElement::duplicateCString(const char *text) {
-    const char *source = text == nullptr ? "" : text;
-    const size_t length = std::strlen(source);
+FilePersistenceElement::duplicateCString(const char *textRef) {
+    /// BORROW: parameter `textRef`, string constant; valid in this function; never deleted here.
+    const char *sourceRef = textRef == nullptr ? "" : textRef;
+    const size_t length = std::strlen(sourceRef);
+    /// OWN: returned to the caller.
     char *copy = static_cast<char *>(std::malloc(length + 1));
     if ( copy == nullptr ) {
         return nullptr;
     }
-    std::memcpy(copy, source, length + 1);
+    std::memcpy(copy, sourceRef, length + 1);
     return copy;
 }
 
 
 char *
-FilePersistenceElement::joinCString3(const char *first, const char *second, const char *third) {
-    const char *firstText = first == nullptr ? "" : first;
-    const char *secondText = second == nullptr ? "" : second;
-    const char *thirdText = third == nullptr ? "" : third;
+FilePersistenceElement::joinCString3(const char *firstRef, const char *secondRef, const char *thirdRef) {
+    /// BORROW: parameter `firstRef`, string constant; valid in this function; never deleted here.
+    const char *firstTextRef = firstRef == nullptr ? "" : firstRef;
+    /// BORROW: parameter `secondRef`, string constant; valid in this function; never deleted here.
+    const char *secondTextRef = secondRef == nullptr ? "" : secondRef;
+    /// BORROW: parameter `thirdRef`, string constant; valid in this function; never deleted here.
+    const char *thirdTextRef = thirdRef == nullptr ? "" : thirdRef;
 
-    const size_t firstLength = std::strlen(firstText);
-    const size_t secondLength = std::strlen(secondText);
-    const size_t thirdLength = std::strlen(thirdText);
+    const size_t firstLength = std::strlen(firstTextRef);
+    const size_t secondLength = std::strlen(secondTextRef);
+    const size_t thirdLength = std::strlen(thirdTextRef);
+    /// OWN: returned to the caller.
     char *joined = static_cast<char *>(std::malloc(firstLength + secondLength + thirdLength + 1));
     if ( joined == nullptr ) {
         return nullptr;
     }
 
-    std::memcpy(joined, firstText, firstLength);
-    std::memcpy(joined + firstLength, secondText, secondLength);
-    std::memcpy(joined + firstLength + secondLength, thirdText, thirdLength);
+    std::memcpy(joined, firstTextRef, firstLength);
+    std::memcpy(joined + firstLength, secondTextRef, secondLength);
+    std::memcpy(joined + firstLength + secondLength, thirdTextRef, thirdLength);
     joined[firstLength + secondLength + thirdLength] = '\0';
     return joined;
 }
@@ -749,26 +763,30 @@ FilePersistenceElement::joinCString3(const char *first, const char *second, cons
 
 
 bool
-FilePersistenceElement::containsExistingLibrary(const char *pathList, char pathSeparator, const char *nativeLibname) {
-    if ( pathList == nullptr || nativeLibname == nullptr || nativeLibname[0] == '\0' ) {
+FilePersistenceElement::containsExistingLibrary(const char *pathListRef, char pathSeparator, const char *nativeLibnameRef) {
+    if ( pathListRef == nullptr || nativeLibnameRef == nullptr || nativeLibnameRef[0] == '\0' ) {
         return false;
     }
 
-    const char *tokenStart = pathList;
-    while ( tokenStart != nullptr ) {
-        const char *cursor = tokenStart;
-        while ( *cursor != '\0' && *cursor != pathSeparator ) {
-            cursor++;
+    /// BORROW: `cursorRef`, parameter `pathListRef`; valid in this function; never deleted here.
+    const char *tokenStartRef = pathListRef;
+    while ( tokenStartRef != nullptr ) {
+        /// BORROW: `tokenStartRef`; valid in this function; never deleted here.
+        const char *cursorRef = tokenStartRef;
+        while ( *cursorRef != '\0' && *cursorRef != pathSeparator ) {
+            cursorRef++;
         }
 
-        const size_t tokenLength = static_cast<size_t>(cursor - tokenStart);
+        const size_t tokenLength = static_cast<size_t>(cursorRef - tokenStartRef);
         if ( tokenLength > 0 ) {
+            /// OWN: deleted in this function.
             char *token = static_cast<char *>(std::malloc(tokenLength + 1));
             if ( token != nullptr ) {
-                std::memcpy(token, tokenStart, tokenLength);
+                std::memcpy(token, tokenStartRef, tokenLength);
                 token[tokenLength] = '\0';
 
-                char *fullPath = joinCString3(token, "/", nativeLibname);
+                /// OWN: deleted in this function.
+                char *fullPath = joinCString3(token, "/", nativeLibnameRef);
                 if ( fullPath != nullptr ) {
                     java::File candidate(fullPath);
                     if ( candidate.exists() && candidate.canRead() && candidate.isFile() ) {
@@ -782,59 +800,65 @@ FilePersistenceElement::containsExistingLibrary(const char *pathList, char pathS
             }
         }
 
-        if ( *cursor == '\0' ) {
+        if ( *cursorRef == '\0' ) {
             break;
         }
-        tokenStart = cursor + 1;
+        tokenStartRef = cursorRef + 1;
     }
 
     return false;
 }
 
 bool
-FilePersistenceElement::verifyLibrary(const char *libname) {
-    if ( libname == nullptr || libname[0] == '\0' ) {
+FilePersistenceElement::verifyLibrary(const char *libnameRef) {
+    if ( libnameRef == nullptr || libnameRef[0] == '\0' ) {
         return false;
     }
 
-    const char *prefix = "";
-    const char *suffix = "";
+    /// BORROW: string constant; valid in this function; never deleted here.
+    const char *prefixRef = "";
+    /// BORROW: string constant; valid in this function; never deleted here.
+    const char *suffixRef = "";
     char separator = ':';
 #if defined(_WIN32)
-    suffix = ".dll";
+    suffixRef = ".dll";
     separator = ';';
 #elif defined(__APPLE__)
-    prefix = "lib";
-    suffix = ".dylib";
+    prefixRef = "lib";
+    suffixRef = ".dylib";
 #else
-    prefix = "lib";
-    suffix = ".so";
+    prefixRef = "lib";
+    suffixRef = ".so";
 #endif
 
-    char *nativeLibname = joinCString3(prefix, libname, suffix);
+    /// OWN: deleted in this function.
+    char *nativeLibname = joinCString3(prefixRef, libnameRef, suffixRef);
     if ( nativeLibname == nullptr ) {
         return false;
     }
 
-    const char *paths = std::getenv("JAVA_LIBRARY_PATH");
-    if ( paths == nullptr || paths[0] == '\0' ) {
-        paths = std::getenv("LD_LIBRARY_PATH");
+    /// BORROW: result of `getenv`; valid in this function; never deleted here.
+    const char *pathsRef = std::getenv("JAVA_LIBRARY_PATH");
+    if ( pathsRef == nullptr || pathsRef[0] == '\0' ) {
+        pathsRef = std::getenv("LD_LIBRARY_PATH");
     }
 
     bool exists = false;
-    if ( paths != nullptr && paths[0] != '\0' ) {
-        exists = containsExistingLibrary(paths, separator, nativeLibname);
+    if ( pathsRef != nullptr && pathsRef[0] != '\0' ) {
+        exists = containsExistingLibrary(pathsRef, separator, nativeLibname);
     }
 
 #if !defined(_WIN32)
     if ( !exists ) {
-        const char *fallbackUnixPaths[] = {
+        /// BORROW: string constants; never deleted.
+        const char *fallbackUnixPathsRef[] = {
             "/lib", "/usr/lib", "/usr/local/lib", "/usr/X11R6/lib",
             "/usr/X11R6/lib64", "/usr/openwin/lib", "/usr/dt/lib",
             "/lib64", "/usr/lib64", "/usr/local/lib64"
         };
-        for ( size_t i = 0; i < sizeof(fallbackUnixPaths) / sizeof(fallbackUnixPaths[0]); i++ ) {
-            char *candidate = joinCString3(fallbackUnixPaths[i], "/", nativeLibname);
+        for ( size_t i = 0; i < sizeof(fallbackUnixPathsRef) / sizeof(fallbackUnixPathsRef[0]); i++ ) {
+            /// OWN: deleted in this function.
+            char *candidate = joinCString3(fallbackUnixPathsRef[i], "/", nativeLibname);
             if ( candidate != nullptr ) {
                 java::File file(candidate);
                 if ( file.exists() && file.canRead() && file.isFile() ) {
@@ -853,17 +877,17 @@ FilePersistenceElement::verifyLibrary(const char *libname) {
 }
 
 bool
-FilePersistenceElement::checkDirectory(const char *dirName) {
-    if ( dirName == nullptr || dirName[0] == '\0' ) {
+FilePersistenceElement::checkDirectory(const char *dirNameRef) {
+    if ( dirNameRef == nullptr || dirNameRef[0] == '\0' ) {
         java::System::err.print("Directory name is empty.\n");
         return false;
     }
 
-    java::File directory(dirName);
+    java::File directory(dirNameRef);
     if ( directory.exists() && !directory.isDirectory() ) {
         java::System::err.printf(
             "Directory %s can not be created, because a file with that name already exists (not overwriten).\n",
-            dirName);
+            dirNameRef);
         return false;
     }
 
@@ -871,7 +895,7 @@ FilePersistenceElement::checkDirectory(const char *dirName) {
         if ( !directory.mkdirs() ) {
             java::System::err.printf(
                 "Directory %s can not be created, check permisions and available free disk space.\n",
-                dirName);
+                dirNameRef);
             return false;
         }
     }
@@ -879,7 +903,7 @@ FilePersistenceElement::checkDirectory(const char *dirName) {
     if ( !directory.canRead() || !directory.canWrite() ) {
         java::System::err.printf(
             "Directory %s is not accessible for read/write operations.\n",
-            dirName);
+            dirNameRef);
         return false;
     }
 
@@ -896,24 +920,29 @@ more than one dot.  Needs to be fixed.
 char *
 FilePersistenceElement::extractExtensionFromFile(const java::File &fd) {
     java::String javaFilename = fd.getName();
-    const char *raw = javaFilename.c_str();
-    if ( raw == nullptr || raw[0] == '\0' ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawRef = javaFilename.c_str();
+    if ( rawRef == nullptr || rawRef[0] == '\0' ) {
         javaFilename.dispose();
         return duplicateCString("");
     }
 
-    const char *extension = raw;
-    const char *cursor = raw;
+    /// BORROW: `rawRef`, `dotRef`; valid in this function; never deleted here.
+    const char *extensionRef = rawRef;
+    /// BORROW: `rawRef`, `dotRef`; valid in this function; never deleted here.
+    const char *cursorRef = rawRef;
     while ( true ) {
-        const char *dot = std::strchr(cursor, '.');
-        if ( dot == nullptr ) {
+        /// BORROW: result of `strchr`; valid in this function; never deleted here.
+        const char *dotRef = std::strchr(cursorRef, '.');
+        if ( dotRef == nullptr ) {
             break;
         }
-        extension = dot + 1;
-        cursor = dot + 1;
+        extensionRef = dotRef + 1;
+        cursorRef = dotRef + 1;
     }
 
-    char *output = duplicateCString(extension);
+    /// OWN: returned to the caller.
+    char *output = duplicateCString(extensionRef);
     javaFilename.dispose();
     return output;
 }
@@ -931,40 +960,48 @@ class ByteArrayInputStreamFields : public java::ByteArrayInputStream {
 };
 
 // The channel of a file stream, or nullptr for other streams
+/// BORROW (return): channel of the file stream, or null for other streams; valid while the stream
+/// lives; never deleted.
 java::FileChannel *
 channelOf(java::InputStream &is) {
-    java::FileInputStream *file = dynamic_cast<java::FileInputStream *>(&is);
-    return file != nullptr ? file->getChannel() : nullptr;
+    /// BORROW: `is`; valid in this function; never deleted here.
+    java::FileInputStream *fileRef = dynamic_cast<java::FileInputStream *>(&is);
+    return fileRef != nullptr ? fileRef->getChannel() : nullptr;
 }
 
+/// BORROW (return): channel of the file stream, or null for other streams; valid while the stream
+/// lives; never deleted.
 java::FileChannel *
 channelOf(java::OutputStream &os) {
-    java::FileOutputStream *file = dynamic_cast<java::FileOutputStream *>(&os);
-    return file != nullptr ? file->getChannel() : nullptr;
+    /// BORROW: `os`; valid in this function; never deleted here.
+    java::FileOutputStream *fileRef = dynamic_cast<java::FileOutputStream *>(&os);
+    return fileRef != nullptr ? fileRef->getChannel() : nullptr;
 }
 
 // False for a file stream whose file could not be opened
 bool
 isOpen(java::InputStream &is) {
-    java::FileInputStream *file = dynamic_cast<java::FileInputStream *>(&is);
-    return file == nullptr || file->getFD().valid();
+    /// BORROW: `is`; valid in this function; never deleted here.
+    java::FileInputStream *fileRef = dynamic_cast<java::FileInputStream *>(&is);
+    return fileRef == nullptr || fileRef->getFD().valid();
 }
 
 bool
 isOpen(java::OutputStream &os) {
-    java::FileOutputStream *file = dynamic_cast<java::FileOutputStream *>(&os);
-    return file == nullptr || file->getFD().valid();
+    /// BORROW: `os`; valid in this function; never deleted here.
+    java::FileOutputStream *fileRef = dynamic_cast<java::FileOutputStream *>(&os);
+    return fileRef == nullptr || fileRef->getFD().valid();
 }
 
 }
 
 int
-FilePersistenceElement::readBytesChecked(java::InputStream &is, unsigned char *bytesBuffer, int length,
-                                     int *bytesRead) {
-    if ( bytesRead != nullptr ) {
-        *bytesRead = 0;
+FilePersistenceElement::readBytesChecked(java::InputStream &is, unsigned char *bytesBufferRef, int length,
+                                     int *bytesReadRef) {
+    if ( bytesReadRef != nullptr ) {
+        *bytesReadRef = 0;
     }
-    if ( bytesBuffer == nullptr || length < 0 ) {
+    if ( bytesBufferRef == nullptr || length < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     if ( !isOpen(is) ) {
@@ -974,7 +1011,7 @@ FilePersistenceElement::readBytesChecked(java::InputStream &is, unsigned char *b
     int status = PERSISTENCE_OK;
     try {
         while ( offset < length ) {
-            const int n = is.read(bytesBuffer, offset, length - offset);
+            const int n = is.read(bytesBufferRef, offset, length - offset);
             if ( n <= 0 ) {
                 break;
             }
@@ -987,15 +1024,15 @@ FilePersistenceElement::readBytesChecked(java::InputStream &is, unsigned char *b
     catch ( const java::IOException & ) {
         status = PERSISTENCE_IO_ERROR;
     }
-    if ( bytesRead != nullptr ) {
-        *bytesRead = offset;
+    if ( bytesReadRef != nullptr ) {
+        *bytesReadRef = offset;
     }
     return status;
 }
 
 int
-FilePersistenceElement::readAsciiLineChecked(java::InputStream &is, java::String *line) {
-    if ( line == nullptr ) {
+FilePersistenceElement::readAsciiLineChecked(java::InputStream &is, java::String *lineRef) {
+    if ( lineRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     java::String text;
@@ -1017,20 +1054,20 @@ FilePersistenceElement::readAsciiLineChecked(java::InputStream &is, java::String
             text += static_cast<char>(character[0]);
         }
     }
-    *line = text;
+    *lineRef = text;
     return PERSISTENCE_OK;
 }
 
 int
-FilePersistenceElement::writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBuffer, int length) {
-    if ( bytesBuffer == nullptr || length < 0 ) {
+FilePersistenceElement::writeBytesChecked(java::OutputStream &os, const unsigned char *bytesBufferRef, int length) {
+    if ( bytesBufferRef == nullptr || length < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     if ( !isOpen(os) ) {
         return PERSISTENCE_IO_ERROR;
     }
     try {
-        os.write(bytesBuffer, 0, length);
+        os.write(bytesBufferRef, 0, length);
     }
     catch ( const java::IOException & ) {
         return PERSISTENCE_IO_ERROR;
@@ -1067,131 +1104,131 @@ FilePersistenceElement::closeChecked(java::OutputStream &os) {
 }
 
 int
-FilePersistenceElement::readInt8(java::InputStream &is, int *value) {
+FilePersistenceElement::readInt8(java::InputStream &is, int *valueRef) {
     unsigned char arr[1] = {0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 1);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedByte(arr, 0);
+        *valueRef = byteArray2signedByte(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUnsignedInt8(java::InputStream &is, int *value) {
+FilePersistenceElement::readUnsignedInt8(java::InputStream &is, int *valueRef) {
     unsigned char arr[1] = {0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 1);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedByte(arr, 0);
+        *valueRef = byteArray2unsignedByte(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt16LE(java::InputStream &is, int *value) {
+FilePersistenceElement::readInt16LE(java::InputStream &is, int *valueRef) {
     unsigned char arr[2] = {0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = static_cast<int>(static_cast<short>(byteArray2unsignedShortLE(arr, 0)));
+        *valueRef = static_cast<int>(static_cast<short>(byteArray2unsignedShortLE(arr, 0)));
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt16BE(java::InputStream &is, int *value) {
+FilePersistenceElement::readInt16BE(java::InputStream &is, int *valueRef) {
     unsigned char arr[2] = {0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = static_cast<int>(static_cast<short>(byteArray2unsignedShortBE(arr, 0)));
+        *valueRef = static_cast<int>(static_cast<short>(byteArray2unsignedShortBE(arr, 0)));
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUnsignedInt16LE(java::InputStream &is, int *value) {
+FilePersistenceElement::readUnsignedInt16LE(java::InputStream &is, int *valueRef) {
     unsigned char arr[2] = {0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedShortLE(arr, 0);
+        *valueRef = byteArray2unsignedShortLE(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUnsignedInt16BE(java::InputStream &is, int *value) {
+FilePersistenceElement::readUnsignedInt16BE(java::InputStream &is, int *valueRef) {
     unsigned char arr[2] = {0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedShortBE(arr, 0);
+        *valueRef = byteArray2unsignedShortBE(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt32LE(java::InputStream &is, int *value) {
+FilePersistenceElement::readInt32LE(java::InputStream &is, int *valueRef) {
     unsigned char arr[4] = {0, 0, 0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedIntLE(arr, 0);
+        *valueRef = byteArray2signedIntLE(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt32BE(java::InputStream &is, int *value) {
+FilePersistenceElement::readInt32BE(java::InputStream &is, int *valueRef) {
     unsigned char arr[4] = {0, 0, 0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedIntBE(arr, 0);
+        *valueRef = byteArray2signedIntBE(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUnsignedInt32LE(java::InputStream &is, unsigned int *value) {
+FilePersistenceElement::readUnsignedInt32LE(java::InputStream &is, unsigned int *valueRef) {
     unsigned char arr[4] = {0, 0, 0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedIntLE(arr, 0);
+        *valueRef = byteArray2unsignedIntLE(arr, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUnsignedInt32BE(java::InputStream &is, unsigned int *value) {
+FilePersistenceElement::readUnsignedInt32BE(java::InputStream &is, unsigned int *valueRef) {
     unsigned char arr[4] = {0, 0, 0, 0};
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readBytesChecked(is, arr, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedIntBE(arr, 0);
+        *valueRef = byteArray2unsignedIntBE(arr, 0);
     }
     return status;
 }
@@ -1203,51 +1240,55 @@ FilePersistenceElement::seek(java::InputStream &is, long position) {
     if ( position < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    java::FileChannel *channel = channelOf(is);
-    if ( channel != nullptr ) {
-        if ( !channel->isOpen() ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOf(is);
+    if ( channelRef != nullptr ) {
+        if ( !channelRef->isOpen() ) {
             return PERSISTENCE_IO_ERROR;
         }
         try {
-            channel->position(position);
+            channelRef->position(position);
         }
         catch ( const java::IOException & ) {
             return PERSISTENCE_IO_ERROR;
         }
         return PERSISTENCE_OK;
     }
-    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
-    if ( bytes != nullptr ) {
-        if ( position > bytes->*ByteArrayInputStreamFields::end() ) {
+    /// BORROW: `is`; valid in this function; never deleted here.
+    java::ByteArrayInputStream *bytesRef = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytesRef != nullptr ) {
+        if ( position > bytesRef->*ByteArrayInputStreamFields::end() ) {
             return PERSISTENCE_IO_ERROR;
         }
-        bytes->*ByteArrayInputStreamFields::position() = static_cast<int>(position);
+        bytesRef->*ByteArrayInputStreamFields::position() = static_cast<int>(position);
         return PERSISTENCE_OK;
     }
     return PERSISTENCE_NOT_SEEKABLE;
 }
 
 int
-FilePersistenceElement::tell(java::InputStream &is, long *position) {
-    if ( position == nullptr ) {
+FilePersistenceElement::tell(java::InputStream &is, long *positionRef) {
+    if ( positionRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    java::FileChannel *channel = channelOf(is);
-    if ( channel != nullptr ) {
-        if ( !channel->isOpen() ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOf(is);
+    if ( channelRef != nullptr ) {
+        if ( !channelRef->isOpen() ) {
             return PERSISTENCE_IO_ERROR;
         }
         try {
-            *position = channel->position();
+            *positionRef = channelRef->position();
         }
         catch ( const java::IOException & ) {
             return PERSISTENCE_IO_ERROR;
         }
         return PERSISTENCE_OK;
     }
-    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
-    if ( bytes != nullptr ) {
-        *position = bytes->*ByteArrayInputStreamFields::position();
+    /// BORROW: `is`; valid in this function; never deleted here.
+    java::ByteArrayInputStream *bytesRef = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytesRef != nullptr ) {
+        *positionRef = bytesRef->*ByteArrayInputStreamFields::position();
         return PERSISTENCE_OK;
     }
     return PERSISTENCE_NOT_SEEKABLE;
@@ -1289,26 +1330,28 @@ FilePersistenceElement::skipBytes(java::InputStream &is, long count) {
 }
 
 int
-FilePersistenceElement::length(java::InputStream &is, long *length) {
-    if ( length == nullptr ) {
+FilePersistenceElement::length(java::InputStream &is, long *lengthRef) {
+    if ( lengthRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    java::FileChannel *channel = channelOf(is);
-    if ( channel != nullptr ) {
-        if ( !channel->isOpen() ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOf(is);
+    if ( channelRef != nullptr ) {
+        if ( !channelRef->isOpen() ) {
             return PERSISTENCE_IO_ERROR;
         }
         try {
-            *length = channel->size();
+            *lengthRef = channelRef->size();
         }
         catch ( const java::IOException & ) {
             return PERSISTENCE_IO_ERROR;
         }
         return PERSISTENCE_OK;
     }
-    java::ByteArrayInputStream *bytes = dynamic_cast<java::ByteArrayInputStream *>(&is);
-    if ( bytes != nullptr ) {
-        *length = bytes->*ByteArrayInputStreamFields::end();
+    /// BORROW: `is`; valid in this function; never deleted here.
+    java::ByteArrayInputStream *bytesRef = dynamic_cast<java::ByteArrayInputStream *>(&is);
+    if ( bytesRef != nullptr ) {
+        *lengthRef = bytesRef->*ByteArrayInputStreamFields::end();
         return PERSISTENCE_OK;
     }
     return PERSISTENCE_NOT_SEEKABLE;
@@ -1319,15 +1362,16 @@ FilePersistenceElement::seekOutput(java::OutputStream &os, long position) {
     if ( position < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    java::FileChannel *channel = channelOf(os);
-    if ( channel == nullptr ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOf(os);
+    if ( channelRef == nullptr ) {
         return PERSISTENCE_NOT_SEEKABLE;
     }
-    if ( !channel->isOpen() ) {
+    if ( !channelRef->isOpen() ) {
         return PERSISTENCE_IO_ERROR;
     }
     try {
-        channel->position(position);
+        channelRef->position(position);
     }
     catch ( const java::IOException & ) {
         return PERSISTENCE_IO_ERROR;
@@ -1336,26 +1380,28 @@ FilePersistenceElement::seekOutput(java::OutputStream &os, long position) {
 }
 
 int
-FilePersistenceElement::tellOutput(java::OutputStream &os, long *position) {
-    if ( position == nullptr ) {
+FilePersistenceElement::tellOutput(java::OutputStream &os, long *positionRef) {
+    if ( positionRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    java::FileChannel *channel = channelOf(os);
-    if ( channel != nullptr ) {
-        if ( !channel->isOpen() ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOf(os);
+    if ( channelRef != nullptr ) {
+        if ( !channelRef->isOpen() ) {
             return PERSISTENCE_IO_ERROR;
         }
         try {
-            *position = channel->position();
+            *positionRef = channelRef->position();
         }
         catch ( const java::IOException & ) {
             return PERSISTENCE_IO_ERROR;
         }
         return PERSISTENCE_OK;
     }
-    java::ByteArrayOutputStream *bytes = dynamic_cast<java::ByteArrayOutputStream *>(&os);
-    if ( bytes != nullptr ) {
-        *position = bytes->size();
+    /// BORROW: `os`; valid in this function; never deleted here.
+    java::ByteArrayOutputStream *bytesRef = dynamic_cast<java::ByteArrayOutputStream *>(&os);
+    if ( bytesRef != nullptr ) {
+        *positionRef = bytesRef->size();
         return PERSISTENCE_OK;
     }
     return PERSISTENCE_NOT_SEEKABLE;
@@ -1364,39 +1410,39 @@ FilePersistenceElement::tellOutput(java::OutputStream &os, long *position) {
 // Byte arrays
 
 int
-FilePersistenceElement::byteArray2signedByte(const unsigned char *arr, int start) {
-    return static_cast<int>(static_cast<signed char>(arr[start]));
+FilePersistenceElement::byteArray2signedByte(const unsigned char *arrRef, int start) {
+    return static_cast<int>(static_cast<signed char>(arrRef[start]));
 }
 
 int
-FilePersistenceElement::byteArray2unsignedByte(const unsigned char *arr, int start) {
-    return static_cast<int>(arr[start]);
+FilePersistenceElement::byteArray2unsignedByte(const unsigned char *arrRef, int start) {
+    return static_cast<int>(arrRef[start]);
 }
 
 int
-FilePersistenceElement::byteArray2unsignedShortLE(const unsigned char *arr, int start) {
-    return static_cast<int>(arr[start]) | (static_cast<int>(arr[start + 1]) << 8);
+FilePersistenceElement::byteArray2unsignedShortLE(const unsigned char *arrRef, int start) {
+    return static_cast<int>(arrRef[start]) | (static_cast<int>(arrRef[start + 1]) << 8);
 }
 
 int
-FilePersistenceElement::byteArray2unsignedShortBE(const unsigned char *arr, int start) {
-    return (static_cast<int>(arr[start]) << 8) | static_cast<int>(arr[start + 1]);
+FilePersistenceElement::byteArray2unsignedShortBE(const unsigned char *arrRef, int start) {
+    return (static_cast<int>(arrRef[start]) << 8) | static_cast<int>(arrRef[start + 1]);
 }
 
 unsigned int
-FilePersistenceElement::byteArray2unsignedIntLE(const unsigned char *arr, int start) {
-    return static_cast<unsigned int>(arr[start])
-        | (static_cast<unsigned int>(arr[start + 1]) << 8)
-        | (static_cast<unsigned int>(arr[start + 2]) << 16)
-        | (static_cast<unsigned int>(arr[start + 3]) << 24);
+FilePersistenceElement::byteArray2unsignedIntLE(const unsigned char *arrRef, int start) {
+    return static_cast<unsigned int>(arrRef[start])
+        | (static_cast<unsigned int>(arrRef[start + 1]) << 8)
+        | (static_cast<unsigned int>(arrRef[start + 2]) << 16)
+        | (static_cast<unsigned int>(arrRef[start + 3]) << 24);
 }
 
 unsigned int
-FilePersistenceElement::byteArray2unsignedIntBE(const unsigned char *arr, int start) {
-    return (static_cast<unsigned int>(arr[start]) << 24)
-        | (static_cast<unsigned int>(arr[start + 1]) << 16)
-        | (static_cast<unsigned int>(arr[start + 2]) << 8)
-        | static_cast<unsigned int>(arr[start + 3]);
+FilePersistenceElement::byteArray2unsignedIntBE(const unsigned char *arrRef, int start) {
+    return (static_cast<unsigned int>(arrRef[start]) << 24)
+        | (static_cast<unsigned int>(arrRef[start + 1]) << 16)
+        | (static_cast<unsigned int>(arrRef[start + 2]) << 8)
+        | static_cast<unsigned int>(arrRef[start + 3]);
 }
 
 // Two's complement conversion without implementation-defined casts
@@ -1409,31 +1455,31 @@ unsignedToSignedInt(unsigned int bits) {
 }
 
 int
-FilePersistenceElement::byteArray2signedIntLE(const unsigned char *arr, int start) {
-    return unsignedToSignedInt(byteArray2unsignedIntLE(arr, start));
+FilePersistenceElement::byteArray2signedIntLE(const unsigned char *arrRef, int start) {
+    return unsignedToSignedInt(byteArray2unsignedIntLE(arrRef, start));
 }
 
 int
-FilePersistenceElement::byteArray2signedIntBE(const unsigned char *arr, int start) {
-    return unsignedToSignedInt(byteArray2unsignedIntBE(arr, start));
+FilePersistenceElement::byteArray2signedIntBE(const unsigned char *arrRef, int start) {
+    return unsignedToSignedInt(byteArray2unsignedIntBE(arrRef, start));
 }
 
 void
-FilePersistenceElement::signedInt2byteArrayLE(unsigned char *arr, int start, int num) {
+FilePersistenceElement::signedInt2byteArrayLE(unsigned char *arrRef, int start, int num) {
     const unsigned int bits = static_cast<unsigned int>(num);
-    arr[start] = static_cast<unsigned char>(bits & 0xff);
-    arr[start + 1] = static_cast<unsigned char>((bits >> 8) & 0xff);
-    arr[start + 2] = static_cast<unsigned char>((bits >> 16) & 0xff);
-    arr[start + 3] = static_cast<unsigned char>((bits >> 24) & 0xff);
+    arrRef[start] = static_cast<unsigned char>(bits & 0xff);
+    arrRef[start + 1] = static_cast<unsigned char>((bits >> 8) & 0xff);
+    arrRef[start + 2] = static_cast<unsigned char>((bits >> 16) & 0xff);
+    arrRef[start + 3] = static_cast<unsigned char>((bits >> 24) & 0xff);
 }
 
 void
-FilePersistenceElement::signedInt2byteArrayBE(unsigned char *arr, int start, int num) {
+FilePersistenceElement::signedInt2byteArrayBE(unsigned char *arrRef, int start, int num) {
     const unsigned int bits = static_cast<unsigned int>(num);
-    arr[start] = static_cast<unsigned char>((bits >> 24) & 0xff);
-    arr[start + 1] = static_cast<unsigned char>((bits >> 16) & 0xff);
-    arr[start + 2] = static_cast<unsigned char>((bits >> 8) & 0xff);
-    arr[start + 3] = static_cast<unsigned char>(bits & 0xff);
+    arrRef[start] = static_cast<unsigned char>((bits >> 24) & 0xff);
+    arrRef[start + 1] = static_cast<unsigned char>((bits >> 16) & 0xff);
+    arrRef[start + 2] = static_cast<unsigned char>((bits >> 8) & 0xff);
+    arrRef[start + 3] = static_cast<unsigned char>(bits & 0xff);
 }
 
 void
@@ -1482,24 +1528,27 @@ FilePersistenceElement::writeUnsignedInt32BE(java::OutputStream &os, unsigned in
 // Instance channel
 
 FilePersistenceElement::FilePersistenceElement():
-    channelInput(nullptr), channelOutput(nullptr), ownsStreams(false), channelPosition(0)
+    channelInputRef(nullptr), channelOutputRef(nullptr),
+    ownedInput(nullptr), ownedOutput(nullptr), channelPosition(0)
 {
 }
 
-FilePersistenceElement::FilePersistenceElement(java::InputStream *input):
-    channelInput(input), channelOutput(nullptr), ownsStreams(false), channelPosition(0)
+FilePersistenceElement::FilePersistenceElement(java::InputStream *inputRef):
+    channelInputRef(inputRef), channelOutputRef(nullptr),
+    ownedInput(nullptr), ownedOutput(nullptr), channelPosition(0)
 {
     long here = 0;
-    if ( input != nullptr && tell(*input, &here) == PERSISTENCE_OK ) {
+    if ( inputRef != nullptr && tell(*inputRef, &here) == PERSISTENCE_OK ) {
         channelPosition = here;
     }
 }
 
-FilePersistenceElement::FilePersistenceElement(java::OutputStream *output):
-    channelInput(nullptr), channelOutput(output), ownsStreams(false), channelPosition(0)
+FilePersistenceElement::FilePersistenceElement(java::OutputStream *outputRef):
+    channelInputRef(nullptr), channelOutputRef(outputRef),
+    ownedInput(nullptr), ownedOutput(nullptr), channelPosition(0)
 {
     long here = 0;
-    if ( output != nullptr && tellOutput(*output, &here) == PERSISTENCE_OK ) {
+    if ( outputRef != nullptr && tellOutput(*outputRef, &here) == PERSISTENCE_OK ) {
         channelPosition = here;
     }
 }
@@ -1510,37 +1559,44 @@ FilePersistenceElement::~FilePersistenceElement()
 }
 
 FilePersistenceElement *
-FilePersistenceElement::open(const char *fileName, OpenMode mode)
+FilePersistenceElement::open(const char *fileNameRef, OpenMode mode)
 {
-    if ( fileName == nullptr ) {
+    if ( fileNameRef == nullptr ) {
         return nullptr;
     }
+    /// OWN: returned to the caller.
     FilePersistenceElement *element = nullptr;
     if ( mode == OPEN_WRITE ) {
-        java::FileOutputStream *stream = new java::FileOutputStream(fileName);
+        /// OWN: deleted in this function, handed to `ownedOutput`.
+        java::FileOutputStream *stream = new java::FileOutputStream(fileNameRef);
         if ( !stream->getFD().valid() ) {
             delete stream;
             return nullptr;
         }
         element = new FilePersistenceElement(stream);
+        element->ownedOutput = stream;
     }
     else {
-        java::FileInputStream *stream = new java::FileInputStream(fileName);
+        /// OWN: deleted in this function, handed to `ownedInput`.
+        java::FileInputStream *stream = new java::FileInputStream(fileNameRef);
         if ( !stream->getFD().valid() ) {
             delete stream;
             return nullptr;
         }
         element = new FilePersistenceElement(stream);
+        element->ownedInput = stream;
     }
-    element->ownsStreams = true;
     return element;
 }
 
 FilePersistenceElement *
-FilePersistenceElement::ofBytes(const unsigned char *data, int length)
+FilePersistenceElement::ofBytes(const unsigned char *dataRef, int length)
 {
-    FilePersistenceElement *element = new FilePersistenceElement(new java::ByteArrayInputStream(data, length));
-    element->ownsStreams = true;
+    /// OWN: handed to `ownedInput`.
+    java::InputStream *stream = new java::ByteArrayInputStream(dataRef, length);
+    /// OWN: returned to the caller.
+    FilePersistenceElement *element = new FilePersistenceElement(stream);
+    element->ownedInput = stream;
     return element;
 }
 
@@ -1548,19 +1604,19 @@ bool
 FilePersistenceElement::isSeekable()
 {
     long here = 0;
-    if ( channelInput != nullptr ) {
-        return length(*channelInput, &here) == PERSISTENCE_OK;
+    if ( channelInputRef != nullptr ) {
+        return length(*channelInputRef, &here) == PERSISTENCE_OK;
     }
-    return channelOutput != nullptr && channelOf(*channelOutput) != nullptr;
+    return channelOutputRef != nullptr && channelOf(*channelOutputRef) != nullptr;
 }
 
 int
-FilePersistenceElement::position(long *offset)
+FilePersistenceElement::position(long *offsetRef)
 {
-    if ( offset == nullptr ) {
+    if ( offsetRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    *offset = channelPosition;
+    *offsetRef = channelPosition;
     return PERSISTENCE_OK;
 }
 
@@ -1571,15 +1627,15 @@ FilePersistenceElement::seek(long offset)
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     int status = PERSISTENCE_IO_ERROR;
-    if ( channelInput != nullptr ) {
+    if ( channelInputRef != nullptr ) {
         long total = 0;
-        if ( length(*channelInput, &total) == PERSISTENCE_OK && offset > total ) {
+        if ( length(*channelInputRef, &total) == PERSISTENCE_OK && offset > total ) {
             return PERSISTENCE_END_OF_STREAM;
         }
-        status = seek(*channelInput, offset);
+        status = seek(*channelInputRef, offset);
     }
-    else if ( channelOutput != nullptr ) {
-        status = seekOutput(*channelOutput, offset);
+    else if ( channelOutputRef != nullptr ) {
+        status = seekOutput(*channelOutputRef, offset);
     }
     if ( status == PERSISTENCE_OK ) {
         channelPosition = offset;
@@ -1593,11 +1649,11 @@ FilePersistenceElement::skip(long count)
     if ( count < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    if ( channelInput == nullptr ) {
+    if ( channelInputRef == nullptr ) {
         return PERSISTENCE_IO_ERROR;
     }
     long total = 0;
-    if ( length(*channelInput, &total) == PERSISTENCE_OK ) {
+    if ( length(*channelInputRef, &total) == PERSISTENCE_OK ) {
         if ( channelPosition + count > total ) {
             seek(total);
             return PERSISTENCE_END_OF_STREAM;
@@ -1606,9 +1662,9 @@ FilePersistenceElement::skip(long count)
     }
     long skipped = 0;
     while ( skipped < count ) {
-        long done = channelInput->skip(count - skipped);
+        long done = channelInputRef->skip(count - skipped);
         if ( done <= 0 ) {
-            if ( channelInput->read() < 0 ) {
+            if ( channelInputRef->read() < 0 ) {
                 break;
             }
             done = 1;
@@ -1620,22 +1676,23 @@ FilePersistenceElement::skip(long count)
 }
 
 int
-FilePersistenceElement::length(long *size)
+FilePersistenceElement::length(long *sizeRef)
 {
-    if ( size == nullptr ) {
+    if ( sizeRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    *size = -1;
-    if ( channelInput != nullptr ) {
-        if ( length(*channelInput, size) != PERSISTENCE_OK ) {
-            *size = -1;
+    *sizeRef = -1;
+    if ( channelInputRef != nullptr ) {
+        if ( length(*channelInputRef, sizeRef) != PERSISTENCE_OK ) {
+            *sizeRef = -1;
         }
         return PERSISTENCE_OK;
     }
-    java::FileChannel *channel = channelOutput == nullptr ? nullptr : channelOf(*channelOutput);
-    if ( channel != nullptr && channel->isOpen() ) {
+    /// BORROW: result of `channelOf`; valid in this function; never deleted here.
+    java::FileChannel *channelRef = channelOutputRef == nullptr ? nullptr : channelOf(*channelOutputRef);
+    if ( channelRef != nullptr && channelRef->isOpen() ) {
         try {
-            *size = channel->size();
+            *sizeRef = channelRef->size();
         }
         catch ( const java::IOException & ) {
             return PERSISTENCE_IO_ERROR;
@@ -1645,13 +1702,13 @@ FilePersistenceElement::length(long *size)
 }
 
 int
-FilePersistenceElement::readFully(unsigned char *buffer, int count)
+FilePersistenceElement::readFully(unsigned char *bufferRef, int count)
 {
-    if ( channelInput == nullptr ) {
+    if ( channelInputRef == nullptr ) {
         return PERSISTENCE_IO_ERROR;
     }
     int done = 0;
-    const int status = readBytesChecked(*channelInput, buffer, count, &done);
+    const int status = readBytesChecked(*channelInputRef, bufferRef, count, &done);
     channelPosition += done;
     return status;
 }
@@ -1659,10 +1716,10 @@ FilePersistenceElement::readFully(unsigned char *buffer, int count)
 int
 FilePersistenceElement::readByteOrEnd()
 {
-    if ( channelInput == nullptr ) {
+    if ( channelInputRef == nullptr ) {
         return -1;
     }
-    const int value = channelInput->read();
+    const int value = channelInputRef->read();
     if ( value >= 0 ) {
         channelPosition++;
     }
@@ -1670,12 +1727,12 @@ FilePersistenceElement::readByteOrEnd()
 }
 
 int
-FilePersistenceElement::writeFully(const unsigned char *buffer, int count)
+FilePersistenceElement::writeFully(const unsigned char *bufferRef, int count)
 {
-    if ( channelOutput == nullptr ) {
+    if ( channelOutputRef == nullptr ) {
         return PERSISTENCE_IO_ERROR;
     }
-    const int status = writeBytesChecked(*channelOutput, buffer, count);
+    const int status = writeBytesChecked(*channelOutputRef, bufferRef, count);
     if ( status == PERSISTENCE_OK ) {
         channelPosition += count;
     }
@@ -1683,269 +1740,270 @@ FilePersistenceElement::writeFully(const unsigned char *buffer, int count)
 }
 
 void
-FilePersistenceElement::reverseScalar(unsigned char *arr, int size)
+FilePersistenceElement::reverseScalar(unsigned char *arrRef, int size)
 {
     int i;
     for ( i = 0; i < size / 2; i++ ) {
-        const unsigned char swap = arr[i];
-        arr[i] = arr[size - 1 - i];
-        arr[size - 1 - i] = swap;
+        const unsigned char swap = arrRef[i];
+        arrRef[i] = arrRef[size - 1 - i];
+        arrRef[size - 1 - i] = swap;
     }
 }
 
 void
-FilePersistenceElement::double2byteArrayLE(unsigned char *arr, int start, double num)
+FilePersistenceElement::double2byteArrayLE(unsigned char *arrRef, int start, double num)
 {
     unsigned long long bits = 0;
     std::memcpy(&bits, &num, sizeof(double));
     int i;
     for ( i = 0; i < 8; i++ ) {
-        arr[start + i] = static_cast<unsigned char>((bits >> (8 * i)) & 0xff);
+        arrRef[start + i] = static_cast<unsigned char>((bits >> (8 * i)) & 0xff);
     }
 }
 
 int
-FilePersistenceElement::readInt8(int *value)
+FilePersistenceElement::readInt8(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 1);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedByte(scalar, 0);
+        *valueRef = byteArray2signedByte(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUInt8(int *value)
+FilePersistenceElement::readUInt8(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 1);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedByte(scalar, 0);
+        *valueRef = byteArray2unsignedByte(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt16LE(int *value)
+FilePersistenceElement::readInt16LE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
         // As Java, `(short)`: the helper does not extend the sign
-        *value = static_cast<short>(byteArray2signedShortLE(scalar, 0));
+        *valueRef = static_cast<short>(byteArray2signedShortLE(scalar, 0));
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt16BE(int *value)
+FilePersistenceElement::readInt16BE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
         // As Java, `(short)`: the helper does not extend the sign
-        *value = static_cast<short>(byteArray2signedShortBE(scalar, 0));
+        *valueRef = static_cast<short>(byteArray2signedShortBE(scalar, 0));
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUInt16LE(int *value)
+FilePersistenceElement::readUInt16LE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedShortLE(scalar, 0);
+        *valueRef = byteArray2unsignedShortLE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUInt16BE(int *value)
+FilePersistenceElement::readUInt16BE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 2);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedShortBE(scalar, 0);
+        *valueRef = byteArray2unsignedShortBE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt32LE(int *value)
+FilePersistenceElement::readInt32LE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedIntLE(scalar, 0);
+        *valueRef = byteArray2signedIntLE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt32BE(int *value)
+FilePersistenceElement::readInt32BE(int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2signedIntBE(scalar, 0);
+        *valueRef = byteArray2signedIntBE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUInt32LE(unsigned int *value)
+FilePersistenceElement::readUInt32LE(unsigned int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedIntLE(scalar, 0);
+        *valueRef = byteArray2unsignedIntLE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readUInt32BE(unsigned int *value)
+FilePersistenceElement::readUInt32BE(unsigned int *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2unsignedIntBE(scalar, 0);
+        *valueRef = byteArray2unsignedIntBE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt64LE(long long *value)
+FilePersistenceElement::readInt64LE(long long *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 8);
     if ( status == PERSISTENCE_OK ) {
         const unsigned long long low = byteArray2unsignedIntLE(scalar, 0);
         const unsigned long long high = byteArray2unsignedIntLE(scalar, 4);
-        *value = static_cast<long long>((high << 32) | low);
+        *valueRef = static_cast<long long>((high << 32) | low);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readInt64BE(long long *value)
+FilePersistenceElement::readInt64BE(long long *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 8);
     if ( status == PERSISTENCE_OK ) {
         const unsigned long long high = byteArray2unsignedIntBE(scalar, 0);
         const unsigned long long low = byteArray2unsignedIntBE(scalar, 4);
-        *value = static_cast<long long>((high << 32) | low);
+        *valueRef = static_cast<long long>((high << 32) | low);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readFloat32LE(float *value)
+FilePersistenceElement::readFloat32LE(float *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2floatLE(scalar, 0);
+        *valueRef = byteArray2floatLE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readFloat32BE(float *value)
+FilePersistenceElement::readFloat32BE(float *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 4);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2floatBE(scalar, 0);
+        *valueRef = byteArray2floatBE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readFloat64LE(double *value)
+FilePersistenceElement::readFloat64LE(double *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 8);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2doubleLE(scalar, 0);
+        *valueRef = byteArray2doubleLE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readFloat64BE(double *value)
+FilePersistenceElement::readFloat64BE(double *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 8);
     if ( status == PERSISTENCE_OK ) {
-        *value = byteArray2doubleBE(scalar, 0);
+        *valueRef = byteArray2doubleBE(scalar, 0);
     }
     return status;
 }
 
 int
-FilePersistenceElement::readBoolean(bool *value)
+FilePersistenceElement::readBoolean(bool *valueRef)
 {
-    if ( value == nullptr ) {
+    if ( valueRef == nullptr ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     const int status = readFully(scalar, 1);
     if ( status == PERSISTENCE_OK ) {
-        *value = scalar[0] != 0;
+        *valueRef = scalar[0] != 0;
     }
     return status;
 }
 
 int
-FilePersistenceElement::readBytes(unsigned char *buffer, int offset, int count)
+FilePersistenceElement::readBytes(unsigned char *bufferRef, int offset, int count)
 {
-    if ( buffer == nullptr || offset < 0 || count < 0 ) {
+    if ( bufferRef == nullptr || offset < 0 || count < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    return readFully(buffer + offset, count);
+    return readFully(bufferRef + offset, count);
 }
 
 int
-FilePersistenceElement::readFixedSizeAsciiString(int size, java::String *text)
+FilePersistenceElement::readFixedSizeAsciiString(int size, java::String *textRef)
 {
-    if ( text == nullptr || size < 0 ) {
+    if ( textRef == nullptr || size < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
+    /// OWN: deleted in this function.
     char *bytes = static_cast<char *>(std::malloc(static_cast<size_t>(size) + 1));
     if ( bytes == nullptr ) {
         return PERSISTENCE_IO_ERROR;
@@ -1953,24 +2011,24 @@ FilePersistenceElement::readFixedSizeAsciiString(int size, java::String *text)
     const int status = readFully(reinterpret_cast<unsigned char *>(bytes), size);
     bytes[size] = '\0';
     if ( status == PERSISTENCE_OK ) {
-        *text = bytes;
+        *textRef = bytes;
     }
     std::free(bytes);
     return status;
 }
 
 int
-FilePersistenceElement::readDelimited(const unsigned char *separators, int separatorsLength, bool untilEnd,
-                                      java::String *text)
+FilePersistenceElement::readDelimited(const unsigned char *separatorsRef, int separatorsLength, bool untilEnd,
+                                      java::String *textRef)
 {
-    if ( text == nullptr || separators == nullptr || separatorsLength < 0 ) {
+    if ( textRef == nullptr || separatorsRef == nullptr || separatorsLength < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     java::ArrayList<unsigned char> bytes(64);
     int value = readByteOrEnd();
     const bool empty = value < 0;
-    while ( value >= 0 && !isInSet(static_cast<unsigned char>(value), separators, separatorsLength) ) {
-        if ( value != '\r' || separators[0] != '\n' ) {
+    while ( value >= 0 && !isInSet(static_cast<unsigned char>(value), separatorsRef, separatorsLength) ) {
+        if ( value != '\r' || separatorsRef[0] != '\n' ) {
             if ( !bytes.add(static_cast<unsigned char>(value)) ) {
                 return PERSISTENCE_IO_ERROR;
             }
@@ -1981,6 +2039,7 @@ FilePersistenceElement::readDelimited(const unsigned char *separators, int separ
         return PERSISTENCE_END_OF_STREAM;
     }
     const size_t count = static_cast<size_t>(bytes.size());
+    /// OWN: deleted in this function.
     char *msg = static_cast<char *>(std::malloc(count + 1));
     if ( msg == nullptr ) {
         return PERSISTENCE_IO_ERROR;
@@ -1989,41 +2048,41 @@ FilePersistenceElement::readDelimited(const unsigned char *separators, int separ
         msg[i] = static_cast<char>(bytes.get(i));
     }
     msg[count] = '\0';
-    *text = msg;
+    *textRef = msg;
     std::free(msg);
     return PERSISTENCE_OK;
 }
 
 int
-FilePersistenceElement::readAsciiString(java::String *text)
+FilePersistenceElement::readAsciiString(java::String *textRef)
 {
     const unsigned char terminator[1] = {0x00};
-    return readDelimited(terminator, 1, false, text);
+    return readDelimited(terminator, 1, false, textRef);
 }
 
 int
-FilePersistenceElement::readUtf8String(java::String *text)
+FilePersistenceElement::readUtf8String(java::String *textRef)
 {
-    return readAsciiString(text);
+    return readAsciiString(textRef);
 }
 
 int
-FilePersistenceElement::readAsciiLine(java::String *text)
+FilePersistenceElement::readAsciiLine(java::String *textRef)
 {
     const unsigned char terminator[1] = {'\n'};
-    return readDelimited(terminator, 1, true, text);
+    return readDelimited(terminator, 1, true, textRef);
 }
 
 int
-FilePersistenceElement::readUtf8Line(java::String *text)
+FilePersistenceElement::readUtf8Line(java::String *textRef)
 {
-    return readAsciiLine(text);
+    return readAsciiLine(textRef);
 }
 
 int
-FilePersistenceElement::readAsciiToken(const unsigned char *separators, int separatorsLength, java::String *text)
+FilePersistenceElement::readAsciiToken(const unsigned char *separatorsRef, int separatorsLength, java::String *textRef)
 {
-    return readDelimited(separators, separatorsLength, true, text);
+    return readDelimited(separatorsRef, separatorsLength, true, textRef);
 }
 
 int
@@ -2116,19 +2175,19 @@ FilePersistenceElement::writeBoolean(bool value)
 }
 
 int
-FilePersistenceElement::writeBytes(const unsigned char *buffer, int offset, int count)
+FilePersistenceElement::writeBytes(const unsigned char *bufferRef, int offset, int count)
 {
-    if ( buffer == nullptr || offset < 0 || count < 0 ) {
+    if ( bufferRef == nullptr || offset < 0 || count < 0 ) {
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    return writeFully(buffer + offset, count);
+    return writeFully(bufferRef + offset, count);
 }
 
 int
-FilePersistenceElement::writeText(const char *text, unsigned char terminator)
+FilePersistenceElement::writeText(const char *textRef, unsigned char terminator)
 {
-    const int count = text == nullptr ? 0 : static_cast<int>(std::strlen(text));
-    int status = writeFully(reinterpret_cast<const unsigned char *>(text == nullptr ? "" : text), count);
+    const int count = textRef == nullptr ? 0 : static_cast<int>(std::strlen(textRef));
+    int status = writeFully(reinterpret_cast<const unsigned char *>(textRef == nullptr ? "" : textRef), count);
     if ( status == PERSISTENCE_OK ) {
         scalar[0] = terminator;
         status = writeFully(scalar, 1);
@@ -2137,53 +2196,50 @@ FilePersistenceElement::writeText(const char *text, unsigned char terminator)
 }
 
 int
-FilePersistenceElement::writeAsciiString(const char *text)
+FilePersistenceElement::writeAsciiString(const char *textRef)
 {
-    return writeText(text, 0x00);
+    return writeText(textRef, 0x00);
 }
 
 int
-FilePersistenceElement::writeUtf8String(const char *text)
+FilePersistenceElement::writeUtf8String(const char *textRef)
 {
-    return writeText(text, 0x00);
+    return writeText(textRef, 0x00);
 }
 
 int
-FilePersistenceElement::writeAsciiLine(const char *text)
+FilePersistenceElement::writeAsciiLine(const char *textRef)
 {
-    return writeText(text, '\n');
+    return writeText(textRef, '\n');
 }
 
 int
-FilePersistenceElement::writeUtf8Line(const char *text)
+FilePersistenceElement::writeUtf8Line(const char *textRef)
 {
-    return writeText(text, '\n');
+    return writeText(textRef, '\n');
 }
 
 int
 FilePersistenceElement::flush()
 {
-    return channelOutput == nullptr ? PERSISTENCE_OK : flushChecked(*channelOutput);
+    return channelOutputRef == nullptr ? PERSISTENCE_OK : flushChecked(*channelOutputRef);
 }
 
 int
 FilePersistenceElement::close()
 {
     int status = PERSISTENCE_OK;
-    if ( channelInput != nullptr ) {
-        channelInput->close();
-        if ( ownsStreams ) {
-            delete channelInput;
-        }
+    if ( channelInputRef != nullptr ) {
+        channelInputRef->close();
+        delete ownedInput;
     }
-    if ( channelOutput != nullptr ) {
-        status = closeChecked(*channelOutput);
-        if ( ownsStreams ) {
-            delete channelOutput;
-        }
+    if ( channelOutputRef != nullptr ) {
+        status = closeChecked(*channelOutputRef);
+        delete ownedOutput;
     }
-    channelInput = nullptr;
-    channelOutput = nullptr;
-    ownsStreams = false;
+    channelInputRef = nullptr;
+    channelOutputRef = nullptr;
+    ownedInput = nullptr;
+    ownedOutput = nullptr;
     return status;
 }

@@ -40,14 +40,14 @@ TEST_F(RGBImageFloatUncompressedTest, KeepsUnboundedComponentsAndClampsRgbPixels
     EXPECT_EQ(1500.25, color.getR());
     EXPECT_EQ(-3.0, color.getG());
     EXPECT_EQ(0.5, color.getB());
-    EXPECT_EQ(255, (unsigned char)pixel.r);
-    EXPECT_EQ(0, (unsigned char)pixel.g);
-    EXPECT_EQ(127, (unsigned char)pixel.b);
+    EXPECT_EQ(255, (unsigned char)pixel.getR());
+    EXPECT_EQ(0, (unsigned char)pixel.getG());
+    EXPECT_EQ(127, (unsigned char)pixel.getB());
 
     // Action
-    pixel.r = (char)255;
-    pixel.g = 0;
-    pixel.b = (char)51;
+    pixel.setR((char)255);
+    pixel.setG(0);
+    pixel.setB((char)51);
     image.putPixelRgb(1, 0, &pixel);
 
     // Assert
@@ -98,9 +98,9 @@ TEST_F(RGBImageFloatUncompressedTest, given_everyByteValue_when_writtenAndRead_t
     RGBPixel written;
 
     for ( int i = 0; i < 256; i++ ) {
-        written.r = (char)i;
-        written.g = (char)(255 - i);
-        written.b = (char)(i / 2);
+        written.setR((char)i);
+        written.setG((char)(255 - i));
+        written.setB((char)(i / 2));
 
         // Action
         image.putPixelRgb(0, 1, &written);

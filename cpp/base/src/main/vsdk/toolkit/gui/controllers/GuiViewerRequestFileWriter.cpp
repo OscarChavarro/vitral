@@ -12,14 +12,15 @@ GuiViewerRequestFileWriter::GuiViewerRequestFileWriter(const java::File& file)
 void GuiViewerRequestFileWriter::write(const GuiViewerRequest& request)
 {
     const java::String line = request.toJson() + "\n";
-    FILE* out = std::fopen(file.getPath().c_str(), "ab");
-    if ( out == nullptr ) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* outRef = std::fopen(file.getPath().c_str(), "ab");
+    if ( outRef == nullptr ) {
         warn(request, "the file cannot be opened");
         return;
     }
     const size_t length = static_cast<size_t>(line.length());
-    const bool written = std::fwrite(line.c_str(), 1, length, out) == length;
-    const bool closed = std::fclose(out) == 0;
+    const bool written = std::fwrite(line.c_str(), 1, length, outRef) == length;
+    const bool closed = std::fclose(outRef) == 0;
     if ( !written || !closed ) {
         warn(request, "the line cannot be written");
     }
@@ -37,10 +38,10 @@ void GuiViewerRequestFileWriter::selectElementRequested(
 }
 
 void GuiViewerRequestFileWriter::warn(const GuiViewerRequest& request,
-                                      const char* reason) const
+                                      const char* reasonRef) const
 {
     Logger::reportMessage(java::String(), Logger::WARNING,
         "GuiViewerRequestFileWriter.write",
         java::String("Cannot write the request ") + request.toJson() +
-        " to " + file.getPath() + ": " + reason);
+        " to " + file.getPath() + ": " + reasonRef);
 }

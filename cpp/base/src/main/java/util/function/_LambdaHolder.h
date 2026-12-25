@@ -13,6 +13,7 @@ class _LambdaHolder {
   public:
     virtual ~_LambdaHolder() {}
     virtual R call(A... arguments) = 0;
+    /// OWN (return): new object; the caller deletes it.
     virtual _LambdaHolder *clone() const = 0;
 };
 
@@ -30,6 +31,7 @@ class _LambdaHolderOf : public _LambdaHolder<R, A...> {
         return function(arguments...);
     }
 
+    /// OWN (return): new object; the caller deletes it.
     _LambdaHolder<R, A...> *
     clone() const override
     {
@@ -44,6 +46,7 @@ its lambda, and a default constructed (or nullptr) one holds none.
 template <class R, class... A>
 class _Lambda {
   private:
+    /// OWN: deleted in `_Lambda::operator=`, `_Lambda::~_Lambda<R, A...>`.
     _LambdaHolder<R, A...> *holder;
 
   protected:
@@ -72,6 +75,8 @@ class _Lambda {
     operator=(const _Lambda &other)
     {
         if ( this != &other ) {
+            /// OWN: new copy, handed to `holder`; deleted in the destructor, or when it is
+            /// replaced.
             _LambdaHolder<R, A...> *copy =
                 other.holder != nullptr ? other.holder->clone() : nullptr;
             delete holder;

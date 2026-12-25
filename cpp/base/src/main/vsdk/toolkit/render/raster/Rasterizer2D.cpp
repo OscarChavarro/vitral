@@ -36,9 +36,9 @@ void Rasterizer2D::sortFillEdges(java::ArrayList<FillEdge>& edges)
     }
 }
 
-void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RGBPixel& p)
+void Rasterizer2D::drawLine(Image* imgRef, int x0, int y0, int x1, int y1, const RGBPixel& p)
 {
-    if (img == 0) return;
+    if (imgRef == 0) return;
     double dx = (double)(x1 - x0);
     double dy = (double)(y1 - y0);
     int x, y;
@@ -48,9 +48,9 @@ void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RG
         double dydx = dy / dx;
         for (x = x0, yy = (double)y0; x <= x1; x++) {
             y = (int)yy;
-            if (x >= 0 && x < img->getXSize() && y >= 0 && y < img->getYSize()) {
+            if (x >= 0 && x < imgRef->getXSize() && y >= 0 && y < imgRef->getYSize()) {
                 RGBPixel c(p);
-                img->putPixelRgb(x, y, &c);
+                imgRef->putPixelRgb(x, y, &c);
             }
             yy += dydx;
         }
@@ -59,9 +59,9 @@ void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RG
         double dydx = dy / dx;
         for (x = x1, yy = (double)y1; x <= x0; x++) {
             y = (int)yy;
-            if (x >= 0 && x < img->getXSize() && y >= 0 && y < img->getYSize()) {
+            if (x >= 0 && x < imgRef->getXSize() && y >= 0 && y < imgRef->getYSize()) {
                 RGBPixel c(p);
-                img->putPixelRgb(x, y, &c);
+                imgRef->putPixelRgb(x, y, &c);
             }
             yy += dydx;
         }
@@ -70,9 +70,9 @@ void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RG
         double dxdy = dx / dy;
         for (y = y0, xx = (double)x0; y <= y1; y++) {
             x = (int)xx;
-            if (x >= 0 && x < img->getXSize() && y >= 0 && y < img->getYSize()) {
+            if (x >= 0 && x < imgRef->getXSize() && y >= 0 && y < imgRef->getYSize()) {
                 RGBPixel c(p);
-                img->putPixelRgb(x, y, &c);
+                imgRef->putPixelRgb(x, y, &c);
             }
             xx += dxdy;
         }
@@ -81,57 +81,56 @@ void Rasterizer2D::drawLine(Image* img, int x0, int y0, int x1, int y1, const RG
         double dxdy = dx / dy;
         for (y = y1, xx = (double)x1; y <= y0; y++) {
             x = (int)xx;
-            if (x >= 0 && x < img->getXSize() && y >= 0 && y < img->getYSize()) {
+            if (x >= 0 && x < imgRef->getXSize() && y >= 0 && y < imgRef->getYSize()) {
                 RGBPixel c(p);
-                img->putPixelRgb(x, y, &c);
+                imgRef->putPixelRgb(x, y, &c);
             }
             xx += dxdy;
         }
     }
 }
 
-void Rasterizer2D::drawPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
+void Rasterizer2D::drawPolygon(Image* imgRef, Polygon2D& p, const RGBPixel& color)
 {
-    if (img == 0) return;
+    if (imgRef == 0) return;
     for (long int i = 0; i < p.getLoops().size(); i++) {
-        _Polygon2DContour* contour = p.getLoops().get(i);
-        if (contour->getVertices().size() < 2) continue;
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = p.getLoops().get(i);
+        if (contourRef->getVertices().size() < 2) continue;
         Vertex2D va(0, 0), vb(0, 0);
-        for (long int j = 0; j + 1 < contour->getVertices().size(); j++) {
-            va = contour->getVertices().get(j);
-            vb = contour->getVertices().get(j + 1);
-            drawLine(img, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
+        for (long int j = 0; j + 1 < contourRef->getVertices().size(); j++) {
+            va = contourRef->getVertices().get(j);
+            vb = contourRef->getVertices().get(j + 1);
+            drawLine(imgRef, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
         }
         va = vb;
-        vb = contour->getVertices().get(0);
-        drawLine(img, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
+        vb = contourRef->getVertices().get(0);
+        drawLine(imgRef, (int)va.getX(), (int)va.getY(), (int)vb.getX(), (int)vb.getY(), color);
     }
 }
 
-void Rasterizer2D::exportRgbImage(const Calligraphic2DBuffer* lineSet,
-    RGBImageUncompressed* inOutRasterViewport)
+void Rasterizer2D::exportRgbImage(const Calligraphic2DBuffer* lineSetRef,
+    RGBImageUncompressed* inOutRasterViewportRef)
 {
-    double xt = inOutRasterViewport->getXSize();
-    double yt = inOutRasterViewport->getYSize();
+    double xt = inOutRasterViewportRef->getXSize();
+    double yt = inOutRasterViewportRef->getYSize();
 
+    /// OWN: deleted in this function.
     Vector3Dd* e0;
+    /// OWN: deleted in this function.
     Vector3Dd* e1;
     int x0, y0, x1, y1;
-    RGBPixel pixel;
+    RGBPixel pixel((char)255, (char)255, (char)255);
 
-    pixel.r = (char)255;
-    pixel.g = (char)255;
-    pixel.b = (char)255;
-
-    for (int j = 0; j < lineSet->getNumLines(); j++) {
-        e0 = lineSet->get2DLinePoint0(j);
-        e1 = lineSet->get2DLinePoint1(j);
+    for (int j = 0; j < lineSetRef->getNumLines(); j++) {
+        e0 = lineSetRef->get2DLinePoint0(j);
+        e1 = lineSetRef->get2DLinePoint1(j);
 
         x0 = (int)((xt - 1) * ((e0->x() + 1.0) / 2.0));
         y0 = (int)((yt - 1) * (1.0 - ((e0->y() + 1.0) / 2.0)));
         x1 = (int)((xt - 1) * ((e1->x() + 1.0) / 2.0));
         y1 = (int)((yt - 1) * (1.0 - ((e1->y() + 1.0) / 2.0)));
-        drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
+        drawLine(inOutRasterViewportRef, x0, y0, x1, y1, pixel);
 
         delete e0;
         delete e1;
@@ -150,7 +149,7 @@ int Rasterizer2D::clamp(int value, int minValue, int maxValue)
 }
 
 void Rasterizer2D::addFillEdge(java::ArrayList< java::ArrayList<FillEdge> >& buckets,
-    const Vertex2D& a, const Vertex2D& b, int imageHeight, int yRange[2],
+    const Vertex2D& a, const Vertex2D& b, int imageHeight, int yRangeRef[2],
     int sortOrder)
 {
     double dx = b.getX() - a.getX();
@@ -163,18 +162,20 @@ void Rasterizer2D::addFillEdge(java::ArrayList< java::ArrayList<FillEdge> >& buc
         return;
     }
 
-    const Vertex2D* top = &a;
-    const Vertex2D* bottom = &b;
+    /// BORROW: `a`, `b`; valid in this function; never deleted here.
+    const Vertex2D* topRef = &a;
+    /// BORROW: `a`, `b`; valid in this function; never deleted here.
+    const Vertex2D* bottomRef = &b;
     if (a.getY() > b.getY()) {
-        top = &b;
-        bottom = &a;
+        topRef = &b;
+        bottomRef = &a;
         dx = -dx;
         dy = -dy;
     }
 
     double inverseSlope = dx / dy;
-    int yMin = (int)std::ceil(top->getY());
-    int yMaxExclusive = (int)std::ceil(bottom->getY());
+    int yMin = (int)std::ceil(topRef->getY());
+    int yMaxExclusive = (int)std::ceil(bottomRef->getY());
 
     if (yMin >= yMaxExclusive) {
         return;
@@ -191,23 +192,23 @@ void Rasterizer2D::addFillEdge(java::ArrayList< java::ArrayList<FillEdge> >& buc
     edge.yMin = clippedYMin;
     edge.yMaxExclusive = clippedYMaxExclusive;
     edge.inverseSlope = inverseSlope;
-    edge.xAtCurrentY = top->getX() + (((double)clippedYMin) - top->getY()) * inverseSlope;
+    edge.xAtCurrentY = topRef->getX() + (((double)clippedYMin) - topRef->getY()) * inverseSlope;
     edge.sortOrder = sortOrder;
 
     buckets.get(clippedYMin).add(edge);
-    if (clippedYMin < yRange[0]) {
-        yRange[0] = clippedYMin;
+    if (clippedYMin < yRangeRef[0]) {
+        yRangeRef[0] = clippedYMin;
     }
-    if (clippedYMaxExclusive > yRange[1]) {
-        yRange[1] = clippedYMaxExclusive;
+    if (clippedYMaxExclusive > yRangeRef[1]) {
+        yRangeRef[1] = clippedYMaxExclusive;
     }
 }
 
-void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
+void Rasterizer2D::rasterizePolygonSpans(Image* imgRef, Polygon2D& polygon,
     SpanShader& shader)
 {
-    int imageWidth = img->getXSize();
-    int imageHeight = img->getYSize();
+    int imageWidth = imgRef->getXSize();
+    int imageHeight = imgRef->getYSize();
 
     if (imageWidth <= 0 || imageHeight <= 0) {
         return;
@@ -221,15 +222,16 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
     int sortOrder = 0;
 
     for (long int i = 0; i < polygon.getLoops().size(); i++) {
-        _Polygon2DContour* contour = polygon.getLoops().get(i);
-        long int vertexCount = contour->getVertices().size();
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = polygon.getLoops().get(i);
+        long int vertexCount = contourRef->getVertices().size();
         if (vertexCount < 2) {
             continue;
         }
 
         for (long int j = 0; j < vertexCount; j++) {
-            const Vertex2D& a = contour->getVertices().get(j);
-            const Vertex2D& b = contour->getVertices().get((j + 1) % vertexCount);
+            const Vertex2D& a = contourRef->getVertices().get(j);
+            const Vertex2D& b = contourRef->getVertices().get((j + 1) % vertexCount);
             addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
             sortOrder++;
         }
@@ -283,7 +285,7 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
             xEndExclusive = clamp(xEndExclusive, 0, imageWidth);
 
             if (xStart < xEndExclusive) {
-                shader.shade(img, polygon, y, xStart, xEndExclusive);
+                shader.shade(imgRef, polygon, y, xStart, xEndExclusive);
             }
         }
 
@@ -293,20 +295,21 @@ void Rasterizer2D::rasterizePolygonSpans(Image* img, Polygon2D& polygon,
     }
 }
 
-void Rasterizer2D::fillPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
+void Rasterizer2D::fillPolygon(Image* imgRef, Polygon2D& p, const RGBPixel& color)
 {
-    if (img == 0) return;
+    if (imgRef == 0) return;
     class SolidSpanShader : public SpanShader {
     public:
         explicit SolidSpanShader(const RGBPixel& color) : color(color) {}
 
-        virtual void shade(Image* img, Polygon2D& polygon, int y, int xStart,
+        /// BORROW: `imgRef`: valid during the call; never deleted here.
+        virtual void shade(Image* imgRef, Polygon2D& polygon, int y, int xStart,
             int xEndExclusive)
         {
             (void)polygon;
             for (int x = xStart; x < xEndExclusive; x++) {
                 RGBPixel c(color);
-                img->putPixelRgb(x, y, &c);
+                imgRef->putPixelRgb(x, y, &c);
             }
         }
 
@@ -315,7 +318,7 @@ void Rasterizer2D::fillPolygon(Image* img, Polygon2D& p, const RGBPixel& color)
     };
 
     SolidSpanShader shader(color);
-    rasterizePolygonSpans(img, p, shader);
+    rasterizePolygonSpans(imgRef, p, shader);
 }
 
 void Rasterizer2D::fillSmoothPolygonCalculateColor(
@@ -335,7 +338,7 @@ void Rasterizer2D::fillSmoothPolygonCalculateColor(
         }
     }
     if (totaldistance <= VSDK::EPSILON) {
-        outPixel.r = 0; outPixel.g = 0; outPixel.b = 0;
+        outPixel.setR(0); outPixel.setG(0); outPixel.setB(0);
         return;
     }
     double normalizedR = outR / totaldistance;
@@ -347,28 +350,29 @@ void Rasterizer2D::fillSmoothPolygonCalculateColor(
     int rr = (int)(clippedR * 255.0);
     int gg = (int)(clippedG * 255.0);
     int bb = (int)(clippedB * 255.0);
-    outPixel.r = (char)(rr & 0xFF);
-    outPixel.g = (char)(gg & 0xFF);
-    outPixel.b = (char)(bb & 0xFF);
+    outPixel.setR((char)(rr & 0xFF));
+    outPixel.setG((char)(gg & 0xFF));
+    outPixel.setB((char)(bb & 0xFF));
 }
 
-void Rasterizer2D::fillSmoothPolygon(Image* img, Polygon2D& p)
+void Rasterizer2D::fillSmoothPolygon(Image* imgRef, Polygon2D& p)
 {
-    if (img == 0) return;
+    if (imgRef == 0) return;
     class SmoothSpanShader : public SpanShader {
     public:
-        virtual void shade(Image* img, Polygon2D& polygon, int y, int xStart,
+        /// BORROW: `imgRef`: valid during the call; never deleted here.
+        virtual void shade(Image* imgRef, Polygon2D& polygon, int y, int xStart,
             int xEndExclusive)
         {
             RGBPixel color;
             for (int x = xStart; x < xEndExclusive; x++) {
                 Rasterizer2D::fillSmoothPolygonCalculateColor(
                     polygon, x, y, color);
-                img->putPixelRgb(x, y, &color);
+                imgRef->putPixelRgb(x, y, &color);
             }
         }
     };
 
     SmoothSpanShader shader;
-    rasterizePolygonSpans(img, p, shader);
+    rasterizePolygonSpans(imgRef, p, shader);
 }

@@ -4,17 +4,17 @@
 
 #include "vsdk/toolkit/gui/dialog/runtime/DialogSession.h"
 
-DialogSession::DialogSession(const WidgetDialog* definition)
-    : definition(definition), open(true), busy(false), generation(0)
+DialogSession::DialogSession(const WidgetDialog* definitionRef)
+    : definitionRef(definitionRef), open(true), busy(false), generation(0)
 {
-    if ( definition == nullptr ) {
+    if ( definitionRef == nullptr ) {
         throw java::IllegalArgumentException("Missing dialog definition");
     }
 }
 
 const WidgetDialog* DialogSession::getDefinition() const
 {
-    return definition;
+    return definitionRef;
 }
 
 void DialogSession::setDraft(const java::String& binding,
@@ -25,8 +25,9 @@ void DialogSession::setDraft(const java::String& binding,
 
 java::String DialogSession::getDraft(const java::String& binding) const
 {
-    const java::String* draft = drafts.get(binding);
-    return draft != nullptr ? (*draft) : java::String("");
+    /// BORROW: result of `TreeMap::get`; valid in this function; never deleted here.
+    const java::String* draftRef = drafts.get(binding);
+    return draftRef != nullptr ? (*draftRef) : java::String("");
 }
 
 bool DialogSession::isOpen() const

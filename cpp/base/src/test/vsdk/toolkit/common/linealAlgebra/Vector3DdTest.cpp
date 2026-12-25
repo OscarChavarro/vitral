@@ -357,6 +357,7 @@ TEST(Vector3DdTest, given_vector_when_exportToFloatArrayVector_then_itIsAHomogen
 
     // Assert
     expectElements({0.1f, -2.0f, 3.5f, 1.0f}, array);
+    delete[] array;
 }
 
 TEST(Vector3DdTest, given_negativeDivisor_when_multiplyByInverse_then_vectorIsDivided) {

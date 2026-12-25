@@ -28,7 +28,8 @@ public:
     /** Height that the camera stays under */
     static const double MAXIMUM_HEIGHT;
 
-    explicit CameraControllerGoogleEarth(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit CameraControllerGoogleEarth(Camera* cameraRef);
     virtual ~CameraControllerGoogleEarth() {}
 
     /**
@@ -46,8 +47,12 @@ public:
     bool processMouseDraggedEvent(const MouseEvent& e) override;
     bool processMouseWheelEvent(const MouseEvent& e) override;
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera* getCamera() override;
-    void setCamera(Camera* camera) override;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera* cameraRef) override;
 
     /**
     The keys move the camera by the height step: the delta movement is not
@@ -68,12 +73,14 @@ public:
     void zoomIn(double jumpValue);
 
 private:
-    Camera* camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera* cameraRef;
     double jumpStep;
     int xOld;
     int yOld;
 
-    bool groundPoint(int x, int y, Vector3Dd* point) const;
+    /// BORROW: `pointRef`: valid during the call; never deleted here.
+    bool groundPoint(int x, int y, Vector3Dd* pointRef) const;
     static double heightStep(double height);
     void changeHeight(double change);
     bool stepHeight(int direction);

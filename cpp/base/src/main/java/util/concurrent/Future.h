@@ -77,39 +77,43 @@ result state, as Java references to the same future do.
 template<typename T>
 class Future {
 private:
-    _FutureState<T>* state_;
+    /// SHARED: counted by its references: the one of this future is released in its destructor; the
+    /// last one deletes it.
+    _FutureState<T>* stateRef;
 
 protected:
     /// Shares the given state; the caller keeps its own reference.
-    explicit Future(_FutureState<T>* state) : state_(state) { state_->retain(); }
+    /// SHARED: `stateRef`: state counted by its references; this future takes one of its own and
+    /// releases it in the destructor.
+    explicit Future(_FutureState<T>* stateRef) : stateRef(stateRef) { stateRef->retain(); }
 
 public:
     /// A future that is never completed (an element of a new container)
     // Only used by ArrayList
-    Future() : state_(new _FutureState<T>()) {}
+    Future() : stateRef(new _FutureState<T>()) {}
 
-    Future(const Future<T>& other) : state_(other.state_) { state_->retain(); }
+    Future(const Future<T>& other) : stateRef(other.stateRef) { stateRef->retain(); }
 
     Future<T>& operator=(const Future<T>& other)
     {
-        if ( state_ != other.state_ ) {
-            other.state_->retain();
-            state_->release();
-            state_ = other.state_;
+        if ( stateRef != other.stateRef ) {
+            other.stateRef->retain();
+            stateRef->release();
+            stateRef = other.stateRef;
         }
         return *this;
     }
 
-    ~Future() { state_->release(); }
+    ~Future() { stateRef->release(); }
 
     /**
     @return true when the task ended (with a result or an exception)
     */
     bool isDone() const
     {
-        pthread_mutex_lock(&state_->getMutex());
-        bool done = state_->isDone();
-        pthread_mutex_unlock(&state_->getMutex());
+        pthread_mutex_lock(&stateRef->getMutex());
+        bool done = stateRef->isDone();
+        pthread_mutex_unlock(&stateRef->getMutex());
         return done;
     }
 
@@ -119,14 +123,14 @@ public:
     */
     T get()
     {
-        pthread_mutex_lock(&state_->getMutex());
-        while ( !state_->isDone() ) {
-            pthread_cond_wait(&state_->getCond(), &state_->getMutex());
+        pthread_mutex_lock(&stateRef->getMutex());
+        while ( !stateRef->isDone() ) {
+            pthread_cond_wait(&stateRef->getCond(), &stateRef->getMutex());
         }
-        bool failed = state_->isFailed();
-        java::String message = state_->getErrorMessage();
-        T value = state_->getValue();
-        pthread_mutex_unlock(&state_->getMutex());
+        bool failed = stateRef->isFailed();
+        java::String message = stateRef->getErrorMessage();
+        T value = stateRef->getValue();
+        pthread_mutex_unlock(&stateRef->getMutex());
 
         if ( failed ) {
             throw ExecutionException(message.isEmpty() ? java::String("Task execution failed") : message);

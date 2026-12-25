@@ -12,11 +12,11 @@ const char* const DialogFormLayout::KIND_FILE_CHOOSER = "fileChooser";
 const char* const DialogFormLayout::KIND_FILE_FILTER = "fileFilter";
 
 java::ArrayList<const WidgetDialogElement*>
-DialogFormLayout::flattenFormElements(const WidgetDialog* definition)
+DialogFormLayout::flattenFormElements(const WidgetDialog* definitionRef)
 {
     java::ArrayList<const WidgetDialogElement*> leaves;
     const java::ArrayList<WidgetDialogElement>& elements =
-        definition->getElements();
+        definitionRef->getElements();
 
     for ( long i = 0; i < elements.size(); i++ ) {
         addFormElement(&elements.get(i), leaves);
@@ -25,17 +25,17 @@ DialogFormLayout::flattenFormElements(const WidgetDialog* definition)
 }
 
 void DialogFormLayout::addFormElement(
-    const WidgetDialogElement* element,
+    const WidgetDialogElement* elementRef,
     java::ArrayList<const WidgetDialogElement*>& leaves)
 {
-    const java::String& kind = element->getKind();
+    const java::String& kind = elementRef->getKind();
 
     if ( kind.equals(KIND_TEXT_INPUT) || kind.equals(KIND_BUTTON) ) {
-        leaves.add(element);
+        leaves.add(elementRef);
     }
     else if ( kind.equals(KIND_ROW) || kind.equals(KIND_COLUMN) ) {
         const java::ArrayList<WidgetDialogElement>& children =
-            element->getChildren();
+            elementRef->getChildren();
         for ( long i = 0; i < children.size(); i++ ) {
             addFormElement(&children.get(i), leaves);
         }
@@ -47,11 +47,11 @@ void DialogFormLayout::addFormElement(
 }
 
 java::ArrayList<DialogFileFilter> DialogFormLayout::collectFileFilters(
-    const WidgetDialog* definition)
+    const WidgetDialog* definitionRef)
 {
     java::ArrayList<DialogFileFilter> filters;
     const java::ArrayList<WidgetDialogElement>& elements =
-        definition->getElements();
+        definitionRef->getElements();
 
     for ( long i = 0; i < elements.size(); i++ ) {
         const WidgetDialogElement& element = elements.get(i);

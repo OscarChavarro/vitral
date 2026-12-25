@@ -69,7 +69,7 @@ SampledInstrumentMap *DmxGusPatchMapPersistence::importPatchMap(PersistenceEleme
     return new SampledInstrumentMap(map);
 }
 
-void DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, java::String *fileOfPatch,
+void DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, java::String *fileOfPatchRef,
                                          const java::ArrayList<java::String> &fields, int memory)
 {
     int numbers[1 + MEMORY_SIZES];
@@ -83,11 +83,11 @@ void DmxGusPatchMapPersistence::addPatch(SampledInstrumentMap &map, java::String
     {
         return;
     }
-    if (fileOfPatch[patch].length() == 0)
+    if (fileOfPatchRef[patch].length() == 0)
     {
-        fileOfPatch[patch] = fields.get(FIELDS - 1);
+        fileOfPatchRef[patch] = fields.get(FIELDS - 1);
     }
-    const java::String &file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatch[patch];
+    const java::String &file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatchRef[patch];
     if (instrument < FIRST_PERCUSSION)
     {
         map.setProgramFile(instrument, file);

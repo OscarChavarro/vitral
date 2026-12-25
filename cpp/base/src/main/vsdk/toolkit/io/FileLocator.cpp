@@ -10,9 +10,9 @@ FileLocator::clearSearchPaths()
 }
 
 void
-FileLocator::addSearchPath(const char *path)
+FileLocator::addSearchPath(const char *pathRef)
 {
-    searchPaths.add(java::String(path));
+    searchPaths.add(java::String(pathRef));
 }
 
 const java::ArrayList<java::String> &
@@ -22,9 +22,10 @@ FileLocator::getSearchPaths() const
 }
 
 java::File *
-FileLocator::locate(const char *filename) const
+FileLocator::locate(const char *filenameRef) const
 {
-    java::File *candidate = new java::File(filename);
+    /// OWN: deleted in this function, returned to the caller.
+    java::File *candidate = new java::File(filenameRef);
     if (candidate->canRead()) {
         return candidate;
     }
@@ -32,7 +33,7 @@ FileLocator::locate(const char *filename) const
 
     for (long int i = 0; i < searchPaths.size(); i++) {
         // Without a limit to the length of the path
-        const java::String pathname = searchPaths.get(i) + "/" + filename;
+        const java::String pathname = searchPaths.get(i) + "/" + filenameRef;
         candidate = new java::File(pathname.c_str());
         if (candidate->canRead()) {
             return candidate;

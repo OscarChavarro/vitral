@@ -8,24 +8,34 @@ class TextureUtils;
 
 class BumpTextureFixture {
   private:
-    const ProceduralNoise * const proceduralNoise;
-    TextureUtils * const textureUtils;
+    /// BORROW: noise of the caller; must outlive this object; never deleted here.
+    const ProceduralNoise * const proceduralNoiseRef;
+    /// BORROW: object of the caller; must outlive this one; never deleted here.
+    TextureUtils * const textureUtilsRef;
 
   public:
-    BumpTextureFixture(const ProceduralNoise *proceduralNoise, TextureUtils *textureUtils);
+    /// BORROW: `inProceduralNoiseRef`: noise of the caller; must outlive this object; never
+    /// deleted here.
+    /// BORROW: `inTextureUtilsRef`: object of the caller; must outlive this one; never deleted here.
+    BumpTextureFixture(const ProceduralNoise *inProceduralNoiseRef, TextureUtils *inTextureUtilsRef);
 
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     void bumps(
-        double x, double y, double z, double bumpAmount, Vector3Dd *normal) const;
+        double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const;
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     void dents(
-        double x, double y, double z, double bumpAmount, Vector3Dd *normal) const;
+        double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const;
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     void ripples(
         double x, double y, double z, double bumpAmount, double frequency,
-        double phase, int numberOfWaves, Vector3Dd *normal) const;
+        double phase, int numberOfWaves, Vector3Dd *normalRef) const;
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     void waves(
         double x, double y, double z, double bumpAmount, double frequency,
-        double phase, int numberOfWaves, Vector3Dd *normal) const;
+        double phase, int numberOfWaves, Vector3Dd *normalRef) const;
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     void wrinkles(
-        double x, double y, double z, double bumpAmount, Vector3Dd *normal) const;
+        double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const;
 };
 
 #endif

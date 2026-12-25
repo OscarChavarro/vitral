@@ -15,18 +15,21 @@ void CsgRayLeafBatch::clear() { count=0; }
 CsgRayLeaf* CsgRayLeafBatch::acquire()
 {
     if (count==pool.size()) {
+        /// OWN: handed to list `pool`, deleted in this function.
         CsgRayLeaf* leaf=new CsgRayLeaf();
         if (!pool.add(leaf)) { delete leaf; return nullptr; }
     }
-    CsgRayLeaf* leaf=pool.get(count++);
-    leaf->reset();
-    return leaf;
+    /// BORROW: element of `pool`; valid in this function; never deleted here.
+    CsgRayLeaf* leafRef=pool.get(count++);
+    leafRef->reset();
+    return leafRef;
 }
 bool CsgRayLeafBatch::add(const CsgRayLeaf& leaf)
 {
-    CsgRayLeaf* slot=acquire();
-    if (!slot) return false;
-    *slot=leaf;
+    /// BORROW: result of `CsgRayLeafBatch::acquire`; valid in this function; never deleted here.
+    CsgRayLeaf* slotRef=acquire();
+    if (!slotRef) return false;
+    *slotRef=leaf;
     return true;
 }
 long int CsgRayLeafBatch::size() const { return count; }

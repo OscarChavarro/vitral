@@ -33,6 +33,7 @@ InfinitePlaneGizmo::PlaneSnapshot::PlaneSnapshot(
 
 InfinitePlaneGizmo::InfinitePlaneGizmo()
     : pendingSnapshot(0),
+      currentSnapshot(0),
       currentPlane(Vector3Dd(0, 0, 1), Vector3Dd(0, 0, 0)),
       currentPoint(0, 0, 0),
       currentNormal(0, 0, 1),
@@ -52,6 +53,7 @@ InfinitePlaneGizmo::~InfinitePlaneGizmo()
     pendingSnapshot = 0;
     pthread_mutex_unlock(&pendingMutex);
     pthread_mutex_destroy(&pendingMutex);
+    delete currentSnapshot;
 }
 
 void InfinitePlaneGizmo::setPlane(const InfinitePlane& plane, const Vector3Dd& point, const Vector3Dd& normal)
@@ -60,6 +62,7 @@ void InfinitePlaneGizmo::setPlane(const InfinitePlane& plane, const Vector3Dd& p
         return;
     }
 
+    /// OWN: handed to `pendingSnapshot`.
     PlaneSnapshot* snap = new PlaneSnapshot(plane, point, normal);
     pthread_mutex_lock(&pendingMutex);
     delete pendingSnapshot;
@@ -80,6 +83,7 @@ void InfinitePlaneGizmo::setPlane(const Vector3Dd& point, const Vector3Dd& norma
 InfinitePlaneGizmo::PlaneSnapshot* InfinitePlaneGizmo::acquireSnapshot()
 {
     pthread_mutex_lock(&pendingMutex);
+    /// OWN: taken from `pendingSnapshot`; handed to `currentSnapshot`.
     PlaneSnapshot* snap = pendingSnapshot;
     pendingSnapshot = 0;
     pthread_mutex_unlock(&pendingMutex);
@@ -91,7 +95,9 @@ InfinitePlaneGizmo::PlaneSnapshot* InfinitePlaneGizmo::acquireSnapshot()
     currentPlane = InfinitePlane(snap->getPlane());
     currentPoint = snap->getPoint();
     currentNormal = snap->getNormal().normalized();
-    return snap;
+    delete currentSnapshot;
+    currentSnapshot = snap;
+    return currentSnapshot;
 }
 
 void InfinitePlaneGizmo::update()
@@ -152,47 +158,47 @@ ColorRgb InfinitePlaneGizmo::getFrameColor() const
     return frameColor;
 }
 
-bool InfinitePlaneGizmo::buildFrameCorners(Camera* camera,
-                                           Vector3Dd outCorners[4]) const
+bool InfinitePlaneGizmo::buildFrameCorners(Camera* cameraRef,
+                                           Vector3Dd outCornersRef[4]) const
 {
-    if ( camera == nullptr || currentNormal.length() < VSDK::EPSILON ) {
+    if ( cameraRef == nullptr || currentNormal.length() < VSDK::EPSILON ) {
         return false;
     }
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd n = currentNormal.normalized();
-    Vector3Dd u = buildTangent(n, camera);
+    Vector3Dd u = buildTangent(n, cameraRef);
     Vector3Dd v = n.crossProduct(u).normalized();
-    double halfSide = calculateHalfSide(camera, currentPoint, n);
+    double halfSide = calculateHalfSide(cameraRef, currentPoint, n);
 
-    outCorners[0] = currentPoint.add(u.multiply(-halfSide))
+    outCornersRef[0] = currentPoint.add(u.multiply(-halfSide))
         .add(v.multiply(-halfSide));
-    outCorners[1] = currentPoint.add(u.multiply( halfSide))
+    outCornersRef[1] = currentPoint.add(u.multiply( halfSide))
         .add(v.multiply(-halfSide));
-    outCorners[2] = currentPoint.add(u.multiply( halfSide))
+    outCornersRef[2] = currentPoint.add(u.multiply( halfSide))
         .add(v.multiply( halfSide));
-    outCorners[3] = currentPoint.add(u.multiply(-halfSide))
+    outCornersRef[3] = currentPoint.add(u.multiply(-halfSide))
         .add(v.multiply( halfSide));
     return true;
 }
 
 /**
 @param normal normal of the plane, normalized
-@param camera camera that views the gizmo
+@param cameraRef camera that views the gizmo
 @return a unit vector contained in the plane, as aligned with the screen as
 the orientation of the plane allows
 */
 Vector3Dd InfinitePlaneGizmo::buildTangent(const Vector3Dd& normal,
-                                           const Camera* camera)
+                                           const Camera* cameraRef)
 {
-    Vector3Dd tangent = normal.crossProduct(camera->getFront());
+    Vector3Dd tangent = normal.crossProduct(cameraRef->getFront());
 
     if ( tangent.length() < VSDK::EPSILON ) {
-        tangent = normal.crossProduct(camera->getUp());
+        tangent = normal.crossProduct(cameraRef->getUp());
     }
     if ( tangent.length() < VSDK::EPSILON ) {
-        tangent = normal.crossProduct(camera->getLeft());
+        tangent = normal.crossProduct(cameraRef->getLeft());
     }
     if ( tangent.length() < VSDK::EPSILON ) {
         tangent = Vector3Dd(1, 0, 0);
@@ -200,29 +206,29 @@ Vector3Dd InfinitePlaneGizmo::buildTangent(const Vector3Dd& normal,
     return tangent.normalized();
 }
 
-double InfinitePlaneGizmo::calculateHalfSide(const Camera* camera,
+double InfinitePlaneGizmo::calculateHalfSide(const Camera* cameraRef,
     const Vector3Dd& center, const Vector3Dd& normal)
 {
     double aspect = std::fmax(1.0e-6,
-        camera->getViewportXSize() / camera->getViewportYSize());
+        cameraRef->getViewportXSize() / cameraRef->getViewportYSize());
     double visibleHeight;
     double visibleWidth;
 
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        visibleHeight = 2.0 / std::fmax(camera->getOrthogonalZoom(), 1.0e-6);
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        visibleHeight = 2.0 / std::fmax(cameraRef->getOrthogonalZoom(), 1.0e-6);
     }
     else {
-        double depth = center.subtract(camera->getPosition())
-            .dotProduct(camera->getFront());
+        double depth = center.subtract(cameraRef->getPosition())
+            .dotProduct(cameraRef->getFront());
 
-        depth = std::fmax(camera->getNearPlaneDistance(), std::fabs(depth));
+        depth = std::fmax(cameraRef->getNearPlaneDistance(), std::fabs(depth));
         visibleHeight = 2.0 * depth *
-            std::tan(java::Math::toRadians(camera->getFov()) / 2.0);
+            std::tan(java::Math::toRadians(cameraRef->getFov()) / 2.0);
     }
     visibleWidth = visibleHeight * aspect;
 
     double projectedCosine = std::fabs(normal.dotProduct(
-        camera->getFront().normalized()));
+        cameraRef->getFront().normalized()));
 
     projectedCosine = std::fmax(MIN_PROJECTED_COSINE, projectedCosine);
 

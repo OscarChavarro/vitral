@@ -35,6 +35,7 @@ enum StepLengthUnit {
 class StepLengthUnitUtil {
 public:
     /** SI prefix token used inside SI_UNIT(...) in the STEP file. */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* siPrefix(StepLengthUnit unit)
     {
         switch ( unit ) {
@@ -65,6 +66,7 @@ public:
     }
 
     /** @return the name of the Java enum constant */
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char* name(StepLengthUnit unit)
     {
         switch ( unit ) {

@@ -15,9 +15,10 @@ public:
     /// @param inAcceptingFacesWithoutArea true to let faces without area go without a plane
     explicit _GeometricPlanarityStrategy(bool inAcceptingFacesWithoutArea);
 
-    virtual bool validate(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `msgRef`: valid during the call; never deleted here.
+    virtual bool validate(PolyhedralBoundedSolid* solidRef,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-        java::String* msg) override;
+        java::String* msgRef) override;
 };
 
 #endif

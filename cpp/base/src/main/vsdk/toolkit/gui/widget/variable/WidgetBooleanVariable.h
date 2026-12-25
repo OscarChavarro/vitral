@@ -14,12 +14,14 @@ C++ port note: the images belong to the caller.
 */
 class WidgetBooleanVariable : public WidgetVariable {
 private:
-    Image* imageForTrueState;
-    Image* imageForFalseState;
+    /// BORROW: image of the caller, may be null; must outlive this variable; never deleted here.
+    Image* imageForTrueStateRef;
+    /// BORROW: image of the caller, may be null; must outlive this variable; never deleted here.
+    Image* imageForFalseStateRef;
 
 public:
     WidgetBooleanVariable() :
-        WidgetVariable(), imageForTrueState(nullptr), imageForFalseState(nullptr)
+        WidgetVariable(), imageForTrueStateRef(nullptr), imageForFalseStateRef(nullptr)
     {
         this->validRange = "false, true";
     }
@@ -36,14 +38,16 @@ public:
         return validRange;
     }
 
+    /// BORROW (return): attribute `imageForTrueStateRef`; never deleted by the caller.
     Image* getImageForTrueState() const
     {
-        return imageForTrueState;
+        return imageForTrueStateRef;
     }
 
+    /// BORROW (return): attribute `imageForFalseStateRef`; never deleted by the caller.
     Image* getImageForFalseState() const
     {
-        return imageForFalseState;
+        return imageForFalseStateRef;
     }
 
     /**
@@ -55,14 +59,18 @@ public:
         throw java::UnsupportedOperationException("Not supported yet.");
     }
 
-    void setImageForTrueState(Image* imageForTrueState)
+    /// BORROW: `imageForTrueStateRef`: kept in attribute `imageForTrueStateRef` (see its owner);
+    /// never deleted here.
+    void setImageForTrueState(Image* imageForTrueStateRef)
     {
-        this->imageForTrueState = imageForTrueState;
+        this->imageForTrueStateRef = imageForTrueStateRef;
     }
 
-    void setImageForFalseState(Image* imageForFalseState)
+    /// BORROW: `imageForFalseStateRef`: kept in attribute `imageForFalseStateRef` (see its owner);
+    /// never deleted here.
+    void setImageForFalseState(Image* imageForFalseStateRef)
     {
-        this->imageForFalseState = imageForFalseState;
+        this->imageForFalseStateRef = imageForFalseStateRef;
     }
 };
 

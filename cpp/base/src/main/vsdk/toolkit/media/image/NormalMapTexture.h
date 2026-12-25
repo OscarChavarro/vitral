@@ -14,6 +14,7 @@ public:
         init(w, h);
         samples.ensureCapacity(w * h * 3);
         for (int y = h - 1; y >= 0; --y) for (int x = 0; x < w; ++x) {
+            /// OWN: deleted in this function.
             Vector3Dd* sample = source.getNormal(x, y);
             Vector3Dd n = sample ? sample->normalized() : Vector3Dd(0, 0, 1);
             delete sample;
@@ -22,6 +23,8 @@ public:
             putPixel(x, y, (char)(r * 255), (char)(g * 255), (char)(b * 255));
         }
     }
+    /// BORROW (return): storage of the samples of this texture; valid while it lives; never deleted
+    /// by the caller.
     const float* getFloatSamples() const { return ArrayListStorage::data(samples); }
 };
 #endif

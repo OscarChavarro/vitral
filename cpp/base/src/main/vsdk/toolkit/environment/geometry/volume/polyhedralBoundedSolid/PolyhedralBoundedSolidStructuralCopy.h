@@ -29,32 +29,40 @@ visit order does not change the copy).
 class PolyhedralBoundedSolidStructuralCopy {
 public:
     /**
-    Returns an independent copy of `source`; null for null. The copy
+    Returns an independent copy of `sourceRef`; null for null. The copy
     shares no node and no position vector with the source. Half-edges
     without a parent edge (loops of a single vertex, as left by mvfs or
     lkemr) are copied as they are.
     @return a new solid, owned by the caller
     */
-    static PolyhedralBoundedSolid* copy(PolyhedralBoundedSolid* source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    /// OWN (return): new solid; the caller deletes it.
+    static PolyhedralBoundedSolid* copy(PolyhedralBoundedSolid* sourceRef);
 
 private:
     PolyhedralBoundedSolidStructuralCopy();
 
     /** A vertex referenced by a loop but missing from the vertex list. */
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    /// ARENA: `vRef`: vertex of the source solid; deleted with it.
+    /// ARENA (return): vertex of the `verticesList` of the copy; deleted with it.
     static _PolyhedralBoundedSolidVertex* mapVertex(
         java::HashMap<_PolyhedralBoundedSolidVertex*,
             _PolyhedralBoundedSolidVertex*>& vertices,
         java::ArrayList<_PolyhedralBoundedSolidVertex*>& vertexKeys,
-        PolyhedralBoundedSolid* target,
-        _PolyhedralBoundedSolidVertex* v);
+        PolyhedralBoundedSolid* targetRef,
+        _PolyhedralBoundedSolidVertex* vRef);
 
     /** An edge referenced by a half-edge but missing from the edge list. */
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    /// ARENA: `eRef`: edge of the source solid; deleted with it.
+    /// ARENA (return): edge of the `edgesList` of the copy; deleted with it.
     static _PolyhedralBoundedSolidEdge* mapEdge(
         java::HashMap<_PolyhedralBoundedSolidEdge*,
             _PolyhedralBoundedSolidEdge*>& edges,
         java::ArrayList<_PolyhedralBoundedSolidEdge*>& edgeKeys,
-        PolyhedralBoundedSolid* target,
-        _PolyhedralBoundedSolidEdge* e);
+        PolyhedralBoundedSolid* targetRef,
+        _PolyhedralBoundedSolidEdge* eRef);
 };
 
 #endif

@@ -29,6 +29,7 @@ C++ port of Java's `vsdk.toolkit.io.music.GusPatchPersistence`.
 class GusPatchPersistence
 {
   public:
+    /// BORROW: string constant; never deleted.
     static const char *const EXTENSION;
 
   private:
@@ -44,6 +45,7 @@ class GusPatchPersistence
     What the label of the patch has
     @param text what the label says
     */
+    /// OWN (return): new object; the caller deletes it.
     static SampledInstrument *importFields(PersistenceElement &in, int length, java::String &text);
 
     static void importHeader(PersistenceElement &in);
@@ -56,11 +58,14 @@ class GusPatchPersistence
 
     static SampledRegion importRegion(PersistenceElement &in, int room);
 
-    static int importByte(PersistenceElement &in, const char *name, java::String (*describe)(int));
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static int importByte(PersistenceElement &in, const char *nameRef, java::String (*describe)(int));
 
-    static int importShort(PersistenceElement &in, const char *name, java::String (*describe)(int));
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static int importShort(PersistenceElement &in, const char *nameRef, java::String (*describe)(int));
 
-    static unsigned int importFrequency(PersistenceElement &in, const char *name);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static unsigned int importFrequency(PersistenceElement &in, const char *nameRef);
 
     static java::String describeRegion(const SampledRegion &region);
 
@@ -118,7 +123,8 @@ class GusPatchPersistence
     /**
     @param wholeDepth the depth of its maximum
     */
-    static SampledOscillation importOscillation(PersistenceElement &in, const char *name, double wholeDepth);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static SampledOscillation importOscillation(PersistenceElement &in, const char *nameRef, double wholeDepth);
 
     static double pitchOf(unsigned int frequency);
 
@@ -127,6 +133,7 @@ class GusPatchPersistence
     The instrument of a patch, owned by the caller. Throws java::IOException when it can not be read or it is not a
     patch.
     */
+    /// OWN (return): new object; the caller deletes it.
     static SampledInstrument *importPatch(PersistenceElement &in, int length);
 
     /**

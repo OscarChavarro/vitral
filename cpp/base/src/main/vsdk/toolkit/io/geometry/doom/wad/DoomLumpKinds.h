@@ -46,14 +46,17 @@ class DoomLumpKinds
   private:
     /// The lumps that follow the lump of a map
     static constexpr int MAP_DATA_COUNT = 10;
+    /// BORROW: string constant; never deleted.
     static constexpr const char *MAP_DATA_NAMES[MAP_DATA_COUNT] = {
         "THINGS", "LINEDEFS", "SIDEDEFS", "VERTEXES", "SEGS", "SSECTORS", "NODES", "SECTORS", "REJECT", "BLOCKMAP"
     };
     /// The pictures of the whole screen that belong to the GUI
     static constexpr int GUI_SCREEN_COUNT = 7;
+    /// BORROW: string constant; never deleted.
     static constexpr const char *GUI_SCREEN_NAMES[GUI_SCREEN_COUNT] = {
         "TITLEPIC", "CREDIT", "HELP1", "INTERPIC", "VICTORY2", "PFUB1", "PFUB2"
     };
+    /// BORROW: string constant; never deleted.
     static constexpr const char *KIND_NAMES[KINDS] = {
         "marker", "map", "mapData", "palette", "colorMaps", "textScreen", "textureDefinitions", "patchNames", "flat",
         "sprite", "wallPatch", "picture", "sound", "pcSpeakerSound", "music", "demo", "instrumentBank", "gusPatches",

@@ -18,33 +18,40 @@ class GalerkinBasis {
     static constexpr int MAX_BASIS_SIZE = 10;
 
   private:
+    /// BORROW: `parentRef`, `parentCoefficientsRef`, `childRef`, `childCoefficientsRef`: valid
+    /// during the call; never deleted here.
     static void
     pull(
-        const GalerkinElement *parent,
-        ColorRgb *parentCoefficients,
-        const GalerkinElement *child,
-        const ColorRgb *childCoefficients,
+        const GalerkinElement *parentRef,
+        ColorRgb *parentCoefficientsRef,
+        const GalerkinElement *childRef,
+        const ColorRgb *childCoefficientsRef,
         double epsilon);
 
+    /// BORROW: `elementRef`, `BdownRef`, `BupRef`, `galerkinStateRef`: valid during the call; never
+    /// deleted here.
     static void
     pushPullRadianceRecursive(
-        GalerkinElement *element,
-        ColorRgb *Bdown,
-        ColorRgb *Bup,
-        GalerkinState *galerkinState,
+        GalerkinElement *elementRef,
+        ColorRgb *BdownRef,
+        ColorRgb *BupRef,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `parentBasisRef`, `childBasisRef`, `upTransformRef`, `cubatureRuleRef`, `filterRef`:
+    /// valid during the call; never deleted here.
     static void
     computeFilterCoefficients(
-        const GalerkinBasis *parentBasis,
+        const GalerkinBasis *parentBasisRef,
         int parentSize,
-        const GalerkinBasis *childBasis,
+        const GalerkinBasis *childBasisRef,
         int childSize,
-        const Matrix2x2 *upTransform,
-        const CubatureRule *cubatureRule,
-        double filter[MAX_BASIS_SIZE][MAX_BASIS_SIZE]);
+        const Matrix2x2 *upTransformRef,
+        const CubatureRule *cubatureRuleRef,
+        double filterRef[MAX_BASIS_SIZE][MAX_BASIS_SIZE]);
 
-    const char *description; // For debugging
+    /// BORROW: string constant; never deleted.
+    const char *descriptionRef; // For debugging
     int size; // Number of basis functions
 
     // function[alpha](u,v) evaluates phi_\alpha at (u, v)
@@ -59,40 +66,51 @@ class GalerkinBasis {
 
   public:
     // The push-pull filter coefficients start at zero, they are computed later
+    /// BORROW: `descriptionRef`: kept in attribute `descriptionRef` (see its owner); never deleted
+    /// here.
     GalerkinBasis(
-        const char *description,
+        const char *descriptionRef,
         int size,
         double (*const (&inFunction)[MAX_BASIS_SIZE])(double u, double v));
 
-    const char *getDescription() const { return description; }
+    /// BORROW (return): attribute `descriptionRef`; never deleted by the caller.
+    const char *getDescription() const { return descriptionRef; }
     int getSize() const { return size; }
     double (*getFunction(int alpha) const)(double u, double v) { return function[alpha]; }
     double getRegularFilter(int sigma, int alpha, int beta) const { return regularFilter[sigma][alpha][beta]; }
 
+    /// BORROW: `elementRef`, `coefficientsRef`: valid during the call; never deleted here.
     static ColorRgb
     radianceAtPoint(
-        const GalerkinElement *element,
-        const ColorRgb *coefficients,
+        const GalerkinElement *elementRef,
+        const ColorRgb *coefficientsRef,
         double u,
         double v);
 
+    /// BORROW: `elementRef`, `parentCoefficientsRef`, `childRef`, `childCoefficientsRef`: valid
+    /// during the call; never deleted here.
     static void
     push(
-        const GalerkinElement *element,
-        const ColorRgb *parentCoefficients,
-        const GalerkinElement *child,
-        ColorRgb *childCoefficients,
+        const GalerkinElement *elementRef,
+        const ColorRgb *parentCoefficientsRef,
+        const GalerkinElement *childRef,
+        ColorRgb *childCoefficientsRef,
         double epsilon);
 
-    static void pushPullRadiance(GalerkinElement *top, GalerkinState *galerkinState, double epsilon);
+    /// BORROW: `topRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static void pushPullRadiance(GalerkinElement *topRef, GalerkinState *galerkinStateRef, double epsilon);
 
+    /// BORROW: `basisRef`, `upTransformRef`, `cubaRuleRef`: valid during the call; never deleted
+    /// here.
     static void
     computeRegularFilterCoefficients(
-        GalerkinBasis *basis,
-        const Matrix2x2 upTransform[],
-        const CubatureRule *cubaRule);
+        GalerkinBasis *basisRef,
+        const Matrix2x2 upTransformRef[],
+        const CubatureRule *cubaRuleRef);
 
+    /// BORROW (return): address of `instance`; never deleted by the caller.
     static const GalerkinBasis *basisForVertexCount(int numberOfVertices);
+    /// BORROW (return): address of `instance`; never deleted by the caller.
     static GalerkinBasis *mutableBasisForVertexCount(int numberOfVertices);
 };
 

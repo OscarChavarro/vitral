@@ -17,8 +17,9 @@ class SolidTextureStatistics {
     // differentialNoise() call counters never race across threads), then
     // this reduces every task's instance into one total once all tasks have
     // joined. Mirrors Statistics(ArrayList<Statistics*>*).
+    /// BORROW: `partsPerThreadRef`: valid during the call; never deleted here.
     explicit SolidTextureStatistics(
-        java::ArrayList<SolidTextureStatistics *> *partsPerThread);
+        java::ArrayList<SolidTextureStatistics *> *partsPerThreadRef);
 
     void reset() { callsToNoise = 0L; callsToDNoise = 0L; }
 

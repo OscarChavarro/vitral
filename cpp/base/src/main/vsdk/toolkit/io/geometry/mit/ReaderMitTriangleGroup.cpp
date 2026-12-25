@@ -11,18 +11,20 @@ ReaderMitTriangleGroup::~ReaderMitTriangleGroup() {}
 void ReaderMitTriangleGroup::reset() { vertices.clear(); triangles.clear(); }
 bool ReaderMitTriangleGroup::addVertex(const Vector3Dd& vertex) { return vertices.add(vertex); }
 
-bool ReaderMitTriangleGroup::addFace(const char* coordinates)
+bool ReaderMitTriangleGroup::addFace(const char* coordinatesRef)
 {
     java::ArrayList<int> indices;
-    const char* cursor = coordinates;
-    while (*cursor != '\0') {
-        while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r' || *cursor == '\n') ++cursor;
-        if (*cursor == '\0') break;
-        char* end = nullptr;
-        const long value = strtol(cursor, &end, 10);
-        if (end == cursor || value < 0 || value >= vertices.size()) return false;
+    /// BORROW: `endRef`, parameter `coordinatesRef`; valid in this function; never deleted here.
+    const char* cursorRef = coordinatesRef;
+    while (*cursorRef != '\0') {
+        while (*cursorRef == ' ' || *cursorRef == '\t' || *cursorRef == '\r' || *cursorRef == '\n') ++cursorRef;
+        if (*cursorRef == '\0') break;
+        /// BORROW: position inside the parsed text; valid during this call.
+        char* endRef = nullptr;
+        const long value = strtol(cursorRef, &endRef, 10);
+        if (endRef == cursorRef || value < 0 || value >= vertices.size()) return false;
         if (!indices.add((int)value)) return false;
-        cursor = end;
+        cursorRef = endRef;
     }
     if (indices.size() < 3) return false;
     for (long int i = 2; i < indices.size(); ++i) {
@@ -33,9 +35,10 @@ bool ReaderMitTriangleGroup::addFace(const char* coordinates)
     return true;
 }
 
-SimpleBody* ReaderMitTriangleGroup::flush(SimpleScene* scene, const SimpleMaterial* material)
+SimpleBody* ReaderMitTriangleGroup::flush(SimpleScene* sceneRef, const SimpleMaterial* materialRef)
 {
     if (triangles.isEmpty()) return nullptr;
+    /// OWN: handed to `geometry`.
     TriangleMesh* mesh = new TriangleMesh();
     mesh->initVertexPositionsArray((int)vertices.size());
     java::ArrayList<double>& positions = mesh->getVertexPositions();
@@ -50,10 +53,11 @@ SimpleBody* ReaderMitTriangleGroup::flush(SimpleScene* scene, const SimpleMateri
     mesh->setDoubleSided(true);
     // Prepare shared read-only normals before parallel ray tracing starts.
     mesh->calculateNormals();
+    /// OWN: handed to list `simpleBodies`, returned to the caller.
     SimpleBody* body = new SimpleBody();
     body->setGeometry(mesh);
-    body->setMaterial(new SimpleMaterial(*material));
-    scene->addBody(body);
+    body->setMaterial(new SimpleMaterial(*materialRef));
+    sceneRef->addBody(body);
     triangles.clear();
     return body;
 }

@@ -41,35 +41,59 @@ What the document cannot keep is reported as warnings, without a line.
 class WrlSceneExporter {
   private:
     static const double PROPORTION_TOLERANCE;
+    /// BORROW: string constant; never deleted.
     static const char *const KEYWORDS[];
 
     const WrlExportConfiguration &configuration;
-    java::ArrayList<WrlDiagnostic> *diagnostics;
+    /// BORROW: list of the caller, where the problems are added; may be null; never deleted here.
+    java::ArrayList<WrlDiagnostic> *diagnosticsRef;
+    /// OWN: elements handed by `exportScene` to the new `WrlDocument`, which deletes them.
     java::ArrayList<WrlNode *> nodes;
     java::ArrayList<WrlStatement> statements;
     _WrlGeometryNodeExporter geometryExporter;
+    /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
     java::HashMap<const Geometry *, const WrlNode *> geometryNodes;
+    /// BORROW: geometries of the scene of the caller; only compared; never deleted here.
     java::HashMap<const Geometry *, Matrix4x4d> geometryLocals;
+    /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
     java::HashMap<const SimpleMaterial *, const WrlNode *> materialNodes;
+    /// ARENA: node of the `nodes` list; deleted with the exported document.
     java::HashMap<const Image *, const WrlNode *> textureNodes;
 
-    WrlSceneExporter(const WrlExportConfiguration &inConfiguration, java::ArrayList<WrlDiagnostic> *inDiagnostics);
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    WrlSceneExporter(const WrlExportConfiguration &inConfiguration, java::ArrayList<WrlDiagnostic> *inDiagnosticsRef);
 
     void report(const java::String &message);
-    void addRoot(const WrlNode *node);
+    /// ARENA: `nodeRef`: node of the `nodes` list; deleted with the exported document; may be null.
+    void addRoot(const WrlNode *nodeRef);
     Matrix4x4d getToFile() const;
 
     void exportWorldInfo();
     void exportNavigationInfo();
-    void exportBackground(Background *background);
-    void exportViewpoint(const Camera *camera);
-    void exportLight(const Light *light);
-    void exportBody(SimpleBody *body);
-    const WrlNode *appearanceOf(SimpleBody *body, bool linesOrPoints);
-    const WrlNode *materialOf(const SimpleMaterial *material, bool linesOrPoints);
-    const WrlNode *textureOf(Image *image);
+    /// BORROW: `backgroundRef`: valid during the call; never deleted here.
+    void exportBackground(Background *backgroundRef);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    void exportViewpoint(const Camera *cameraRef);
+    /// BORROW: `lightRef`: valid during the call; never deleted here.
+    void exportLight(const Light *lightRef);
+    /// BORROW: `bodyRef`: valid during the call; never deleted here.
+    void exportBody(SimpleBody *bodyRef);
+    /// BORROW: `bodyRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodes` list; deleted with the exported document; may be null.
+    const WrlNode *appearanceOf(SimpleBody *bodyRef, bool linesOrPoints);
+    /// BORROW: `materialRef`: material of a body of the scene, or null; also a key of
+    /// `materialNodes` during the export.
+    /// ARENA (return): node of the `nodes` list; deleted with the exported document; null for no
+    /// Material.
+    const WrlNode *materialOf(const SimpleMaterial *materialRef, bool linesOrPoints);
+    /// BORROW: `imageRef`: texture of a body of the scene; also a key of `textureNodes` during the
+    /// export.
+    /// ARENA (return): node of the `nodes` list; deleted with the exported document.
+    const WrlNode *textureOf(Image *imageRef);
 
-    static void splitEmission(const ColorRgb &emission, ColorRgb *color, double *intensity);
+    /// BORROW: `colorRef`, `intensityRef`: valid during the call; never deleted here.
+    static void splitEmission(const ColorRgb &emission, ColorRgb *colorRef, double *intensityRef);
     static bool isIdCharacter(char c);
 
   public:
@@ -77,13 +101,16 @@ class WrlSceneExporter {
     WrlSceneExporter &operator=(const WrlSceneExporter &) = delete;
 
     /**
-    @param diagnostics where losses are added; may be nullptr
+    @param diagnosticsRef where losses are added; may be nullptr
     @return a new document, owned by the caller
     */
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static WrlDocument *exportScene(
         const SimpleScene &scene,
         const WrlExportConfiguration &configuration,
-        java::ArrayList<WrlDiagnostic> *diagnostics);
+        java::ArrayList<WrlDiagnostic> *diagnosticsRef);
 
     /// From VITRAL coordinates (Z up) to VRML ones (Y up): -90 degrees about X, exactly
     static Matrix4x4d getZUpToYUp();

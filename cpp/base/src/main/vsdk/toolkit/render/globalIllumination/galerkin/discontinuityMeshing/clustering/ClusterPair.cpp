@@ -8,26 +8,26 @@ const ClusterEndpoint &ClusterPair::getReceiver() const { return receiver; }
 const ClusterEndpoint &ClusterPair::getSource() const { return source; }
 
 void ClusterPair::appendDisjoint(const ClusterEndpoint &receiver, const ClusterEndpoint &source,
-    java::ArrayList<ClusterPair> *output)
+    java::ArrayList<ClusterPair> *outputRef)
 {
     if ( receiver.getLastFace() < source.getFirstFace() || source.getLastFace() < receiver.getFirstFace() ) {
-        output->add(ClusterPair(receiver, source));
+        outputRef->add(ClusterPair(receiver, source));
         return;
     }
     // Both endpoints are triangles on the same patch: phase 1 excludes them.
     if ( receiver.getTriangle() != nullptr && source.getTriangle() != nullptr ) return;
     if ( receiver.getCluster() != nullptr ) {
         for ( int i = 0; i < receiver.getNumberOfChildren(); i++ ) {
-            appendDisjoint(receiver.getChild(i), source, output);
+            appendDisjoint(receiver.getChild(i), source, outputRef);
         }
     } else {
         for ( int i = 0; i < source.getNumberOfChildren(); i++ ) {
-            appendDisjoint(receiver, source.getChild(i), output);
+            appendDisjoint(receiver, source.getChild(i), outputRef);
         }
     }
 }
 
-void ClusterPair::buildInitial(ClusterNode *root, java::ArrayList<ClusterPair> *output) {
-    output->clear();
-    if ( root != nullptr ) appendDisjoint(ClusterEndpoint(root), ClusterEndpoint(root), output);
+void ClusterPair::buildInitial(ClusterNode *rootRef, java::ArrayList<ClusterPair> *outputRef) {
+    outputRef->clear();
+    if ( rootRef != nullptr ) appendDisjoint(ClusterEndpoint(rootRef), ClusterEndpoint(rootRef), outputRef);
 }

@@ -13,6 +13,8 @@ Data: written by the host between iterations, read by the solver.
 */
 class GalerkinDirectPotentials final {
   private:
+    /// OWN: deleted in `GalerkinDirectPotentials::setNumberOfFaces`,
+    /// `GalerkinDirectPotentials::~GalerkinDirectPotentials`.
     double *potentials; // Owned, numberOfFaces entries
     int numberOfFaces;
     double maximumPotential;

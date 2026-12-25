@@ -12,14 +12,20 @@ owned.
 */
 class FixedBackground : public Background {
 private:
-    RGBAImageUncompressed* image;
-    Camera* camera;
+    /// BORROW: image of the caller; must outlive this background; never deleted here.
+    RGBAImageUncompressed* imageRef;
+    /// BORROW: camera of the caller; must outlive this background; never deleted here.
+    Camera* cameraRef;
 
 public:
-    FixedBackground(Camera* camera, RGBAImageUncompressed* image);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner); never deleted here.
+    FixedBackground(Camera* cameraRef, RGBAImageUncompressed* imageRef);
     virtual ~FixedBackground() {}
 
-    void setImage(RGBAImageUncompressed* image);
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner); never deleted here.
+    void setImage(RGBAImageUncompressed* imageRef);
+    /// BORROW (return): attribute `imageRef`; never deleted by the caller.
     RGBAImageUncompressed* getImage() const;
 
     /**
@@ -34,6 +40,7 @@ public:
     */
     virtual ColorRgb colorInDireccion(const Vector3Dd& d) override;
 
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
 };
 

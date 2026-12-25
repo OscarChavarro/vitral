@@ -9,9 +9,9 @@ AnimationEventGenerator::AnimationEventGenerator()
     fps = 24;
 }
 
-void AnimationEventGenerator::addAnimationListener(AnimationListener* l)
+void AnimationEventGenerator::addAnimationListener(AnimationListener* lRef)
 {
-    listeners.add(l);
+    listeners.add(lRef);
 }
 
 void AnimationEventGenerator::dispatch(const AnimationEvent& e)

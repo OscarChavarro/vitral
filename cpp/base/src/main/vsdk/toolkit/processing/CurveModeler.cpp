@@ -5,6 +5,7 @@
 ParametricCurve* CurveModeler::createLine(double x1, double y1, double z1,
                                           double x2, double y2, double z2)
 {
+    /// OWN: returned to the caller.
     ParametricCurve* lineModel;
     java::ArrayList<Vector3Dd> pointParameters;
 

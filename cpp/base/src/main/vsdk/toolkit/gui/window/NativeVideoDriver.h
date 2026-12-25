@@ -16,16 +16,21 @@ class NativeVideoDriver
     /**
     A new driver, owned by the caller (a VideoWindow), or nullptr when it cannot work
     */
+    /// OWN (return): new driver, or null when none works; the caller deletes it, usually through
+    /// `VideoWindow`.
     static VideoDriver *create();
 
     /**
     The name of the driver: "x11" or "cocoa"
     */
+    /// BORROW (return): string constant; never deleted.
     static const char *getName();
 
     /**
     The driver of the name, or the one of the platform when it is empty (VideoDriver::create)
     */
+    /// OWN (return): new driver, or null when none works; the caller deletes it, usually through
+    /// `VideoWindow`.
     static VideoDriver *create(const java::String &driverName);
 };
 

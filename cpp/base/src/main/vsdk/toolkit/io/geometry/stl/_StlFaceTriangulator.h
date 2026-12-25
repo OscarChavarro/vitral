@@ -22,8 +22,9 @@ lists of three indices (Java: `point0`, `point1`, `point2`).
 */
 class _StlFaceTriangulator {
 public:
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static java::ArrayList<_StlFacetEmitter::Facet> triangulateSolid(
-        PolyhedralBoundedSolid* solid);
+        PolyhedralBoundedSolid* solidRef);
 
 private:
     class ProjectedVertex {
@@ -56,35 +57,42 @@ private:
 
     _StlFaceTriangulator() {}
 
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static java::ArrayList<_StlFacetEmitter::Facet> triangulateFace(
-        _PolyhedralBoundedSolidFace* face);
-    static FaceBasis buildBasis(_PolyhedralBoundedSolidFace* face,
-                                InfinitePlane* plane);
+        _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `faceRef`, `planeRef`: valid during the call; never deleted here.
+    static FaceBasis buildBasis(_PolyhedralBoundedSolidFace* faceRef,
+                                InfinitePlane* planeRef);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static void buildProjectedPolygon(
-        _PolyhedralBoundedSolidFace* face,
+        _PolyhedralBoundedSolidFace* faceRef,
         const FaceBasis& basis,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
         java::ArrayList<ProjectedVertex>& flattenedVertices,
         java::ArrayList<Vector3Dd>& originalVertices,
         Polygon2D& polygon);
+    /// BORROW: `faceRef`, `loopRef`: valid during the call; never deleted here.
     static java::ArrayList<ProjectedVertex> collectLoopVertices(
-        _PolyhedralBoundedSolidFace* face,
+        _PolyhedralBoundedSolidFace* faceRef,
         int loopIndex,
-        _PolyhedralBoundedSolidLoop* loop,
+        _PolyhedralBoundedSolidLoop* loopRef,
         const FaceBasis& basis);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static _StlFacetEmitter::Facet buildFacet(
-        _PolyhedralBoundedSolidFace* face,
+        _PolyhedralBoundedSolidFace* faceRef,
         const MonotoneDecompositionTriangulator::Triangle& triangle,
         const java::ArrayList<Vector3Dd>& originalVertices,
         const Vector3Dd& faceNormal,
         const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
         int triangleIndex);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
     static void validateTriangleIndices(
-        _PolyhedralBoundedSolidFace* face,
+        _PolyhedralBoundedSolidFace* faceRef,
         const MonotoneDecompositionTriangulator::Triangle& triangle,
         int vertexCount);
     static double signedArea(const java::ArrayList<ProjectedVertex>& vertices);
-    static Vector3Dd chooseFaceAnchor(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static Vector3Dd chooseFaceAnchor(_PolyhedralBoundedSolidFace* faceRef);
     static Vector3Dd chooseReferenceAxis(const Vector3Dd& normal);
 };
 

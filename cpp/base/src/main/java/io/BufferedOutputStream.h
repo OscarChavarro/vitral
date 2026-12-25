@@ -7,17 +7,22 @@ namespace java {
 
 class BufferedOutputStream : public OutputStream {
   protected:
-    OutputStream *outputStream;
+    /// BORROW: stream of the caller; must outlive this one, which closes it but never deletes it;
+    /// null once closed.
+    OutputStream *outputStreamRef;
 
   public:
-    explicit BufferedOutputStream(OutputStream *outputStream = nullptr);
+    /// BORROW: `outputStreamRef`: stream of the caller; must outlive this one, which closes it but
+    /// never deletes it.
+    explicit BufferedOutputStream(OutputStream *outputStreamRef = nullptr);
     ~BufferedOutputStream() override;
 
     void
     write(int value) override;
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length) override;
+    write(const unsigned char *bufferRef, int offset, int length) override;
 
     void
     flush() override;

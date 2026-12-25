@@ -15,6 +15,7 @@ public:
     // The orientation matters, but not the corner the triangle starts with.
     bool equals(const _PlanarTriangle& other) const;
 
+    /// BORROW (return): array `corners`; never deleted by the caller.
     const Vector2Dd *getCorners() const { return corners; }
 };
 

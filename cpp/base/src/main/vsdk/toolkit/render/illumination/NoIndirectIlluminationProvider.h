@@ -18,7 +18,9 @@ class NoIndirectIlluminationProvider : public IndirectIlluminationProvider {
     virtual ColorRgb evaluateIrradiance(const IndirectIlluminationQuery& query) const override;
     virtual IndirectIlluminationReflectance getReflectance() const override;
     virtual bool includesDirectDiffuse() const override;
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* getName() const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual IndirectIlluminationProvider* copy() const override;
 };
 

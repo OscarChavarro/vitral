@@ -161,9 +161,9 @@ Ray* FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inOut_Ray) con
     return 0;
 }
 
-bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+bool FunctionalExplicitSurface::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
-    return internalTriangleMesh ? internalTriangleMesh->doIntersectionFirstHit(inRay, outHit) : false;
+    return internalTriangleMesh ? internalTriangleMesh->doIntersectionFirstHit(inRay, outHitRef) : false;
 }
 
 /*
@@ -171,13 +171,13 @@ Check the general interface contract in superclass method
 Geometry.doExtraInformation.
 @param inRay
 @param inT
-@param outData
+@param outDataRef
 */
-void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+void FunctionalExplicitSurface::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if (internalTriangleMesh == 0 || outData == 0) return;
+    if (internalTriangleMesh == 0 || outDataRef == 0) return;
     RayHit hit;
-    if (internalTriangleMesh->doIntersectionFirstHit(inRay.withT(inT), &hit)) outData->clone(hit);
+    if (internalTriangleMesh->doIntersectionFirstHit(inRay.withT(inT), &hit)) outDataRef->clone(hit);
 }
 
 /*
@@ -204,6 +204,7 @@ QuadMesh* FunctionalExplicitSurface::exportToQuadMesh()
     }
     java::ArrayList<double>& source = internalTriangleMesh->getVertexPositions();
     int n = (tesselationHintX+1)*(tesselationHintY+1);
+    /// OWN: returned to the caller.
     QuadMesh* mesh;
     int ix;
     int iy;

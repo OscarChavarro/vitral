@@ -62,20 +62,24 @@ public:
     The unit vector the selection faces, from its center toward a viewer
     that sees its outer side; null when its triangles have no area.
     */
+    /// BORROW (return): address of `normal`; never deleted by the caller.
     const Vector3Dd* getNormal() const;
 
     /**
     @return the geometry of the selection in the current pose (new, owned by
     the caller), or null when the model has no frames
     */
-    static Md2ViewerSelectionGeometry* build(Md2Mesh* mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry* build(Md2Mesh* meshRef,
         const Md2ViewerSelection& selection);
 
     /**
     Which strip or fan an OpenGL command is: its kind and its index in the
     list of that kind.
     */
-    static CommandList commandList(const Md2Mesh* mesh, int command);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static CommandList commandList(const Md2Mesh* meshRef, int command);
 
 private:
     static const int MAX_COMMAND_LABELS = 16;
@@ -110,25 +114,34 @@ private:
     Vector3Dd normal;
     bool hasNormal;
 
+    /// BORROW: `normalRef`: valid during the call; never deleted here.
     Md2ViewerSelectionGeometry(const java::ArrayList<float>& triangles,
         const java::ArrayList<float>& edges,
         const java::ArrayList<Md2ViewerCornerLabel>& corners,
         const java::String& description, const Vector3Dd& center,
-        const Vector3Dd* normal);
+        const Vector3Dd* normalRef);
 
     /// @return a new pose, owned by the caller
-    static Pose* pose(Md2Mesh* mesh);
-    static Md2ViewerSelectionGeometry* triangle(const Md2Mesh* mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Pose* pose(Md2Mesh* meshRef);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry* triangle(const Md2Mesh* meshRef,
         const Md2ViewerSelection& selection, const Pose& pose);
-    static Md2ViewerSelectionGeometry* command(const Md2Mesh* mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry* command(const Md2Mesh* meshRef,
         const Md2ViewerSelection& selection, const Pose& pose);
+    /// OWN (return): new object; the caller deletes it.
     static Md2ViewerSelectionGeometry* of(const Pose& pose,
         const java::ArrayList< java::ArrayList<int> >& triangles,
         const java::ArrayList<int>& vertices,
         const java::ArrayList<Md2ViewerCornerLabel>& corners,
         const java::String& description);
+    /// BORROW: `pointsRef`: valid during the call; never deleted here.
     static Vector3Dd outerNormal(const Pose& pose,
-        const java::ArrayList<int>& triangle, const Vector3Dd points[3]);
+        const java::ArrayList<int>& triangle, const Vector3Dd pointsRef[3]);
     static void put(java::ArrayList<float>& target, long offset,
                     const Vector3Dd& p);
     static java::String join(const java::ArrayList<int>& values);

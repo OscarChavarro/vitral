@@ -30,6 +30,8 @@ class _ReaderObjMaterialLibrary {
     bool isEmpty() const;
 
     /** The material with the name, or null. */
+    /// BORROW (return): material held by value in this library; valid while it lives and does not
+    /// change; null if absent.
     const SimpleMaterial* get(const java::String& name) const;
 
     /** The first material of the file. */

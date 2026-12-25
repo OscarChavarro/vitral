@@ -20,7 +20,8 @@ class ClusterTransport {
     bool coincidentSamples;
   public:
     ClusterTransport();
-    void evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQuery, WorkerScratch *scratch, double epsilon);
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call; never deleted here.
+    void evaluate(const ClusterPair &pair, const GalerkinVisibilityQuery *visibilityQueryRef, WorkerScratch *scratchRef, double epsilon);
     double getFormFactor() const;
     double getMinimumFactor() const;
     double getMaximumFactor() const;

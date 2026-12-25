@@ -5,6 +5,7 @@ class Matrix4x4d;
 // Returns false when any binary64 intermediate is not exactly representable.
 class CsgExactPlane {
 public:
-    static bool world(const double* local, const Matrix4x4d& forward, double* result);
+    /// BORROW: `localRef`, `resultRef`: valid during the call; never deleted here.
+    static bool world(const double* localRef, const Matrix4x4d& forward, double* resultRef);
 };
 #endif

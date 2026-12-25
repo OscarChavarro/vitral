@@ -16,7 +16,9 @@ Buffered text over a byte stream: the `BufferedWriter` used by the JDK.
 */
 class StreamAppendable : public Appendable, public Closeable, public Flushable {
   private:
-    OutputStream *stream;
+    /// BORROW: stream of the caller; must outlive this object, which closes it but never deletes
+    /// it.
+    OutputStream *streamRef;
     StringBuilder buffer;
 
     void
@@ -24,7 +26,7 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
         const String text = buffer.toString();
         buffer.setLength(0);
         if ( !text.isEmpty() ) {
-            stream->write(reinterpret_cast<const unsigned char *>(text.c_str()), 0, text.length());
+            streamRef->write(reinterpret_cast<const unsigned char *>(text.c_str()), 0, text.length());
         }
     }
 
@@ -37,7 +39,9 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
     }
 
   public:
-    explicit StreamAppendable(OutputStream *stream) : stream(stream), buffer() {}
+    /// BORROW: `streamRef`: stream of the caller; must outlive this object, which closes it but
+    /// never deletes it.
+    explicit StreamAppendable(OutputStream *streamRef) : streamRef(streamRef), buffer() {}
 
     StreamAppendable &
     append(const String &text) override {
@@ -60,7 +64,7 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
     void
     flush() override {
         writeBuffer();
-        stream->flush();
+        streamRef->flush();
     }
 
     void
@@ -69,10 +73,10 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
             flush();
         }
         catch ( const IOException & ) {
-            stream->close();
+            streamRef->close();
             throw;
         }
-        stream->close();
+        streamRef->close();
     }
 };
 
@@ -80,28 +84,28 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
 
 Formatter::Formatter():
     ownDestination(new StringBuilder()),
-    destination(ownDestination),
+    destinationRef(ownDestination),
     lastException(nullptr)
 {
 }
 
-Formatter::Formatter(Appendable *destination):
-    ownDestination(destination == nullptr ? new StringBuilder() : nullptr),
-    destination(destination == nullptr ? ownDestination : destination),
+Formatter::Formatter(Appendable *destinationRef):
+    ownDestination(destinationRef == nullptr ? new StringBuilder() : nullptr),
+    destinationRef(destinationRef == nullptr ? ownDestination : destinationRef),
     lastException(nullptr)
 {
 }
 
-Formatter::Formatter(PrintStream *stream):
+Formatter::Formatter(PrintStream *streamRef):
     ownDestination(nullptr),
-    destination(stream),
+    destinationRef(streamRef),
     lastException(nullptr)
 {
 }
 
-Formatter::Formatter(OutputStream *stream):
-    ownDestination(new StreamAppendable(stream)),
-    destination(ownDestination),
+Formatter::Formatter(OutputStream *streamRef):
+    ownDestination(new StreamAppendable(streamRef)),
+    destinationRef(ownDestination),
     lastException(nullptr)
 {
 }
@@ -113,32 +117,33 @@ Formatter::~Formatter() {
 
 void
 Formatter::checkOpen() const {
-    if ( destination == nullptr ) {
+    if ( destinationRef == nullptr ) {
         throw FormatterClosedException();
     }
 }
 
 void
 Formatter::recordException(const IOException &exception) {
+    /// OWN: handed to `lastException`.
     IOException *copy = new IOException(exception);
     delete lastException;
     lastException = copy;
 }
 
 Formatter &
-Formatter::format(const char *formatText, ...) {
+Formatter::format(const char *formatTextRef, ...) {
     checkOpen();
-    if ( formatText == nullptr ) {
+    if ( formatTextRef == nullptr ) {
         return *this;
     }
 
     va_list arguments;
-    va_start(arguments, formatText);
-    const String text = _CFormatter::toString(formatText, arguments);
+    va_start(arguments, formatTextRef);
+    const String text = _CFormatter::toString(formatTextRef, arguments);
     va_end(arguments);
 
     try {
-        destination->append(text);
+        destinationRef->append(text);
     }
     catch ( const IOException &exception ) {
         recordException(exception);
@@ -149,25 +154,27 @@ Formatter::format(const char *formatText, ...) {
 Appendable *
 Formatter::out() const {
     checkOpen();
-    return destination;
+    return destinationRef;
 }
 
 String
 Formatter::toString() const {
     checkOpen();
-    const StringBuilder *builder = dynamic_cast<const StringBuilder *>(destination);
-    return builder == nullptr ? String("") : builder->toString();
+    /// BORROW: `destinationRef`; valid in this function; never deleted here.
+    const StringBuilder *builderRef = dynamic_cast<const StringBuilder *>(destinationRef);
+    return builderRef == nullptr ? String("") : builderRef->toString();
 }
 
 void
 Formatter::flush() {
     checkOpen();
-    Flushable *flushable = dynamic_cast<Flushable *>(destination);
-    if ( flushable == nullptr ) {
+    /// BORROW: `destinationRef`; valid in this function; never deleted here.
+    Flushable *flushableRef = dynamic_cast<Flushable *>(destinationRef);
+    if ( flushableRef == nullptr ) {
         return;
     }
     try {
-        flushable->flush();
+        flushableRef->flush();
     }
     catch ( const IOException &exception ) {
         recordException(exception);
@@ -176,14 +183,15 @@ Formatter::flush() {
 
 void
 Formatter::close() {
-    if ( destination == nullptr ) {
+    if ( destinationRef == nullptr ) {
         return;
     }
-    Closeable *closeable = dynamic_cast<Closeable *>(destination);
-    destination = nullptr;
+    /// BORROW: `destinationRef`; valid in this function; never deleted here.
+    Closeable *closeableRef = dynamic_cast<Closeable *>(destinationRef);
+    destinationRef = nullptr;
     try {
-        if ( closeable != nullptr ) {
-            closeable->close();
+        if ( closeableRef != nullptr ) {
+            closeableRef->close();
         }
     }
     catch ( const IOException &exception ) {

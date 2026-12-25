@@ -1,11 +1,11 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOptionGroup.h"
 
-CommandLineOptionGroup::CommandLineOptionGroup(const char *name, const char *title):
-    name(name),
-    title(title),
+CommandLineOptionGroup::CommandLineOptionGroup(const char *nameRef, const char *titleRef):
+    name(nameRef),
+    title(titleRef),
     options(),
-    requirementSelector(nullptr),
+    requirementSelectorRef(nullptr),
     requirementValue(0)
 {
 }
@@ -20,7 +20,7 @@ CommandLineOptionGroup::addOption(CommandLineOption &option) {
 
 void
 CommandLineOptionGroup::setRequirement(const ChoiceOption &selector, int value) {
-    requirementSelector = &selector;
+    requirementSelectorRef = &selector;
     requirementValue = value;
 }
 
@@ -46,12 +46,12 @@ CommandLineOptionGroup::getOption(int index) const {
 
 bool
 CommandLineOptionGroup::hasRequirement() const {
-    return requirementSelector != nullptr;
+    return requirementSelectorRef != nullptr;
 }
 
 const ChoiceOption *
 CommandLineOptionGroup::getRequirementSelector() const {
-    return requirementSelector;
+    return requirementSelectorRef;
 }
 
 int
@@ -61,5 +61,5 @@ CommandLineOptionGroup::getRequirementValue() const {
 
 bool
 CommandLineOptionGroup::isApplicable() const {
-    return requirementSelector == nullptr || requirementSelector->getValue() == requirementValue;
+    return requirementSelectorRef == nullptr || requirementSelectorRef->getValue() == requirementValue;
 }

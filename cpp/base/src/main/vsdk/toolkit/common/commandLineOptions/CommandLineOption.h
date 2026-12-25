@@ -40,7 +40,9 @@ class CommandLineOption {
     CommandLineOption &operator=(const CommandLineOption &other);
 
   protected:
-    CommandLineOption(const char *name, int valueCount, const char *valueNames, const char *description);
+    /// BORROW: `nameRef`, `valueNamesRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    CommandLineOption(const char *nameRef, int valueCount, const char *valueNamesRef, const char *descriptionRef);
 
     /**
     Adds the error "option '--name': <problem>" to the diagnostics
@@ -69,10 +71,11 @@ class CommandLineOption {
 
     /**
     Makes optional the values after the first `minimumCount` ones. They end
-    at the next option, and `impliedValue` is the text that takes the place of
+    at the next option, and `impliedValueRef` is the text that takes the place of
     each one that is not given (`--turbo` as `--turbo 200`).
     */
-    void setOptionalValues(int minimumCount, const char *impliedValue);
+    /// BORROW: `impliedValueRef`: valid during the call; never deleted here.
+    void setOptionalValues(int minimumCount, const char *impliedValueRef);
 
     /**
     Whether the option goes on taking values up to the next option, each one
@@ -124,7 +127,8 @@ class CommandLineOption {
     @return false, with an error in the diagnostics, when the values do
     not fit the option
     */
-    bool parse(const java::String *values, int count, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parse(const java::String *valuesRef, int count, CommandLineDiagnostics &diagnostics);
 
     /**
     A flag that can be negated answers to `--no-<name>` too
@@ -183,7 +187,8 @@ class CommandLineOption {
     /**
     Parses exactly `getValueCount()` values (`parse` checks the count)
     */
-    virtual bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) = 0;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    virtual bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) = 0;
 };
 
 #endif

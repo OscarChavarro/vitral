@@ -16,7 +16,7 @@ TEST(GlfwSystemTest, EmptyLabelsHaveNoOpaquePixels)
             for (int x = 0; x < image->getXSize(); ++x) {
                 RGBAPixel pixel;
                 image->getPixelRgba(x, y, &pixel);
-                EXPECT_EQ(0, pixel.a);
+                EXPECT_EQ(0, pixel.getA());
             }
     }
 }
@@ -35,11 +35,11 @@ TEST(GlfwSystemTest, RasterizedLabelsPreserveColorAndScaleWithFontSize)
         for (int x = 0; x < large->getXSize(); ++x) {
             RGBAPixel pixel;
             large->getPixelRgba(x, y, &pixel);
-            EXPECT_EQ(255, static_cast<unsigned char>(pixel.r));
-            EXPECT_EQ(127, static_cast<unsigned char>(pixel.g));
-            EXPECT_EQ(0, pixel.b);
-            opaque |= pixel.a != 0;
-            transparent |= pixel.a == 0;
+            EXPECT_EQ(255, static_cast<unsigned char>(pixel.getR()));
+            EXPECT_EQ(127, static_cast<unsigned char>(pixel.getG()));
+            EXPECT_EQ(0, pixel.getB());
+            opaque |= pixel.getA() != 0;
+            transparent |= pixel.getA() == 0;
         }
     }
     EXPECT_TRUE(opaque); EXPECT_TRUE(transparent);

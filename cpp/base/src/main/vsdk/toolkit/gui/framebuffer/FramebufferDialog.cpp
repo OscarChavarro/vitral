@@ -11,16 +11,18 @@
 static constexpr int MINIMUM_STRETCHED_LINES = 3;
 
 FramebufferDialog::FramebufferDialog(const java::String &text)
-    : title(text), defaultButton(nullptr), cancelButton(nullptr), focus(nullptr), grab(nullptr), surface(nullptr),
-      theme(FramebufferTheme::monochrome()), listener(nullptr), minimumColumns(0), minimumLines(0), left(0), top(0),
-      width(0), height(0), buttonsY(0), running(false), result(nullptr) {}
+    : title(text), defaultButtonRef(nullptr), cancelButtonRef(nullptr), focusRef(nullptr), grabRef(nullptr), surfaceRef(nullptr),
+      theme(FramebufferTheme::monochrome()), listenerRef(nullptr), minimumColumns(0), minimumLines(0), left(0), top(0),
+      width(0), height(0), buttonsY(0), running(false), resultRef(nullptr) {}
 
 FramebufferDialog::~FramebufferDialog() {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
+        /// OWN: element of `controls`; deleted here.
         FramebufferControl *control = controls.get(controlIndex);
         delete control;
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
+        /// OWN: element of `buttons`; deleted here.
         FramebufferButton *button = buttons.get(buttonIndex);
         delete button;
     }
@@ -41,28 +43,29 @@ FramebufferDialog::addButton(FramebufferButton *button, bool isDefault, bool isC
     }
     buttons.add(button);
     if (isDefault) {
-        if (defaultButton) {
-            defaultButton->setDefault(false);
+        if (defaultButtonRef) {
+            defaultButtonRef->setDefault(false);
         }
-        defaultButton = button;
+        defaultButtonRef = button;
         button->setDefault(true);
     }
     if (isCancel) {
-        cancelButton = button;
+        cancelButtonRef = button;
     }
     return button;
 }
 
 void
-FramebufferDialog::setFocus(FramebufferControl *control) {
-    FramebufferControl *old = focus;
-    focus = control;
-    if (running && old != control) {
-        if (old) {
-            drawControl(old);
+FramebufferDialog::setFocus(FramebufferControl *controlRef) {
+    /// BORROW: `focusRef`; valid in this function; never deleted here.
+    FramebufferControl *oldRef = focusRef;
+    focusRef = controlRef;
+    if (running && oldRef != controlRef) {
+        if (oldRef) {
+            drawControl(oldRef);
         }
-        if (control) {
-            drawControl(control);
+        if (controlRef) {
+            drawControl(controlRef);
         }
     }
 }
@@ -75,19 +78,20 @@ FramebufferDialog::setMinimumSize(int columns, int lines) {
 
 int
 FramebufferDialog::margin() const {
-    return surface->fontWidth();
+    return surfaceRef->fontWidth();
 }
 
 int
 FramebufferDialog::spacing() const {
-    return surface->fontHeight() / 2;
+    return surfaceRef->fontHeight() / 2;
 }
 
 bool
-FramebufferDialog::isButton(const FramebufferControl *control) const {
+FramebufferDialog::isButton(const FramebufferControl *controlRef) const {
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        const FramebufferButton *button = buttons.get(buttonIndex);
-        if (button == control) {
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        const FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        if (buttonRef == controlRef) {
             return true;
         }
     }
@@ -99,29 +103,31 @@ FramebufferDialog::layout() {
     int m = margin();
     int s = spacing();
     // The decoration around the client area, as the frame lays it out.
-    frame.layout(*surface, theme, 0, 0, 1000, 1000);
+    frame.layout(*surfaceRef, theme, 0, 0, 1000, 1000);
     int decorationLeft = frame.clientX();
     int decorationTop = frame.clientY();
     int decorationWidth = 1000 - frame.clientWidth();
     int decorationHeight = 1000 - frame.clientHeight();
 
-    int contentWidth = minimumColumns * surface->fontWidth();
+    int contentWidth = minimumColumns * surfaceRef->fontWidth();
     int bodyHeight = 0;
     int stretchable = 0;
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls.get(controlIndex);
-        int w = control->preferredWidth(*surface);
+        /// BORROW: element of `controls`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = controls.get(controlIndex);
+        int w = controlRef->preferredWidth(*surfaceRef);
         contentWidth = w > contentWidth ? w : contentWidth;
-        bodyHeight += control->preferredHeight(*surface);
-        stretchable += control->isStretchable() ? 1 : 0;
+        bodyHeight += controlRef->preferredHeight(*surfaceRef);
+        stretchable += controlRef->isStretchable() ? 1 : 0;
     }
     bodyHeight += (controls.size() == 0) ? 0 : s * ((int)controls.size() - 1);
     int buttonWidth = 0;
     int buttonHeight = 0;
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons.get(buttonIndex);
-        int w = button->preferredWidth(*surface);
-        int h = button->preferredHeight(*surface);
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        int w = buttonRef->preferredWidth(*surfaceRef);
+        int h = buttonRef->preferredHeight(*surfaceRef);
         buttonWidth = w > buttonWidth ? w : buttonWidth;
         buttonHeight = h > buttonHeight ? h : buttonHeight;
     }
@@ -131,8 +137,8 @@ FramebufferDialog::layout() {
     contentWidth = rowWidth > contentWidth ? rowWidth : contentWidth;
     int buttonsHeight = count > 0 ? 2 * s + 2 + buttonHeight : 0;
 
-    int maximumWidth = surface->width() - decorationWidth - 2 * m - 2 * surface->fontWidth();
-    int maximumHeight = surface->height() - decorationHeight - 2 * m - surface->fontHeight();
+    int maximumWidth = surfaceRef->width() - decorationWidth - 2 * m - 2 * surfaceRef->fontWidth();
+    int maximumHeight = surfaceRef->height() - decorationHeight - 2 * m - surfaceRef->fontHeight();
     contentWidth = contentWidth > maximumWidth ? maximumWidth : contentWidth;
     contentWidth = contentWidth < 1 ? 1 : contentWidth;
     if (count > 0 && rowWidth > contentWidth) {
@@ -143,7 +149,7 @@ FramebufferDialog::layout() {
 
     // The room the stretchable controls gain (up to the minimum size) or lose (down to the surface's height).
     int extra = 0;
-    int wanted = minimumLines * surface->fontHeight() - bodyHeight - buttonsHeight;
+    int wanted = minimumLines * surfaceRef->fontHeight() - bodyHeight - buttonsHeight;
     if (stretchable > 0 && wanted > 0) {
         extra = wanted;
     }
@@ -155,77 +161,81 @@ FramebufferDialog::layout() {
 
     width = contentWidth + 2 * m + decorationWidth;
     height = contentHeight + 2 * m + decorationHeight;
-    left = (surface->width() - width) / 2;
-    top = (surface->height() - height) / 2;
+    left = (surfaceRef->width() - width) / 2;
+    top = (surfaceRef->height() - height) / 2;
     left = left < 0 ? 0 : left;
     top = top < 0 ? 0 : top;
-    frame.layout(*surface, theme, left, top, width, height);
+    frame.layout(*surfaceRef, theme, left, top, width, height);
 
     int cx = left + decorationLeft + m;
     int cy = top + decorationTop + m;
     int remaining = extra;
     int stretched = 0;
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls.get(controlIndex);
-        int h = control->preferredHeight(*surface);
-        if (control->isStretchable() && stretchable > 0) {
+        /// BORROW: element of `controls`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = controls.get(controlIndex);
+        int h = controlRef->preferredHeight(*surfaceRef);
+        if (controlRef->isStretchable() && stretchable > 0) {
             stretched++;
             int share = stretched == stretchable ? remaining : extra / stretchable;
             remaining -= share;
             h += share;
-            int least = MINIMUM_STRETCHED_LINES * surface->fontHeight();
+            int least = MINIMUM_STRETCHED_LINES * surfaceRef->fontHeight();
             h = h < least ? least : h;
         }
-        control->place(cx, cy, contentWidth, h);
+        controlRef->place(cx, cy, contentWidth, h);
         cy += h + s;
     }
     buttonsY = top + decorationTop + m + contentHeight - buttonHeight;
     int bx = cx + (contentWidth - rowWidth) / 2;
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons.get(buttonIndex);
-        button->place(bx, buttonsY, buttonWidth, buttonHeight);
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        buttonRef->place(bx, buttonsY, buttonWidth, buttonHeight);
         bx += buttonWidth + gap;
     }
 }
 
 void
-FramebufferDialog::drawControl(FramebufferControl *control) {
-    if (!surface || !control) {
+FramebufferDialog::drawControl(FramebufferControl *controlRef) {
+    if (!surfaceRef || !controlRef) {
         return;
     }
-    surface->beginDrawing();
-    control->draw(*surface, theme, control == focus);
-    surface->endDrawing();
+    surfaceRef->beginDrawing();
+    controlRef->draw(*surfaceRef, theme, controlRef == focusRef);
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferDialog::drawAll() {
-    FramebufferPainter painter(*surface, theme);
-    surface->beginDrawing();
-    frame.draw(*surface, theme, title.c_str(), true);
-    surface->fillRectangle(frame.clientX(), frame.clientY(), frame.clientWidth(), frame.clientHeight(), theme.getFace());
+    FramebufferPainter painter(*surfaceRef, theme);
+    surfaceRef->beginDrawing();
+    frame.draw(*surfaceRef, theme, title.c_str(), true);
+    surfaceRef->fillRectangle(frame.clientX(), frame.clientY(), frame.clientWidth(), frame.clientHeight(), theme.getFace());
     if (buttons.size() > 0) {
         int m = margin();
         painter.separator(frame.clientX() + m / 2, buttonsY - spacing() - 2, frame.clientWidth() - m);
     }
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls.get(controlIndex);
-        control->draw(*surface, theme, control == focus);
+        /// BORROW: element of `controls`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = controls.get(controlIndex);
+        controlRef->draw(*surfaceRef, theme, controlRef == focusRef);
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons.get(buttonIndex);
-        button->draw(*surface, theme, button == focus);
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        buttonRef->draw(*surfaceRef, theme, buttonRef == focusRef);
     }
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
 FramebufferDialog::show() {
-    surface->beginDrawing();
+    surfaceRef->beginDrawing();
     layout();
-    saved.capture(*surface, left, top, width, height);
+    saved.capture(*surfaceRef, left, top, width, height);
     drawAll();
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
@@ -233,39 +243,41 @@ FramebufferDialog::refreshBehind() {
     if (!running) {
         return;
     }
-    surface->beginDrawing();
+    surfaceRef->beginDrawing();
     saved.discard();
-    if (listener) {
-        listener->redrawBehind();
+    if (listenerRef) {
+        listenerRef->redrawBehind();
     }
     show();
-    surface->endDrawing();
+    surfaceRef->endDrawing();
 }
 
 void
-FramebufferDialog::redraw(FramebufferControl *control) {
+FramebufferDialog::redraw(FramebufferControl *controlRef) {
     if (running) {
-        drawControl(control);
+        drawControl(controlRef);
     }
 }
 
 void
-FramebufferDialog::close(FramebufferButton *button) {
-    result = button;
+FramebufferDialog::close(FramebufferButton *buttonRef) {
+    resultRef = buttonRef;
     running = false;
 }
 
 void
 FramebufferDialog::focusable(java::ArrayList<FramebufferControl *> &out) const {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls.get(controlIndex);
-        if (control->isFocusable()) {
-            out.add(control);
+        /// BORROW: element of `controls`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = controls.get(controlIndex);
+        if (controlRef->isFocusable()) {
+            out.add(controlRef);
         }
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons.get(buttonIndex);
-        out.add(button);
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        out.add(buttonRef);
     }
 }
 
@@ -278,7 +290,7 @@ FramebufferDialog::moveFocus(int direction) {
     }
     int index = -1;
     for (int i = 0; i < (int)order.size(); i++) {
-        if (order.get(i) == focus) {
+        if (order.get(i) == focusRef) {
             index = i;
         }
     }
@@ -290,35 +302,37 @@ FramebufferDialog::moveFocus(int direction) {
 FramebufferControl *
 FramebufferDialog::controlAt(int px, int py) const {
     for (long controlIndex = 0; controlIndex < controls.size(); controlIndex++) {
-        FramebufferControl *control = controls.get(controlIndex);
-        if (control->contains(px, py)) {
-            return control;
+        /// BORROW: element of `controls`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = controls.get(controlIndex);
+        if (controlRef->contains(px, py)) {
+            return controlRef;
         }
     }
     for (long buttonIndex = 0; buttonIndex < buttons.size(); buttonIndex++) {
-        FramebufferButton *button = buttons.get(buttonIndex);
-        if (button->contains(px, py)) {
-            return button;
+        /// BORROW: element of `buttons`; valid in this function; never deleted here.
+        FramebufferButton *buttonRef = buttons.get(buttonIndex);
+        if (buttonRef->contains(px, py)) {
+            return buttonRef;
         }
     }
     return nullptr;
 }
 
 void
-FramebufferDialog::respond(FramebufferControl *control, FramebufferResponse response) {
+FramebufferDialog::respond(FramebufferControl *controlRef, FramebufferResponse response) {
     if (response == FramebufferResponse::Ignored || response == FramebufferResponse::Consumed) {
         return;
     }
-    if (listener && listener->controlResponded(*this, control, response)) {
+    if (listenerRef && listenerRef->controlResponded(*this, controlRef, response)) {
         return;
     }
     if (response != FramebufferResponse::Activated) {
         return;
     }
-    if (isButton(control)) {
-        close(static_cast<FramebufferButton *>(control));
-    } else if (defaultButton) {
-        close(defaultButton);
+    if (isButton(controlRef)) {
+        close(static_cast<FramebufferButton *>(controlRef));
+    } else if (defaultButtonRef) {
+        close(defaultButtonRef);
     }
 }
 
@@ -335,52 +349,57 @@ FramebufferDialog::handle(const FramebufferEvent &event) {
             return;
         }
         if (key == KeyEvent::KEY_ESC) {
-            close(cancelButton);
+            close(cancelButtonRef);
             return;
         }
-        FramebufferResponse response = focus ? focus->keyPressed(event.getKey()) : FramebufferResponse::Ignored;
+        FramebufferResponse response = focusRef ? focusRef->keyPressed(event.getKey()) : FramebufferResponse::Ignored;
         if (response != FramebufferResponse::Ignored) {
-            drawControl(focus);
-            respond(focus, response);
-        } else if ((key == KeyEvent::KEY_ENTER || key == KeyEvent::KEY_NUMENTER) && defaultButton) {
-            respond(defaultButton, FramebufferResponse::Activated);
+            drawControl(focusRef);
+            respond(focusRef, response);
+        } else if ((key == KeyEvent::KEY_ENTER || key == KeyEvent::KEY_NUMENTER) && defaultButtonRef) {
+            respond(defaultButtonRef, FramebufferResponse::Activated);
         }
         return;
     }
     case FramebufferEvent::Type::MousePressed: {
-        FramebufferControl *control = controlAt(event.getMouse().getX(), event.getMouse().getY());
-        if (!control) {
+        /// BORROW: result of `FramebufferDialog::controlAt`; valid in this function; never deleted
+        /// here.
+        FramebufferControl *controlRef = controlAt(event.getMouse().getX(), event.getMouse().getY());
+        if (!controlRef) {
             return;
         }
-        if (control->isFocusable()) {
-            setFocus(control);
+        if (controlRef->isFocusable()) {
+            setFocus(controlRef);
         }
-        grab = control;
-        FramebufferResponse response = control->mouseEvent(event);
-        drawControl(control);
-        respond(control, response);
+        grabRef = controlRef;
+        FramebufferResponse response = controlRef->mouseEvent(event);
+        drawControl(controlRef);
+        respond(controlRef, response);
         return;
     }
     case FramebufferEvent::Type::MouseMoved:
     case FramebufferEvent::Type::MouseReleased: {
-        FramebufferControl *control = grab;
+        /// BORROW: `grabRef`; valid in this function; never deleted here.
+        FramebufferControl *controlRef = grabRef;
         if (event.getType() == FramebufferEvent::Type::MouseReleased) {
-            grab = nullptr;
+            grabRef = nullptr;
         }
-        if (!control) {
+        if (!controlRef) {
             return;
         }
-        FramebufferResponse response = control->mouseEvent(event);
+        FramebufferResponse response = controlRef->mouseEvent(event);
         if (response != FramebufferResponse::Ignored) {
-            drawControl(control);
+            drawControl(controlRef);
         }
-        respond(control, response);
+        respond(controlRef, response);
         return;
     }
     case FramebufferEvent::Type::MouseWheel: {
-        FramebufferControl *control = controlAt(event.getMouse().getX(), event.getMouse().getY());
-        if (control && control->mouseEvent(event) != FramebufferResponse::Ignored) {
-            drawControl(control);
+        /// BORROW: result of `FramebufferDialog::controlAt`; valid in this function; never deleted
+        /// here.
+        FramebufferControl *controlRef = controlAt(event.getMouse().getX(), event.getMouse().getY());
+        if (controlRef && controlRef->mouseEvent(event) != FramebufferResponse::Ignored) {
+            drawControl(controlRef);
         }
         return;
     }
@@ -391,25 +410,26 @@ FramebufferDialog::handle(const FramebufferEvent &event) {
 
 FramebufferButton *
 FramebufferDialog::run(Framebuffer &target, FramebufferInput &input, const FramebufferTheme &style,
-                       FramebufferDialogListener *owner) {
-    surface = &target;
+                       FramebufferDialogListener *ownerRef) {
+    surfaceRef = &target;
     theme = style;
-    listener = owner;
-    result = nullptr;
-    grab = nullptr;
-    if (!focus) {
+    listenerRef = ownerRef;
+    resultRef = nullptr;
+    grabRef = nullptr;
+    if (!focusRef) {
         java::ArrayList<FramebufferControl *> order;
         focusable(order);
-        focus = defaultButton;
+        focusRef = defaultButtonRef;
         for (long controlIndex = 0; controlIndex < order.size(); controlIndex++) {
-            FramebufferControl *control = order.get(controlIndex);
-            if (!isButton(control)) {
-                focus = control;
+            /// BORROW: element of `order`; valid in this function; never deleted here.
+            FramebufferControl *controlRef = order.get(controlIndex);
+            if (!isButton(controlRef)) {
+                focusRef = controlRef;
                 break;
             }
         }
-        if (!focus && order.size() > 0) {
-            focus = order.get(0);
+        if (!focusRef && order.size() > 0) {
+            focusRef = order.get(0);
         }
     }
     running = true;
@@ -417,25 +437,27 @@ FramebufferDialog::run(Framebuffer &target, FramebufferInput &input, const Frame
     FramebufferEvent event;
     while (running) {
         if (!input.waitEvent(event)) {
-            result = nullptr;
+            resultRef = nullptr;
             running = false;
             break;
         }
         handle(event);
     }
-    surface->beginDrawing();
+    surfaceRef->beginDrawing();
     saved.restore();
-    surface->endDrawing();
-    return result;
+    surfaceRef->endDrawing();
+    return resultRef;
 }
 
 bool
 FramebufferDialog::message(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                           FramebufferDialogListener *listener, const java::String &title, const java::String &text,
+                           FramebufferDialogListener *listenerRef, const java::String &title, const java::String &text,
                            const java::String &button) {
     FramebufferDialog dialog(title);
     dialog.setMinimumSize(30, 0);
     dialog.add(new FramebufferLabel(text));
-    FramebufferButton *ok = dialog.addButton(new FramebufferButton(button, java::String("ok")), true, true);
-    return dialog.run(surface, input, theme, listener) == ok;
+    /// BORROW: result of `FramebufferDialog::addButton`; valid in this function; never deleted
+    /// here.
+    FramebufferButton *okRef = dialog.addButton(new FramebufferButton(button, java::String("ok")), true, true);
+    return dialog.run(surface, input, theme, listenerRef) == okRef;
 }

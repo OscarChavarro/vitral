@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include <cmath>
 
-Polygon2D::Polygon2D() : currentLoop(nullptr), headNode(nullptr) { nextLoop(); }
+Polygon2D::Polygon2D() : currentLoopRef(nullptr), headNode(nullptr) { nextLoop(); }
 
 Polygon2D::~Polygon2D()
 {
@@ -16,22 +16,23 @@ Polygon2D::~Polygon2D()
     setHeadNode(nullptr);
 }
 
-void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
-void Polygon2D::addVertex(double x, double y) { currentLoop->addVertex(x,y); }
-void Polygon2D::pushVertex(double x, double y) { currentLoop->pushVertex(x,y); }
+void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoopRef->addVertex(x,y,r,g,b); }
+void Polygon2D::addVertex(double x, double y) { currentLoopRef->addVertex(x,y); }
+void Polygon2D::pushVertex(double x, double y) { currentLoopRef->pushVertex(x,y); }
 
 void Polygon2D::nextLoop()
 {
-    currentLoop = new _Polygon2DContour();
-    loops.add(currentLoop);
+    currentLoopRef = new _Polygon2DContour();
+    loops.add(currentLoopRef);
 }
 
 void Polygon2D::eraseLastLoop()
 {
     if (loops.size() <= 1) return;
-    _Polygon2DContour* last = loops.get(loops.size() - 1);
+    /// BORROW: element of `loops`; valid in this function; never deleted here.
+    _Polygon2DContour* lastRef = loops.get(loops.size() - 1);
     for (long int i = 0; i < loops.size(); ) {
-        if (loops.get(i)->getExteriorContour() == last) {
+        if (loops.get(i)->getExteriorContour() == lastRef) {
             delete loops.get(i);
             loops.remove(i);
         }
@@ -40,7 +41,7 @@ void Polygon2D::eraseLastLoop()
     if (loops.size() > 1) {
         delete loops.get(loops.size() - 1);
         loops.remove(loops.size() - 1);
-        currentLoop = loops.get(loops.size() - 1);
+        currentLoopRef = loops.get(loops.size() - 1);
     }
     classifyContourHoles();
 }
@@ -58,6 +59,7 @@ void Polygon2D::invert()
 
 double* Polygon2D::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308;
     double maxX = -1e308, maxY = -1e308;
@@ -77,10 +79,11 @@ double* Polygon2D::getMinMax() const
     return minMax;
 }
 
-static bool pointInLoop(const _Polygon2DContour* loop, double x, double y)
+/// BORROW: `loopRef`: valid during the call; never deleted here.
+static bool pointInLoop(const _Polygon2DContour* loopRef, double x, double y)
 {
     bool inside = false;
-    java::ArrayList<Vertex2D>& v = const_cast<_Polygon2DContour*>(loop)->getVertices();
+    java::ArrayList<Vertex2D>& v = const_cast<_Polygon2DContour*>(loopRef)->getVertices();
     long int n = v.size();
     if (n < 3) return false;
     for (long int i = 0, j = n - 1; i < n; j = i++) {
@@ -100,7 +103,7 @@ Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray) const
     return nullptr;
 }
 
-bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     if (std::abs(inRay.getDirection().z()) < VSDK::EPSILON) return false;
     double t = -inRay.getOrigin().z() / inRay.getDirection().z();
@@ -116,20 +119,20 @@ bool Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
     }
     if (!inside) return false;
 
-    if (outHit != nullptr) {
-        if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(t));
-        else outHit->setHitDistance(t);
-        if (outHit->needsPoint()) outHit->setPoint(p);
-        if (outHit->needsNormal()) outHit->setNormal(Vector3Dd(0,0,1));
+    if (outHitRef != nullptr) {
+        if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) outHitRef->setRay(inRay.withT(t));
+        else outHitRef->setHitDistance(t);
+        if (outHitRef->needsPoint()) outHitRef->setPoint(p);
+        if (outHitRef->needsNormal()) outHitRef->setNormal(Vector3Dd(0,0,1));
     }
     return true;
 }
 
-void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const
+void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outDataRef) const
 {
-    if (outData == nullptr) return;
-    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(intT)));
-    outData->setNormal(Vector3Dd(0,0,1));
+    if (outDataRef == nullptr) return;
+    outDataRef->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(intT)));
+    outDataRef->setNormal(Vector3Dd(0,0,1));
 }
 
 BinaryTreeNode<_Polygon2DContour*>* Polygon2D::getHeadNode() { return headNode; }
@@ -170,13 +173,16 @@ bool Polygon2D::isContourInsideContour(const java::ArrayList<Vertex2D>& contour,
     return false;
 }
 
+/// OWN: `node`: deleted by the callee.
 static void deleteTree(BinaryTreeNode<_Polygon2DContour*>* node)
 {
     while (node != nullptr) {
-        BinaryTreeNode<_Polygon2DContour*>* sibling = node->getSibling();
+        /// BORROW: result of `BinaryTreeNode::getSibling`; valid in this function; never deleted
+        /// here.
+        BinaryTreeNode<_Polygon2DContour*>* siblingRef = node->getSibling();
         deleteTree(node->getChild());
         delete node;
-        node = sibling;
+        node = siblingRef;
     }
 }
 
@@ -187,42 +193,49 @@ void Polygon2D::setHeadNode(BinaryTreeNode<_Polygon2DContour*>* node)
 }
 
 BinaryTreeNode<_Polygon2DContour*>* Polygon2D::findContainingContourNode(
-    _Polygon2DContour* contour, BinaryTreeNode<_Polygon2DContour*>* node, int& level)
+    _Polygon2DContour* contourRef, BinaryTreeNode<_Polygon2DContour*>* nodeRef, int& level)
 {
     level = 0;
-    BinaryTreeNode<_Polygon2DContour*>* child = node->getChild();
-    while (child != nullptr) {
-        if (isContourInsideContour(contour->getVertices(), child->getData()->getVertices())) {
-            node = child;
+    /// BORROW: result of `BinaryTreeNode::getSibling`, result of `BinaryTreeNode::getChild`; valid
+    /// in this function; never deleted here.
+    BinaryTreeNode<_Polygon2DContour*>* childRef = nodeRef->getChild();
+    while (childRef != nullptr) {
+        if (isContourInsideContour(contourRef->getVertices(), childRef->getData()->getVertices())) {
+            nodeRef = childRef;
             ++level;
-            child = node->getChild();
+            childRef = nodeRef->getChild();
         }
-        else child = child->getSibling();
+        else childRef = childRef->getSibling();
     }
-    return node;
+    return nodeRef;
 }
 
 void Polygon2D::insertListInBinaryTree(
-    const java::ArrayList<_Polygon2DContour*>& list, BinaryTreeNode<_Polygon2DContour*>* root)
+    const java::ArrayList<_Polygon2DContour*>& list, BinaryTreeNode<_Polygon2DContour*>* rootRef)
 {
     int level;
-    BinaryTreeNode<_Polygon2DContour*>* container = findContainingContourNode(list.get(0), root, level);
+    /// ARENA: node of the tree `headNode`; deleted with the tree.
+    BinaryTreeNode<_Polygon2DContour*>* containerRef = findContainingContourNode(list.get(0), rootRef, level);
 
     for (long int i = 0; i < list.size(); ++i) {
-        _Polygon2DContour* contour = list.get(i);
-        BinaryTreeNode<_Polygon2DContour*>* node = new BinaryTreeNode<_Polygon2DContour*>(contour);
+        /// BORROW: element of `list`; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = list.get(i);
+        /// OWN: handed to `siblingRef`, handed to `childRef`.
+        BinaryTreeNode<_Polygon2DContour*>* node = new BinaryTreeNode<_Polygon2DContour*>(contourRef);
         ++level;
         // The contours of the even levels are the holes
-        if (level % 2 == 0) contour->setExteriorContour(container->getData());
+        if (level % 2 == 0) contourRef->setExteriorContour(containerRef->getData());
         // Indicates that the contour is in the binary tree
-        contour->setFleetingFlag(true);
-        BinaryTreeNode<_Polygon2DContour*>* last = container->getChild();
-        if (last == nullptr) container->setChild(node);
+        contourRef->setFleetingFlag(true);
+        /// BORROW: result of `BinaryTreeNode::getSibling`, result of `BinaryTreeNode::getChild`;
+        /// valid in this function; never deleted here.
+        BinaryTreeNode<_Polygon2DContour*>* lastRef = containerRef->getChild();
+        if (lastRef == nullptr) containerRef->setChild(node);
         else {
-            while (last->getSibling() != nullptr) last = last->getSibling();
-            last->setSibling(node);
+            while (lastRef->getSibling() != nullptr) lastRef = lastRef->getSibling();
+            lastRef->setSibling(node);
         }
-        container = node;
+        containerRef = node;
     }
 }
 
@@ -236,20 +249,22 @@ void Polygon2D::classifyContourHoles()
     // The head node contains no data
     setHeadNode(new BinaryTreeNode<_Polygon2DContour*>(nullptr));
     for (long int i = 0; i < loops.size(); ++i) {
-        _Polygon2DContour* contour = loops.get(i);
+        /// BORROW: element of `loops`; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = loops.get(i);
         // Already in the tree, with one of the contours it contains
-        if (contour->isFleetingFlag()) continue;
+        if (contourRef->isFleetingFlag()) continue;
         java::ArrayList<_Polygon2DContour*> containers;
-        containers.add(contour);
+        containers.add(contourRef);
         for (long int j = i + 1; j < loops.size(); ++j) {
-            _Polygon2DContour* other = loops.get(j);
-            if (!other->isFleetingFlag() && isContourInsideContour(contour->getVertices(), other->getVertices())) {
-                containers.add(other);
+            /// BORROW: element of `loops`; valid in this function; never deleted here.
+            _Polygon2DContour* otherRef = loops.get(j);
+            if (!otherRef->isFleetingFlag() && isContourInsideContour(contourRef->getVertices(), otherRef->getVertices())) {
+                containers.add(otherRef);
             }
         }
         // From the outer one to the inner one
-        containers.sort([](_Polygon2DContour* const& a, _Polygon2DContour* const& b) -> int {
-            return b->compareTo(a);
+        containers.sort([](_Polygon2DContour* const& aRef, _Polygon2DContour* const& bRef) -> int {
+            return bRef->compareTo(aRef);
         });
         insertListInBinaryTree(containers, headNode);
     }

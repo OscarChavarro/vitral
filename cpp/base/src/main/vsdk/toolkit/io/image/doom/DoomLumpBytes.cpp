@@ -3,9 +3,9 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
 
-DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, int length, const char *inReader, const char *type,
-                             const char *name)
-    : reader(inReader), bytes()
+DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, int length, const char *inReaderRef, const char *typeRef,
+                             const char *nameRef)
+    : readerRef(inReaderRef), bytes()
 {
     if (length < 0)
     {
@@ -15,9 +15,11 @@ DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, int length, const char *inR
     {
         bytes.add(0);
     }
-    PersistenceLabel *label = in.startLabel(type, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(typeRef, nameRef);
     const int status = length == 0 ? PERSISTENCE_OK : in.readBytes(&bytes.get(0), 0, length);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         fail("can not read the lump");
@@ -68,7 +70,7 @@ java::String DoomLumpBytes::readText(int position, int length) const
     return text;
 }
 
-void DoomLumpBytes::fail(const char *message) const
+void DoomLumpBytes::fail(const char *messageRef) const
 {
-    throw java::IOException(java::String(reader) + ": " + message);
+    throw java::IOException(java::String(readerRef) + ": " + messageRef);
 }

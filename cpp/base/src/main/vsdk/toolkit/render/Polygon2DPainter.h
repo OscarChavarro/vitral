@@ -38,26 +38,29 @@ public:
     /**
     Adds the contours, if the configuration asks for wires, and then the
     vertices, if it asks for points.
-    @param out list receiving the primitives
-    @param polygon the polygon
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param polygonRef the polygon
+    @param qualityRef the configuration
     @param color color of the lines and points
     */
-    static void paint(Gizmo3DDrawList* out, const Polygon2D* polygon,
-                      const RendererConfiguration* quality,
+    /// BORROW: `outRef`, `polygonRef`, `qualityRef`: valid during the call; never deleted here.
+    static void paint(Gizmo3DDrawList* outRef, const Polygon2D* polygonRef,
+                      const RendererConfiguration* qualityRef,
                       const ColorRgb& color);
 
     /**
     Adds the segments of each contour of more than one vertex, from each
     vertex to the next one, and from the last one to the first one.
     */
-    static void paintContours(Gizmo3DDrawList* out, const Polygon2D* polygon,
+    /// BORROW: `outRef`, `polygonRef`: valid during the call; never deleted here.
+    static void paintContours(Gizmo3DDrawList* outRef, const Polygon2D* polygonRef,
                               const ColorRgb& color);
 
     /**
     Adds the vertices of every contour.
     */
-    static void paintVertices(Gizmo3DDrawList* out, const Polygon2D* polygon,
+    /// BORROW: `outRef`, `polygonRef`: valid during the call; never deleted here.
+    static void paintVertices(Gizmo3DDrawList* outRef, const Polygon2D* polygonRef,
                               const ColorRgb& color);
 
 private:

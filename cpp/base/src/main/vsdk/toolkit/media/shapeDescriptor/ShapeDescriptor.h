@@ -6,15 +6,22 @@
 class ShapeDescriptor : public MediaEntity {
 
 protected:
+    /// OWN: deleted in `ShapeDescriptor::setLabel`, `ShapeDescriptor::~ShapeDescriptor`.
     java::String* label;
 
 public:
-    ShapeDescriptor(const java::String* label_);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    ShapeDescriptor(const java::String* labelRef);
+    ShapeDescriptor(const ShapeDescriptor &) = delete;
+    ShapeDescriptor &operator=(const ShapeDescriptor &) = delete;
     virtual ~ShapeDescriptor();
 
+    /// OWN (return): new object; the caller deletes it.
     java::String* getLabel() const;
-    void setLabel(const java::String* label_);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    void setLabel(const java::String* labelRef);
 
+    /// OWN (return): new array, or null when there is none; the caller releases it with `delete[]`.
     virtual double* getFeatureVector() const {
         return nullptr;
     }
@@ -24,7 +31,8 @@ public:
         return 0;
     }
 
-    virtual void setFeatureVector(double* vector) {
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    virtual void setFeatureVector(double* vectorRef) {
     }
 };
 

@@ -18,14 +18,19 @@ note: the demo is not owned, and must outlive the playback.
 class DoomDemoPlayback : public WalkCommandSource
 {
   private:
-    const DoomDemo *demo;
+    /// BORROW: demo of the caller; must outlive this playback; never deleted here.
+    const DoomDemo *demoRef;
     int playerIndex;
     int tic;
 
   public:
-    explicit DoomDemoPlayback(const DoomDemo *inDemo);
+    /// BORROW: `inDemoRef`: demo of the caller; must outlive this playback; never deleted here.
+    explicit DoomDemoPlayback(const DoomDemo *inDemoRef);
 
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source
+    /// lives; never deleted by the caller.
     const WalkCommand *nextCommand() override;
+    /// BORROW (return): demo of the caller of the constructor; never deleted here.
     const DoomDemo *getDemo() const;
     int getTic() const;
     bool isFinished() const;

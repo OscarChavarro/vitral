@@ -49,15 +49,26 @@ private:
     bool hasTranslationOnlyTransform;
     bool hasIdentityTransform;
 
+    /// OWN: material given to `setMaterial`, null when it is of another owner; deleted when replaced or in
+    /// the destructor.
     SimpleMaterial* material;
-    /// False when the material is shared (see `setMaterialReference`)
-    bool ownsMaterial;
+    /// BORROW: material in use, or null: `material`, or the one of the caller of `setMaterialReference`;
+    /// never deleted through this pointer.
+    SimpleMaterial* materialRef;
+    /// OWN: texture given to `setTexture`, null when it is of another owner; deleted when replaced or in
+    /// the destructor.
     Image* texture;
-    /// False when the texture is shared (see `setTextureReference`)
-    bool ownsTexture;
+    /// BORROW: texture in use, or null: `texture`, or the one of the caller of `setTextureReference`;
+    /// never deleted through this pointer.
+    Image* textureRef;
+    /// OWN: normal map given to `setNormalMap`, null when it is of another owner; deleted when replaced or in
+    /// the destructor.
     NormalMap* normalMap;
-    /// False when the normal map is shared (see `setNormalMapReference`)
-    bool ownsNormalMap;
+    /// BORROW: normal map in use, or null: `normalMap`, or the one of the caller of `setNormalMapReference`;
+    /// never deleted through this pointer.
+    NormalMap* normalMapRef;
+    /// OWN: deleted in `SimpleBody::setNormalMap`, `SimpleBody::setNormalMapReference`,
+    /// `SimpleBody::~SimpleBody`.
     RGBImageUncompressed* normalMapRgb;
 
 
@@ -69,13 +80,21 @@ private:
     QueryPlacementStatus queryPlacementStatus() const;
     void updateTransformFlags();
     void updateDecomposedPlacement();
-    bool doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hit,
-        RayQueryWorkspace* workspace) const;
-    void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    bool doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hitRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hitRef) const;
     static bool isIdentityRotation(const Matrix4x4d& matrix);
-    bool doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHit, int requiredDetailMask,
-        RayQueryWorkspace* workspace) const;
-    bool doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOutRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    bool doIntersectionWithTranslationOnly(const Ray& inOutRay, RayHit* outHitRef, int requiredDetailMask,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOutRay, RayHit* outHitRef) const;
     static Vector3Dd scaleComponents(const Vector3Dd& value, const Vector3Dd& factors);
     static Vector3Dd normalizeIfPossible(const Vector3Dd& vector);
 
@@ -89,7 +108,9 @@ public:
     virtual Matrix4x4d getRotationInverse() const;
     virtual void setRotationInverse(const Matrix4x4d& rotationInverse);
 
+    /// BORROW (return): attribute `materialRef`; never deleted by the caller.
     virtual SimpleMaterial* getMaterial() const;
+    /// BORROW (return): attribute `materialRef`; never deleted by the caller.
     Material* getSurfaceMaterial() const override;
 
     /**
@@ -106,42 +127,57 @@ public:
     when replaced).
     @param m new material, or null
     */
+    /// OWN: `m`: ownership passes to this body; deleted when replaced or in the destructor.
     void setMaterial(SimpleMaterial* m);
 
     /**
-    Sets a material shared with other owners: this body does not delete it.
-    @param m shared material, or null
+    Sets a material shared with other owners: this body does not delete it. If
+    it is the material that this body already owns, the body keeps its ownership.
+    @param mRef shared material, or null
     */
-    void setMaterialReference(SimpleMaterial* m);
+    /// BORROW: `mRef`: material of another owner; must outlive this body or be replaced before;
+    /// never deleted here.
+    void setMaterialReference(SimpleMaterial* mRef);
 
+    /// BORROW (return): attribute `textureRef`; never deleted by the caller.
     Image* getTexture() const;
     /**
     Sets the texture, taking its ownership (it is deleted with this body or
     when replaced).
     @param in new texture, or null
     */
+    /// OWN: `in`: ownership passes to this body; deleted when replaced or in the destructor.
     void setTexture(Image* in);
     /**
     Sets a texture shared with other owners, such as a scene resource
-    (`SimpleScene::addImage`): this body does not delete it.
-    @param in shared texture, or null
+    (`SimpleScene::addImage`): this body does not delete it. If it is the
+    texture that this body already owns, the body keeps its ownership.
+    @param inRef shared texture, or null
     */
-    void setTextureReference(Image* in);
+    /// BORROW: `inRef`: image of another owner, as `SimpleScene::addImage`; must outlive this body;
+    /// never deleted here.
+    void setTextureReference(Image* inRef);
 
+    /// BORROW (return): attribute `normalMapRef`; never deleted by the caller.
     NormalMap* getNormalMap() const;
+    /// BORROW (return): attribute `normalMapRgb`; never deleted by the caller.
     RGBImageUncompressed* getNormalMapRgb() const;
     /**
     Sets the normal map, taking its ownership.
     @param in new normal map, or null
     */
+    /// OWN: `in`: ownership passes to this body; deleted when replaced or in the destructor.
     void setNormalMap(NormalMap* in);
     /**
     Sets a normal map shared with other owners, such as a scene resource
     (`SimpleScene::addNormalMap`): this body does not delete it. The body
-    keeps its own RGB encoding of the map.
-    @param in shared normal map, or null
+    keeps its own RGB encoding of the map. If it is the normal map that this
+    body already owns, the body keeps its ownership.
+    @param inRef shared normal map, or null
     */
-    void setNormalMapReference(NormalMap* in);
+    /// BORROW: `inRef`: normal map of another owner, as `SimpleScene::addNormalMap`; must outlive
+    /// this body; never deleted here.
+    void setNormalMapReference(NormalMap* inRef);
 
     virtual Vector3Dd getPosition() const;
     virtual void setPosition(const Vector3Dd& p);
@@ -161,18 +197,25 @@ public:
     */
     Vector3Dd transformNormalToWorld(const Vector3Dd& normal) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inRay) const;
     /**
     Whether the first-hit query of this body, without surface detail, is the
     one of a sphere in world coordinates.
-    @param centerAndRadius receives the four values when it is
+    @param centerAndRadiusRef receives the four values when it is
     */
-    bool queryTranslatedSphere(double* centerAndRadius) const;
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const override;
+    /// BORROW: `centerAndRadiusRef`: valid during the call; never deleted here.
+    bool queryTranslatedSphere(double* centerAndRadiusRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const override;
     int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p) const;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 };
 
 #endif

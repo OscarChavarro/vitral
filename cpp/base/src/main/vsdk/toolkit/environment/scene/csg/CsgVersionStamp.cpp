@@ -35,13 +35,17 @@ bool CsgVersionStamp::record(const CsgExpression& expression)
     if (!expression.queryStructureVersion(version)) complete=false;
     if (!expressions.add(&expression) || !expressionVersions.add(version)) return false;
     for (long int i=0;i<expression.getOperandCount();++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
-        if (!operand) { complete=false; continue; }
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
+        if (!operandRef) { complete=false; continue; }
         long long operandVersion=0;
-        if (!operand->queryModificationVersion(operandVersion)) complete=false;
-        if (!operands.add(operand) || !operandVersions.add(operandVersion)) return false;
-        const CsgExpression* child=operand->getChildExpression();
-        if (child && !record(*child)) return false;
+        if (!operandRef->queryModificationVersion(operandVersion)) complete=false;
+        if (!operands.add(operandRef) || !operandVersions.add(operandVersion)) return false;
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef->getChildExpression();
+        if (childRef && !record(*childRef)) return false;
     }
     path.remove(path.size()-1);
     return true;

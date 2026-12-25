@@ -34,7 +34,8 @@ public:
     As `readTree(String)`, with the content of the stream (that is not
     closed).
     */
-    JsonNode readTree(java::InputStream* source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    JsonNode readTree(java::InputStream* sourceRef);
 
     /**
     @return why the content of the last `readTree` is not JSON, as "<problem>

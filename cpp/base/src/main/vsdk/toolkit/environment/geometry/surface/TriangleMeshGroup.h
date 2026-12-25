@@ -16,7 +16,9 @@ private:
     java::ArrayList<TriangleMesh> meshes;
     /// Materials and textures of the meshes deleted with this group (see
     /// `takeOwnershipOfMeshResources`); a copy of the group does not own them
+    /// OWN: elements deleted in `TriangleMeshGroup::~TriangleMeshGroup`.
     java::ArrayList<SimpleMaterial*> ownedMaterials;
+    /// OWN: elements deleted in `TriangleMeshGroup::~TriangleMeshGroup`.
     java::ArrayList<Image*> ownedTextures;
 
     // Top level ray acceleration over the meshes (the TLAS role of the
@@ -24,17 +26,22 @@ private:
     // preparedMeshCount == meshes.size(); -1 when there is none.
     BinnedSahHierarchy meshHierarchy;
     // Allocates the arrays of the mesh hierarchy (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
     long int preparedMeshCount;
     double preparedBounds[6];
 
+    /// OWN (return): new object; the caller deletes it.
     double* computeMinMaxPositions() const;
     void buildMeshHierarchy();
 
 public:
     TriangleMeshGroup();
     TriangleMeshGroup(const java::ArrayList<TriangleMesh>& meshes);
+    /** The copy borrows the materials and textures of the meshes */
     TriangleMeshGroup(const TriangleMeshGroup& group);
+    TriangleMeshGroup& operator=(const TriangleMeshGroup&) = delete;
     virtual ~TriangleMeshGroup();
 
     /**
@@ -51,14 +58,21 @@ public:
     void addMesh(const TriangleMesh& mesh);
     TriangleMesh& getMeshAt(int index);
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     void calculateMinMaxPositions() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner); never deleted
+    /// here.
+    bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 
     /**
     `TriangleMesh::prepareAccelerationStructure` on every mesh and, unless
@@ -71,8 +85,11 @@ public:
     */
     /** The allocator of the arrays of the mesh hierarchy built from now on
     (each mesh has its own, `TriangleMesh::setArrayAllocator`; not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator of the group, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the group: its meshes, the hierarchy over them and its fixed
@@ -83,14 +100,18 @@ public:
 
     void prepareAccelerationStructures(TriangleMeshAccelerationMethod method);
     /** `getMinMax` from the prepared structures, when every mesh has one */
-    bool getPreparedMinMax(double* outMinMax) const;
+    /// BORROW: `outMinMaxRef`: valid during the call; never deleted here.
+    bool getPreparedMinMax(double* outMinMaxRef) const;
     /** Top level hierarchy over the meshes, or null when not prepared */
+    /// BORROW (return): address of `meshHierarchy`; never deleted by the caller.
     const BinnedSahHierarchy* getMeshHierarchy() const;
 
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance) override;
 
     java::String toString() const;
 
+    /** A copy of this group, which must outlive it (see the copy constructor) */
+    /// OWN (return): new object, as in the other surfaces; the caller deletes it.
     TriangleMeshGroup* exportToTriangleMeshGroup();
 };
 

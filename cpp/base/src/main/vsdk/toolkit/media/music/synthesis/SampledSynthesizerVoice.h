@@ -15,7 +15,9 @@ C++ port note: the region is not owned, and must live while the note is heard.
 class SampledSynthesizerVoice : public PlayedVoice
 {
   private:
-    const SampledRegion *region;
+    /// BORROW: region of an instrument of the bank, or null; must live while the note is heard;
+    /// never deleted here.
+    const SampledRegion *regionRef;
     SampledEnvelopeState envelope;
     double sampleRate;
     bool active;
@@ -72,7 +74,8 @@ class SampledSynthesizerVoice : public PlayedVoice
     /**
     Adds a block of samples of the note to the ones of both sides
     */
-    void addTo(double *leftSide, double *rightSide, int samples, double left, double right);
+    /// BORROW: `leftSideRef`, `rightSideRef`: valid during the call; never deleted here.
+    void addTo(double *leftSideRef, double *rightSideRef, int samples, double left, double right);
 };
 
 inline bool SampledSynthesizerVoice::isActive() const

@@ -18,6 +18,7 @@ class VgaFontPersistence
     static constexpr int MAXIMUM_GLYPH_HEIGHT = 32;
 
   private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char *FONT_TYPE = "vsdk.toolkit.media.font.VgaFont";
 
     VgaFontPersistence();
@@ -28,6 +29,7 @@ class VgaFontPersistence
     java::IOException when length is not that of a font of 1 to
     MAXIMUM_GLYPH_HEIGHT rows, or the font can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     static VgaFont *importFont(PersistenceElement &in, int length);
 };
 

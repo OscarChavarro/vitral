@@ -21,8 +21,11 @@ public:
     static const int MINUS = 0;
 
 private:
+    /// OWN: elements deleted in the destructor; this solid is the table of its nodes.
     CircularArrayList<_PolyhedralBoundedSolidFace*> polygonsList;
+    /// OWN: elements deleted in the destructor; this solid is the table of its nodes.
     CircularArrayList<_PolyhedralBoundedSolidEdge*> edgesList;
+    /// OWN: elements deleted in the destructor; this solid is the table of its nodes.
     CircularArrayList<_PolyhedralBoundedSolidVertex*> verticesList;
     int maxVertexId;
     int maxFaceId;
@@ -30,18 +33,27 @@ private:
 
     // C++ port: nodes unlinked by the Euler operators (see retire*). Java
     // leaves them to its garbage collector.
+    /// OWN: elements deleted in `PolyhedralBoundedSolid::~PolyhedralBoundedSolid`.
     java::ArrayList<_PolyhedralBoundedSolidFace*> retiredFaces;
+    /// OWN: elements deleted in `PolyhedralBoundedSolid::~PolyhedralBoundedSolid`.
     java::ArrayList<_PolyhedralBoundedSolidLoop*> retiredLoops;
+    /// OWN: elements deleted in `PolyhedralBoundedSolid::~PolyhedralBoundedSolid`.
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> retiredHalfEdges;
+    /// OWN: elements deleted in `PolyhedralBoundedSolid::~PolyhedralBoundedSolid`.
     java::ArrayList<_PolyhedralBoundedSolidEdge*> retiredEdges;
+    /// OWN: elements deleted in `PolyhedralBoundedSolid::~PolyhedralBoundedSolid`.
     java::ArrayList<_PolyhedralBoundedSolidVertex*> retiredVertices;
 
+    /// OWN: deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`.
     InfinitePlane** queryPlaneCache;
+    /// OWN: deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`.
     double* queryFaceAabb;
+    /// OWN: deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`.
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext* queryNumericContext;
     int queryFaceCount;
 
-    void computeFaceAabb(_PolyhedralBoundedSolidFace* face, int index);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    void computeFaceAabb(_PolyhedralBoundedSolidFace* faceRef, int index);
     bool rayReachesFaceAabb(
         const Vector3Dd& origin,
         double dirX,
@@ -54,6 +66,8 @@ private:
 
 public:
     PolyhedralBoundedSolid();
+    PolyhedralBoundedSolid(const PolyhedralBoundedSolid&) = delete;
+    PolyhedralBoundedSolid& operator=(const PolyhedralBoundedSolid&) = delete;
     virtual ~PolyhedralBoundedSolid() override;
 
     // C++ port: the Euler operators hand the nodes they unlink to these
@@ -62,21 +76,29 @@ public:
     // collector). The solid deletes them when it is deleted. A retired face
     // or loop must not hold nodes anymore: its list is emptied here, without
     // deleting the elements.
+    /// OWN: `face`: passes to `retiredFaces`; deleted in the destructor of the solid.
     void retireFace(_PolyhedralBoundedSolidFace* face);
+    /// OWN: `loop`: passes to `retiredLoops`; deleted in the destructor of the solid.
     void retireLoop(_PolyhedralBoundedSolidLoop* loop);
+    /// OWN: `he`: passes to `retiredHalfEdges`; deleted in the destructor of the solid.
     void retireHalfEdge(_PolyhedralBoundedSolidHalfEdge* he);
+    /// OWN: `edge`: passes to `retiredEdges`; deleted in the destructor of the solid.
     void retireEdge(_PolyhedralBoundedSolidEdge* edge);
+    /// OWN: `vertex`: passes to `retiredVertices`; deleted in the destructor of the solid.
     void retireVertex(_PolyhedralBoundedSolidVertex* vertex);
     /**
     C++ port: a boolean operation moves nodes between the copies of its
     operands and its result, and a node can stay listed in more than one of
     them for a while. This removes, from the lists of this solid (live and
-    retired), every node that `reference` lists (live or retired), so that
+    retired), every node that `referenceRef` lists (live or retired), so that
     each node has one owner.
     */
-    void unlistNodesOwnedBy(PolyhedralBoundedSolid* reference);
+    /// BORROW: `referenceRef`: valid during the call; never deleted here.
+    void unlistNodesOwnedBy(PolyhedralBoundedSolid* referenceRef);
 
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     _PolyhedralBoundedSolidFace* findFace(int id);
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* findVertex(int id);
 
     CircularArrayList<_PolyhedralBoundedSolidFace*>& getPolygonsList();
@@ -93,20 +115,32 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
 
     bool isValid() const;
     void setValidationState(bool flag);
 
-    void merge(PolyhedralBoundedSolid* other);
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    void merge(PolyhedralBoundedSolid* otherRef);
 
     void beginVisibilityQueries();
     void endVisibilityQueries();
     bool visibilityQueriesActive() const;
-    InfinitePlane* cachedFacePlane(int faceIndex);
+    /**
+    The plane of a face: the one of the cache during visibility queries, or
+    else `outStorage`, where the plane is computed.
+    @return null when there is no such face or it has no plane
+    */
+    /// BORROW (return): plane of `queryPlaneCache` or address of `outStorage`; never deleted by the
+    /// caller.
+    InfinitePlane* cachedFacePlane(int faceIndex, InfinitePlane& outStorage);
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext queryToleranceContext();
     bool queryRayReachesFace(
         const Vector3Dd& origin,
@@ -132,6 +166,12 @@ public:
     */
     java::String toString();
 
+    /**
+    A structural copy of this solid, as every other volume returns a new
+    solid. A caller that only reads avoids the copy when it checks first if
+    the geometry is a `PolyhedralBoundedSolid`.
+    */
+    /// OWN (return): new solid; the caller deletes it.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 };
 

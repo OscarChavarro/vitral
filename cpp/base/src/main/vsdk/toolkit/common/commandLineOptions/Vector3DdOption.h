@@ -19,10 +19,13 @@ class Vector3DdOption : public CommandLineOption {
     static void appendValue(java::StringBuilder &out, const Vector3Dd &vector);
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    Vector3DdOption(const char *name, const char *valueNames, const char *description, const Vector3Dd &defaultValue);
+    /// BORROW: `nameRef`, `valueNamesRef`, `descriptionRef`: valid during the call; never deleted
+    /// here.
+    Vector3DdOption(const char *nameRef, const char *valueNamesRef, const char *descriptionRef, const Vector3Dd &defaultValue);
 
     /**
     Components outside [minimum, maximum] are errors

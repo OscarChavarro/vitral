@@ -7,6 +7,7 @@
 // batch reused across queries stops allocating once it has reached its size.
 class CsgRayLeafBatch {
 private:
+    /// OWN: elements deleted in `CsgRayLeafBatch::~CsgRayLeafBatch`.
     java::ArrayList<CsgRayLeaf*> pool;
     long int count;
 public:
@@ -17,9 +18,13 @@ public:
     void clear();
     bool add(const CsgRayLeaf& leaf);
     // Appends an empty leaf, or returns nullptr when storage is exhausted.
+    /// BORROW (return): leaf of `pool`, or null; reused after `clear`; deleted with this batch;
+    /// never deleted by the caller.
     CsgRayLeaf* acquire();
     long int size() const;
+    /// BORROW (return): element of `pool`; never deleted by the caller.
     CsgRayLeaf* get(long int index);
+    /// BORROW (return): element of `pool`; never deleted by the caller.
     const CsgRayLeaf* get(long int index) const;
 };
 #endif

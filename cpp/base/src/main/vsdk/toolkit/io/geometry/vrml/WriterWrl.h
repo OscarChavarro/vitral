@@ -24,29 +24,42 @@ class WriterWrl {
     static const int FLUSH_SIZE = 8192;
     static const int VALUES_PER_LINE = 8;
 
-    PersistenceElement *target;
+    /// BORROW: destination of the caller of `writeDocument`; valid during the write; never deleted
+    /// here.
+    PersistenceElement *targetRef;
     int significantDigits;
     java::StringBuilder text;
     int indentation;
     bool failed;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     java::HashMap<const WrlNode *, int> references;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     java::HashMap<const WrlNode *, java::String> assignedNames;
+    /// ARENA: node of the document tables; deleted with its `WrlDocument`.
     java::HashMap<java::String, const WrlNode *> usedNames;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     java::HashMap<const WrlNode *, bool> written;
     int generatedCount;
 
-    WriterWrl(PersistenceElement *inTarget, int inSignificantDigits);
+    /// BORROW: `inTargetRef`: destination of the caller of `writeDocument`; valid during the write;
+    /// never deleted here.
+    WriterWrl(PersistenceElement *inTargetRef, int inSignificantDigits);
 
     void flush(bool always);
     void newLine();
-    void countReferences(const WrlNode *node);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    void countReferences(const WrlNode *nodeRef);
     void countStatementReferences(const WrlStatement &statement);
-    java::String nameOf(const WrlNode *node);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    java::String nameOf(const WrlNode *nodeRef);
 
     void writeStatement(const WrlStatement &statement);
-    void writeNode(const WrlNode *node);
-    void writePrototype(const WrlPrototype *prototype);
-    void writeRoute(const WrlRoute *route);
+    /// ARENA: `nodeRef`: node of the document tables; deleted with its `WrlDocument`.
+    void writeNode(const WrlNode *nodeRef);
+    /// BORROW: `prototypeRef`: valid during the call; never deleted here.
+    void writePrototype(const WrlPrototype *prototypeRef);
+    /// BORROW: `routeRef`: valid during the call; never deleted here.
+    void writeRoute(const WrlRoute *routeRef);
     void writeDeclaration(const WrlFieldDeclaration &declaration);
     void writeValue(const WrlFieldValue &value);
     void writeSingle(const WrlFieldValue &value, int index);
@@ -62,7 +75,8 @@ class WriterWrl {
     same number, else 1 to 17 digits
     @return true when every byte was written
     */
-    static bool writeDocument(const WrlDocument &document, PersistenceElement *target, int significantDigits = 0);
+    /// BORROW: `targetRef`: destination of the caller; valid during the write; never deleted here.
+    static bool writeDocument(const WrlDocument &document, PersistenceElement *targetRef, int significantDigits = 0);
 
     /// Text of a number as `writeDocument` writes it
     static java::String formatNumber(double value, int significantDigits);

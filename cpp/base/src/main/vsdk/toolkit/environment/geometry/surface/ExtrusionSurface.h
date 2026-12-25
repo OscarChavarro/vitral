@@ -133,6 +133,7 @@ public:
     bool isSolid() const;
     double getCreaseAngle() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
 
     /**
@@ -140,6 +141,7 @@ public:
     (see the class), owned by the caller, or nullptr when the faces are
     degenerate or do not make an oriented 2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const override;
 };
 

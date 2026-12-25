@@ -28,8 +28,11 @@ private:
     java::String encoding;
 
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const DOCTYPE_SYSTEM;
+    /// BORROW: string constant; never deleted.
     static const char* const INDENT;
+    /// BORROW: string constant; never deleted.
     static const char* const ENCODING;
 
     Transformer();
@@ -38,17 +41,19 @@ public:
                            const java::String& value);
 
     /**
-    @param document document to serialize
+    @param documentRef document to serialize
     @return XML text of the document
     */
-    java::String toXmlText(const org::w3c::dom::Document* document) const;
+    /// BORROW: `documentRef`: valid during the call; never deleted here.
+    java::String toXmlText(const org::w3c::dom::Document* documentRef) const;
 
     /**
-    @param document document to serialize
+    @param documentRef document to serialize
     @param file output file
     @return true on success
     */
-    bool transform(const org::w3c::dom::Document* document,
+    /// BORROW: `documentRef`: valid during the call; never deleted here.
+    bool transform(const org::w3c::dom::Document* documentRef,
                    const java::File& file) const;
 };
 

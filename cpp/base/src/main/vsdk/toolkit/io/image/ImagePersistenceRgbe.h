@@ -46,15 +46,22 @@ class ImagePersistenceRgbe : public FilePersistenceElement {
     ImagePersistenceRgbe() {}
 
     static void writeHeader(java::OutputStream &os, int width, int height);
-    static void rgbToRgbe(unsigned char *rgbe, double r, double g, double b);
+    /// BORROW: `rgbeRef`: valid during the call; never deleted here.
+    static void rgbToRgbe(unsigned char *rgbeRef, double r, double g, double b);
     static double rgbeComponentToDouble(int mantissa, int exponent);
-    static void writeScanline(java::OutputStream &os, const unsigned char *scanline, int width);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static void writeScanline(java::OutputStream &os, const unsigned char *scanlineRef, int width);
 
-    static bool readFully(java::InputStream &is, unsigned char *buffer, int length);
-    static bool readHeaderLine(java::InputStream &is, char *line, int capacity);
-    static bool readHeader(java::InputStream &is, int *width, int *height);
-    static bool readOldScanline(java::InputStream &is, unsigned char *scanline, int width);
-    static bool readScanline(java::InputStream &is, unsigned char *scanline, int width);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    static bool readFully(java::InputStream &is, unsigned char *bufferRef, int length);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static bool readHeaderLine(java::InputStream &is, char *lineRef, int capacity);
+    /// BORROW: `widthRef`, `heightRef`: valid during the call; never deleted here.
+    static bool readHeader(java::InputStream &is, int *widthRef, int *heightRef);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static bool readOldScanline(java::InputStream &is, unsigned char *scanlineRef, int width);
+    /// BORROW: `scanlineRef`: valid during the call; never deleted here.
+    static bool readScanline(java::InputStream &is, unsigned char *scanlineRef, int width);
 
   public:
     /**
@@ -62,13 +69,15 @@ class ImagePersistenceRgbe : public FilePersistenceElement {
     Components below zero are written as zero.
     @return true if the image could be written, false otherwise
     */
-    static bool exportRgbe(java::OutputStream &os, const RGBImageFloatUncompressed *image);
+    /// BORROW: `imageRef`: valid during the call; never deleted here.
+    static bool exportRgbe(java::OutputStream &os, const RGBImageFloatUncompressed *imageRef);
 
     /**
     Reads an RGBE image from the given stream (which is not closed).
     @return the image, to be deleted by the caller, or nullptr if the stream
     does not hold an RGBE image this class can read
     */
+    /// OWN (return): new object; the caller deletes it.
     static RGBImageFloatUncompressed *importRgbe(java::InputStream &is);
 };
 

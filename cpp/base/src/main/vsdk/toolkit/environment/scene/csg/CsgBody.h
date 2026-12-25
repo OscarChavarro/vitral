@@ -25,8 +25,11 @@ class CsgBody : public SimpleBody {
 private:
     CsgBodyEvaluator evaluator;
     double membershipTolerance;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     java::ArrayList<CsgTree*> nodes;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     java::ArrayList<CsgBodyOperand*> operands;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     java::ArrayList<SimpleBody*> leaves;
     bool findBoundary(const Ray& localRay, bool firstVisible, double t, RayBoundary& result) const;
     bool toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const;
@@ -45,20 +48,28 @@ public:
     // or -1 when the parent is unknown.
     long int addNode(long int parentNode, CsgOperation operation);
     // Takes ownership of the leaf, also on failure.
+    /// OWN: `leaf`: ownership passes to this body, also on failure; deleted here on failure or in
+    /// the destructor.
     bool addLeaf(long int parentNode, SimpleBody* leaf);
     long int getNodeCount() const;
     long int getLeafCount() const;
+    /// BORROW (return): element of `leaves`; never deleted by the caller.
     const SimpleBody* getLeaf(long int index) const;
     const CsgExpression& getExpression() const;
     // The one of this body and then those of each leaf, completed with it
     int getNumberOfAppearances() const override;
     SurfaceAppearance getAppearance(int index) const override;
 
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const override;
     // The boundary search of a CSG body takes no scratch from the workspace
-    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const override;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
     void getWorldBounds(GeometryBounds& result) const override;

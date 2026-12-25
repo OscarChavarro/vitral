@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/media/music/synthesis/SampledInstrument.h"
 #include "vsdk/toolkit/media/music/synthesis/SampledInstrumentBank.h"
 
-SampledInstrumentBank::SampledInstrumentBank(const SampledInstrumentMap &inMap) : map(inMap), programs(), percussions()
+SampledInstrumentBank::SampledInstrumentBank(const SampledInstrumentMap &inMap) : map(inMap), programsRef(), percussionsRef()
 {
 }
 
@@ -33,14 +33,14 @@ void SampledInstrumentBank::addInstrument(const java::String &file, SampledInstr
     {
         if (map.getProgramFile(i).equals(file))
         {
-            programs[i] = instrument;
+            programsRef[i] = instrument;
         }
     }
     for (int i = 0; i < GeneralMidi::KEYS; i++)
     {
         if (map.getPercussionFile(i).equals(file))
         {
-            percussions[i] = instrument;
+            percussionsRef[i] = instrument;
         }
     }
 }

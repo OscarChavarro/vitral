@@ -100,72 +100,137 @@ where Java gives null, and `segmentsOfGroupedArray` an empty list.
 */
 class DoomViewerElementPath {
 public:
+    /// BORROW: string constant; never deleted.
     static constexpr const char* ROOT = "wad";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* VERTEX_TYPE = "Vector2Di";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_TYPE = "DoomLine";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SIDE_TYPE = "DoomLineSide";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* SECTOR_TYPE = "DoomSector";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* NODE_TYPE = "DoomBspNode";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LEAF_TYPE = "DoomBspLeaf";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SEGMENT_TYPE = "DoomBspLineSegment";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* MUSIC_EVENT_TYPE = "MidiEvent";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* INSTRUMENT_TYPE = "FmInstrument";
 
 private:
+    /// BORROW: string constant; never deleted.
     static constexpr const char* CONTENTS = "contents";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LEVELS = "Levels";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* FLAT_TEXTURES = "FlatTextures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* WALL_TEXTURES = "WallTextures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* SPRITES = "Sprites";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* HUD = "HUD";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* GUI = "GUI";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* FONT = "FONT";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* PATCHES = "Patches";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* TEXTURES = "textures";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* TEXTURE_OFFSETS = "offsets";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* TEXTURE_PATCHES = "patches";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* DEMOS = "Demos";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* SOUNDS = "Sounds";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* MIDI = "MIDI";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* MUSIC_TRACK = "track";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* INSTRUMENT_BANK = "GENMIDI";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* INSTRUMENTS = "instruments";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* INSTRUMENT_NAMES = "names";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* VOICES = "voices";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* MODULATOR = "modulator";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* CARRIER = "carrier";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* FEEDBACK = "feedback";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* NOTE_OFFSET = "noteOffset";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* GEOMETRY = "Geometry";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BSP_2D = "Bsp2D";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* PALETTES_TYPE = "RGBColorPalette[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* COLOR_MAPS_TYPE = "DoomColorMaps";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* TEXT_SCREEN_TYPE = "DoomTextScreen";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* DEMO_TYPE = "DoomDemo";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* COMMANDS = "commands";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* COMMANDS_TYPE = "DoomTicCommand[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* THINGS = "things";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* THINGS_TYPE = "DoomMapThing[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* VERTICES = "vertices";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* VERTICES_TYPE = "Vector2Di[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINES = "lineDefs";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINES_TYPE = "DoomLine[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SIDES = "sideDefs";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SIDES_TYPE = "DoomLineSide[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* SECTORS = "sectors";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* SECTORS_TYPE = "DoomSector[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* NODES = "nodes";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* NODES_TYPE = "DoomBspNode[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SEGMENTS = "segs";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LINE_SEGMENTS_TYPE = "DoomBspLineSegment[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LEAVES = "subSectors";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* LEAVES_TYPE = "DoomBspLeaf[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* REJECT = "reject";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* REJECT_TYPE = "DoomSectorReachRejectionTable";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BLOCK_MAP = "blockMap";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BLOCK_MAP_TYPE = "DoomLineBlockGrid";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BLOCK_MAP_HEADER = "header";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BLOCK_MAP_OFFSETS = "offsets";
+    /// BORROW: string constant; never deleted.
     static constexpr const char* BLOCK_MAP_LISTS = "lists";
     static constexpr int MAXIMUM_DIGITS = 9;
 
@@ -176,6 +241,7 @@ public:
     @return the palette the path names, owned by the caller, or nullptr
     when it names no palette
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerPaletteSelection* paletteOf(
         const java::String& elementName, const java::String& type);
 
@@ -185,6 +251,7 @@ public:
     @return the light map the path names, owned by the caller, or nullptr
     when it names no light map
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerColorMapSelection* colorMapOf(
         const java::String& elementName, const java::String& type);
 
@@ -218,6 +285,7 @@ public:
     the first one of the lump when it names none, owned by the caller; null
     for any other path
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerTextureSelection* textureOf(
         const java::String& elementName);
 
@@ -237,6 +305,7 @@ public:
     inside it), with the event of the lump when the path is inside one, owned
     by the caller; nullptr for any other path
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerMusicSelection* musicOf(const java::String& elementName);
 
     /**
@@ -257,6 +326,7 @@ public:
     the path goes into its voices, owned by the caller; null for any other
     path
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerInstrumentSelection* instrumentOf(
         const java::String& elementName);
 
@@ -287,6 +357,7 @@ public:
     lump, its header (or deeper), its offsets or its lists; a block for an
     offset; a list, and maybe one of its words, for a list or deeper
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerBlockGridSelection* blockGridOf(
         const java::String& elementName, const java::String& type);
 
@@ -296,6 +367,7 @@ public:
     @return the demo the path names, owned by the caller, or nullptr when it
     names no demo
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerDemoSelection* demoOf(const java::String& elementName,
                                            const java::String& type);
 
@@ -305,6 +377,7 @@ public:
     @return the things of a map the path names, owned by the caller, or
     nullptr when it names no thing
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerThingSelection* thingOf(const java::String& elementName,
                                              const java::String& type);
 
@@ -314,6 +387,7 @@ public:
     @return the vertices of a map the path names, owned by the caller, or
     nullptr when it names no vertex
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerVertexSelection* vertexOf(
         const java::String& elementName, const java::String& type);
 
@@ -332,6 +406,7 @@ public:
     @return the lines of a map the path names, owned by the caller, or nullptr
     when it names no line
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerLineSelection* lineOf(const java::String& elementName,
                                            const java::String& type);
 
@@ -350,6 +425,7 @@ public:
     @return the sides of the lines of a map the path names, owned by the
     caller, or nullptr when it names no side
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerLineSideSelection* lineSideOf(
         const java::String& elementName, const java::String& type);
 
@@ -369,6 +445,7 @@ public:
     @return the sectors of a map the path names, owned by the caller, or
     nullptr when it names no sector
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerSectorSelection* sectorOf(
         const java::String& elementName, const java::String& type);
 
@@ -387,6 +464,7 @@ public:
     @return the nodes of the BSP of a map the path names, owned by the
     caller, or nullptr when it names no node
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerNodeSelection* nodeOf(
         const java::String& elementName, const java::String& type);
 
@@ -405,6 +483,7 @@ public:
     @return the line segments of the BSP of a map the path names, owned by
     the caller, or nullptr when it names no line segment
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerLineSegmentSelection* lineSegmentOf(
         const java::String& elementName, const java::String& type);
 
@@ -426,6 +505,7 @@ public:
     @return the leaves of the BSP of a map the path names, owned by the
     caller, or nullptr when it names no leaf
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomViewerLeafSelection* leafOf(
         const java::String& elementName, const java::String& type);
 
@@ -473,8 +553,9 @@ private:
     (`wad.contents.<folder>.<lump>` or deeper) without the folder, so that the
     lump is the third one; none for any other path
     */
+    /// BORROW: `folderRef`: valid during the call; never deleted here.
     static java::ArrayList<java::String> folderSegmentsOf(
-        const java::String& elementName, const char* folder);
+        const java::String& elementName, const char* folderRef);
 
     /**
     The name of a lump, also when the host names it with its index in its
@@ -502,14 +583,16 @@ private:
     or deeper), without the folder and the group, so that the lump is the
     third one and the array the fourth; an empty list for any other path
     */
+    /// BORROW: `groupRef`, `arrayRef`: valid during the call; never deleted here.
     static java::ArrayList<java::String> segmentsOfGroupedArray(
-        const java::String& elementName, const char* group, const char* array);
+        const java::String& elementName, const char* groupRef, const char* arrayRef);
 
     /**
     @return the index of a segment `<name>[<index>]` with 1 to
     MAXIMUM_DIGITS digits, or -1 when the segment is not one
     */
-    static int indexOf(const java::String& segment, const char* name);
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    static int indexOf(const java::String& segment, const char* nameRef);
 
     /**
     The part that the segments after the one of the instrument name

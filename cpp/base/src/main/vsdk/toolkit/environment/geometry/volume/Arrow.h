@@ -20,15 +20,21 @@ private:
     double baseRadius;
     double headRadius;
 
+    /// OWN: deleted in `Arrow::~Arrow`.
     Cone* baseCylinder;
+    /// OWN: deleted in `Arrow::~Arrow`.
     Cone* headCone;
 
-    bool doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    bool doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHitRef) const;
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(
         int nsides, int heightDivisions);
 
 public:
     Arrow(double baseLength, double headLength, double baseRadius, double headRadius);
+    Arrow(const Arrow&) = delete;
+    Arrow& operator=(const Arrow&) = delete;
     virtual ~Arrow();
 
     double getBaseLength() const;
@@ -42,11 +48,18 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions);
 };

@@ -6,12 +6,12 @@
 Starts the command with its standard input inherited, as `popen(command,
 "r")` does.
 */
-PipeInputStream::PipeInputStream(const char *command):
+PipeInputStream::PipeInputStream(const char *commandRef):
     process(nullptr)
 {
-    if ( command != nullptr && command[0] != '\0' ) {
+    if ( commandRef != nullptr && commandRef[0] != '\0' ) {
         try {
-            java::ProcessBuilder processBuilder(command);
+            java::ProcessBuilder processBuilder(commandRef);
             processBuilder.redirectInput(java::ProcessBuilder::Redirect::INHERIT);
             process = processBuilder.start();
         }
@@ -39,19 +39,19 @@ PipeInputStream::read() {
 }
 
 int
-PipeInputStream::read(unsigned char *buffer, int offset, int length) {
+PipeInputStream::read(unsigned char *bufferRef, int offset, int length) {
     if ( process == nullptr ) {
         return -1;
     }
     // As Java, a range outside the buffer reads nothing (the length of the
     // buffer is unknown here: only a null buffer and negative values)
-    if ( buffer == nullptr || offset < 0 || length < 0 ) {
+    if ( bufferRef == nullptr || offset < 0 || length < 0 ) {
         return -1;
     }
     if ( length == 0 ) {
         return 0;
     }
-    return process->getInputStream()->read(buffer, offset, length);
+    return process->getInputStream()->read(bufferRef, offset, length);
 }
 
 void

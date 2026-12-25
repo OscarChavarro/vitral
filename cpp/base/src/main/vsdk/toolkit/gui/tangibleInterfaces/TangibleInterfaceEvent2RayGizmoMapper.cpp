@@ -13,29 +13,29 @@ const double TangibleInterfaceEvent2RayGizmoMapper::DISTANCE_FACTOR = 4;
 const double TangibleInterfaceEvent2RayGizmoMapper::MAX_GIZMO_DEPTH_FACTOR = 2.5;
 const double TangibleInterfaceEvent2RayGizmoMapper::GIZMO_DEPTH_OFFSET = 14;
 
-TangibleInterfaceEvent2RayGizmoMapper::TangibleInterfaceEvent2RayGizmoMapper(Camera* camera)
-    : camera(camera)
+TangibleInterfaceEvent2RayGizmoMapper::TangibleInterfaceEvent2RayGizmoMapper(Camera* cameraRef)
+    : cameraRef(cameraRef)
 {
 }
 
-void TangibleInterfaceEvent2RayGizmoMapper::map(const TangibleInterfaceEvent& event, RayGizmo* gizmo)
+void TangibleInterfaceEvent2RayGizmoMapper::map(const TangibleInterfaceEvent& event, RayGizmo* gizmoRef)
 {
-    if ( camera == 0 || gizmo == 0 ) {
+    if ( cameraRef == 0 || gizmoRef == 0 ) {
         return;
     }
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd netPosition = event.getPosition();
     Vector3Dd netDirection = event.getRotation().rotate(MARKER_INTO_SCENE);
 
-    Vector3Dd camPos = camera->getPosition();
-    double nearPlane = camera->getNearPlaneDistance();
-    double farPlane = camera->getFarPlaneDistance();
+    Vector3Dd camPos = cameraRef->getPosition();
+    double nearPlane = cameraRef->getNearPlaneDistance();
+    double farPlane = cameraRef->getFarPlaneDistance();
 
-    Vector3Dd camRight = camera->getLeft().multiply(-1.0);
-    Vector3Dd camUp = camera->getUp();
-    Vector3Dd camFront = camera->getFront();
+    Vector3Dd camRight = cameraRef->getLeft().multiply(-1.0);
+    Vector3Dd camUp = cameraRef->getUp();
+    Vector3Dd camFront = cameraRef->getFront();
 
     double midDepth = (nearPlane + farPlane) * 0.5;
     double netZRef = 0.5;
@@ -59,7 +59,7 @@ void TangibleInterfaceEvent2RayGizmoMapper::map(const TangibleInterfaceEvent& ev
     double rollAngle = computeRollAngle(
         event.getRotation(), worldDirection, camRight, camUp, camFront);
 
-    gizmo->setRay(Ray(worldPosition, worldDirection), rollAngle);
+    gizmoRef->setRay(Ray(worldPosition, worldDirection), rollAngle);
 }
 
 double TangibleInterfaceEvent2RayGizmoMapper::computeRollAngle(

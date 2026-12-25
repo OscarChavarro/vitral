@@ -6,6 +6,7 @@ namespace
 
 /// No voice, and the two voices
 constexpr int PLACES_OF_VOICE = 3;
+/// BORROW: string constants; never deleted.
 const char *const FIELD_NAMES[] = {"tremoloVibrato", "attackDecay", "sustainRelease", "waveform", "scale", "level"};
 
 } // namespace

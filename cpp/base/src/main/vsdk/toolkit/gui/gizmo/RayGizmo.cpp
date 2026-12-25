@@ -51,8 +51,9 @@ RayGizmo::RaySnapshot::RaySnapshot(
     }
     for ( long i = 0; i < rays.size(); i++ ) {
         this->rays.add(rays.get(i));
-        Intersection* p = intersections.get(i);
-        this->intersections.add(p == 0 ? 0 : new Intersection(*p));
+        /// BORROW: element of `intersections`; valid in this function; never deleted here.
+        Intersection* pRef = intersections.get(i);
+        this->intersections.add(pRef == 0 ? 0 : new Intersection(*pRef));
     }
 }
 
@@ -61,8 +62,9 @@ RayGizmo::RaySnapshot::RaySnapshot(const RaySnapshot& other)
 {
     for ( long i = 0; i < other.rays.size(); i++ ) {
         rays.add(other.rays.get(i));
-        Intersection* p = other.intersections.get(i);
-        intersections.add(p == 0 ? 0 : new Intersection(*p));
+        /// BORROW: element of `intersections`; valid in this function; never deleted here.
+        Intersection* pRef = other.intersections.get(i);
+        intersections.add(pRef == 0 ? 0 : new Intersection(*pRef));
     }
 }
 
@@ -75,8 +77,9 @@ RayGizmo::RaySnapshot& RayGizmo::RaySnapshot::operator=(const RaySnapshot& other
     rotationAngleInRadians = other.rotationAngleInRadians;
     for ( long i = 0; i < other.rays.size(); i++ ) {
         rays.add(other.rays.get(i));
-        Intersection* p = other.intersections.get(i);
-        intersections.add(p == 0 ? 0 : new Intersection(*p));
+        /// BORROW: element of `intersections`; valid in this function; never deleted here.
+        Intersection* pRef = other.intersections.get(i);
+        intersections.add(pRef == 0 ? 0 : new Intersection(*pRef));
     }
     return *this;
 }
@@ -119,6 +122,7 @@ RayGizmo::RayGizmo(java::Function<const Ray&, Intersection*> intersectionCallbac
     // The arrow is owned by the gizmo, and shared with the normal bodies
     body->setGeometryReference(arrow);
 
+    /// OWN: handed to `material`.
     SimpleMaterial* mat = new SimpleMaterial();
     *mat = mat->withAmbient(ColorRgb(0.1, 0.0, 0.0));
     *mat = mat->withDiffuse(ColorRgb(0.9, 0.2, 0.1));
@@ -149,7 +153,6 @@ RayGizmo::~RayGizmo()
     pthread_mutex_destroy(&pendingMutex);
 
     delete currentSnapshot;
-    clearSceneArrows();
     delete dotSphere;
     delete body;
     delete arrow;
@@ -170,30 +173,36 @@ void RayGizmo::setRay(const Ray& ray, double rotationAngleInRadians)
     java::ArrayList<Ray> rays;
     java::ArrayList<Intersection*> intersections;
 
-    Intersection* primaryIntersection = intersectionCallback ? intersectionCallback.apply(ray) : 0;
+    /// BORROW: result of `Function::apply`; valid in this function; never deleted here.
+    Intersection* primaryIntersectionRef = intersectionCallback ? intersectionCallback.apply(ray) : 0;
     rays.add(ray);
-    intersections.add(primaryIntersection);
+    intersections.add(primaryIntersectionRef);
 
-    if ( intersectionCallback && primaryIntersection != 0 ) {
+    if ( intersectionCallback && primaryIntersectionRef != 0 ) {
         Ray currentRay = ray;
-        Intersection* currentIntersection = primaryIntersection;
+        /// BORROW: `primaryIntersectionRef`, `reflectedIntersectionRef`; valid in this function;
+        /// never deleted here.
+        Intersection* currentIntersectionRef = primaryIntersectionRef;
         for ( int i = 0; i < maxNumOfReflections; i++ ) {
-            Ray* reflectedRay = computeReflectedRay(currentRay, currentIntersection);
+            /// OWN: deleted in this function.
+            Ray* reflectedRay = computeReflectedRay(currentRay, currentIntersectionRef);
             if ( reflectedRay == 0 ) {
                 break;
             }
-            Intersection* reflectedIntersection = intersectionCallback.apply(*reflectedRay);
+            /// BORROW: result of `Function::apply`; valid in this function; never deleted here.
+            Intersection* reflectedIntersectionRef = intersectionCallback.apply(*reflectedRay);
             rays.add(*reflectedRay);
-            intersections.add(reflectedIntersection);
+            intersections.add(reflectedIntersectionRef);
             delete reflectedRay;
-            if ( reflectedIntersection == 0 ) {
+            if ( reflectedIntersectionRef == 0 ) {
                 break;
             }
             currentRay = rays.get(rays.size() - 1);
-            currentIntersection = reflectedIntersection;
+            currentIntersectionRef = reflectedIntersectionRef;
         }
     }
 
+    /// OWN: handed to `pendingSnapshot`.
     RaySnapshot* snap = new RaySnapshot(rotationAngleInRadians, rays, intersections);
     for ( long i = 0; i < intersections.size(); i++ ) {
         delete intersections.get(i);
@@ -276,6 +285,7 @@ std::time_t RayGizmo::getPreviousDataTime() const
 RayGizmo::RaySnapshot* RayGizmo::acquireSnapshot()
 {
     pthread_mutex_lock(&pendingMutex);
+    /// OWN: taken from `pendingSnapshot`; deleted in this function.
     RaySnapshot* snap = pendingSnapshot;
     pendingSnapshot = 0;
     pthread_mutex_unlock(&pendingMutex);
@@ -320,15 +330,15 @@ SimpleScene* RayGizmo::buildScene() const
     return buildScene(nullptr);
 }
 
-SimpleScene* RayGizmo::buildScene(const Camera* camera) const
+SimpleScene* RayGizmo::buildScene(const Camera* cameraRef) const
 {
+    /// OWN: returned to the caller.
     SimpleScene* scene = new SimpleScene();
     double arrowTotalLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
-    double thicknessScale = calculateViewThicknessScale(camera);
+    double thicknessScale = calculateViewThicknessScale(cameraRef);
 
-    clearSceneArrows();
     if ( currentSnapshot == nullptr || currentSnapshot->getRays().size() == 0 ) {
-        double missingRayLength = calculateMissingRayLength(camera,
+        double missingRayLength = calculateMissingRayLength(cameraRef,
                                                             currentPosition);
         scene->addBody(buildRayBody(
             Ray(currentPosition, currentDirection), nullptr,
@@ -339,44 +349,46 @@ SimpleScene* RayGizmo::buildScene(const Camera* camera) const
 
     // Source ray (index 0)
     Ray sourceRay = currentSnapshot->getRays().get(0);
-    Intersection* sourceIntersection = currentSnapshot->getIntersections().get(0);
-    double sourceRayLength = sourceIntersection == nullptr ?
-        calculateMissingRayLength(camera, sourceRay.getOrigin()) :
+    /// BORROW: element of a list; valid in this function; never deleted here.
+    Intersection* sourceIntersectionRef = currentSnapshot->getIntersections().get(0);
+    double sourceRayLength = sourceIntersectionRef == nullptr ?
+        calculateMissingRayLength(cameraRef, sourceRay.getOrigin()) :
         arrowTotalLength;
-    scene->addBody(buildRayBody(sourceRay, sourceIntersection, sourceRayColor,
+    scene->addBody(buildRayBody(sourceRay, sourceIntersectionRef, sourceRayColor,
         arrowTotalLength, sourceRayLength, thicknessScale));
 
-    if ( sourceIntersection == nullptr ) {
-        addDotBodies(scene, sourceRay, camera, sourceRayLength,
-            calculateVisibleNormalLength(camera, sourceRay.getOrigin()),
+    if ( sourceIntersectionRef == nullptr ) {
+        addDotBodies(scene, sourceRay, cameraRef, sourceRayLength,
+            calculateVisibleNormalLength(cameraRef, sourceRay.getOrigin()),
             sourceRayColor);
     }
     else {
-        addNormalBody(scene, sourceIntersection,
-            normalRayColors.get(0 % normalRayColors.size()), camera,
+        addNormalBody(scene, sourceIntersectionRef,
+            normalRayColors.get(0 % normalRayColors.size()), cameraRef,
             thicknessScale);
     }
 
     // Reflection bounces (index 1+)
     for ( long i = 1; i < currentSnapshot->getRays().size(); i++ ) {
         Ray reflRay = currentSnapshot->getRays().get(i);
-        Intersection* reflIntersection = currentSnapshot->getIntersections().get(i);
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        Intersection* reflIntersectionRef = currentSnapshot->getIntersections().get(i);
         ColorRgb reflColor =
             reflectedRayColors.get((i - 1) % reflectedRayColors.size());
-        double reflectedRayLength = reflIntersection == nullptr ?
-            calculateMissingRayLength(camera, reflRay.getOrigin()) :
+        double reflectedRayLength = reflIntersectionRef == nullptr ?
+            calculateMissingRayLength(cameraRef, reflRay.getOrigin()) :
             arrowTotalLength;
-        scene->addBody(buildRayBody(reflRay, reflIntersection, reflColor,
+        scene->addBody(buildRayBody(reflRay, reflIntersectionRef, reflColor,
             arrowTotalLength, reflectedRayLength, thicknessScale));
 
-        if ( reflIntersection == nullptr ) {
-            addDotBodies(scene, reflRay, camera, reflectedRayLength,
-                calculateVisibleNormalLength(camera, reflRay.getOrigin()),
+        if ( reflIntersectionRef == nullptr ) {
+            addDotBodies(scene, reflRay, cameraRef, reflectedRayLength,
+                calculateVisibleNormalLength(cameraRef, reflRay.getOrigin()),
                 reflColor);
         }
         else {
-            addNormalBody(scene, reflIntersection,
-                normalRayColors.get(i % normalRayColors.size()), camera,
+            addNormalBody(scene, reflIntersectionRef,
+                normalRayColors.get(i % normalRayColors.size()), cameraRef,
                 thicknessScale);
         }
     }
@@ -384,31 +396,26 @@ SimpleScene* RayGizmo::buildScene(const Camera* camera) const
     return scene;
 }
 
-void RayGizmo::clearSceneArrows() const
-{
-    for ( long i = 0; i < sceneArrows.size(); i++ ) {
-        delete sceneArrows.get(i);
-    }
-    sceneArrows.clear();
-}
-
 SimpleBody* RayGizmo::buildRayBody(
-    const Ray& ray, const Intersection* intersection, const ColorRgb& color,
+    const Ray& ray, const Intersection* intersectionRef, const ColorRgb& color,
     double arrowTotalLength, double displayedLength,
     double thicknessScale) const
 {
     double rayLength = displayedLength;
-    if ( intersection != nullptr ) {
-        double hitT = intersection->getT();
+    if ( intersectionRef != nullptr ) {
+        double hitT = intersectionRef->getT();
         if ( hitT > 1e-6 && arrowTotalLength > 1e-6 ) {
             rayLength = hitT;
         }
     }
+    /// OWN: handed to the new body, which deletes it.
     Arrow* rayArrow = buildRayArrow(rayLength);
-    sceneArrows.add(rayArrow);
-    return buildBody(rayArrow, ray.getOrigin(),
+    /// OWN: returned to the caller.
+    SimpleBody* rayBody = buildBody(rayArrow, ray.getOrigin(),
         rotationFromZToDirection(ray.getDirection()),
         Vector3Dd(thicknessScale, thicknessScale, 1.0), color);
+    rayBody->setGeometry(rayArrow);
+    return rayBody;
 }
 
 /**
@@ -424,26 +431,26 @@ Arrow* RayGizmo::buildRayArrow(double requestedLength)
                      ARROW_HEAD_RADIUS);
 }
 
-void RayGizmo::addNormalBody(SimpleScene* scene,
-    const Intersection* intersection, const ColorRgb& color,
-    const Camera* camera, double thicknessScale) const
+void RayGizmo::addNormalBody(SimpleScene* sceneRef,
+    const Intersection* intersectionRef, const ColorRgb& color,
+    const Camera* cameraRef, double thicknessScale) const
 {
-    if ( intersection == nullptr ) {
+    if ( intersectionRef == nullptr ) {
         return;
     }
-    Vector3Dd hitPoint = intersection->getPoint();
-    double normalLength = calculateVisibleNormalLength(camera, &hitPoint);
+    Vector3Dd hitPoint = intersectionRef->getPoint();
+    double normalLength = calculateVisibleNormalLength(cameraRef, &hitPoint);
     double arrowTotalLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
 
-    scene->addBody(buildBody(arrow, hitPoint,
-        rotationFromZToDirection(intersection->getNormal()),
+    sceneRef->addBody(buildBody(arrow, hitPoint,
+        rotationFromZToDirection(intersectionRef->getNormal()),
         Vector3Dd(0.5 * thicknessScale, 0.5 * thicknessScale,
                   normalLength / arrowTotalLength),
         color));
 }
 
-void RayGizmo::addDotBodies(SimpleScene* scene, const Ray& ray,
-    const Camera* camera, double rayLength, double normalLength,
+void RayGizmo::addDotBodies(SimpleScene* sceneRef, const Ray& ray,
+    const Camera* cameraRef, double rayLength, double normalLength,
     const ColorRgb& rayColor) const
 {
     double len = ray.getDirection().length();
@@ -452,29 +459,30 @@ void RayGizmo::addDotBodies(SimpleScene* scene, const Ray& ray,
     }
     Vector3Dd dir = ray.getDirection().multiply(1.0 / len);
     Vector3Dd origin = ray.getOrigin();
-    double sphereRadius = (camera == nullptr ?
+    double sphereRadius = (cameraRef == nullptr ?
         ARROW_BASE_RADIUS : normalLength * 0.05) / 3.0;
     double sphereScale = sphereRadius / ARROW_BASE_RADIUS;
-    double firstDotOffset = camera == nullptr ?
+    double firstDotOffset = cameraRef == nullptr ?
         rayLength * 0.25 : 2.5 * sphereRadius;
-    double dotSpacing = camera == nullptr ? rayLength * 0.25 : 3.0 * sphereRadius;
+    double dotSpacing = cameraRef == nullptr ? rayLength * 0.25 : 3.0 * sphereRadius;
 
     for ( int i = 0; i < 3; i++ ) {
         double dotDistance = rayLength + firstDotOffset + i * dotSpacing;
         Vector3Dd dotPos = origin.add(dir.multiply(dotDistance));
+        /// OWN: handed to list `simpleBodies`.
         SimpleBody* b = buildDotBody(dotSphere, dotPos, rayColor);
         b->setScale(Vector3Dd(sphereScale, sphereScale, sphereScale));
-        scene->addBody(b);
+        sceneRef->addBody(b);
     }
 }
 
 SimpleBody* RayGizmo::buildBody(
-    Arrow* geometry, const Vector3Dd& position, const Matrix4x4d& rotation,
+    Arrow* geometryRef, const Vector3Dd& position, const Matrix4x4d& rotation,
     const Vector3Dd& scale, const ColorRgb& color)
 {
+    /// OWN: returned to the caller.
     SimpleBody* b = new SimpleBody();
-    // The geometries are owned by the gizmo (see `buildScene`)
-    b->setGeometryReference(geometry);
+    b->setGeometryReference(geometryRef);
     b->setPosition(position);
     b->setRotation(rotation);
     b->setScale(scale);
@@ -482,56 +490,57 @@ SimpleBody* RayGizmo::buildBody(
     return b;
 }
 
-SimpleBody* RayGizmo::buildDotBody(Sphere* geometry, const Vector3Dd& position, const ColorRgb& color)
+SimpleBody* RayGizmo::buildDotBody(Sphere* geometryRef, const Vector3Dd& position, const ColorRgb& color)
 {
+    /// OWN: returned to the caller.
     SimpleBody* b = new SimpleBody();
     // The sphere is owned by the gizmo, and shared by all the dots
-    b->setGeometryReference(geometry);
+    b->setGeometryReference(geometryRef);
     b->setPosition(position);
     b->setMaterial(materialFromColor(color));
     return b;
 }
 
-double RayGizmo::calculateViewThicknessScale(const Camera* camera)
+double RayGizmo::calculateViewThicknessScale(const Camera* cameraRef)
 {
-    if ( camera == nullptr ) {
+    if ( cameraRef == nullptr ) {
         return 1.0;
     }
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        return 1.0 / java::Math::max(camera->getOrthogonalZoom(),
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        return 1.0 / java::Math::max(cameraRef->getOrthogonalZoom(),
                                      VSDK::EPSILON);
     }
 
-    double halfFovRadians = java::Math::toRadians(camera->getFov()) / 2.0;
+    double halfFovRadians = java::Math::toRadians(cameraRef->getFov()) / 2.0;
     double referenceHalfFovRadians =
         java::Math::toRadians(REFERENCE_VERTICAL_FOV_DEGREES) / 2.0;
     return java::Math::max(std::tan(halfFovRadians), VSDK::EPSILON) /
         std::tan(referenceHalfFovRadians);
 }
 
-double RayGizmo::calculateVisibleNormalLength(const Camera* camera,
-                                              const Vector3Dd* position)
+double RayGizmo::calculateVisibleNormalLength(const Camera* cameraRef,
+                                              const Vector3Dd* positionRef)
 {
     double legacyLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
-    if ( camera == nullptr || position == nullptr ) {
+    if ( cameraRef == nullptr || positionRef == nullptr ) {
         return legacyLength;
     }
 
-    double viewportHeight = java::Math::max(camera->getViewportYSize(), 1.0);
+    double viewportHeight = java::Math::max(cameraRef->getViewportYSize(), 1.0);
     double targetPixels = NORMAL_VIEWPORT_HEIGHT_FRACTION * viewportHeight;
     double worldPerPixel;
 
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
         double worldViewHeight = 2.0 / java::Math::max(
-            std::fabs(camera->getOrthogonalZoom()), VSDK::EPSILON);
+            std::fabs(cameraRef->getOrthogonalZoom()), VSDK::EPSILON);
         worldPerPixel = worldViewHeight / viewportHeight;
     }
     else {
-        Vector3Dd toPoint = position->subtract(camera->getPosition());
+        Vector3Dd toPoint = positionRef->subtract(cameraRef->getPosition());
         double depth = java::Math::max(
-            std::fabs(toPoint.dotProduct(camera->getFront())),
-            camera->getNearPlaneDistance());
-        double halfFovRadians = java::Math::toRadians(camera->getFov()) / 2.0;
+            std::fabs(toPoint.dotProduct(cameraRef->getFront())),
+            cameraRef->getNearPlaneDistance());
+        double halfFovRadians = java::Math::toRadians(cameraRef->getFov()) / 2.0;
         double worldViewHeight = 2.0 * depth * java::Math::max(
             std::tan(halfFovRadians), VSDK::EPSILON);
         worldPerPixel = worldViewHeight / viewportHeight;
@@ -539,29 +548,29 @@ double RayGizmo::calculateVisibleNormalLength(const Camera* camera,
     return targetPixels * worldPerPixel;
 }
 
-double RayGizmo::calculateVisibleNormalLength(const Camera* camera,
+double RayGizmo::calculateVisibleNormalLength(const Camera* cameraRef,
                                               const Vector3Dd& position)
 {
-    return calculateVisibleNormalLength(camera, &position);
+    return calculateVisibleNormalLength(cameraRef, &position);
 }
 
-double RayGizmo::calculateMissingRayLength(const Camera* camera,
+double RayGizmo::calculateMissingRayLength(const Camera* cameraRef,
                                            const Vector3Dd& origin)
 {
-    return 2.0 * calculateVisibleNormalLength(camera, &origin);
+    return 2.0 * calculateVisibleNormalLength(cameraRef, &origin);
 }
 
-Matrix4x4d RayGizmo::getRollIndicatorModelMatrix(const Camera* camera) const
+Matrix4x4d RayGizmo::getRollIndicatorModelMatrix(const Camera* cameraRef) const
 {
-    double thicknessScale = calculateViewThicknessScale(camera);
+    double thicknessScale = calculateViewThicknessScale(cameraRef);
     Matrix4x4d thickness = Matrix4x4d().scale(thicknessScale, thicknessScale,
                                               1.0);
     return body->getTransformationMatrix().multiply(thickness);
 }
 
-Matrix4x4d RayGizmo::getRollIndicatorTransformation(const Camera* camera) const
+Matrix4x4d RayGizmo::getRollIndicatorTransformation(const Camera* cameraRef) const
 {
-    return getRollIndicatorModelMatrix(camera).multiply(
+    return getRollIndicatorModelMatrix(cameraRef).multiply(
         Matrix4x4d().axisRotation(getRotationAngleInRadians(), 0, 0, 1));
 }
 
@@ -587,13 +596,13 @@ RendererConfiguration RayGizmo::createSurfaceQuality()
 }
 
 java::ArrayList<Light*> RayGizmo::selectLights(
-    const java::ArrayList<Light*>& lights, const Camera* camera,
-    PointLight* headLight)
+    const java::ArrayList<Light*>& lights, const Camera* cameraRef,
+    PointLight* headLightRef)
 {
     if ( lights.size() == 0 ) {
         java::ArrayList<Light*> selected;
-        *headLight = PointLight(camera->getPosition(), ColorRgb(1, 1, 1));
-        selected.add(headLight);
+        *headLightRef = PointLight(cameraRef->getPosition(), ColorRgb(1, 1, 1));
+        selected.add(headLightRef);
         return selected;
     }
     return lights;
@@ -640,6 +649,7 @@ RayGizmo::RollIndicatorMesh RayGizmo::buildRollIndicatorMesh()
 
 SimpleMaterial* RayGizmo::materialFromColor(const ColorRgb& color)
 {
+    /// OWN: returned to the caller.
     SimpleMaterial* m = new SimpleMaterial();
     *m = m->withAmbient(ColorRgb(color.r() * 0.1, color.g() * 0.1, color.b() * 0.1));
     *m = m->withDiffuse(color);
@@ -727,13 +737,13 @@ void RayGizmo::syncInputGizmo(const Vector3Dd& position, const Vector3Dd& direct
     inputGizmo.setValue(4, pitch * 180.0 / M_PI);
 }
 
-Ray* RayGizmo::computeReflectedRay(const Ray& incomingRay, const Intersection* intersection)
+Ray* RayGizmo::computeReflectedRay(const Ray& incomingRay, const Intersection* intersectionRef)
 {
-    if ( intersection == 0 ) {
+    if ( intersectionRef == 0 ) {
         return 0;
     }
-    Vector3Dd hitPoint = intersection->getPoint();
-    Vector3Dd normal = intersection->getNormal();
+    Vector3Dd hitPoint = intersectionRef->getPoint();
+    Vector3Dd normal = intersectionRef->getNormal();
     double normalLen = normal.length();
     if ( normalLen < VSDK::EPSILON ) {
         return 0;

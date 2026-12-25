@@ -63,6 +63,7 @@ toSystemAddress(const InetSocketAddress &address)
     return result;
 }
 
+/// OWN (return): new object; the caller deletes it.
 InetSocketAddress *
 fromSystemAddress(const sockaddr_in &address)
 {
@@ -198,7 +199,8 @@ DatagramChannel::receiveDatagram(ByteBuffer &destination)
     // A datagram is also received, and lost, when the buffer is full
     unsigned char lost;
     const bool full = !destination.hasRemaining();
-    unsigned char *bytes = full ? &lost : destination.array() + destination.position();
+    /// BORROW: result of `ByteBuffer::array`, `lost`; valid in this function; never deleted here.
+    unsigned char *bytesRef = full ? &lost : destination.array() + destination.position();
     const size_t room = full ? sizeof(lost) : static_cast<size_t>(destination.remaining());
     sockaddr_in source;
     std::memset(&source, 0, sizeof(source));
@@ -206,7 +208,7 @@ DatagramChannel::receiveDatagram(ByteBuffer &destination)
     ssize_t received;
     do {
         socklen_t length = sizeof(source);
-        received = ::recvfrom(fd, bytes, room, 0, reinterpret_cast<sockaddr *>(&source), &length);
+        received = ::recvfrom(fd, bytesRef, room, 0, reinterpret_cast<sockaddr *>(&source), &length);
         // A port that nobody listens at is not an error without a connection
     } while ( received < 0 && (errno == EINTR || errno == ECONNREFUSED) );
 
@@ -251,7 +253,7 @@ DatagramChannel::sendDatagram(ByteBuffer &source, const InetSocketAddress &targe
 }
 
 DatagramChannel &
-DatagramChannel::bind(const InetSocketAddress *local)
+DatagramChannel::bind(const InetSocketAddress *localRef)
 {
     Locked read(readLock);
     Locked write(writeLock);
@@ -260,7 +262,7 @@ DatagramChannel::bind(const InetSocketAddress *local)
     if ( bound ) {
         throw AlreadyBoundException();
     }
-    bindInternal(local == nullptr ? InetSocketAddress(0) : *local);
+    bindInternal(localRef == nullptr ? InetSocketAddress(0) : *localRef);
     return *this;
 }
 
@@ -300,6 +302,7 @@ DatagramChannel::receive(ByteBuffer &destination)
 {
     Locked read(readLock);
     beginUse();
+    /// OWN: returned to the caller.
     InetSocketAddress *sender;
     try {
         do {

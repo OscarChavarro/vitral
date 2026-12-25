@@ -1,13 +1,13 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOption.h"
 
-CommandLineOption::CommandLineOption(const char *name, int valueCount, const char *valueNames, const char *description):
-    name(name),
+CommandLineOption::CommandLineOption(const char *nameRef, int valueCount, const char *valueNamesRef, const char *descriptionRef):
+    name(nameRef),
     shortName('\0'),
     valueCount(valueCount),
     minimumValueCount(valueCount),
     impliedValue(""),
-    valueNames(valueNames == nullptr ? "" : valueNames),
-    description(description == nullptr ? "" : description),
+    valueNames(valueNamesRef == nullptr ? "" : valueNamesRef),
+    description(descriptionRef == nullptr ? "" : descriptionRef),
     given(false),
     present(false),
     toolkitNative(false),
@@ -45,9 +45,9 @@ CommandLineOption::getMinimumValueCount() const {
 }
 
 void
-CommandLineOption::setOptionalValues(int minimumCount, const char *implied) {
+CommandLineOption::setOptionalValues(int minimumCount, const char *impliedRef) {
     minimumValueCount = minimumCount;
-    impliedValue = implied;
+    impliedValue = impliedRef;
 }
 
 bool
@@ -115,7 +115,7 @@ CommandLineOption::isPresent() const {
 }
 
 bool
-CommandLineOption::parse(const java::String *values, int count, CommandLineDiagnostics &diagnostics) {
+CommandLineOption::parse(const java::String *valuesRef, int count, CommandLineDiagnostics &diagnostics) {
     present = true;
     if ( count < minimumValueCount || count > valueCount ) {
         reportValueError(diagnostics, java::String::format("needs %d value%s (%s)",
@@ -124,11 +124,12 @@ CommandLineOption::parse(const java::String *values, int count, CommandLineDiagn
     }
     bool valid;
     if ( count == valueCount ) {
-        valid = parseValues(values, diagnostics);
+        valid = parseValues(valuesRef, diagnostics);
     } else {
+        /// OWN: deleted in this function.
         java::String *complete = new java::String[valueCount];
         for ( int i = 0; i < valueCount; i++ ) {
-            complete[i] = i < count ? values[i] : impliedValue;
+            complete[i] = i < count ? valuesRef[i] : impliedValue;
         }
         valid = parseValues(complete, diagnostics);
         delete[] complete;

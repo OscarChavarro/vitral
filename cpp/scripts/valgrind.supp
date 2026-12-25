@@ -1,0 +1,17 @@
+# Suppressions of the Valgrind runs of the C++ port (phase 4 of
+# doc/rustPreparationPlan.md). Only for memory of system libraries, each one
+# with its reason. Use: valgrind --suppressions=cpp/scripts/valgrind.supp ...
+
+# libX11 loads the tables of the locale the first time that a key event is
+# translated (XLookupString) and keeps them for the whole process. They are not
+# leaked again by later calls, and Xlib has no function to release them.
+{
+   Xlib-locale-tables-of-XLookupString
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:_XkbGetCharset
+   fun:XkbTranslateKeySym
+   fun:XLookupString
+   ...
+}

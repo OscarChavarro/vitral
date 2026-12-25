@@ -37,6 +37,7 @@ public:
         result = 31u * result + static_cast<unsigned int>(y_);
         return static_cast<int>(result);
     }
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 };
 

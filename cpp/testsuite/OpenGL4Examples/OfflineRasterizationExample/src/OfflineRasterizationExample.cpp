@@ -165,9 +165,9 @@ static bool matchesReference(RGBImageUncompressed* image, const java::String& re
             reference->getPixelRgb(x, y, &expected);
             image->getPixelRgb(x, y, &actual);
             int differences[3] = {
-                (int)(unsigned char)expected.r - (int)(unsigned char)actual.r,
-                (int)(unsigned char)expected.g - (int)(unsigned char)actual.g,
-                (int)(unsigned char)expected.b - (int)(unsigned char)actual.b
+                (int)(unsigned char)expected.getR() - (int)(unsigned char)actual.getR(),
+                (int)(unsigned char)expected.getG() - (int)(unsigned char)actual.getG(),
+                (int)(unsigned char)expected.getB() - (int)(unsigned char)actual.getB()
             };
             bool different = false;
             for ( int i = 0; i < 3; i++ ) {

@@ -222,10 +222,10 @@ TEST(Rasterizer2DTest, given_vertexColors_when_smoothFilled_then_eachPixelIsThei
                 EXPECT_TRUE(p.isBlack()) << x << ", " << y;
                 continue;
             }
-            int red = p.r & 0xFF;
-            int blue = p.b & 0xFF;
+            int red = p.getR() & 0xFF;
+            int blue = p.getB() & 0xFF;
             EXPECT_LT(red, previousRed) << x << ", " << y;
-            EXPECT_EQ(0, p.g & 0xFF);
+            EXPECT_EQ(0, p.getG() & 0xFF);
             // The weights add one: truncation loses less than a level each
             EXPECT_GE(red + blue, 254) << x << ", " << y;
             EXPECT_LE(red + blue, 255) << x << ", " << y;
@@ -234,8 +234,8 @@ TEST(Rasterizer2DTest, given_vertexColors_when_smoothFilled_then_eachPixelIsThei
     }
     // The center is at the same distance of the four vertices
     image.getPixelRgb(2, 2, &p);
-    EXPECT_EQ(127, p.r & 0xFF);
-    EXPECT_EQ(127, p.b & 0xFF);
+    EXPECT_EQ(127, p.getR() & 0xFF);
+    EXPECT_EQ(127, p.getB() & 0xFF);
 }
 
 TEST(Rasterizer2DTest, given_colorsOutOfRange_when_smoothFilled_then_theyAreClampedToTheChannelRange)
@@ -255,9 +255,9 @@ TEST(Rasterizer2DTest, given_colorsOutOfRange_when_smoothFilled_then_theyAreClam
     // Assert
     RGBPixel p;
     image.getPixelRgb(1, 1, &p);
-    EXPECT_EQ(255, p.r & 0xFF);
-    EXPECT_EQ(0, p.g & 0xFF);
-    EXPECT_GE(p.b & 0xFF, 254);
+    EXPECT_EQ(255, p.getR() & 0xFF);
+    EXPECT_EQ(0, p.getG() & 0xFF);
+    EXPECT_GE(p.getB() & 0xFF, 254);
 }
 
 TEST(Rasterizer2DTest, given_calligraphicLines_when_exported_then_theUnitSquareIsTheWholeImageWithYUp)
@@ -276,7 +276,7 @@ TEST(Rasterizer2DTest, given_calligraphicLines_when_exported_then_theUnitSquareI
     EXPECT_EQ("###.#\n...#.\n..#..\n.#...\n#....\n", textOf(image));
     RGBPixel p;
     image.getPixelRgb(2, 2, &p);
-    EXPECT_EQ(255, p.r & 0xFF);
-    EXPECT_EQ(255, p.g & 0xFF);
-    EXPECT_EQ(255, p.b & 0xFF);
+    EXPECT_EQ(255, p.getR() & 0xFF);
+    EXPECT_EQ(255, p.getG() & 0xFF);
+    EXPECT_EQ(255, p.getB() & 0xFF);
 }

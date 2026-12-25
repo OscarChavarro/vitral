@@ -11,6 +11,7 @@ Group of buttons, referencing commands owned by the `Widget` context.
 */
 class WidgetButtonGroup : public WidgetElement {
 private:
+    /// BORROW: commands of the `Widget` context; deleted in `Widget::~Widget`; never deleted here.
     java::ArrayList<WidgetCommand*> commands;
     java::String name;
 
@@ -23,7 +24,8 @@ public:
     static const int HORIZONTAL = 1;
     static const int VERTICAL = 2;
 
-    explicit WidgetButtonGroup(Widget* parent);
+    /// BORROW: `parentRef`: kept in attribute `contextRef` (see its owner); never deleted here.
+    explicit WidgetButtonGroup(Widget* parentRef);
     virtual ~WidgetButtonGroup() {}
 
     void setShowText(bool f);

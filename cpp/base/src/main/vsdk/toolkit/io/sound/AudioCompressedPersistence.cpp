@@ -15,9 +15,11 @@ AudioCompressed *AudioCompressedPersistence::importAudio(PersistenceElement &in,
     {
         bytes.add(0);
     }
-    PersistenceLabel *label = in.startLabel("vsdk.toolkit.media.sound.AudioCompressed", "audio");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel("vsdk.toolkit.media.sound.AudioCompressed", "audio");
     const int status = length == 0 ? PERSISTENCE_OK : in.readBytes(&bytes.get(0), 0, length);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         throw java::IOException("AudioCompressedPersistence: can not read the sound");

@@ -97,6 +97,7 @@ void checkParenthesis(const java::ArrayList<java::String>& tokens)
     }
 }
 
+/// OWN: `node`: deleted by the callee.
 void deleteNode(_AlgebraicExpressionNode* node)
 {
     delete node;
@@ -136,13 +137,14 @@ java::String AlgebraicExpression::toString() const
 
 double AlgebraicExpression::getVariableValue(const java::String& name) const
 {
-    const double* val = values.get(name);
-    if ( val == nullptr ) {
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const double* valRef = values.get(name);
+    if ( valRef == nullptr ) {
         throw AlgebraicExpressionException(
             java::String("AlgebraicExpression.getVariableValue: Variable \"") +
             name + "\" not defined");
     }
-    return *val;
+    return *valRef;
 }
 
 bool AlgebraicExpression::isOperator(const java::String& cad)
@@ -314,6 +316,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
             return new _AlgebraicExpressionConstantNode(
                 -parseNumber(tokens.get(0)));
         }
+        /// OWN: deleted in this function, returned to the caller.
         _AlgebraicExpressionUnaryOperatorNode* uo;
         uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
         try {
@@ -337,6 +340,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
                 java::String("Parse error, missing operator after \"") +
                 functionName + "\"");
         }
+        /// OWN: deleted in this function, returned to the caller.
         _AlgebraicExpressionUnaryOperatorNode* uo;
         uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
         tokens.remove((long)0);
@@ -362,6 +366,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         rightTokens.add(tokens.get(i));
     }
 
+    /// OWN: deleted in this function, returned to the caller.
     _AlgebraicExpressionBinaryOperatorNode* bo;
     bo = new _AlgebraicExpressionBinaryOperatorNode(this, op);
     try {
@@ -381,6 +386,7 @@ void AlgebraicExpression::setExpression(const java::String& regexp)
     checkParenthesis(tokens);
 
     //-----------------------------------------------------------------
+    /// OWN: handed to `root`.
     _AlgebraicExpressionNode* newRoot = buildExpressionTree(tokens);
     deleteNode(root);
     root = newRoot;
@@ -413,14 +419,14 @@ java::String _AlgebraicExpressionConstantNode::toString() const
 }
 
 _AlgebraicExpressionVariableNode::_AlgebraicExpressionVariableNode(
-    const AlgebraicExpression* parent, const java::String& name)
-    : parent(parent), name(name)
+    const AlgebraicExpression* parentRef, const java::String& name)
+    : parentRef(parentRef), name(name)
 {
 }
 
 double _AlgebraicExpressionVariableNode::eval() const
 {
-    return parent->getVariableValue(name);
+    return parentRef->getVariableValue(name);
 }
 
 java::String _AlgebraicExpressionVariableNode::toString() const
@@ -429,8 +435,8 @@ java::String _AlgebraicExpressionVariableNode::toString() const
 }
 
 _AlgebraicExpressionUnaryOperatorNode::_AlgebraicExpressionUnaryOperatorNode(
-    const AlgebraicExpression* parent, const java::String& operatorName)
-    : parent(parent), operatorName(operatorName), operand(nullptr)
+    const AlgebraicExpression* parentRef, const java::String& operatorName)
+    : parentRef(parentRef), operatorName(operatorName), operand(nullptr)
 {
 }
 
@@ -536,8 +542,8 @@ java::String _AlgebraicExpressionUnaryOperatorNode::toString() const
 }
 
 _AlgebraicExpressionBinaryOperatorNode::_AlgebraicExpressionBinaryOperatorNode(
-    const AlgebraicExpression* parent, char op)
-    : parent(parent), operatorChar(op), leftOperand(nullptr),
+    const AlgebraicExpression* parentRef, char op)
+    : parentRef(parentRef), operatorChar(op), leftOperand(nullptr),
       rightOperand(nullptr)
 {
 }

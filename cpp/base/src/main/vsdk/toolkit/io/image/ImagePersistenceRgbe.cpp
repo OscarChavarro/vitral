@@ -28,17 +28,17 @@ component. Colors whose largest component is at most 1e-32 (black, or with
 all components negative) are stored as zero, and so are negative components.
 */
 void
-ImagePersistenceRgbe::rgbToRgbe(unsigned char *rgbe, double r, double g, double b) {
+ImagePersistenceRgbe::rgbToRgbe(unsigned char *rgbeRef, double r, double g, double b) {
     double d = r > g ? r : g;
     if ( b > d ) {
         d = b;
     }
 
     if ( !(d > 1e-32) ) {
-        rgbe[RED] = 0;
-        rgbe[GREEN] = 0;
-        rgbe[BLUE] = 0;
-        rgbe[EXPONENT] = 0;
+        rgbeRef[RED] = 0;
+        rgbeRef[GREEN] = 0;
+        rgbeRef[BLUE] = 0;
+        rgbeRef[EXPONENT] = 0;
         return;
     }
 
@@ -47,20 +47,20 @@ ImagePersistenceRgbe::rgbToRgbe(unsigned char *rgbe, double r, double g, double 
     int e = java::Math::getExponent(d);
     if ( e >= 255 - EXPONENT_EXCESS ) {
         // Too large for the exponent byte: the brightest representable value
-        rgbe[RED] = 255;
-        rgbe[GREEN] = 255;
-        rgbe[BLUE] = 255;
-        rgbe[EXPONENT] = 255;
+        rgbeRef[RED] = 255;
+        rgbeRef[GREEN] = 255;
+        rgbeRef[BLUE] = 255;
+        rgbeRef[EXPONENT] = 255;
         return;
     }
     e++;
     const double mantissa = java::Math::scalb(d, -e);
     d = mantissa * 255.9999 / d;
 
-    rgbe[RED] = r > 0.0 ? static_cast<unsigned char>(r * d) : 0;
-    rgbe[GREEN] = g > 0.0 ? static_cast<unsigned char>(g * d) : 0;
-    rgbe[BLUE] = b > 0.0 ? static_cast<unsigned char>(b * d) : 0;
-    rgbe[EXPONENT] = static_cast<unsigned char>(e + EXPONENT_EXCESS);
+    rgbeRef[RED] = r > 0.0 ? static_cast<unsigned char>(r * d) : 0;
+    rgbeRef[GREEN] = g > 0.0 ? static_cast<unsigned char>(g * d) : 0;
+    rgbeRef[BLUE] = b > 0.0 ? static_cast<unsigned char>(b * d) : 0;
+    rgbeRef[EXPONENT] = static_cast<unsigned char>(e + EXPONENT_EXCESS);
 }
 
 /**
@@ -79,15 +79,16 @@ Writes a scanline of RGBE pixels: run length encoded by component when its
 width allows it, flat otherwise
 */
 void
-ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char *scanline, int width) {
+ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char *scanlineRef, int width) {
     if ( width < MINIMUM_ENCODED_SCANLINE_LENGTH || width > MAXIMUM_ENCODED_SCANLINE_LENGTH ) {
-        writeBytes(os, scanline, BYTES_PER_PIXEL * width);
+        writeBytes(os, scanlineRef, BYTES_PER_PIXEL * width);
         return;
     }
 
     // A component takes at most 2 bytes per pixel plus one: each run (of at
     // least 2 pixels) takes 2 bytes, and each non-run one byte more than its
     // pixels, with at most one non-run more than runs
+    /// OWN: deleted in this function.
     unsigned char *encoded = new unsigned char[4 + BYTES_PER_PIXEL * (2 * width + 1)];
     int n = 0;
 
@@ -106,7 +107,7 @@ ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char 
             for ( begin = j; begin < width; begin += count ) {
                 for ( count = 1;
                       count < 127 && begin + count < width
-                      && scanline[(begin + count) * BYTES_PER_PIXEL + i] == scanline[begin * BYTES_PER_PIXEL + i];
+                      && scanlineRef[(begin + count) * BYTES_PER_PIXEL + i] == scanlineRef[begin * BYTES_PER_PIXEL + i];
                       count++ ) {
                 }
                 if ( count >= MINIMUM_RUN_LENGTH ) {
@@ -117,11 +118,11 @@ ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char 
 
             if ( begin - j > 1 && begin - j < MINIMUM_RUN_LENGTH ) {
                 int c2 = j + 1;
-                while ( scanline[(c2++) * BYTES_PER_PIXEL + i] == scanline[j * BYTES_PER_PIXEL + i] ) {
+                while ( scanlineRef[(c2++) * BYTES_PER_PIXEL + i] == scanlineRef[j * BYTES_PER_PIXEL + i] ) {
                     if ( c2 == begin ) {
                         // Short run
                         encoded[n++] = static_cast<unsigned char>(128 + begin - j);
-                        encoded[n++] = scanline[j * BYTES_PER_PIXEL + i];
+                        encoded[n++] = scanlineRef[j * BYTES_PER_PIXEL + i];
                         j = begin;
                         break;
                     }
@@ -135,13 +136,13 @@ ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char 
                 }
                 encoded[n++] = static_cast<unsigned char>(c2);
                 while ( c2-- ) {
-                    encoded[n++] = scanline[(j++) * BYTES_PER_PIXEL + i];
+                    encoded[n++] = scanlineRef[(j++) * BYTES_PER_PIXEL + i];
                 }
             }
             if ( count >= MINIMUM_RUN_LENGTH ) {
                 // Run
                 encoded[n++] = static_cast<unsigned char>(128 + count);
-                encoded[n++] = scanline[begin * BYTES_PER_PIXEL + i];
+                encoded[n++] = scanlineRef[begin * BYTES_PER_PIXEL + i];
             } else {
                 count = 0;
             }
@@ -153,19 +154,20 @@ ImagePersistenceRgbe::writeScanline(java::OutputStream &os, const unsigned char 
 }
 
 bool
-ImagePersistenceRgbe::exportRgbe(java::OutputStream &os, const RGBImageFloatUncompressed *image) {
-    if ( image == nullptr || image->getXSize() <= 0 || image->getYSize() <= 0 ) {
+ImagePersistenceRgbe::exportRgbe(java::OutputStream &os, const RGBImageFloatUncompressed *imageRef) {
+    if ( imageRef == nullptr || imageRef->getXSize() <= 0 || imageRef->getYSize() <= 0 ) {
         return false;
     }
 
-    const int width = image->getXSize();
-    const int height = image->getYSize();
+    const int width = imageRef->getXSize();
+    const int height = imageRef->getYSize();
     writeHeader(os, width, height);
 
+    /// OWN: deleted in this function.
     unsigned char *scanline = new unsigned char[BYTES_PER_PIXEL * width];
     for ( int y = 0; y < height; y++ ) {
         for ( int x = 0; x < width; x++ ) {
-            const ColorRgb color = image->getPixel(x, y);
+            const ColorRgb color = imageRef->getPixel(x, y);
             rgbToRgbe(&scanline[x * BYTES_PER_PIXEL], color.getR(), color.getG(), color.getB());
         }
         writeScanline(os, scanline, width);
@@ -175,10 +177,10 @@ ImagePersistenceRgbe::exportRgbe(java::OutputStream &os, const RGBImageFloatUnco
 }
 
 bool
-ImagePersistenceRgbe::readFully(java::InputStream &is, unsigned char *buffer, int length) {
+ImagePersistenceRgbe::readFully(java::InputStream &is, unsigned char *bufferRef, int length) {
     int offset = 0;
     while ( offset < length ) {
-        const int numRead = is.read(buffer, offset, length - offset);
+        const int numRead = is.read(bufferRef, offset, length - offset);
         if ( numRead <= 0 ) {
             return false;
         }
@@ -192,7 +194,7 @@ Reads a header line without its end of line. False at the end of the stream
 or for a line longer than the capacity of the buffer.
 */
 bool
-ImagePersistenceRgbe::readHeaderLine(java::InputStream &is, char *line, int capacity) {
+ImagePersistenceRgbe::readHeaderLine(java::InputStream &is, char *lineRef, int capacity) {
     int length = 0;
     while ( true ) {
         const int c = is.read();
@@ -205,14 +207,14 @@ ImagePersistenceRgbe::readHeaderLine(java::InputStream &is, char *line, int capa
         if ( length >= capacity - 1 ) {
             return false;
         }
-        line[length++] = static_cast<char>(c);
+        lineRef[length++] = static_cast<char>(c);
     }
-    line[length] = '\0';
+    lineRef[length] = '\0';
     return true;
 }
 
 bool
-ImagePersistenceRgbe::readHeader(java::InputStream &is, int *width, int *height) {
+ImagePersistenceRgbe::readHeader(java::InputStream &is, int *widthRef, int *heightRef) {
     char line[1024];
     if ( !readHeaderLine(is, line, sizeof(line)) || std::strncmp(line, "#?", 2) != 0 ) {
         return false;
@@ -236,34 +238,35 @@ ImagePersistenceRgbe::readHeader(java::InputStream &is, int *width, int *height)
         return false;
     }
     char trailing;
-    if ( std::sscanf(line, "-Y %d +X %d%c", height, width, &trailing) != 2 ) {
+    if ( std::sscanf(line, "-Y %d +X %d%c", heightRef, widthRef, &trailing) != 2 ) {
         return false;
     }
-    return *width > 0 && *height > 0;
+    return *widthRef > 0 && *heightRef > 0;
 }
 
 /**
 Reads the rest of a flat scanline, whose first pixel is already in
-`scanline`. As in Radiance, a pixel with r = g = b = 1 after the first one is
+`scanlineRef`. As in Radiance, a pixel with r = g = b = 1 after the first one is
 an "old" run length encoded repeat count of the previous pixel (shifted by 8
 bits for each consecutive count).
 */
 bool
-ImagePersistenceRgbe::readOldScanline(java::InputStream &is, unsigned char *scanline, int width) {
+ImagePersistenceRgbe::readOldScanline(java::InputStream &is, unsigned char *scanlineRef, int width) {
     int shift = 0;
     int x = 1;
     while ( x < width ) {
-        unsigned char *pixel = &scanline[x * BYTES_PER_PIXEL];
-        if ( !readFully(is, pixel, BYTES_PER_PIXEL) ) {
+        /// BORROW: a member; valid in this function; never deleted here.
+        unsigned char *pixelRef = &scanlineRef[x * BYTES_PER_PIXEL];
+        if ( !readFully(is, pixelRef, BYTES_PER_PIXEL) ) {
             return false;
         }
-        if ( pixel[RED] == 1 && pixel[GREEN] == 1 && pixel[BLUE] == 1 ) {
-            int repeat = static_cast<int>(pixel[EXPONENT]) << shift;
+        if ( pixelRef[RED] == 1 && pixelRef[GREEN] == 1 && pixelRef[BLUE] == 1 ) {
+            int repeat = static_cast<int>(pixelRef[EXPONENT]) << shift;
             if ( repeat > width - x ) {
                 return false;
             }
             for ( ; repeat > 0; repeat-- ) {
-                std::memcpy(&scanline[x * BYTES_PER_PIXEL], &scanline[(x - 1) * BYTES_PER_PIXEL], BYTES_PER_PIXEL);
+                std::memcpy(&scanlineRef[x * BYTES_PER_PIXEL], &scanlineRef[(x - 1) * BYTES_PER_PIXEL], BYTES_PER_PIXEL);
                 x++;
             }
             shift += 8;
@@ -276,12 +279,12 @@ ImagePersistenceRgbe::readOldScanline(java::InputStream &is, unsigned char *scan
 }
 
 bool
-ImagePersistenceRgbe::readScanline(java::InputStream &is, unsigned char *scanline, int width) {
+ImagePersistenceRgbe::readScanline(java::InputStream &is, unsigned char *scanlineRef, int width) {
     if ( width < MINIMUM_ENCODED_SCANLINE_LENGTH || width > MAXIMUM_ENCODED_SCANLINE_LENGTH ) {
-        if ( !readFully(is, scanline, BYTES_PER_PIXEL) ) {
+        if ( !readFully(is, scanlineRef, BYTES_PER_PIXEL) ) {
             return false;
         }
-        return readOldScanline(is, scanline, width);
+        return readOldScanline(is, scanlineRef, width);
     }
 
     unsigned char start[BYTES_PER_PIXEL];
@@ -290,8 +293,8 @@ ImagePersistenceRgbe::readScanline(java::InputStream &is, unsigned char *scanlin
     }
     if ( start[0] != 2 || start[1] != 2 || (start[2] & 0x80) != 0 ) {
         // Not run length encoded by component: a flat (or old) scanline
-        std::memcpy(scanline, start, BYTES_PER_PIXEL);
-        return readOldScanline(is, scanline, width);
+        std::memcpy(scanlineRef, start, BYTES_PER_PIXEL);
+        return readOldScanline(is, scanlineRef, width);
     }
     if ( ((static_cast<int>(start[2]) << 8) | start[3]) != width ) {
         return false;
@@ -312,7 +315,7 @@ ImagePersistenceRgbe::readScanline(java::InputStream &is, unsigned char *scanlin
                     return false;
                 }
                 for ( int k = 0; k < count; k++ ) {
-                    scanline[(x++) * BYTES_PER_PIXEL + i] = static_cast<unsigned char>(value);
+                    scanlineRef[(x++) * BYTES_PER_PIXEL + i] = static_cast<unsigned char>(value);
                 }
             } else {
                 // Non-run
@@ -324,7 +327,7 @@ ImagePersistenceRgbe::readScanline(java::InputStream &is, unsigned char *scanlin
                     if ( value < 0 ) {
                         return false;
                     }
-                    scanline[(x++) * BYTES_PER_PIXEL + i] = static_cast<unsigned char>(value);
+                    scanlineRef[(x++) * BYTES_PER_PIXEL + i] = static_cast<unsigned char>(value);
                 }
             }
         }
@@ -340,12 +343,14 @@ ImagePersistenceRgbe::importRgbe(java::InputStream &is) {
         return nullptr;
     }
 
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageFloatUncompressed *image = new RGBImageFloatUncompressed();
     if ( !image->initNoFill(width, height) ) {
         delete image;
         return nullptr;
     }
 
+    /// OWN: deleted in this function.
     unsigned char *scanline = new unsigned char[BYTES_PER_PIXEL * width];
     for ( int y = 0; y < height; y++ ) {
         if ( !readScanline(is, scanline, width) ) {
@@ -354,14 +359,15 @@ ImagePersistenceRgbe::importRgbe(java::InputStream &is) {
             return nullptr;
         }
         for ( int x = 0; x < width; x++ ) {
-            const unsigned char *pixel = &scanline[x * BYTES_PER_PIXEL];
-            const int exponent = pixel[EXPONENT];
+            /// BORROW: a member; valid in this function; never deleted here.
+            const unsigned char *pixelRef = &scanline[x * BYTES_PER_PIXEL];
+            const int exponent = pixelRef[EXPONENT];
             image->putPixel(
                 x,
                 y,
-                rgbeComponentToDouble(pixel[RED], exponent),
-                rgbeComponentToDouble(pixel[GREEN], exponent),
-                rgbeComponentToDouble(pixel[BLUE], exponent));
+                rgbeComponentToDouble(pixelRef[RED], exponent),
+                rgbeComponentToDouble(pixelRef[GREEN], exponent),
+                rgbeComponentToDouble(pixelRef[BLUE], exponent));
         }
     }
     delete[] scanline;

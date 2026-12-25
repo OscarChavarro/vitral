@@ -123,11 +123,10 @@ ConstructivePolygonGeometryProcessor::ConstructivePolygonGeometryProcessor() {
 ConstructivePolygonGeometryProcessor::~ConstructivePolygonGeometryProcessor() {
 }
 
-Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2D*>* polygons) const
+void ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2D*>* polygons, Polygon2D& out) const
 {
-    Polygon2D out;
     if (!polygons || polygons->size() <= 0) {
-        return out;
+        return;
     }
 
     java::TreeSet<double> xs;
@@ -147,7 +146,7 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
     }
 
     if (xs.size() < 2 || ys.size() < 2) {
-        return out;
+        return;
     }
 
     java::ArrayList<double> xv(xs);
@@ -218,5 +217,4 @@ Polygon2D ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2
     }
 
     out.classifyContourHoles();
-    return out;
 }

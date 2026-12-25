@@ -4,7 +4,9 @@
 namespace
 {
 
+/// BORROW: string constant; never deleted.
 const char *const LOWER_OCTAVE = "ZSXDCVGBHNJM,L.";
+/// BORROW: string constant; never deleted.
 const char *const UPPER_OCTAVE = "Q2W3ER5T6Y7UI9O0P";
 constexpr int KEYS_OF_OCTAVE = 12;
 

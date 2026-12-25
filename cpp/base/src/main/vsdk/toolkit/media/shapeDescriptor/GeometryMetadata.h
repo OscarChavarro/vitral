@@ -18,11 +18,15 @@ private:
     static long lastId;
 
     long id;
+    /// OWN: deleted in `GeometryMetadata::setFilename`, `GeometryMetadata::~GeometryMetadata`.
     java::String* filename;
+    /// OWN: elements deleted in `GeometryMetadata::~GeometryMetadata`.
     java::ArrayList<ShapeDescriptor*> descriptors;
 
 public:
     GeometryMetadata();
+    GeometryMetadata(const GeometryMetadata&) = delete;
+    GeometryMetadata& operator=(const GeometryMetadata&) = delete;
     virtual ~GeometryMetadata();
 
     /**
@@ -34,27 +38,35 @@ public:
 
     If given shape descriptors are not comparable, this method return infinite
     distance.
-    @param other geometry metadata to be compared with current (`this`) set
+    @param otherRef geometry metadata to be compared with current (`this`) set
     @param s Minkowski factor. If s == 1, this method returns the Manhattan
     distance in the Nth-dimensional space. If s == 2, this method returns
     the euclidean distance in the Nth-dimensional space.
-    @param subGroup group label to search for
+    @param subGroupRef group label to search for
     */
-    double doMinskowskiDistance(const GeometryMetadata* other, double s, const java::String* subGroup) const;
+    /// BORROW: `otherRef`, `subGroupRef`: valid during the call; never deleted here.
+    double doMinskowskiDistance(const GeometryMetadata* otherRef, double s, const java::String* subGroupRef) const;
 
     void setId(long id);
     long getId() const;
 
-    void setFilename(const java::String* filename);
+    /// BORROW: `filenameRef`: valid during the call; never deleted here.
+    void setFilename(const java::String* filenameRef);
+    /// OWN (return): new object; the caller deletes it.
     java::String* getFilename() const;
 
     java::ArrayList<ShapeDescriptor*>& getDescriptors();
     const java::ArrayList<ShapeDescriptor*>& getDescriptors() const;
 
-    ShapeDescriptor* getDescriptorByName(const java::String* name) const;
+    /// BORROW: `nameRef`: valid during the call; never deleted here.
+    /// BORROW (return): descriptor owned by this object, or null; valid while it lives; never
+    /// deleted by the caller.
+    ShapeDescriptor* getDescriptorByName(const java::String* nameRef) const;
 
+    /// OWN: `descriptor`: ownership passes to this object; deleted in the destructor.
     void addDescriptor(ShapeDescriptor* descriptor);
 
+    /// OWN (return): new object; the caller deletes it.
     java::String* toString() const;
 };
 

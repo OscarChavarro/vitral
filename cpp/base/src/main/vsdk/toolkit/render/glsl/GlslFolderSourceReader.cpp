@@ -23,22 +23,23 @@ GlslFolderSourceReader::GlslFolderSourceReader(const java::String& folder)
     }
 }
 
-bool GlslFolderSourceReader::read(const java::String& name, java::String* outSource) const
+bool GlslFolderSourceReader::read(const java::String& name, java::String* outSourceRef) const
 {
     for ( long int i = 0; i < folders.size(); i++ ) {
         java::String path = folders.get(i) + name;
-        FILE* file = fopen(path.c_str(), "rb");
-        if ( file == 0 ) {
+        /// BORROW: result of `fopen`; valid in this function; never deleted here.
+        FILE* fileRef = fopen(path.c_str(), "rb");
+        if ( fileRef == 0 ) {
             continue;
         }
         java::StringBuilder text;
         char buffer[4096];
         size_t count;
-        while ( (count = fread(buffer, 1, sizeof(buffer), file)) > 0 ) {
+        while ( (count = fread(buffer, 1, sizeof(buffer), fileRef)) > 0 ) {
             text.append(buffer, 0, (int)count);
         }
-        fclose(file);
-        *outSource = text.toString();
+        fclose(fileRef);
+        *outSourceRef = text.toString();
         return true;
     }
     return false;

@@ -23,14 +23,17 @@ class ConcurrentPersistenceEventQueue : public PersistenceEventSink {
 
     virtual void accept(const PersistenceEvent &event);
     /// The next event; false when the queue is empty
-    bool poll(PersistenceEvent *event);
+    /// BORROW: `eventRef`: event of the caller, filled with the next one; valid during the call;
+    /// never deleted here.
+    bool poll(PersistenceEvent *eventRef);
     bool isEmpty() const;
     /**
     Takes out the events in the queue and appends each one to the text, as
     a line of NDJSON.
     @return the number of events taken out
     */
-    int drainAsNdjson(java::String *lines);
+    /// BORROW: `linesRef`: valid during the call; never deleted here.
+    int drainAsNdjson(java::String *linesRef);
 };
 
 #endif

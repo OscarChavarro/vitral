@@ -25,24 +25,26 @@ PcmSound *PcmSound::ofChannels(const java::ArrayList<const PcmSound *> &tracks)
     int frames = 0;
     for (long int i = 0; i < tracks.size(); i++)
     {
-        const PcmSound *track = tracks.get(i);
-        if (track->getSampleRate() != rate || track->getBitsPerSample() != bits)
+        /// BORROW: element of `tracks`; valid in this function; never deleted here.
+        const PcmSound *trackRef = tracks.get(i);
+        if (trackRef->getSampleRate() != rate || trackRef->getBitsPerSample() != bits)
         {
             throw java::IllegalArgumentException("PcmSound: the tracks have different formats");
         }
-        count += track->getChannels();
-        frames = java::Math::max(frames, track->getFrameCount());
+        count += trackRef->getChannels();
+        frames = java::Math::max(frames, trackRef->getFrameCount());
     }
     java::ArrayList<unsigned char> bytes;
     for (int i = 0; i < frames; i++)
     {
         for (long int k = 0; k < tracks.size(); k++)
         {
-            const PcmSound *track = tracks.get(k);
-            const int size = track->getFrameSize();
+            /// BORROW: element of `tracks`; valid in this function; never deleted here.
+            const PcmSound *trackRef = tracks.get(k);
+            const int size = trackRef->getFrameSize();
             for (int j = 0; j < size; j++)
             {
-                bytes.add(i < track->getFrameCount() ? track->data.get(i * size + j) : silenceOf(bits));
+                bytes.add(i < trackRef->getFrameCount() ? trackRef->data.get(i * size + j) : silenceOf(bits));
             }
         }
     }

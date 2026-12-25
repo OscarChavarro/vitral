@@ -31,8 +31,9 @@ public:
                    const java::String &fileName, const java::String &filter);
     // Shows the dialog. Returns true with the chosen path; false when it was canceled or the input ended. The
     // owner redraws the application when the surface is resized.
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef` (see its owner); never deleted here.
     bool run(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-             FramebufferDialogListener *owner, java::String &path);
+             FramebufferDialogListener *ownerRef, java::String &path);
     // The folder shown last, to start there next time.
     const java::String &getFolder() const { return folder; }
 
@@ -44,6 +45,7 @@ private:
     bool save;
     java::String folder;
     // Owned copies of the filters.
+    /// OWN: elements deleted in `FramebufferFileDialog::~FramebufferFileDialog`.
     java::ArrayList<DialogFileFilter *> filters;
     // The filter shown, or -1 for every file (the first choice).
     int filterIndex;
@@ -52,13 +54,20 @@ private:
     java::String folderLabel;
     java::String fileNameLabel;
     java::String filterLabel;
-    FramebufferDialog *dialog;
-    FramebufferDialogListener *owner;
-    FramebufferLabel *folderText;
-    FramebufferButton *filterButton;
-    FramebufferList *entries;
-    FramebufferTextField *nameField;
-    FramebufferButton *acceptButton;
+    /// BORROW: dialog in the stack of `run`; valid during that call, null outside it.
+    FramebufferDialog *dialogRef;
+    /// BORROW: listener given to `run`, may be null; valid during that call; never deleted here.
+    FramebufferDialogListener *ownerRef;
+    /// BORROW: label owned by the dialog of `run`; valid during that call.
+    FramebufferLabel *folderTextRef;
+    /// BORROW: button owned by the dialog of `run`; valid during that call.
+    FramebufferButton *filterButtonRef;
+    /// BORROW: list owned by the dialog of `run`; valid during that call.
+    FramebufferList *entriesRef;
+    /// BORROW: text field owned by the dialog of `run`; valid during that call.
+    FramebufferTextField *nameFieldRef;
+    /// BORROW: button owned by the dialog of `run`; valid during that call.
+    FramebufferButton *acceptButtonRef;
     java::String chosen;
 
     void fill();
@@ -67,7 +76,8 @@ private:
     bool enterOrAccept(const java::String &name);
     void enter(const java::String &path);
     void redrawBehind() override;
-    bool controlResponded(FramebufferDialog &dialog, FramebufferControl *control,
+    /// BORROW: `controlRef`: valid during the call; never deleted here.
+    bool controlResponded(FramebufferDialog &dialog, FramebufferControl *controlRef,
                           FramebufferResponse response) override;
 };
 

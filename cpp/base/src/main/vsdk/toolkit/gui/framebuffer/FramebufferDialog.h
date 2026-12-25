@@ -48,46 +48,67 @@ public:
 
     void setTitle(const java::String &text) { title = text; }
     // Adds a control below the previous ones; the dialog owns it.
+    /// OWN: `control`: ownership passes to `controls`; deleted in the destructor of this dialog.
+    /// BORROW (return): the control added, owned by this dialog; never deleted by the caller.
     FramebufferControl *add(FramebufferControl *control);
     // Adds a button to the row at the bottom; the dialog owns it. The default button answers Enter, the cancel
     // button answers Escape and the window manager's close.
+    /// OWN: `button`: ownership passes to `buttons`; deleted in the destructor of this dialog.
+    /// BORROW (return): the button added, owned by this dialog; never deleted by the caller.
     FramebufferButton *addButton(FramebufferButton *button, bool isDefault = false, bool isCancel = false);
-    FramebufferButton *getCancelButton() const { return cancelButton; }
+    /// BORROW (return): attribute `cancelButtonRef`; never deleted by the caller.
+    FramebufferButton *getCancelButton() const { return cancelButtonRef; }
     // Gives the keyboard focus to a control of the dialog.
-    void setFocus(FramebufferControl *control);
+    /// BORROW: `controlRef`: kept in attribute `focusRef` (see its owner); never deleted here.
+    void setFocus(FramebufferControl *controlRef);
     // Asks for a size in characters and lines of the surface's font, as a minimum; 0 for the controls' own.
     void setMinimumSize(int columns, int lines);
 
     // Shows the dialog and handles the events until it closes. Returns the button that closed it, or null when the
     // cancel button is missing and Escape closed it, or when the input ended.
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
+    /// BORROW (return): button of this dialog that closed it, or null; valid while the dialog
+    /// lives; never deleted by the caller.
     FramebufferButton *run(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                           FramebufferDialogListener *listener);
+                           FramebufferDialogListener *listenerRef);
     // Closes the dialog from a listener, with the button run() returns.
-    void close(FramebufferButton *result);
+    /// BORROW: `resultRef`: kept in attribute `resultRef` (see its owner); never deleted here.
+    void close(FramebufferButton *resultRef);
     // Draws one control again, from a listener that changed it.
-    void redraw(FramebufferControl *control);
+    /// BORROW: `controlRef`: valid during the call; never deleted here.
+    void redraw(FramebufferControl *controlRef);
     // Lets the listener redraw the application behind the dialog (to show the effect of a control) and draws the
     // dialog over it again.
     void refreshBehind();
 
     // Shows a message with one button. Returns false when the input ended.
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
     static bool message(Framebuffer &surface, FramebufferInput &input, const FramebufferTheme &theme,
-                        FramebufferDialogListener *listener, const java::String &title, const java::String &text,
+                        FramebufferDialogListener *listenerRef, const java::String &title, const java::String &text,
                         const java::String &button);
 
 private:
     java::String title;
+    /// OWN: elements deleted in `FramebufferDialog::~FramebufferDialog`.
     java::ArrayList<FramebufferControl *> controls;
+    /// OWN: elements deleted in `FramebufferDialog::~FramebufferDialog`.
     java::ArrayList<FramebufferButton *> buttons;
-    FramebufferButton *defaultButton;
-    FramebufferButton *cancelButton;
-    FramebufferControl *focus;
-    FramebufferControl *grab;
+    /// BORROW: button of `buttons`, or null; deleted with this dialog.
+    FramebufferButton *defaultButtonRef;
+    /// BORROW: button of `buttons`, or null; deleted with this dialog.
+    FramebufferButton *cancelButtonRef;
+    /// BORROW: control of `controls` or button of `buttons`, or null; deleted with this dialog.
+    FramebufferControl *focusRef;
+    /// BORROW: control that gets the mouse, of `controls` or `buttons`, or null; deleted with this
+    /// dialog.
+    FramebufferControl *grabRef;
     FramebufferWindowFrame frame;
     FramebufferSnapshot saved;
-    Framebuffer *surface;
+    /// BORROW: surface given to `run`; valid during that call; never deleted here.
+    Framebuffer *surfaceRef;
     FramebufferTheme theme;
-    FramebufferDialogListener *listener;
+    /// BORROW: listener given to `run`, may be null; valid during that call; never deleted here.
+    FramebufferDialogListener *listenerRef;
     int minimumColumns;
     int minimumLines;
     int left;
@@ -96,19 +117,25 @@ private:
     int height;
     int buttonsY;
     bool running;
-    FramebufferButton *result;
+    /// BORROW: button of `buttons` that closed the dialog, or null; deleted with this dialog.
+    FramebufferButton *resultRef;
 
     void layout();
     void show();
     void drawAll();
-    void drawControl(FramebufferControl *control);
+    /// BORROW: `controlRef`: valid during the call; never deleted here.
+    void drawControl(FramebufferControl *controlRef);
     int margin() const;
     int spacing() const;
     void focusable(java::ArrayList<FramebufferControl *> &out) const;
     void moveFocus(int direction);
+    /// BORROW (return): control or button of this dialog, or null; never deleted by the caller.
     FramebufferControl *controlAt(int x, int y) const;
-    bool isButton(const FramebufferControl *control) const;
-    void respond(FramebufferControl *control, FramebufferResponse response);
+    /// BORROW: `controlRef`: valid during the call; never deleted here.
+    bool isButton(const FramebufferControl *controlRef) const;
+    /// BORROW: `controlRef`: control or button of this dialog that got the event; never deleted
+    /// here.
+    void respond(FramebufferControl *controlRef, FramebufferResponse response);
     void handle(const FramebufferEvent &event);
 };
 

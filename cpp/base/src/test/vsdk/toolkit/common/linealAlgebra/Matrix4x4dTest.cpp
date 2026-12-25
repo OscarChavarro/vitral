@@ -231,6 +231,10 @@ TEST(Matrix4x4dTest, given_matrix_when_exportedToArrays_then_rowAndColumnOrdersA
     expectElements({0, 1, 2, 3, 10, 11, 12, 13, 20, 21, 22, 23, 30, 31, 32, 33}, rowFloats);
     expectElements({0, 10, 20, 30, 1, 11, 21, 31, 2, 12, 22, 32, 3, 13, 23, 33}, columnDoubles);
     expectElements({0, 10, 20, 30, 1, 11, 21, 31, 2, 12, 22, 32, 3, 13, 23, 33}, columnFloats);
+    delete[] rowDoubles;
+    delete[] rowFloats;
+    delete[] columnDoubles;
+    delete[] columnFloats;
 }
 
 TEST(Matrix4x4dTest, given_matrix_when_copied_then_copiesAreEqualAndIndependentOfTheSourceArray) {

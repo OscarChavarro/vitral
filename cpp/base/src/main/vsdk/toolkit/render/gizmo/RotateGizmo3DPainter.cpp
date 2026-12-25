@@ -10,25 +10,25 @@ RotateGizmo3DPainter::RotateGizmo3DPainter()
 {
 }
 
-void RotateGizmo3DPainter::paint(GizmoPrimitiveSink* out,
-                                 const RotateGizmo* gizmo)
+void RotateGizmo3DPainter::paint(GizmoPrimitiveSink* outRef,
+                                 const RotateGizmo* gizmoRef)
 {
-    if ( out == nullptr || gizmo == nullptr ) {
+    if ( outRef == nullptr || gizmoRef == nullptr ) {
         return;
     }
     for ( int ring = 0; ring < RotateGizmo::RING_COUNT; ring++ ) {
-        ColorRgb color = gizmo->getRingColor(ring);
+        ColorRgb color = gizmoRef->getRingColor(ring);
         java::ArrayList<java::ArrayList<Vector3Dd> > strips =
-            gizmo->buildRingStrips(ring);
+            gizmoRef->buildRingStrips(ring);
 
         for ( long i = 0; i < strips.size(); i++ ) {
-            out->addStrip(strips.get(i), color, 1.0);
+            outRef->addStrip(strips.get(i), color, 1.0);
         }
     }
-    out->addStrip(gizmo->buildCameraRingStrip(), gizmo->getCameraRingColor(),
+    outRef->addStrip(gizmoRef->buildCameraRingStrip(), gizmoRef->getCameraRingColor(),
                   1.0);
 
     //- Translucent arc ---------------------------------------------------
-    out->addFanAsPolygon(gizmo->buildArcFan(), gizmo->getArcColor(),
+    outRef->addFanAsPolygon(gizmoRef->buildArcFan(), gizmoRef->getArcColor(),
                          ARC_OPACITY);
 }

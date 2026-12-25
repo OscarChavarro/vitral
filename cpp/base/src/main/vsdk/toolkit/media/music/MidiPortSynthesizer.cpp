@@ -199,12 +199,12 @@ void MidiPortSynthesizer::setChannelAudible(int channel, bool inAudible)
     }
 }
 
-void MidiPortSynthesizer::render(short *samples, int firstFrame, int inFrames)
+void MidiPortSynthesizer::render(short *samplesRef, int firstFrame, int inFrames)
 {
     timeOfTheNextFrame();
     for (int i = 2 * firstFrame; i < 2 * (firstFrame + inFrames); i++)
     {
-        samples[i] = 0;
+        samplesRef[i] = 0;
     }
     frames += inFrames;
 }

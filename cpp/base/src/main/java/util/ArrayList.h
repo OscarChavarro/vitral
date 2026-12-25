@@ -26,6 +26,7 @@ namespace java {
         long int increaseChunk;
         long int currentSize;
         long int maxSize;
+        /// OWN: deleted in `ArrayList::add`, `ArrayList::dispose`, `ArrayList::ensureCapacity`.
         T *Data;
 
         void init()
@@ -145,8 +146,10 @@ namespace java {
         void sort(decltype(nullptr));
 
     private:
+        /// BORROW: `bufferRef`: workspace made and deleted by `sort`; valid during the call; never
+        /// deleted here.
         template <class C>
-        void mergeSort(T *buffer, long int from, long int to, const C &comparator);
+        void mergeSort(T *bufferRef, long int from, long int to, const C &comparator);
     };
 }
 

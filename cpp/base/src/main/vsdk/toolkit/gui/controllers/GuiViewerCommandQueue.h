@@ -35,7 +35,8 @@ public:
     void push(const GuiViewerCommand& command);
 
     /// Adds a copy of the command after the ones waiting; null is ignored
-    void push(const GuiViewerCommand* command);
+    /// BORROW: `commandRef`: valid during the call; never deleted here.
+    void push(const GuiViewerCommand* commandRef);
 
     /// The number of commands waiting
     int size() const;
@@ -47,7 +48,8 @@ public:
     them. Commands pushed while they are applied wait for the next call.
     @return how many commands were applied
     */
-    int applyPending(GuiViewerController* controller);
+    /// BORROW: `controllerRef`: valid during the call; never deleted here.
+    int applyPending(GuiViewerController* controllerRef);
 };
 
 #endif

@@ -16,13 +16,18 @@ RGBColorPalette *DoomPalettePersistence::importPalette(PersistenceElement &in, i
         throw java::IOException("DoomPalettePersistence: the lump is shorter than a palette");
     }
     // A new palette has 256 gray levels
+    /// OWN: deleted in this function, returned to the caller.
     RGBColorPalette *palette = new RGBColorPalette();
     palette->init(COLORS);
-    PersistenceLabel *label = in.startLabel(PALETTE_TYPE, "palette");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(PALETTE_TYPE, "palette");
     int status = PERSISTENCE_OK;
     for (int i = 0; i < COLORS && status == PERSISTENCE_OK; i++)
     {
-        PersistenceLabel *colorLabel = in.startLabel(COLOR_TYPE, "color");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *colorLabelRef = in.startLabel(COLOR_TYPE, "color");
         int red = 0;
         int green = 0;
         int blue = 0;
@@ -35,13 +40,13 @@ RGBColorPalette *DoomPalettePersistence::importPalette(PersistenceElement &in, i
         {
             status = in.readUInt8(&blue);
         }
-        in.endLabel(colorLabel);
+        in.endLabel(colorLabelRef);
         if (status == PERSISTENCE_OK)
         {
             palette->setColorAt(i, red / 255.0, green / 255.0, blue / 255.0);
         }
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         delete palette;
@@ -58,7 +63,9 @@ java::ArrayList<RGBColorPalette *> DoomPalettePersistence::importPalettes(Persis
         throw java::IOException("DoomPalettePersistence: the lump is shorter than a palette");
     }
     java::ArrayList<RGBColorPalette *> palettes;
-    PersistenceLabel *label = in.startLabel(PALETTES_TYPE, "palettes");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(PALETTES_TYPE, "palettes");
     try
     {
         for (int k = 0; k < count; k++)
@@ -68,13 +75,13 @@ java::ArrayList<RGBColorPalette *> DoomPalettePersistence::importPalettes(Persis
     }
     catch (const java::IOException &)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         for (int k = 0; k < palettes.size(); k++)
         {
             delete palettes.get(k);
         }
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return palettes;
 }

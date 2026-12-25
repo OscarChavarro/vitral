@@ -32,8 +32,11 @@ class InstrumentViewController : public Controller
 {
   private:
     InstrumentView &view;
-    MidiLiveEngine *engine;
-    InstrumentViewListener *listener;
+    /// BORROW: engine of the caller, may be null; must outlive this controller; never deleted here.
+    MidiLiveEngine *engineRef;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced
+    /// before; never deleted here.
+    InstrumentViewListener *listenerRef;
     InstrumentViewPart pressed;
     /// The key of the piano under the pointer that presses it, or -1
     int pointedKey;
@@ -63,14 +66,17 @@ class InstrumentViewController : public Controller
 
   public:
     /**
-    @param inEngine plays the notes, with a synthesizer that has the instruments of the view, or null for a view
+    @param inEngineRef plays the notes, with a synthesizer that has the instruments of the view, or null for a view
     that is only seen
     */
-    InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngine);
+    /// BORROW: `inEngineRef`: kept in attribute `engineRef` (see its owner); never deleted here.
+    InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngineRef);
 
     InstrumentView &getView() const;
 
-    void setListener(InstrumentViewListener *inListener);
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef` (see its owner); never deleted
+    /// here.
+    void setListener(InstrumentViewListener *inListenerRef);
 
     /**
     Takes the view to a moment

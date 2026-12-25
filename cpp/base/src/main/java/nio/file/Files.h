@@ -20,12 +20,14 @@ class Files {
 
     /**
     Reads a whole file.
-    @param length the number of bytes of the file (C++ has no
+    @param lengthRef the number of bytes of the file (C++ has no
     `byte[].length`)
     @return the bytes, in an array owned by the caller (`delete[]`)
     @throws IOException if the file could not be read
     */
-    static unsigned char *readAllBytes(const Path &path, int *length);
+    /// BORROW: `lengthRef`: valid during the call; never deleted here.
+    /// OWN (return): new array; the caller releases it with `delete[]`.
+    static unsigned char *readAllBytes(const Path &path, int *lengthRef);
 
     /**
     Writes the bytes as the whole content of a file, which is created if it
@@ -33,7 +35,8 @@ class Files {
     @return `path`
     @throws IOException if the file could not be created or written
     */
-    static Path write(const Path &path, const unsigned char *bytes, int length);
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
+    static Path write(const Path &path, const unsigned char *bytesRef, int length);
 
     /**
     Copies a file to another one, which must not exist.

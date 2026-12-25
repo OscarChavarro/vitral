@@ -31,7 +31,9 @@ class IndirectIlluminationProvider {
     virtual IndirectIlluminationReflectance getReflectance() const = 0;
     virtual bool includesDirectDiffuse() const = 0;
     /** Name of the scheme, which is also the name of its GLSL module */
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char* getName() const = 0;
+    /// OWN (return): new object; the caller deletes it.
     virtual IndirectIlluminationProvider* copy() const = 0;
 };
 

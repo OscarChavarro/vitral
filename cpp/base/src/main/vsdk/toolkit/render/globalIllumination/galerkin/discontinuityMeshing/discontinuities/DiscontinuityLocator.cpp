@@ -11,27 +11,29 @@ DiscontinuityLocator::planeDistance(const Vector3Dd &normal, double constant, co
 }
 
 void
-DiscontinuityLocator::patchPolygon(const PatchMesh *mesh, java::ArrayList<Vector3Dd> *polygon) {
-    polygon->clear();
-    const PlanarFace *patch = &mesh->getFace();
-    for ( int i = 0; i < patch->getNumberOfVertices(); i++ ) {
-        polygon->add(patch->getPosition(i));
+DiscontinuityLocator::patchPolygon(const PatchMesh *meshRef, java::ArrayList<Vector3Dd> *polygonRef) {
+    polygonRef->clear();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &meshRef->getFace();
+    for ( int i = 0; i < patchRef->getNumberOfVertices(); i++ ) {
+        polygonRef->add(patchRef->getPosition(i));
     }
 }
 
 void
-DiscontinuityLocator::patchBox(const PatchMesh *mesh, Vector3Dd *minimum, Vector3Dd *maximum) {
-    const PlanarFace *patch = &mesh->getFace();
-    *minimum = patch->getPosition(0);
-    *maximum = *minimum;
-    for ( int i = 1; i < patch->getNumberOfVertices(); i++ ) {
-        const Vector3Dd &p = patch->getPosition(i);
-        *minimum = Vector3Dd(
-            java::Math::min(minimum->x(), p.x()), java::Math::min(minimum->y(), p.y()),
-            java::Math::min(minimum->z(), p.z()));
-        *maximum = Vector3Dd(
-            java::Math::max(maximum->x(), p.x()), java::Math::max(maximum->y(), p.y()),
-            java::Math::max(maximum->z(), p.z()));
+DiscontinuityLocator::patchBox(const PatchMesh *meshRef, Vector3Dd *minimumRef, Vector3Dd *maximumRef) {
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &meshRef->getFace();
+    *minimumRef = patchRef->getPosition(0);
+    *maximumRef = *minimumRef;
+    for ( int i = 1; i < patchRef->getNumberOfVertices(); i++ ) {
+        const Vector3Dd &p = patchRef->getPosition(i);
+        *minimumRef = Vector3Dd(
+            java::Math::min(minimumRef->x(), p.x()), java::Math::min(minimumRef->y(), p.y()),
+            java::Math::min(minimumRef->z(), p.z()));
+        *maximumRef = Vector3Dd(
+            java::Math::max(maximumRef->x(), p.x()), java::Math::max(maximumRef->y(), p.y()),
+            java::Math::max(maximumRef->z(), p.z()));
     }
 }
 
@@ -54,23 +56,23 @@ lies on the patch boundary
 */
 void
 DiscontinuityLocator::addSegment(
-    const PatchMesh *receiver,
+    const PatchMesh *receiverRef,
     const Vector2Dd &a,
     const Vector2Dd &b,
     const DiscontinuitySegment &model,
     double tolerance,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
     Vector2Dd start = a;
     Vector2Dd end = b;
-    if ( !PlanarClipping::clipSegmentToConvex(receiver->getOutline(), &start, &end, 0.0) ) {
+    if ( !PlanarClipping::clipSegmentToConvex(receiverRef->getOutline(), &start, &end, 0.0) ) {
         return;
     }
     if ( end.subtract(start).length() <= tolerance
-      || PlanarClipping::liesOnConvexBoundary(receiver->getOutline(), start, end, tolerance) ) {
+      || PlanarClipping::liesOnConvexBoundary(receiverRef->getOutline(), start, end, tolerance) ) {
         return;
     }
-    segments->add(model.withEnds(start, end));
+    segmentsRef->add(model.withEnds(start, end));
 }
 
 /**
@@ -79,29 +81,30 @@ the front side of the receiver ([BAUM1991])
 */
 void
 DiscontinuityLocator::addContactSegments(
-    const PatchMesh *receiver,
-    const java::ArrayList<PatchMesh *> *meshes,
-    const OccluderIndex *index,
+    const PatchMesh *receiverRef,
+    const java::ArrayList<PatchMesh *> *meshesRef,
+    const OccluderIndex *indexRef,
     double tolerance,
-    java::ArrayList<int> *candidates,
-    java::ArrayList<int> *buffer,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<int> *candidatesRef,
+    java::ArrayList<int> *bufferRef,
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
-    const PatchFrame &frame = receiver->getFrame();
+    const PatchFrame &frame = receiverRef->getFrame();
     const Vector3Dd &normal = frame.getNormal();
     const double constant = -normal.dotProduct(frame.getOrigin());
     java::ArrayList<Vector3Dd> polygon;
     // A contact line lies on the receiver: only the patches whose box meets its box can give one
     Vector3Dd boxMinimum;
     Vector3Dd boxMaximum;
-    patchBox(receiver, &boxMinimum, &boxMaximum);
-    index->query(boxMinimum, boxMaximum, tolerance, candidates, buffer);
-    for ( long c = 0; c < candidates->size(); c++ ) {
-        const PatchMesh *other = meshes->get(candidates->get(c));
-        if ( other == receiver || other->getFaceIndex() == receiver->getTwinFaceIndex() ) {
+    patchBox(receiverRef, &boxMinimum, &boxMaximum);
+    indexRef->query(boxMinimum, boxMaximum, tolerance, candidatesRef, bufferRef);
+    for ( long c = 0; c < candidatesRef->size(); c++ ) {
+        /// BORROW: element of `meshesRef`; valid in this function; never deleted here.
+        const PatchMesh *otherRef = meshesRef->get(candidatesRef->get(c));
+        if ( otherRef == receiverRef || otherRef->getFaceIndex() == receiverRef->getTwinFaceIndex() ) {
             continue;
         }
-        patchPolygon(other, &polygon);
+        patchPolygon(otherRef, &polygon);
         const long n = polygon.size();
         double distance[4];
         bool front = false;
@@ -111,7 +114,7 @@ DiscontinuityLocator::addContactSegments(
             front = front || distance[i] > tolerance;
             allOn = allOn && java::Math::abs(distance[i]) <= tolerance;
         }
-        const DiscontinuitySegment model(Vector2Dd(), Vector2Dd(), DiscontinuitySegment::D0, 0, -1, other->getIndex());
+        const DiscontinuitySegment model(Vector2Dd(), Vector2Dd(), DiscontinuitySegment::D0, 0, -1, otherRef->getIndex());
         // A coplanar patch continues the surface: no contact line
         if ( allOn || !front ) {
             continue;
@@ -144,37 +147,38 @@ DiscontinuityLocator::addContactSegments(
                 }
             }
         }
-        addSegment(receiver, frame.toPlane(points.get(bestI)), frame.toPlane(points.get(bestJ)), model, tolerance,
-            segments);
+        addSegment(receiverRef, frame.toPlane(points.get(bestI)), frame.toPlane(points.get(bestJ)), model, tolerance,
+            segmentsRef);
     }
 }
 
 bool
 DiscontinuityLocator::isOccluder(
-    const PatchMesh *receiver,
-    const SourcePolygon *source,
-    const PatchMesh *candidate,
+    const PatchMesh *receiverRef,
+    const SourcePolygon *sourceRef,
+    const PatchMesh *candidateRef,
     const Vector3Dd &boxMinimum,
     const Vector3Dd &boxMaximum,
     double tolerance)
 {
-    const PlanarFace *patch = &candidate->getFace();
-    if ( candidate == receiver
-      || candidate->getFaceIndex() == receiver->getTwinFaceIndex()
-      || candidate->getSourcePolygonIndex() == source->getIndex() ) {
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &candidateRef->getFace();
+    if ( candidateRef == receiverRef
+      || candidateRef->getFaceIndex() == receiverRef->getTwinFaceIndex()
+      || candidateRef->getSourcePolygonIndex() == sourceRef->getIndex() ) {
         return false;
     }
-    const Vector3Dd &normal = receiver->getFrame().getNormal();
-    const double constant = -normal.dotProduct(receiver->getFrame().getOrigin());
+    const Vector3Dd &normal = receiverRef->getFrame().getNormal();
+    const double constant = -normal.dotProduct(receiverRef->getFrame().getOrigin());
     bool frontOfReceiver = false;
     bool frontOfSource = false;
     bool offSourcePlane = false;
     double lo[3] = {0.0, 0.0, 0.0};
     double hi[3] = {0.0, 0.0, 0.0};
-    for ( int i = 0; i < patch->getNumberOfVertices(); i++ ) {
-        const Vector3Dd &p = patch->getPosition(i);
+    for ( int i = 0; i < patchRef->getNumberOfVertices(); i++ ) {
+        const Vector3Dd &p = patchRef->getPosition(i);
         frontOfReceiver = frontOfReceiver || planeDistance(normal, constant, p) > tolerance;
-        const double sourceDistance = planeDistance(source->getNormal(), source->getConstant(), p);
+        const double sourceDistance = planeDistance(sourceRef->getNormal(), sourceRef->getConstant(), p);
         frontOfSource = frontOfSource || sourceDistance > tolerance;
         offSourcePlane = offSourcePlane || java::Math::abs(sourceDistance) > tolerance;
         for ( int k = 0; k < 3; k++ ) {
@@ -192,8 +196,8 @@ DiscontinuityLocator::isOccluder(
         }
     }
     // Facing some source vertex
-    for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
-        if ( patch->getNormal().dotProduct(source->getVertex(i)) + patch->getPlaneConstant() > tolerance ) {
+    for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
+        if ( patchRef->getNormal().dotProduct(sourceRef->getVertex(i)) + patchRef->getPlaneConstant() > tolerance ) {
             return true;
         }
     }
@@ -210,26 +214,27 @@ The planes of the two polygons themselves are tested by isOccluder
 */
 void
 DiscontinuityLocator::shaftPlanes(
-    const PatchMesh *receiver,
-    const SourcePolygon *source,
+    const PatchMesh *receiverRef,
+    const SourcePolygon *sourceRef,
     double tolerance,
-    java::ArrayList<Vector3Dd> *normals,
-    java::ArrayList<double> *constants)
+    java::ArrayList<Vector3Dd> *normalsRef,
+    java::ArrayList<double> *constantsRef)
 {
-    normals->clear();
-    constants->clear();
+    normalsRef->clear();
+    constantsRef->clear();
     java::ArrayList<Vector3Dd> sourcePoints;
     java::ArrayList<Vector3Dd> receiverPoints;
     java::ArrayList<int> sourceNext;
     java::ArrayList<int> receiverNext;
-    for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
-        sourcePoints.add(source->getVertex(i));
-        sourceNext.add(source->nextInLoop(i));
+    for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
+        sourcePoints.add(sourceRef->getVertex(i));
+        sourceNext.add(sourceRef->nextInLoop(i));
     }
-    const PlanarFace *patch = &receiver->getFace();
-    for ( int i = 0; i < patch->getNumberOfVertices(); i++ ) {
-        receiverPoints.add(patch->getPosition(i));
-        receiverNext.add((i + 1) % patch->getNumberOfVertices());
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &receiverRef->getFace();
+    for ( int i = 0; i < patchRef->getNumberOfVertices(); i++ ) {
+        receiverPoints.add(patchRef->getPosition(i));
+        receiverNext.add((i + 1) % patchRef->getNumberOfVertices());
     }
     for ( int side = 0; side < 2; side++ ) {
         const java::ArrayList<Vector3Dd> &edges = side == 0 ? sourcePoints : receiverPoints;
@@ -257,11 +262,11 @@ DiscontinuityLocator::shaftPlanes(
                     }
                 }
                 if ( below ) {
-                    normals->add(normal);
-                    constants->add(constant);
+                    normalsRef->add(normal);
+                    constantsRef->add(constant);
                 } else if ( above ) {
-                    normals->add(normal.multiply(-1.0));
-                    constants->add(-constant);
+                    normalsRef->add(normal.multiply(-1.0));
+                    constantsRef->add(-constant);
                 }
             }
         }
@@ -274,16 +279,17 @@ cuts no segment from the source to the receiver
 */
 bool
 DiscontinuityLocator::insideShaft(
-    const PatchMesh *candidate,
+    const PatchMesh *candidateRef,
     const java::ArrayList<Vector3Dd> &normals,
     const java::ArrayList<double> &constants,
     double tolerance)
 {
-    const PlanarFace *patch = &candidate->getFace();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &candidateRef->getFace();
     for ( long p = 0; p < normals.size(); p++ ) {
         bool beyond = true;
-        for ( int i = 0; i < patch->getNumberOfVertices() && beyond; i++ ) {
-            beyond = planeDistance(normals.get(p), constants.get(p), patch->getPosition(i)) > tolerance;
+        for ( int i = 0; i < patchRef->getNumberOfVertices() && beyond; i++ ) {
+            beyond = planeDistance(normals.get(p), constants.get(p), patchRef->getPosition(i)) > tolerance;
         }
         if ( beyond ) {
             return false;
@@ -301,6 +307,7 @@ DiscontinuityLocator::sanitized(Polygon2D *polygon) {
     if ( polygon == nullptr ) {
         return nullptr;
     }
+    /// OWN: deleted in this function, returned to the caller.
     Polygon2D *clean = new Polygon2D();
     PlanarClipping::sanitizePolygon(*polygon, CLIPPER_MERGE_DISTANCE, MINIMUM_PIECE_WIDTH, clean);
     delete polygon;
@@ -318,8 +325,8 @@ Polygon2D *
 DiscontinuityLocator::unionInto(
     Polygon2D *accumulated,
     Polygon2D *added,
-    WeilerAthertonPolygonClipper *clipper,
-    bool *abandoned)
+    WeilerAthertonPolygonClipper *clipperRef,
+    bool *abandonedRef)
 {
     if ( accumulated == nullptr ) {
         return added;
@@ -327,10 +334,11 @@ DiscontinuityLocator::unionInto(
     if ( added == nullptr ) {
         return accumulated;
     }
+    /// OWN: deleted in this function.
     Polygon2D *result = new Polygon2D();
-    clipper->unionPolygons(accumulated, added, result);
-    if ( clipper->isLastClipAbandoned() ) {
-        *abandoned = true;
+    clipperRef->unionPolygons(accumulated, added, result);
+    if ( clipperRef->isLastClipAbandoned() ) {
+        *abandonedRef = true;
     }
     delete accumulated;
     delete added;
@@ -346,26 +354,27 @@ does not
 */
 bool
 DiscontinuityLocator::occluderPiece(
-    const PatchMesh *receiver,
+    const PatchMesh *receiverRef,
     const Vector3Dd &vertex,
-    const PatchMesh *occluder,
+    const PatchMesh *occluderRef,
     bool requireFacing,
     double tolerance,
-    java::ArrayList<Vector2Dd> *piece)
+    java::ArrayList<Vector2Dd> *pieceRef)
 {
-    piece->clear();
-    const PlanarFace *patch = &occluder->getFace();
-    if ( requireFacing && patch->getNormal().dotProduct(vertex) + patch->getPlaneConstant() <= tolerance ) {
+    pieceRef->clear();
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *patchRef = &occluderRef->getFace();
+    if ( requireFacing && patchRef->getNormal().dotProduct(vertex) + patchRef->getPlaneConstant() <= tolerance ) {
         return false;
     }
-    const PatchFrame &frame = receiver->getFrame();
+    const PatchFrame &frame = receiverRef->getFrame();
     const Vector3Dd &normal = frame.getNormal();
     const double constant = -normal.dotProduct(frame.getOrigin());
     const double vertexDistance = planeDistance(normal, constant, vertex);
     java::ArrayList<Vector3Dd> polygon;
     java::ArrayList<Vector3Dd> clipped;
     java::ArrayList<Vector3Dd> between;
-    patchPolygon(occluder, &polygon);
+    patchPolygon(occluderRef, &polygon);
     CentralProjection::clipByPlane(polygon, normal, constant, 0.0, &clipped);
     CentralProjection::clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance, &between);
     if ( between.size() < 3 ) {
@@ -376,8 +385,8 @@ DiscontinuityLocator::occluderPiece(
         projected.add(frame.toPlane(CentralProjection::project(vertex, between.get(i), normal, constant)));
     }
     PlanarClipping::makeCounterClockwise(&projected);
-    PlanarClipping::clipToConvex(projected, receiver->getOutline(), piece);
-    return piece->size() >= 3;
+    PlanarClipping::clipToConvex(projected, receiverRef->getOutline(), pieceRef);
+    return pieceRef->size() >= 3;
 }
 
 /**
@@ -387,23 +396,25 @@ are the VE events of the vertex
 */
 Polygon2D *
 DiscontinuityLocator::shadowFromVertex(
-    const PatchMesh *receiver,
+    const PatchMesh *receiverRef,
     const Vector3Dd &vertex,
     const java::ArrayList<const PatchMesh *> &occluders,
-    WeilerAthertonPolygonClipper *clipper,
+    WeilerAthertonPolygonClipper *clipperRef,
     double tolerance,
-    bool *abandoned)
+    bool *abandonedRef)
 {
+    /// OWN: union of the pieces; returned to the caller, or deleted here when it has no area.
     Polygon2D *shadow = nullptr;
     java::ArrayList<Vector2Dd> onReceiver;
     for ( long o = 0; o < occluders.size(); o++ ) {
-        if ( !occluderPiece(receiver, vertex, occluders.get(o), true, tolerance, &onReceiver)
+        if ( !occluderPiece(receiverRef, vertex, occluders.get(o), true, tolerance, &onReceiver)
           || isTooThin(onReceiver) ) {
             continue;
         }
+        /// OWN: deleted in this function.
         Polygon2D *piece = new Polygon2D();
         PlanarClipping::setPolygon(onReceiver, piece);
-        shadow = unionInto(shadow, sanitized(piece), clipper, abandoned);
+        shadow = unionInto(shadow, sanitized(piece), clipperRef, abandonedRef);
     }
     if ( shadow != nullptr && !PlanarClipping::hasArea(*shadow) ) {
         delete shadow;
@@ -424,27 +435,28 @@ occluder near. A point outside it sees the whole source. Null when empty
 */
 Polygon2D *
 DiscontinuityLocator::penumbraOuterBound(
-    const PatchMesh *receiver,
-    const SourcePolygon *source,
+    const PatchMesh *receiverRef,
+    const SourcePolygon *sourceRef,
     const java::ArrayList<const PatchMesh *> &occluders,
-    WeilerAthertonPolygonClipper *clipper,
+    WeilerAthertonPolygonClipper *clipperRef,
     double tolerance,
-    bool *abandoned)
+    bool *abandonedRef)
 {
-    const PatchFrame &frame = receiver->getFrame();
+    const PatchFrame &frame = receiverRef->getFrame();
     const Vector3Dd &normal = frame.getNormal();
     const double constant = -normal.dotProduct(frame.getOrigin());
+    /// OWN: union of the regions; returned to the caller, who deletes it.
     Polygon2D *bound = nullptr;
     java::ArrayList<Vector2Dd> piece;
     java::ArrayList<Vector2Dd> points;
     java::ArrayList<Vector2Dd> hull;
     java::ArrayList<Vector2Dd> onReceiver;
-    for ( long o = 0; o < occluders.size() && !*abandoned; o++ ) {
+    for ( long o = 0; o < occluders.size() && !*abandonedRef; o++ ) {
         points.clear();
-        for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
-            const Vector3Dd &vertex = source->getVertex(i);
+        for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
+            const Vector3Dd &vertex = sourceRef->getVertex(i);
             if ( planeDistance(normal, constant, vertex) > tolerance
-              && occluderPiece(receiver, vertex, occluders.get(o), false, tolerance, &piece) ) {
+              && occluderPiece(receiverRef, vertex, occluders.get(o), false, tolerance, &piece) ) {
                 for ( long k = 0; k < piece.size(); k++ ) {
                     points.add(piece.get(k));
                 }
@@ -454,11 +466,12 @@ DiscontinuityLocator::penumbraOuterBound(
         if ( hull.size() < 3 ) {
             continue;
         }
-        PlanarClipping::clipToConvex(hull, receiver->getOutline(), &onReceiver);
+        PlanarClipping::clipToConvex(hull, receiverRef->getOutline(), &onReceiver);
         if ( onReceiver.size() >= 3 ) {
+            /// OWN: deleted in this function.
             Polygon2D *region = new Polygon2D();
             PlanarClipping::setPolygon(onReceiver, region);
-            bound = unionInto(bound, sanitized(region), clipper, abandoned);
+            bound = unionInto(bound, sanitized(region), clipperRef, abandonedRef);
         }
     }
     return bound;
@@ -473,7 +486,7 @@ DiscontinuityLocator::addEdgeSegments(
     const Polygon2D &penumbra,
     const DiscontinuitySegment &model,
     double tolerance,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
     java::ArrayList<Vector2Dd> pieces;
     for ( long l = 0; l < polygon.getLoops().size(); l++ ) {
@@ -491,7 +504,7 @@ DiscontinuityLocator::addEdgeSegments(
                 tolerance,
                 &pieces);
             for ( long k = 0; k + 1 < pieces.size(); k += 2 ) {
-                segments->add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
+                segmentsRef->add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
             }
         }
     }
@@ -502,50 +515,51 @@ Rolls the segments of an abandoned pair back and leaves it unclassified
 */
 void
 DiscontinuityLocator::abandonPair(
-    PatchMesh *receiver,
-    const SourcePolygon *source,
+    PatchMesh *receiverRef,
+    const SourcePolygon *sourceRef,
     long firstSegment,
     DiscontinuityTable::UnclassifiedCause cause,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
-    while ( segments->size() > firstSegment ) {
-        segments->remove(segments->size() - 1);
+    while ( segmentsRef->size() > firstSegment ) {
+        segmentsRef->remove(segmentsRef->size() - 1);
     }
-    receiver->getDiscontinuitiesForUpdate()->setUnclassified(source->getIndex(), cause);
+    receiverRef->getDiscontinuitiesForUpdate()->setUnclassified(sourceRef->getIndex(), cause);
 }
 
 void
 DiscontinuityLocator::locateSource(
-    PatchMesh *receiver,
-    const SourcePolygon *source,
-    const java::ArrayList<PatchMesh *> *meshes,
-    const OccluderIndex *index,
-    WeilerAthertonPolygonClipper *clipper,
+    PatchMesh *receiverRef,
+    const SourcePolygon *sourceRef,
+    const java::ArrayList<PatchMesh *> *meshesRef,
+    const OccluderIndex *indexRef,
+    WeilerAthertonPolygonClipper *clipperRef,
     double tolerance,
-    java::ArrayList<int> *candidates,
-    java::ArrayList<int> *buffer,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<int> *candidatesRef,
+    java::ArrayList<int> *bufferRef,
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
-    const PatchFrame &frame = receiver->getFrame();
+    const PatchFrame &frame = receiverRef->getFrame();
     const Vector3Dd &normal = frame.getNormal();
     const double constant = -normal.dotProduct(frame.getOrigin());
-    const PlanarFace *receiverPatch = &receiver->getFace();
-    if ( receiver->getSourcePolygonIndex() == source->getIndex() ) {
+    /// BORROW: `getFace`; valid in this function; never deleted here.
+    const PlanarFace *receiverPatchRef = &receiverRef->getFace();
+    if ( receiverRef->getSourcePolygonIndex() == sourceRef->getIndex() ) {
         return;
     }
 
     // Facing each other
     bool sourceInFront = false;
-    for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
-        sourceInFront = sourceInFront || planeDistance(normal, constant, source->getVertex(i)) > tolerance;
+    for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
+        sourceInFront = sourceInFront || planeDistance(normal, constant, sourceRef->getVertex(i)) > tolerance;
     }
     bool receiverInFront = false;
-    Vector3Dd boxMinimum = source->getMinimum();
-    Vector3Dd boxMaximum = source->getMaximum();
-    for ( int i = 0; i < receiverPatch->getNumberOfVertices(); i++ ) {
-        const Vector3Dd &p = receiverPatch->getPosition(i);
+    Vector3Dd boxMinimum = sourceRef->getMinimum();
+    Vector3Dd boxMaximum = sourceRef->getMaximum();
+    for ( int i = 0; i < receiverPatchRef->getNumberOfVertices(); i++ ) {
+        const Vector3Dd &p = receiverPatchRef->getPosition(i);
         receiverInFront = receiverInFront
-            || planeDistance(source->getNormal(), source->getConstant(), p) > tolerance;
+            || planeDistance(sourceRef->getNormal(), sourceRef->getConstant(), p) > tolerance;
         boxMinimum = Vector3Dd(
             java::Math::min(boxMinimum.x(), p.x()), java::Math::min(boxMinimum.y(), p.y()),
             java::Math::min(boxMinimum.z(), p.z()));
@@ -559,25 +573,26 @@ DiscontinuityLocator::locateSource(
 
     // The candidates are the patches whose box meets the box of the source
     // and the receiver (isOccluder rejects the others anyway), in patch order
-    index->query(boxMinimum, boxMaximum, tolerance, candidates, buffer);
+    indexRef->query(boxMinimum, boxMaximum, tolerance, candidatesRef, bufferRef);
     java::ArrayList<Vector3Dd> shaftNormals;
     java::ArrayList<double> shaftConstants;
-    shaftPlanes(receiver, source, tolerance, &shaftNormals, &shaftConstants);
+    shaftPlanes(receiverRef, sourceRef, tolerance, &shaftNormals, &shaftConstants);
     java::ArrayList<const PatchMesh *> occluders;
-    for ( long c = 0; c < candidates->size(); c++ ) {
-        const PatchMesh *candidate = meshes->get(candidates->get(c));
-        if ( isOccluder(receiver, source, candidate, boxMinimum, boxMaximum, tolerance)
-          && insideShaft(candidate, shaftNormals, shaftConstants, tolerance) ) {
-            occluders.add(candidate);
+    for ( long c = 0; c < candidatesRef->size(); c++ ) {
+        /// BORROW: element of `meshesRef`; valid in this function; never deleted here.
+        const PatchMesh *candidateRef = meshesRef->get(candidatesRef->get(c));
+        if ( isOccluder(receiverRef, sourceRef, candidateRef, boxMinimum, boxMaximum, tolerance)
+          && insideShaft(candidateRef, shaftNormals, shaftConstants, tolerance) ) {
+            occluders.add(candidateRef);
         }
     }
     if ( occluders.size() == 0 ) {
         return;
     }
     // Budget: the clipping work grows with the occluders; beyond it the pair is left to the shadow rays
-    const long firstSegment = segments->size();
+    const long firstSegment = segmentsRef->size();
     if ( occluders.size() > MAXIMUM_OCCLUDERS_PER_PAIR ) {
-        abandonPair(receiver, source, firstSegment, DiscontinuityTable::TOO_MANY_OCCLUDERS, segments);
+        abandonPair(receiverRef, sourceRef, firstSegment, DiscontinuityTable::TOO_MANY_OCCLUDERS, segmentsRef);
         return;
     }
 
@@ -585,11 +600,12 @@ DiscontinuityLocator::locateSource(
     bool abandoned = false;
     java::ArrayList<Polygon2D *> shadows; // Null where the vertex sees the whole receiver
     java::ArrayList<int> shadowVertices;
-    for ( int i = 0; i < source->getNumberOfVertices() && !abandoned; i++ ) {
-        if ( planeDistance(normal, constant, source->getVertex(i)) <= tolerance ) {
+    for ( int i = 0; i < sourceRef->getNumberOfVertices() && !abandoned; i++ ) {
+        if ( planeDistance(normal, constant, sourceRef->getVertex(i)) <= tolerance ) {
             continue;
         }
-        Polygon2D *shadow = shadowFromVertex(receiver, source->getVertex(i), occluders, clipper, tolerance, &abandoned);
+        /// OWN: kept in the list `shadows`; deleted in this function.
+        Polygon2D *shadow = shadowFromVertex(receiverRef, sourceRef->getVertex(i), occluders, clipperRef, tolerance, &abandoned);
         shadows.add(shadow);
         shadowVertices.add(i);
     }
@@ -600,14 +616,17 @@ DiscontinuityLocator::locateSource(
     for ( long k = 0; k < shadows.size(); k++ ) {
         someVertexSeesAll = someVertexSeesAll || shadows.get(k) == nullptr;
     }
+    /// OWN: deleted in this function, handed to `umbra`.
     Polygon2D *umbra = new Polygon2D();
     if ( !abandoned && !someVertexSeesAll && shadows.size() > 0 ) {
         PlanarClipping::copyPolygon(*shadows.get(0), umbra);
         for ( long k = 1; k < shadows.size() && PlanarClipping::hasArea(*umbra) && !abandoned; k++ ) {
+            /// OWN: deleted in this function.
             Polygon2D *inner = new Polygon2D();
+            /// OWN: deleted in this function.
             Polygon2D *outer = new Polygon2D();
-            clipper->clipPolygons(shadows.get(k), umbra, inner, outer);
-            abandoned = abandoned || clipper->isLastClipAbandoned();
+            clipperRef->clipPolygons(shadows.get(k), umbra, inner, outer);
+            abandoned = abandoned || clipperRef->isLastClipAbandoned();
             delete umbra;
             delete outer;
             umbra = sanitized(inner);
@@ -617,9 +636,10 @@ DiscontinuityLocator::locateSource(
         }
     }
     // The outer boundary of the penumbra, on the safe side
+    /// OWN: deleted in this function.
     Polygon2D *all = nullptr;
     if ( !abandoned ) {
-        all = penumbraOuterBound(receiver, source, occluders, clipper, tolerance, &abandoned);
+        all = penumbraOuterBound(receiverRef, sourceRef, occluders, clipperRef, tolerance, &abandoned);
     }
 
     if ( abandoned ) {
@@ -628,8 +648,8 @@ DiscontinuityLocator::locateSource(
         for ( long k = 0; k < shadows.size(); k++ ) {
             delete shadows.get(k);
         }
-        receiver->getDiscontinuitiesForUpdate()->setUnclassified(
-            source->getIndex(), DiscontinuityTable::CLIP_ABANDONED);
+        receiverRef->getDiscontinuitiesForUpdate()->setUnclassified(
+            sourceRef->getIndex(), DiscontinuityTable::CLIP_ABANDONED);
         return;
     }
     if ( all == nullptr ) {
@@ -641,13 +661,17 @@ DiscontinuityLocator::locateSource(
         return;
     }
 
+    /// OWN: deleted in this function, handed to `penumbra`.
     Polygon2D *penumbra = new Polygon2D();
     if ( PlanarClipping::hasArea(*umbra) ) {
+        /// OWN: deleted in this function.
         Polygon2D *inner = new Polygon2D();
+        /// OWN: deleted in this function.
         Polygon2D *outer = new Polygon2D();
-        clipper->clipPolygons(umbra, all, inner, outer);
-        abandoned = clipper->isLastClipAbandoned();
+        clipperRef->clipPolygons(umbra, all, inner, outer);
+        abandoned = clipperRef->isLastClipAbandoned();
         delete inner;
+        /// OWN: deleted in this function.
         Polygon2D *clean = sanitized(outer);
         if ( clean != nullptr ) {
             PlanarClipping::copyPolygon(*clean, penumbra);
@@ -663,8 +687,8 @@ DiscontinuityLocator::locateSource(
         for ( long k = 0; k < shadows.size(); k++ ) {
             delete shadows.get(k);
         }
-        receiver->getDiscontinuitiesForUpdate()->setUnclassified(
-            source->getIndex(), DiscontinuityTable::CLIP_ABANDONED);
+        receiverRef->getDiscontinuitiesForUpdate()->setUnclassified(
+            sourceRef->getIndex(), DiscontinuityTable::CLIP_ABANDONED);
         return;
     }
 
@@ -672,8 +696,8 @@ DiscontinuityLocator::locateSource(
     for ( long k = 0; k < shadows.size(); k++ ) {
         if ( shadows.get(k) != nullptr ) {
             const DiscontinuitySegment model(Vector2Dd(), Vector2Dd(), DiscontinuitySegment::VE,
-                source->getLevel(), source->getIndex(), shadowVertices.get(k));
-            addEdgeSegments(*shadows.get(k), *penumbra, model, tolerance, segments);
+                sourceRef->getLevel(), sourceRef->getIndex(), shadowVertices.get(k));
+            addEdgeSegments(*shadows.get(k), *penumbra, model, tolerance, segmentsRef);
         }
         delete shadows.get(k);
     }
@@ -681,48 +705,49 @@ DiscontinuityLocator::locateSource(
     // EV events: the source projected through every occluder vertex between it and the receiver
     java::ArrayList<Vector2Dd> pieces;
     for ( long o = 0; o < occluders.size(); o++ ) {
-        const PlanarFace *patch = &occluders.get(o)->getFace();
+        /// BORROW: `getFace`; valid in this function; never deleted here.
+        const PlanarFace *patchRef = &occluders.get(o)->getFace();
         const DiscontinuitySegment model(Vector2Dd(), Vector2Dd(), DiscontinuitySegment::EV,
-            source->getLevel(), source->getIndex(), occluders.get(o)->getIndex());
-        for ( int j = 0; j < patch->getNumberOfVertices(); j++ ) {
-            const Vector3Dd &w = patch->getPosition(j);
+            sourceRef->getLevel(), sourceRef->getIndex(), occluders.get(o)->getIndex());
+        for ( int j = 0; j < patchRef->getNumberOfVertices(); j++ ) {
+            const Vector3Dd &w = patchRef->getPosition(j);
             const double wDistance = planeDistance(normal, constant, w);
             if ( wDistance <= tolerance
-              || planeDistance(source->getNormal(), source->getConstant(), w) <= tolerance ) {
+              || planeDistance(sourceRef->getNormal(), sourceRef->getConstant(), w) <= tolerance ) {
                 continue;
             }
             bool sourceBeyond = true;
-            for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
+            for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
                 sourceBeyond = sourceBeyond
-                    && planeDistance(normal, constant, source->getVertex(i)) > wDistance + tolerance;
+                    && planeDistance(normal, constant, sourceRef->getVertex(i)) > wDistance + tolerance;
             }
             if ( !sourceBeyond ) {
                 continue;
             }
-            for ( int i = 0; i < source->getNumberOfVertices(); i++ ) {
-                Vector2Dd a = frame.toPlane(CentralProjection::project(source->getVertex(i), w, normal, constant));
+            for ( int i = 0; i < sourceRef->getNumberOfVertices(); i++ ) {
+                Vector2Dd a = frame.toPlane(CentralProjection::project(sourceRef->getVertex(i), w, normal, constant));
                 Vector2Dd b = frame.toPlane(
-                    CentralProjection::project(source->getVertex(source->nextInLoop(i)), w, normal, constant));
-                if ( !PlanarClipping::clipSegmentToConvex(receiver->getOutline(), &a, &b, 0.0) ) {
+                    CentralProjection::project(sourceRef->getVertex(sourceRef->nextInLoop(i)), w, normal, constant));
+                if ( !PlanarClipping::clipSegmentToConvex(receiverRef->getOutline(), &a, &b, 0.0) ) {
                     continue;
                 }
                 pieces.clear();
                 PlanarClipping::clipSegmentToClosedPolygon(*penumbra, a, b, tolerance, &pieces);
                 for ( long k = 0; k + 1 < pieces.size(); k += 2 ) {
-                    segments->add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
+                    segmentsRef->add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
                 }
             }
         }
         // Budget: the segments of the pair
-        if ( segments->size() - firstSegment > MAXIMUM_EVENT_SEGMENTS_PER_PAIR ) {
+        if ( segmentsRef->size() - firstSegment > MAXIMUM_EVENT_SEGMENTS_PER_PAIR ) {
             delete umbra;
             delete penumbra;
-            abandonPair(receiver, source, firstSegment, DiscontinuityTable::TOO_MANY_SEGMENTS, segments);
+            abandonPair(receiverRef, sourceRef, firstSegment, DiscontinuityTable::TOO_MANY_SEGMENTS, segmentsRef);
             return;
         }
     }
 
-    receiver->getDiscontinuitiesForUpdate()->setRegions(source->getIndex(), new ShadowRegions(umbra, penumbra));
+    receiverRef->getDiscontinuitiesForUpdate()->setRegions(sourceRef->getIndex(), new ShadowRegions(umbra, penumbra));
 }
 
 /**
@@ -732,13 +757,13 @@ order) and sorts them in canonical order
 */
 void
 DiscontinuityLocator::finish(
-    const PatchMesh *receiver,
+    const PatchMesh *receiverRef,
     double tolerance,
-    java::ArrayList<DiscontinuitySegment> *segments)
+    java::ArrayList<DiscontinuitySegment> *segmentsRef)
 {
     java::ArrayList<DiscontinuitySegment> kept;
-    for ( long i = 0; i < segments->size(); i++ ) {
-        const DiscontinuitySegment &s = segments->get(i);
+    for ( long i = 0; i < segmentsRef->size(); i++ ) {
+        const DiscontinuitySegment &s = segmentsRef->get(i);
         Vector2Dd a = s.getStart();
         Vector2Dd b = s.getEnd();
         if ( b.x() < a.x() || (b.x() == a.x() && b.y() < a.y()) ) {
@@ -747,7 +772,7 @@ DiscontinuityLocator::finish(
             b = t;
         }
         if ( b.subtract(a).length() <= tolerance
-          || PlanarClipping::liesOnConvexBoundary(receiver->getOutline(), a, b, tolerance) ) {
+          || PlanarClipping::liesOnConvexBoundary(receiverRef->getOutline(), a, b, tolerance) ) {
             continue;
         }
         kept.add(s.withEnds(a, b));
@@ -815,9 +840,9 @@ DiscontinuityLocator::finish(
     for ( long i = 0; i < compact.size(); i++ ) {
         kept.add(compact.get(i));
     }
-    segments->clear();
+    segmentsRef->clear();
     for ( long i = 0; i < kept.size(); i++ ) {
-        segments->add(kept.get(i));
+        segmentsRef->add(kept.get(i));
     }
 }
 
@@ -834,14 +859,16 @@ Stable merge sort, by the x of the start then the canonical order, or by
 the canonical order only
 */
 void
-DiscontinuityLocator::sortSegments(java::ArrayList<DiscontinuitySegment> *segments, bool byStartX) {
-    const long n = segments->size();
+DiscontinuityLocator::sortSegments(java::ArrayList<DiscontinuitySegment> *segmentsRef, bool byStartX) {
+    const long n = segmentsRef->size();
     java::ArrayList<DiscontinuitySegment> buffer;
     for ( long i = 0; i < n; i++ ) {
-        buffer.add(segments->get(i));
+        buffer.add(segmentsRef->get(i));
     }
-    java::ArrayList<DiscontinuitySegment> *from = segments;
-    java::ArrayList<DiscontinuitySegment> *to = &buffer;
+    /// BORROW: `toRef`, parameter `segmentsRef`; valid in this function; never deleted here.
+    java::ArrayList<DiscontinuitySegment> *fromRef = segmentsRef;
+    /// BORROW: `swapRef`, `buffer`; valid in this function; never deleted here.
+    java::ArrayList<DiscontinuitySegment> *toRef = &buffer;
     for ( long width = 1; width < n; width *= 2 ) {
         for ( long low = 0; low < n; low += 2 * width ) {
             const long middle = low + width < n ? low + width : n;
@@ -849,44 +876,45 @@ DiscontinuityLocator::sortSegments(java::ArrayList<DiscontinuitySegment> *segmen
             long i = low;
             long j = middle;
             for ( long k = low; k < high; k++ ) {
-                if ( i < middle && (j >= high || !precedes(from->get(j), from->get(i), byStartX)) ) {
-                    to->set(k, from->get(i++));
+                if ( i < middle && (j >= high || !precedes(fromRef->get(j), fromRef->get(i), byStartX)) ) {
+                    toRef->set(k, fromRef->get(i++));
                 } else {
-                    to->set(k, from->get(j++));
+                    toRef->set(k, fromRef->get(j++));
                 }
             }
         }
-        java::ArrayList<DiscontinuitySegment> *swap = from;
-        from = to;
-        to = swap;
+        /// BORROW: `fromRef`; valid in this function; never deleted here.
+        java::ArrayList<DiscontinuitySegment> *swapRef = fromRef;
+        fromRef = toRef;
+        toRef = swapRef;
     }
-    if ( from != segments ) {
+    if ( fromRef != segmentsRef ) {
         for ( long i = 0; i < n; i++ ) {
-            segments->set(i, from->get(i));
+            segmentsRef->set(i, fromRef->get(i));
         }
     }
 }
 
 void
 DiscontinuityLocator::locate(
-    PatchMesh *receiver,
-    const java::ArrayList<PatchMesh *> *meshes,
-    const java::ArrayList<SourcePolygon *> *sources,
-    const OccluderIndex *index,
+    PatchMesh *receiverRef,
+    const java::ArrayList<PatchMesh *> *meshesRef,
+    const java::ArrayList<SourcePolygon *> *sourcesRef,
+    const OccluderIndex *indexRef,
     bool withEvents,
-    WeilerAthertonPolygonClipper *clipper)
+    WeilerAthertonPolygonClipper *clipperRef)
 {
-    const double tolerance = RELATIVE_TOLERANCE * receiver->getSize();
+    const double tolerance = RELATIVE_TOLERANCE * receiverRef->getSize();
     java::ArrayList<DiscontinuitySegment> segments;
     java::ArrayList<int> candidates;
     java::ArrayList<int> buffer;
-    addContactSegments(receiver, meshes, index, tolerance, &candidates, &buffer, &segments);
+    addContactSegments(receiverRef, meshesRef, indexRef, tolerance, &candidates, &buffer, &segments);
     if ( withEvents ) {
-        for ( long s = 0; s < sources->size(); s++ ) {
-            locateSource(receiver, sources->get(s), meshes, index, clipper, tolerance, &candidates, &buffer,
+        for ( long s = 0; s < sourcesRef->size(); s++ ) {
+            locateSource(receiverRef, sourcesRef->get(s), meshesRef, indexRef, clipperRef, tolerance, &candidates, &buffer,
                 &segments);
         }
     }
-    finish(receiver, tolerance, &segments);
-    receiver->getDiscontinuitiesForUpdate()->setSegments(segments);
+    finish(receiverRef, tolerance, &segments);
+    receiverRef->getDiscontinuitiesForUpdate()->setSegments(segments);
 }

@@ -10,31 +10,81 @@ class _PolyhedralBoundedSolidVertex;
 
 class PolyhedralBoundedSolidEulerOperators {
 private:
-    static _PolyhedralBoundedSolidFace* lmefCircularFace(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he, int newFaceId);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `heRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    /// ARENA (return): new face of the solid's `polygonsList`; deleted with the solid.
+    static _PolyhedralBoundedSolidFace* lmefCircularFace(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* heRef, int newFaceId);
 
 public:
-    static void mvfs(PolyhedralBoundedSolid* solid, const Vector3Dd& pos, int vertexId, int faceId);
-    static void kvfs(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static void mvfs(PolyhedralBoundedSolid* solidRef, const Vector3Dd& pos, int vertexId, int faceId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void kvfs(PolyhedralBoundedSolid* solidRef);
 
-    static void lmev(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2, int vertexId, const Vector3Dd& p);
-    static void lkev(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
-    static void lkef(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
-    static _PolyhedralBoundedSolidFace* lmef(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2, int newFaceId);
-    static bool lkemr(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
-    static bool lkfmrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face1, _PolyhedralBoundedSolidFace* face2);
-    static _PolyhedralBoundedSolidFace* lmfkrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidLoop* l, int newFaceId);
-    static void lkimrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidFace* face1, _PolyhedralBoundedSolidFace* face2);
-    static _PolyhedralBoundedSolidFace* lmikrh(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidLoop* l, int newFaceId);
-    static void lmekr(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidHalfEdge* he1, _PolyhedralBoundedSolidHalfEdge* he2);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `he1Ref`, `he2Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the
+    /// solid.
+    static void lmev(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref, int vertexId, const Vector3Dd& p);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `he1Ref`: half-edge of the solid; retired here, it can be read until the solid is
+    /// deleted.
+    /// ARENA: `he2Ref`: half-edge of the solid; retired here unless it stays in its loop; deleted
+    /// with the solid.
+    static void lkev(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `he1Ref`, `he2Ref`: half-edge of the solid; retired here, it can be read until the
+    /// solid is deleted.
+    static void lkef(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `he1Ref`, `he2Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the
+    /// solid.
+    /// ARENA (return): new face of the solid's `polygonsList`; deleted with the solid.
+    static _PolyhedralBoundedSolidFace* lmef(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref, int newFaceId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `he1Ref`, `he2Ref`: half-edge of the solid; retired here unless it stays in its loop;
+    /// deleted with the solid.
+    static bool lkemr(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `face1Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA: `face2Ref`: face of the solid; retired here, it can be read until the solid is
+    /// deleted.
+    static bool lkfmrh(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidFace* face1Ref, _PolyhedralBoundedSolidFace* face2Ref);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `lRef`: loop of the `boundariesList` of its face; deleted with the solid.
+    /// ARENA (return): new face of the solid's `polygonsList`; deleted with the solid.
+    static _PolyhedralBoundedSolidFace* lmfkrh(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidLoop* lRef, int newFaceId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `face1Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA: `face2Ref`: face of the solid; retired here, it can be read until the solid is
+    /// deleted.
+    static void lkimrh(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidFace* face1Ref, _PolyhedralBoundedSolidFace* face2Ref);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `lRef`: loop of the `boundariesList` of its face; deleted with the solid.
+    /// ARENA (return): new face of the solid's `polygonsList`; deleted with the solid.
+    static _PolyhedralBoundedSolidFace* lmikrh(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidLoop* lRef, int newFaceId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `he1Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    /// ARENA: `he2Ref`: half-edge of the solid; retired here unless it stays in its loop; deleted
+    /// with the solid.
+    static void lmekr(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidHalfEdge* he1Ref, _PolyhedralBoundedSolidHalfEdge* he2Ref);
 
-    static bool lringmv(PolyhedralBoundedSolid* solid, _PolyhedralBoundedSolidLoop* l, _PolyhedralBoundedSolidFace* toFace, bool setAsOuterLoop);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    /// ARENA: `lRef`: loop of the `boundariesList` of its face; deleted with the solid.
+    /// ARENA: `toFaceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    static bool lringmv(PolyhedralBoundedSolid* solidRef, _PolyhedralBoundedSolidLoop* lRef, _PolyhedralBoundedSolidFace* toFaceRef, bool setAsOuterLoop);
 
-    static bool smev(PolyhedralBoundedSolid* solid, int f1, int v1, int v4, const Vector3Dd& p);
-    static bool mev(PolyhedralBoundedSolid* solid, int f1, int f2, int v1, int v2, int v3, int v4, const Vector3Dd& p);
-    static bool smef(PolyhedralBoundedSolid* solid, int f1, int v1, int v3, int newFaceId);
-    static bool mef(PolyhedralBoundedSolid* solid, int f1, int f2, int v1, int v2, int v3, int v4, int newFaceId);
-    static bool kemr(PolyhedralBoundedSolid* solid, int f1, int f2, int v1, int v2, int v3, int v4);
-    static bool kfmrh(PolyhedralBoundedSolid* solid, int f1, int f2);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool smev(PolyhedralBoundedSolid* solidRef, int f1, int v1, int v4, const Vector3Dd& p);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool mev(PolyhedralBoundedSolid* solidRef, int f1, int f2, int v1, int v2, int v3, int v4, const Vector3Dd& p);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static bool smef(PolyhedralBoundedSolid* solidRef, int f1, int v1, int v3, int newFaceId);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static bool mef(PolyhedralBoundedSolid* solidRef, int f1, int f2, int v1, int v2, int v3, int v4, int newFaceId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool kemr(PolyhedralBoundedSolid* solidRef, int f1, int f2, int v1, int v2, int v3, int v4);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static bool kfmrh(PolyhedralBoundedSolid* solidRef, int f1, int f2);
 };
 
 #endif

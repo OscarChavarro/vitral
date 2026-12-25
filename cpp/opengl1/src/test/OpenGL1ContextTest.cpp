@@ -53,11 +53,11 @@ TEST_F(OpenGL1ContextTest, FramebufferReadsViewportAndFlipsColorAndDepthRows)
     ASSERT_EQ(5, depth->getXSize()); ASSERT_EQ(4, depth->getYSize());
     RGBPixel pixel;
     color->getPixelRgb(0, 0, &pixel);
-    EXPECT_EQ(255, static_cast<unsigned char>(pixel.r));
-    EXPECT_EQ(0, static_cast<unsigned char>(pixel.g));
+    EXPECT_EQ(255, static_cast<unsigned char>(pixel.getR()));
+    EXPECT_EQ(0, static_cast<unsigned char>(pixel.getG()));
     color->getPixelRgb(0, 3, &pixel);
-    EXPECT_EQ(0, static_cast<unsigned char>(pixel.r));
-    EXPECT_EQ(255, static_cast<unsigned char>(pixel.g));
+    EXPECT_EQ(0, static_cast<unsigned char>(pixel.getR()));
+    EXPECT_EQ(255, static_cast<unsigned char>(pixel.getG()));
     EXPECT_NEAR(0.25, depth->getDepth(0, 0), 1e-6);
     EXPECT_NEAR(0.75, depth->getDepth(0, 3), 1e-6);
     EXPECT_EQ(GL_NO_ERROR, glGetError());

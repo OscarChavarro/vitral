@@ -10,9 +10,9 @@
 Validates the basic incidence and cycle properties assumed by the half-edge
 representation in [MANT1988].10.2.1 and [MANT1988].10.2.2.
 */
-bool _TopologicalIntegrityStrategy::validate(PolyhedralBoundedSolid* solid,
+bool _TopologicalIntegrityStrategy::validate(PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    java::String* msg)
+    java::String* msgRef)
 {
     (void)numericContext;
     // Validation only reads. A dangling pointer left by an operator is
@@ -20,11 +20,11 @@ bool _TopologicalIntegrityStrategy::validate(PolyhedralBoundedSolid* solid,
     // request (plan-stage11 Phase C).
     java::String localMsg;
     bool backPointersOk = _PolyhedralBoundedSolidTopologicalValidator
-        ::validateBackPointers(solid, msg != 0 ? msg : &localMsg);
+        ::validateBackPointers(solidRef, msgRef != 0 ? msgRef : &localMsg);
     if ( !_PolyhedralBoundedSolidTopologicalValidator
-        ::validateTopologicalIntegrity(solid) ) {
-        if ( msg != 0 ) {
-            *msg += "  - Topological integrity test failed.\n";
+        ::validateTopologicalIntegrity(solidRef) ) {
+        if ( msgRef != 0 ) {
+            *msgRef += "  - Topological integrity test failed.\n";
         }
         return false;
     }
@@ -41,12 +41,12 @@ _GeometricPlanarityStrategy::_GeometricPlanarityStrategy(bool inAcceptingFacesWi
 {
 }
 
-bool _GeometricPlanarityStrategy::validate(PolyhedralBoundedSolid* solid,
+bool _GeometricPlanarityStrategy::validate(PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    java::String* msg)
+    java::String* msgRef)
 {
     return PolyhedralBoundedSolidGeometricValidator
-        ::validateAllFacesPlanarityAndPlanes(solid, numericContext, acceptingFacesWithoutArea, msg);
+        ::validateAllFacesPlanarityAndPlanes(solidRef, numericContext, acceptingFacesWithoutArea, msgRef);
 }
 
 /**
@@ -54,24 +54,24 @@ Validates that loop boundaries behave as planar polygonal contours, in the
 sense required by [MANT1988].10.2.1 for faces and by chapter [MANT1988].13
 for geometric point-in-polygon style tests.
 */
-bool _GeometricStrictLoopsStrategy::validate(PolyhedralBoundedSolid* solid,
+bool _GeometricStrictLoopsStrategy::validate(PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    java::String* msg)
+    java::String* msgRef)
 {
     return PolyhedralBoundedSolidGeometricValidator
-        ::validateLoopsStrict(solid, numericContext, msg);
+        ::validateLoopsStrict(solidRef, numericContext, msgRef);
 }
 
 /**
 Rejects collapsed laminae: two-face shells whose area is below
 `PolyhedralBoundedSolidGeometricValidator::collapsedFaceAreaThreshold`.
 */
-bool _GeometricCollapsedLaminaStrategy::validate(PolyhedralBoundedSolid* solid,
+bool _GeometricCollapsedLaminaStrategy::validate(PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    java::String* msg)
+    java::String* msgRef)
 {
     return PolyhedralBoundedSolidGeometricValidator
-        ::validateNoCollapsedLaminae(solid, numericContext, msg);
+        ::validateNoCollapsedLaminae(solidRef, numericContext, msgRef);
 }
 
 /**
@@ -79,10 +79,10 @@ Validates that distinct faces only meet in the ways allowed by
 [MANT1988].15.2, criterion 3, relying on the geometric tests discussed in
 chapter [MANT1988].13.
 */
-bool _GeometricStrictFaceIntersectionsStrategy::validate(PolyhedralBoundedSolid* solid,
+bool _GeometricStrictFaceIntersectionsStrategy::validate(PolyhedralBoundedSolid* solidRef,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& numericContext,
-    java::String* msg)
+    java::String* msgRef)
 {
     return PolyhedralBoundedSolidGeometricValidator
-        ::validateFaceIntersectionsStrict(solid, numericContext, msg);
+        ::validateFaceIntersectionsStrict(solidRef, numericContext, msgRef);
 }

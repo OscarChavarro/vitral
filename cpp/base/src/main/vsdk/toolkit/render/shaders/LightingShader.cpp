@@ -16,21 +16,22 @@
 #include "vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.h"
 #include "vsdk/toolkit/render/shaders/LightingShader.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
+/// BORROW: `infoRef`, `normalMapRef`: valid during the call; never deleted here.
 static Vector3Dd computeBlinnPerturbedNormal(
-    const RayHit* info, NormalMap* normalMap, const Vector3Dd& surfaceNormal)
+    const RayHit* infoRef, NormalMap* normalMapRef, const Vector3Dd& surfaceNormal)
 {
-    if ( info == 0 || normalMap == 0 ) {
+    if ( infoRef == 0 || normalMapRef == 0 ) {
         return surfaceNormal;
     }
 
     Vector3Dd normalVariation =
-        CpuTextureSamplingConfig::sampleNormal(normalMap, info->getU(), 1.0 - info->getV());
+        CpuTextureSamplingConfig::sampleNormal(normalMapRef, infoRef->getU(), 1.0 - infoRef->getV());
     if ( normalVariation.length() <= VSDK::EPSILON ) {
         return surfaceNormal;
     }
 
     Vector3Dd baseNormal = surfaceNormal.normalized();
-    Vector3Dd surfaceTangentU = (info->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(info->getTangent())))).normalized();
+    Vector3Dd surfaceTangentU = (infoRef->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(infoRef->getTangent())))).normalized();
     if ( surfaceTangentU.length() <= VSDK::EPSILON ) {
         return surfaceNormal;
     }
@@ -39,7 +40,8 @@ static Vector3Dd computeBlinnPerturbedNormal(
     Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
     Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-    Vector3Dd* bumpScalePtr = normalMap->getBumpMapScale();
+    /// OWN: deleted in this function.
+    Vector3Dd* bumpScalePtr = normalMapRef->getBumpMapScale();
     if ( bumpScalePtr == 0 ) {
         return surfaceNormal;
     }
@@ -81,14 +83,16 @@ LightingShader::LightingShader(bool specularEnabledIn, bool textureEnabledIn, bo
 }
 
 Shader::LocalShadingResult LightingShader::shadeLocal(
-    RayHit* info, double viewX, double viewY, double viewZ,
+    RayHit* infoRef, double viewX, double viewY, double viewZ,
     java::ArrayList<Light*>& lights, const PreparedSimpleScene& scene,
-    const SurfaceAppearance& surface, TraceWorkspace* workspace)
+    const SurfaceAppearance& surface, TraceWorkspace* workspaceRef)
 {
-    SimpleMaterial* material = surface.getMaterial();
-    Vector3Dd surfaceNormal = info->getNormal();
+    /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted
+    /// here.
+    SimpleMaterial* materialRef = surface.getMaterial();
+    Vector3Dd surfaceNormal = infoRef->getNormal();
     if ( bumpMapEnabled ) {
-        surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+        surfaceNormal = computeBlinnPerturbedNormal(infoRef, surface.getNormalMap(), surfaceNormal);
     }
 
     double nx = surfaceNormal.x();
@@ -97,33 +101,34 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
 
     // The ambient lights are the data of the indirect illumination schemes
     ColorRgb indirect = indirectIllumination.evaluateContribution(
-        IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
+        IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()));
     double outR = indirect.r(), outG = indirect.g(), outB = indirect.b();
 
     for ( long int i = 0; i < lights.size(); i++ ) {
-        Light* light = lights.get(i);
-        if ( light == 0 || light->isAmbient() ) continue;
-        const ColorRgb& lightEmission = light->getEmission();
+        /// BORROW: element of `lights`; valid in this function; never deleted here.
+        Light* lightRef = lights.get(i);
+        if ( lightRef == 0 || lightRef->isAmbient() ) continue;
+        const ColorRgb& lightEmission = lightRef->getEmission();
 
         Vector3Dd direction;
         double maxShadowDistance;
-        light->getDirectionAndDistance(info->getPoint(), &direction, &maxShadowDistance);
+        lightRef->getDirectionAndDistance(infoRef->getPoint(), &direction, &maxShadowDistance);
         if ( maxShadowDistance <= VSDK::EPSILON ) continue;
         double lx = direction.x();
         double ly = direction.y();
         double lz = direction.z();
 
         Vector3Dd shadowOrigin(
-            info->getPoint().x() + VSDK::EPSILON * lx,
-            info->getPoint().y() + VSDK::EPSILON * ly,
-            info->getPoint().z() + VSDK::EPSILON * lz);
+            infoRef->getPoint().x() + VSDK::EPSILON * lx,
+            infoRef->getPoint().y() + VSDK::EPSILON * ly,
+            infoRef->getPoint().z() + VSDK::EPSILON * lz);
         Ray shadowRay(shadowOrigin, Vector3Dd(lx, ly, lz));
 
-        double attenuation = light->evaluateLightResponseFactor(&shadowRay);
+        double attenuation = lightRef->evaluateLightResponseFactor(&shadowRay);
         if ( attenuation <= 0.0 ) continue;
 
         double shadowFactor = ShadowTransmittance::evaluate(
-            shadowRay, maxShadowDistance, scene, workspace, true);
+            shadowRay, maxShadowDistance, scene, workspaceRef, true);
         if ( shadowFactor <= 0.0 ) continue;
         attenuation *= shadowFactor;
 
@@ -131,10 +136,10 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
         if ( lambert <= 0 ) continue;
 
         if ( directDiffuseEnabled ) {
-            ColorRgb diffuse = material->getDiffuseReference();
+            ColorRgb diffuse = materialRef->getDiffuseReference();
             double dr = diffuse.r(), dg = diffuse.g(), db = diffuse.b();
             if ( textureEnabled && surface.getTexture() != 0 ) {
-                ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->getU(), 1 - info->getV());
+                ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), infoRef->getU(), 1 - infoRef->getV());
                 dr *= tc.r(); dg *= tc.g(); db *= tc.b();
             }
 
@@ -144,10 +149,10 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
         }
 
         if ( specularEnabled ) {
-            const ColorRgb& specular = material->getSpecularReference();
+            const ColorRgb& specular = materialRef->getSpecularReference();
             double spec = viewX*(2*lambert*nx-lx) + viewY*(2*lambert*ny-ly) + viewZ*(2*lambert*nz-lz);
             if ( spec > 0 ) {
-                spec = ((specular.r()+specular.g()+specular.b())/3.0) * std::pow(spec, material->getPhongExponent());
+                spec = ((specular.r()+specular.g()+specular.b())/3.0) * std::pow(spec, materialRef->getPhongExponent());
                 outR += attenuation * spec*lightEmission.r();
                 outG += attenuation * spec*lightEmission.g();
                 outB += attenuation * spec*lightEmission.b();

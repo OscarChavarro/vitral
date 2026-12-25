@@ -142,7 +142,8 @@ void BlobSolid::intersect(const Vector3Dd& p, const Vector3Dd& d, double minimum
     coefficients[4] = -threshold;
     int inFlag = 0;
     for (long int i = 0; i < cnt; i++) {
-        double* terms = &componentTerms.get(intervals.get(i).getComponent() * 5);
+        /// BORROW: `get`; valid in this function; never deleted here.
+        double* termsRef = &componentTerms.get(intervals.get(i).getComponent() * 5);
         if (intervals.get(i).isStart()) {
             // A component starts influencing the ray: add its terms.
             inFlag++;
@@ -153,18 +154,18 @@ void BlobSolid::intersect(const Vector3Dd& p, const Vector3Dd& d, double minimum
             const double c2 = component.getCoefficients()[2];
             const double t0 = v.dotProduct(v);
             const double t1 = v.dotProduct(d);
-            terms[0] = c0;
-            terms[1] = 4.0 * c0 * t1;
-            terms[2] = 2.0 * c0 * (2.0 * t1 * t1 + t0) + c1;
-            terms[3] = 2.0 * t1 * (2.0 * c0 * t0 + c1);
-            terms[4] = c0 * t0 * t0 + c1 * t0 + c2;
+            termsRef[0] = c0;
+            termsRef[1] = 4.0 * c0 * t1;
+            termsRef[2] = 2.0 * c0 * (2.0 * t1 * t1 + t0) + c1;
+            termsRef[3] = 2.0 * t1 * (2.0 * c0 * t0 + c1);
+            termsRef[4] = c0 * t0 * t0 + c1 * t0 + c2;
             for (int j = 0; j < 5; j++) {
-                coefficients[j] += terms[j];
+                coefficients[j] += termsRef[j];
             }
         } else {
             // A component stops influencing the ray: subtract its terms.
             for (int j = 0; j < 5; j++) {
-                coefficients[j] -= terms[j];
+                coefficients[j] -= termsRef[j];
             }
             if (--inFlag == 0) {
                 // No component affects the ray until the next start.

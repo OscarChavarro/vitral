@@ -16,8 +16,13 @@ including one that can not seek.
 class _MgfInput {
   private:
     java::String fileName;
-    PersistenceElement *source;
-    bool ownsSource;
+    /// OWN: source of an included file; closed and deleted in the destructor; null for the main
+    /// input.
+    PersistenceElement *ownedSource;
+    /// The source that is read.
+    /// BORROW: `ownedSource` or source of the caller of `MgfReader::read`; may be null; must outlive
+    /// this input; never deleted through this pointer.
+    PersistenceElement *sourceRef;
     int id;
     java::String inputLine;
     int lineNumber;
@@ -25,20 +30,28 @@ class _MgfInput {
     int firstKeptLineNumber; // Line number before the first kept line was read
     int nextKeptLine; // Kept line read next; the size of keptLines when reading the input
     int openArrays;
-    _MgfInput *previous;
+    /// ARENA: input below in the `_MgfInputStack`; deleted by the stack when popped.
+    _MgfInput *previousRef;
 
     // Not copyable: declared, not defined
     _MgfInput(const _MgfInput &);
     _MgfInput &operator=(const _MgfInput &);
 
-    bool readPhysicalLine(java::String *line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    bool readPhysicalLine(java::String *lineRef);
 
   public:
     /**
-    @param inSource the input, positioned at its start; deleted with this
-    context when inOwnsSource
+    @param inOwnedSource the input, positioned at its start, when this context
+    deletes it; or null
+    @param inSourceRef the input, positioned at its start; the same as
+    inOwnedSource when it is not null
     */
-    _MgfInput(const java::String &inFileName, PersistenceElement *inSource, bool inOwnsSource, int inId, _MgfInput *inPrevious);
+    /// OWN: `inOwnedSource`: ownership passes to this input; may be null.
+    /// BORROW: `inSourceRef`: kept in attribute `sourceRef` (see its owner); never deleted here.
+    /// ARENA: `inPreviousRef`: input below in the `_MgfInputStack`, or null; deleted by the stack
+    /// when popped.
+    _MgfInput(const java::String &inFileName, PersistenceElement *inOwnedSource, PersistenceElement *inSourceRef, int inId, _MgfInput *inPreviousRef);
     ~_MgfInput();
 
     const java::String &getFileName() const;
@@ -49,6 +62,8 @@ class _MgfInput {
     // The current line: its physical lines, joined by '\n' when continued
     // with '\\', without the last end of line
     const java::String &getInputLine() const;
+    /// ARENA (return): input below in the `_MgfInputStack`, or null; deleted by the stack when
+    /// popped.
     _MgfInput *getPrevious() const;
 
     // False at the end of the input

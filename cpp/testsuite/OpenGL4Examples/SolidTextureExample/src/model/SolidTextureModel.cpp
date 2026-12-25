@@ -309,10 +309,11 @@ ControlledRGBAImageHDRUncompressed* SolidTextureModel::buildImageMapTexture()
     image->setImageGradient(Vector3Dd(1.0, -1.0, 0.0));
     for ( int y = 0; y < side; y++ ) for ( int x = 0; x < side; x++ ) {
         double u = unitCoordinate(x, side), v = unitCoordinate(y, side);
-        RGBAPixelHDR pixel;
-        pixel.r = toChannel8(u); pixel.g = toChannel8(v);
-        pixel.b = toChannel8(std::fmod((x / 8.0) + (y / 8.0), 2.0) == 0.0 ? 0.85 : 0.2);
-        pixel.a = toChannel8(1.0);
+        RGBAPixelHDR pixel(
+            toChannel8(u),
+            toChannel8(v),
+            toChannel8(std::fmod((x / 8.0) + (y / 8.0), 2.0) == 0.0 ? 0.85 : 0.2),
+            toChannel8(1.0));
         image->setPixel(x, y, pixel);
     }
     return image;
@@ -332,10 +333,10 @@ ControlledRGBAImageHDRUncompressed* SolidTextureModel::buildMaterialMapTexture()
     indexed->setColorMapSize(4);
     RGBAPixelHDR* table = new RGBAPixelHDR[4];
     for ( int i = 0; i < 4; i++ ) {
-        table[i].r = toChannel8(i / 3.0);
-        table[i].g = toChannel8(1.0 - i / 3.0);
-        table[i].b = toChannel8((i & 1) == 0 ? 0.2 : 0.85);
-        table[i].a = toChannel8(1.0);
+        table[i].setR(toChannel8(i / 3.0));
+        table[i].setG(toChannel8(1.0 - i / 3.0));
+        table[i].setB(toChannel8((i & 1) == 0 ? 0.2 : 0.85));
+        table[i].setA(toChannel8(1.0));
     }
     indexed->setColorTable(table);
     int cell = java::Math::max(1, side / 5);

@@ -27,12 +27,16 @@ private:
     bool sturm;
     double coefficients[MAXIMUM_TERMS];
     static int rollTerm(int order, int x, int y, int z);
-    static void transform(int order, double* coeffs, Matrix4x4d* q, double cutoff);
-    static double partialTerm(const Matrix4x4d* q, int row, int power, int i, int j, int k, int l);
+    /// BORROW: `coeffsRef`, `qRef`: valid during the call; never deleted here.
+    static void transform(int order, double* coeffsRef, Matrix4x4d* qRef, double cutoff);
+    /// BORROW: `qRef`: valid during the call; never deleted here.
+    static double partialTerm(const Matrix4x4d* qRef, int row, int power, int i, int j, int k, int l);
+    /// BORROW: `depthsRef`: valid during the call; never deleted here.
     int intersectGeneral(const Vector3Dd& origin, const Vector3Dd& direction,
-        double minimumDistance, double* depths, double cutoff) const;
+        double minimumDistance, double* depthsRef, double cutoff) const;
+    /// BORROW: `depthsRef`: valid during the call; never deleted here.
     int intersectQuartic(const Vector3Dd& origin, const Vector3Dd& direction,
-        double minimumDistance, double* depths) const;
+        double minimumDistance, double* depthsRef) const;
     Vector3Dd quarticGradient(const Vector3Dd& point) const;
     static FloatingInterval power(const FloatingInterval& value, int exponent);
 public:
@@ -49,24 +53,30 @@ public:
         int& zPower, int& constantPower);
     int getOrder() const { return order; }
     bool usesSturmSequences() const { return sturm; }
+    /// BORROW (return): array `coefficients`; never deleted by the caller.
     double* getCoefficients() { return coefficients; }
+    /// BORROW (return): array `coefficients`; never deleted by the caller.
     const double* getCoefficients() const { return coefficients; }
     // PovRay ray roots: distances d >= minimumDistance along the unit direction
     // where the surface is crossed, in solver order; returns their count (at
     // most order). Orders other than 4 drop expanded coefficients below
     // POVRAY_EXPANSION_CUTOFF; the typed queries keep them.
+    /// BORROW: `depthsRef`: valid during the call; never deleted here.
     int intersect(const Vector3Dd& origin, const Vector3Dd& unitDirection,
-        double minimumDistance, double* depths) const;
+        double minimumDistance, double* depthsRef) const;
     // Coefficients of t^order down to t^0 of F(origin + t*direction), by
     // general term expansion, zeroing those below cutoff in magnitude; the
     // quartic solver path uses its own expansion.
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
     void getRayPolynomial(const Vector3Dd& origin, const Vector3Dd& direction,
-        double* result, double cutoff) const;
+        double* resultRef, double cutoff) const;
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
     void getQuarticRayPolynomial(const Vector3Dd& origin, const Vector3Dd& direction,
-        double* result) const;
+        double* resultRef) const;
     double evaluate(const Vector3Dd& point) const;
     Vector3Dd gradient(const Vector3Dd& point) const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     double evaluateField(const Vector3Dd& point) const override { return evaluate(point); }
     Vector3Dd evaluateFieldGradient(const Vector3Dd& point) const override { return gradient(point); }

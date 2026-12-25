@@ -38,12 +38,14 @@ public:
     /**
     @return a copy of this accessor, for the copies of the entity
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual EntityControlAccessor *clone() const = 0;
 
     /**
     @return the type of the accessors as written in control specifications:
     "double", "float", "int" or "long"
     */
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char *getType() const = 0;
 
     /**
@@ -88,6 +90,7 @@ template <class V> class EntityControlValue;
 
 template <> class EntityControlValue<double> {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType() { return "double"; }
     static double parse(const java::String &text);
     static java::String toString(double value);
@@ -95,6 +98,7 @@ public:
 
 template <> class EntityControlValue<float> {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType() { return "float"; }
     static float parse(const java::String &text);
     static java::String toString(float value);
@@ -102,6 +106,7 @@ public:
 
 template <> class EntityControlValue<int> {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType() { return "int"; }
     static int parse(const java::String &text);
     static java::String toString(int value);
@@ -110,6 +115,7 @@ public:
 /// Java long is 64 bits: C++ `long long` (and `long` on LP64 platforms)
 template <> class EntityControlValue<long long> {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType() { return "long"; }
     static long long parse(const java::String &text);
     static java::String toString(long long value);
@@ -117,6 +123,7 @@ public:
 
 template <> class EntityControlValue<long> {
 public:
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *getType() { return "long"; }
     static long parse(const java::String &text);
     static java::String toString(long value);
@@ -158,11 +165,13 @@ public:
         : EntityControlAccessor(name), constGetter(nullptr),
           getter(getter), setter(setter) {}
 
+    /// OWN (return): new object; the caller deletes it.
     virtual EntityControlAccessor *clone() const override
     {
         return new MemberEntityControlAccessor<T, V>(*this);
     }
 
+    /// BORROW (return): string constant; never deleted by the caller.
     virtual const char *getType() const override
     {
         return EntityControlValue<V>::getType();
@@ -171,11 +180,12 @@ public:
     virtual bool readValue(const Entity &entity,
                            java::String &outText) const override
     {
-        const T *target = dynamic_cast<const T *>(&entity);
-        if ( target == nullptr ) {
+        /// BORROW: `entity`; valid in this function; never deleted here.
+        const T *targetRef = dynamic_cast<const T *>(&entity);
+        if ( targetRef == nullptr ) {
             return false;
         }
-        outText = EntityControlValue<V>::toString(get(*target));
+        outText = EntityControlValue<V>::toString(get(*targetRef));
         return true;
     }
 
@@ -187,12 +197,13 @@ public:
     virtual bool writeValue(Entity &entity,
                             const java::String &text) const override
     {
-        T *target = dynamic_cast<T *>(&entity);
-        if ( target == nullptr ) {
+        /// BORROW: `entity`; valid in this function; never deleted here.
+        T *targetRef = dynamic_cast<T *>(&entity);
+        if ( targetRef == nullptr ) {
             return false;
         }
         V value = EntityControlValue<V>::parse(text);
-        (target->*setter)(value);
+        (targetRef->*setter)(value);
         return true;
     }
 };

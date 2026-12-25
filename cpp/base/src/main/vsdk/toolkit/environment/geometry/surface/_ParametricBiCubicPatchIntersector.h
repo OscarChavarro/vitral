@@ -104,10 +104,11 @@ public:
     /**
     Bounding box of the Bezier control net. By the convex hull property it
     contains the whole patch.
-    @param outMinMax receives the min-max array as specified by
+    @param outMinMaxRef receives the min-max array as specified by
     `Geometry::getMinMax`
     */
-    void getMinMax(double outMinMax[6]) const;
+    /// BORROW: `outMinMaxRef`: valid during the call; never deleted here.
+    void getMinMax(double outMinMaxRef[6]) const;
 
     /**
     Finds the nearest intersection of the ray with the patch.
@@ -121,9 +122,10 @@ public:
     Evaluates the patch and its first partial derivatives.
     @param u parameter in the s direction
     @param v parameter in the t direction
-    @param out receives point (0..2), dS/du (3..5) and dS/dv (6..8)
+    @param outRef receives point (0..2), dS/du (3..5) and dS/dv (6..8)
     */
-    void evaluate(double u, double v, double out[9]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void evaluate(double u, double v, double outRef[9]) const;
 
 private:
     struct PatchNode;
@@ -133,6 +135,7 @@ private:
     /// index j the t (v) parameter of `ParametricBiCubicPatch::evaluate`.
     double bezierNet[48];
     /// Owned by this intersector
+    /// OWN: deleted in `_ParametricBiCubicPatchIntersector::~_ParametricBiCubicPatchIntersector`.
     PatchNode* root;
     int subdivisionDepth;
 
@@ -141,38 +144,55 @@ private:
         const _ParametricBiCubicPatchIntersector&);
 
     void storeBezierCoordinate(const Matrix4x4d& coefficients, int coordinate);
-    static int requiredSubdivisionDepth(const double net[48], int depth,
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    static int requiredSubdivisionDepth(const double netRef[48], int depth,
                                         double tolerance);
-    PatchNode* buildTree(const double net[48], int depth,
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    PatchNode* buildTree(const double netRef[48], int depth,
                          double u0, double u1, double v0, double v1) const;
-    static void splitInFour(const double net[48], double quarters[4][48]);
-    static void splitU(const double net[48], double low[48], double high[48]);
-    static void splitV(const double net[48], double low[48], double high[48]);
+    /// BORROW: `netRef`, `quartersRef`: valid during the call; never deleted here.
+    static void splitInFour(const double netRef[48], double quartersRef[4][48]);
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call; never deleted here.
+    static void splitU(const double netRef[48], double lowRef[48], double highRef[48]);
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call; never deleted here.
+    static void splitV(const double netRef[48], double lowRef[48], double highRef[48]);
+    /// BORROW: `lowRef`, `highRef`: valid during the call; never deleted here.
     static void deCasteljau(double p0, double p1, double p2, double p3,
-                            double low[], double high[],
+                            double lowRef[], double highRef[],
                             int start, int stride);
-    static double subPatchFlatness(const double net[48]);
-    static void boundingSphere(const double net[48], double outSphere[4]);
-    static void copyPoint(const double net[48], int i, int j,
-                          double target[], int targetIndex);
-    void walkTree(const PatchNode* node, const double o[3], const double d[3],
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    static double subPatchFlatness(const double netRef[48]);
+    /// BORROW: `netRef`, `outSphereRef`: valid during the call; never deleted here.
+    static void boundingSphere(const double netRef[48], double outSphereRef[4]);
+    /// BORROW: `netRef`, `targetRef`: valid during the call; never deleted here.
+    static void copyPoint(const double netRef[48], int i, int j,
+                          double targetRef[], int targetIndex);
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call; never deleted here.
+    void walkTree(const PatchNode* nodeRef, const double oRef[3], const double dRef[3],
                   double directionLengthSquared, PatchHit& best) const;
-    static bool sphericalBoundsCheck(const PatchNode* node, const double o[3],
-                                     const double d[3],
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call; never deleted here.
+    static bool sphericalBoundsCheck(const PatchNode* nodeRef, const double oRef[3],
+                                     const double dRef[3],
                                      double directionLengthSquared,
                                      double maxT);
-    static bool intersectTriangle(const double o[3], const double d[3],
-                                  const double corners[12],
-                                  int a, int b, int c, double result[3]);
-    void acceptHit(const PatchNode* node, const double o[3], const double d[3],
-                   const double corners[12], int a, int b, int c,
+    /// BORROW: `oRef`, `dRef`, `cornersRef`, `resultRef`: valid during the call; never deleted
+    /// here.
+    static bool intersectTriangle(const double oRef[3], const double dRef[3],
+                                  const double cornersRef[12],
+                                  int a, int b, int c, double resultRef[3]);
+    /// BORROW: `nodeRef`, `oRef`, `dRef`, `cornersRef`: valid during the call; never deleted here.
+    void acceptHit(const PatchNode* nodeRef, const double oRef[3], const double dRef[3],
+                   const double cornersRef[12], int a, int b, int c,
                    double t, double u, double v, PatchHit& best) const;
-    bool refineOnSurface(const double o[3], const double d[3],
-                         double uvt[3]) const;
+    /// BORROW: `oRef`, `dRef`, `uvtRef`: valid during the call; never deleted here.
+    bool refineOnSurface(const double oRef[3], const double dRef[3],
+                         double uvtRef[3]) const;
     static double determinant3x3(double a, double b, double c,
                                  double d, double e, double f,
                                  double g, double h, double i);
-    static void bernstein(double t, double b[4], double db[4]);
+    /// BORROW: `bRef`, `dbRef`: valid during the call; never deleted here.
+    static void bernstein(double t, double bRef[4], double dbRef[4]);
     static double clamp01(double value);
 };
 

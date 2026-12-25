@@ -66,6 +66,7 @@ private:
     of a section and their rotated copies, an isosceles trapezoid symmetric
     about the bisector plane of both sections.
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(
         int majorDivisions, int minorDivisions);
 
@@ -80,11 +81,17 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
 
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -94,6 +101,7 @@ public:
     (at least 3)
     @return a new polyhedral approximation of current torus
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int majorDivisions, int minorDivisions);
 };

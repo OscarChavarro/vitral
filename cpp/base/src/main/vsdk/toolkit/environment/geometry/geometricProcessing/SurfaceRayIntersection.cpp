@@ -7,23 +7,31 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.h"
-static bool rayIntersectsGeometryBounds(Geometry* geometry, const Ray& inRay)
+/// BORROW: `geometryRef`: valid during the call; never deleted here.
+static bool rayIntersectsGeometryBounds(Geometry* geometryRef, const Ray& inRay)
 {
     // Meshes with a prepared acceleration structure keep their bounds;
     // getMinMax() walks every vertex, on every ray.
     double prepared[6];
-    const TriangleMesh* mesh = dynamic_cast<const TriangleMesh*>(geometry);
-    const TriangleMeshGroup* group = dynamic_cast<const TriangleMeshGroup*>(geometry);
-    const bool usePrepared = (mesh != 0 && mesh->getPreparedMinMax(prepared)) ||
-        (group != 0 && group->getPreparedMinMax(prepared));
-    double* mm = usePrepared ? prepared : geometry->getMinMax();
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    const TriangleMesh* meshRef = dynamic_cast<const TriangleMesh*>(geometryRef);
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    const TriangleMeshGroup* groupRef = dynamic_cast<const TriangleMeshGroup*>(geometryRef);
+    const bool usePrepared = (meshRef != 0 && meshRef->getPreparedMinMax(prepared)) ||
+        (groupRef != 0 && groupRef->getPreparedMinMax(prepared));
+    if (!usePrepared) {
+        /// OWN: deleted in this block.
+        double* minMax = geometryRef->getMinMax();
+        for (int i = 0; i < 6; i++) prepared[i] = minMax[i];
+        delete [] minMax;
+    }
+    const double (&mm)[6] = prepared;
     Vector3Dd size(mm[3]-mm[0], mm[4]-mm[1], mm[5]-mm[2]);
     Vector3Dd center(
         (mm[3]+mm[0])/2,
         (mm[4]+mm[1])/2,
         (mm[5]+mm[2])/2
     );
-    if (!usePrepared) delete [] mm;
 
     Box boundingVolume(size);
     Ray localRay(
@@ -34,29 +42,29 @@ static bool rayIntersectsGeometryBounds(Geometry* geometry, const Ray& inRay)
     return boundingVolume.doIntersectionFirstHit(localRay, 0);
 }
 
-bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit)
+bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometryRef, const Ray& inRay, RayHit* outHitRef)
 {
-    return doIntersectionFirstHit(geometry, inRay, outHit, nullptr);
+    return doIntersectionFirstHit(geometryRef, inRay, outHitRef, nullptr);
 }
 
-bool SurfaceRayIntersection::testsBounds(const Geometry* geometry)
+bool SurfaceRayIntersection::testsBounds(const Geometry* geometryRef)
 {
-    return dynamic_cast<const TriangleMesh*>(geometry) != 0 ||
-        dynamic_cast<const TriangleMeshGroup*>(geometry) != 0 ||
-        dynamic_cast<const FunctionalExplicitSurface*>(geometry) != 0;
+    return dynamic_cast<const TriangleMesh*>(geometryRef) != 0 ||
+        dynamic_cast<const TriangleMeshGroup*>(geometryRef) != 0 ||
+        dynamic_cast<const FunctionalExplicitSurface*>(geometryRef) != 0;
 }
 
-bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
-    RayQueryWorkspace* workspace)
+bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometryRef, const Ray& inRay, RayHit* outHitRef,
+    RayQueryWorkspace* workspaceRef)
 {
-    return doIntersectionFirstHit(geometry, testsBounds(geometry), inRay, outHit, workspace);
+    return doIntersectionFirstHit(geometryRef, testsBounds(geometryRef), inRay, outHitRef, workspaceRef);
 }
 
-bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, bool withBoundsTest, const Ray& inRay,
-    RayHit* outHit, RayQueryWorkspace* workspace)
+bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometryRef, bool withBoundsTest, const Ray& inRay,
+    RayHit* outHitRef, RayQueryWorkspace* workspaceRef)
 {
-    if ( geometry == 0 || (withBoundsTest && !rayIntersectsGeometryBounds(geometry, inRay)) ) {
+    if ( geometryRef == 0 || (withBoundsTest && !rayIntersectsGeometryBounds(geometryRef, inRay)) ) {
         return false;
     }
-    return geometry->doIntersectionFirstHit(inRay, outHit, workspace);
+    return geometryRef->doIntersectionFirstHit(inRay, outHitRef, workspaceRef);
 }

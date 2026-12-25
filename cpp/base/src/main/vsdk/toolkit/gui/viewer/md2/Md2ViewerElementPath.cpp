@@ -8,7 +8,9 @@
 
 const char* const Md2ViewerElementPath::ROOT = "md2";
 
+/// BORROW: string constant; never deleted.
 static const char* const SEGMENT = "^([A-Za-z_]\\w*)(?:\\[(\\d+)\\])?$";
+/// BORROW: string constant; never deleted.
 static const char* const CORNER_ARRAYS[] = {
     "vertexIndices", "texCoordIndices"
 };
@@ -39,13 +41,14 @@ bool Md2ViewerElementPath::isRoot(const java::String& elementName)
 
 Md2ViewerSelection* Md2ViewerElementPath::parse(
     const java::String& elementName, const java::String& type,
-    const Md2Mesh* mesh)
+    const Md2Mesh* meshRef)
 {
     java::ArrayList<Segment> list;
     if ( !segments(elementName, &list) || list.size() < 2 ||
          !list.get(0).name.equals(ROOT) ) {
         return nullptr;
     }
+    /// OWN: deleted in this function.
     Element* triangle = element(list, "triangles", "triangle");
     if ( triangle != nullptr ) {
         int index = triangle->index;
@@ -53,18 +56,19 @@ Md2ViewerSelection* Md2ViewerElementPath::parse(
         delete triangle;
         // C++ port note: Java checks that the triangles are not null; here,
         // that they have the two rows of every triangle
-        if ( index >= mesh->getNumTriangles() ||
-             mesh->getTriangles().size() < 2L * mesh->getNumTriangles() ) {
+        if ( index >= meshRef->getNumTriangles() ||
+             meshRef->getTriangles().size() < 2L * meshRef->getNumTriangles() ) {
             return nullptr;
         }
         return new Md2ViewerSelection(Md2ViewerSelectionKind::TRIANGLE,
             index, emphasized, elementName, type);
     }
+    /// OWN: deleted in this function.
     Element* command = element(list, "glCommands", "glCommand");
     if ( command != nullptr ) {
         int index = command->index;
         delete command;
-        if ( index < mesh->getGlCmdIsStrip().size() ) {
+        if ( index < meshRef->getGlCmdIsStrip().size() ) {
             return selection(index, elementName, type);
         }
     }
@@ -87,7 +91,7 @@ C++ port note: Java splits with `split("\\.", -1)`, which keeps the empty
 texts around the dots, as this loop does.
 */
 bool Md2ViewerElementPath::segments(const java::String& elementName,
-                                    java::ArrayList<Segment>* outSegments)
+                                    java::ArrayList<Segment>* outSegmentsRef)
 {
     java::util::regex::Pattern pattern =
         java::util::regex::Pattern::compile(SEGMENT);
@@ -102,7 +106,7 @@ bool Md2ViewerElementPath::segments(const java::String& elementName,
             return false;
         }
         java::String digits = match.group(2);
-        outSegments->add(Segment(match.group(1),
+        outSegmentsRef->add(Segment(match.group(1),
             digits.isEmpty() ? -1 : indexOf(digits)));
         if ( dot < 0 ) {
             return true;
@@ -127,32 +131,34 @@ The index of `md2.<list>.<element>[k]` or `md2.<list>[k]`, and the
 segments after it.
 */
 Md2ViewerElementPath::Element* Md2ViewerElementPath::element(
-    const java::ArrayList<Segment>& segments, const char* list,
-    const char* element)
+    const java::ArrayList<Segment>& segments, const char* listRef,
+    const char* elementRef)
 {
     const Segment& first = segments.get(1);
-    if ( !first.name.equals(list) ) {
+    if ( !first.name.equals(listRef) ) {
         return nullptr;
     }
     if ( first.index >= 0 ) {
         return new Element(first.index, subList(segments, 2));
     }
-    const Segment* second = segments.size() > 2 ? &segments.get(2) : nullptr;
-    if ( second == nullptr || !second->name.equals(element) ||
-         second->index < 0 ) {
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const Segment* secondRef = segments.size() > 2 ? &segments.get(2) : nullptr;
+    if ( secondRef == nullptr || !secondRef->name.equals(elementRef) ||
+         secondRef->index < 0 ) {
         return nullptr;
     }
-    return new Element(second->index, subList(segments, 3));
+    return new Element(secondRef->index, subList(segments, 3));
 }
 
 int Md2ViewerElementPath::corner(const java::ArrayList<Segment>& rest)
 {
-    const Segment* array = rest.isEmpty() ? nullptr : &rest.get(0);
-    if ( array == nullptr || !(array->name.equals(CORNER_ARRAYS[0]) ||
-                               array->name.equals(CORNER_ARRAYS[1])) ) {
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const Segment* arrayRef = rest.isEmpty() ? nullptr : &rest.get(0);
+    if ( arrayRef == nullptr || !(arrayRef->name.equals(CORNER_ARRAYS[0]) ||
+                               arrayRef->name.equals(CORNER_ARRAYS[1])) ) {
         return -1;
     }
-    int index = array->index >= 0 ? array->index :
+    int index = arrayRef->index >= 0 ? arrayRef->index :
         (rest.size() > 1 ? rest.get(1).index : -1);
     return index >= 0 && index < 3 ? index : -1;
 }

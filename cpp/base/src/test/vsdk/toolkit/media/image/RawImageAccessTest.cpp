@@ -41,8 +41,8 @@ TEST(RawImageAccessTest, given_rawRgbaPixels_when_set_then_theFirstRowIsTheBotto
     // Assert
     EXPECT_EQ(image.getXSize(), 1);
     EXPECT_EQ(image.getYSize(), 2);
-    EXPECT_EQ(take(image.getPixel(0, 0)).r, 5);
-    EXPECT_EQ(take(image.getPixel(0, 1)).r, 1);
+    EXPECT_EQ(take(image.getPixel(0, 0)).getR(), 5);
+    EXPECT_EQ(take(image.getPixel(0, 1)).getR(), 1);
 }
 
 TEST(RawImageAccessTest, given_rgbaImage_when_rawImageIsAsked_then_getsAnIndependentCopy) {
@@ -66,8 +66,8 @@ TEST(RawImageAccessTest, given_rawRgbPixels_when_set_then_theFirstRowIsTheBottom
     image.setRawImage(1, 2, TWO_ROWS_RGB);
 
     // Assert
-    EXPECT_EQ(take(image.getPixel(0, 0)).r, 5);
-    EXPECT_EQ(take(image.getPixel(0, 1)).r, 1);
+    EXPECT_EQ(take(image.getPixel(0, 0)).getR(), 5);
+    EXPECT_EQ(take(image.getPixel(0, 1)).getR(), 1);
     EXPECT_EQ(rawBytes(image, 6), std::vector<char>(TWO_ROWS_RGB, TWO_ROWS_RGB + 6));
     EXPECT_TRUE(std::equal(TWO_ROWS_RGB, TWO_ROWS_RGB + 6, image.getRawImageDirectBuffer()));
 }

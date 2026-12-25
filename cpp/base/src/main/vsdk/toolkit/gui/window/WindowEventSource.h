@@ -16,7 +16,8 @@ class WindowEventSource
     The window that reads it, or nullptr when the window stops reading it or goes away
     (VideoWindow::setEventSource).
     */
-    virtual void setVideo(VideoWindow *video) = 0;
+    /// BORROW: `videoRef`: valid during the call; never deleted here.
+    virtual void setVideo(VideoWindow *videoRef) = 0;
 
     /**
     Gives its new events to the window (VideoWindow::pushEvent).

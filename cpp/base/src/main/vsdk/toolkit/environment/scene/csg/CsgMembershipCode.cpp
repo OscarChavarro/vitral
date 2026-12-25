@@ -20,9 +20,11 @@ bool CsgMembershipCode::compileNode(const CsgExpression& expression, int depth)
     for (long int i=0;i<expression.getOperandCount();++i) {
         const int operandDepth=i==0 ? depth : depth+1;
         if (operandDepth>=MAXIMUM_DEPTH) return false;
-        const CsgExpression* child=expression.getOperand(i)->getChildExpression();
-        if (child) {
-            if (!compileNode(*child,operandDepth)) return false;
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=expression.getOperand(i)->getChildExpression();
+        if (childRef) {
+            if (!compileNode(*childRef,operandDepth)) return false;
         }
         else codes.add(leafCount++);
         if (i>0) codes.add(code);

@@ -9,12 +9,13 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 
 bool _PolyhedralBoundedSolidVertexNeighborhood::isReflexSector(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    Vector3Dd v = he->getStartingVertex()->getPosition();
-    Vector3Dd a = he->next()->getStartingVertex()->getPosition().subtract(v);
-    Vector3Dd b = he->previous()->getStartingVertex()->getPosition().subtract(v);
-    InfinitePlane* plane = he->getParentLoop()->getParentFace()->getContainingPlane();
+    Vector3Dd v = heRef->getStartingVertex()->getPosition();
+    Vector3Dd a = heRef->next()->getStartingVertex()->getPosition().subtract(v);
+    Vector3Dd b = heRef->previous()->getStartingVertex()->getPosition().subtract(v);
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = heRef->getParentLoop()->getParentFace()->getContainingPlane();
     Vector3Dd n = plane->getNormal();
     delete plane;
     Vector3Dd axb = a.crossProduct(b);
@@ -27,12 +28,12 @@ bool _PolyhedralBoundedSolidVertexNeighborhood::isReflexSector(
 }
 
 Vector3Dd _PolyhedralBoundedSolidVertexNeighborhood::inwardReflexBisector(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    Vector3Dd v = he->getStartingVertex()->getPosition();
-    Vector3Dd toNext = he->next()->getStartingVertex()->getPosition().subtract(v);
+    Vector3Dd v = heRef->getStartingVertex()->getPosition();
+    Vector3Dd toNext = heRef->next()->getStartingVertex()->getPosition().subtract(v);
     Vector3Dd toPrevious =
-        he->previous()->getStartingVertex()->getPosition().subtract(v);
+        heRef->previous()->getStartingVertex()->getPosition().subtract(v);
     double reach = 0.5 * java::Math::min(toNext.length(), toPrevious.length());
     Vector3Dd a = unit(toNext);
     Vector3Dd b = unit(toPrevious);
@@ -40,8 +41,9 @@ Vector3Dd _PolyhedralBoundedSolidVertexNeighborhood::inwardReflexBisector(
 
     if ( sum.length() <= numericContext.unitVectorTolerance() ) {
         // Straight angle: any inward normal works.
+        /// OWN: deleted in this function.
         InfinitePlane* plane =
-            he->getParentLoop()->getParentFace()->getContainingPlane();
+            heRef->getParentLoop()->getParentFace()->getContainingPlane();
         sum = plane->getNormal().crossProduct(a).multiply(-1.0);
         delete plane;
     }

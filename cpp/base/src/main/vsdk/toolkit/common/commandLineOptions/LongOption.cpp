@@ -1,8 +1,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/LongOption.h"
 
-LongOption::LongOption(const char *name, const char *valueName, const char *description, long defaultValue):
-    CommandLineOption(name, 1, valueName, description),
+LongOption::LongOption(const char *nameRef, const char *valueNameRef, const char *descriptionRef, long defaultValue):
+    CommandLineOption(nameRef, 1, valueNameRef, descriptionRef),
     defaultValue(defaultValue),
     value(defaultValue),
     ranged(false),
@@ -28,15 +28,15 @@ LongOption::setMinimum(long minimumValue) {
 }
 
 bool
-LongOption::parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) {
+LongOption::parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) {
     long parsed = 0;
-    if ( !CommandLineValueParser::parseLong(values[0], &parsed) ) {
-        reportValueError(diagnostics, java::String("'") + values[0] + "' is not an integer");
+    if ( !CommandLineValueParser::parseLong(valuesRef[0], &parsed) ) {
+        reportValueError(diagnostics, java::String("'") + valuesRef[0] + "' is not an integer");
         return false;
     }
     if ( ranged && (parsed < minimum || (bounded && parsed > maximum)) ) {
         java::StringBuilder problem;
-        problem.append(values[0]);
+        problem.append(valuesRef[0]);
         if ( !bounded ) {
             problem.append(" is less than ");
             problem.append(minimum);

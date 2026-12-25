@@ -40,11 +40,12 @@ class SceneRayQuery {
 
       public:
         RangeOfOne(RANGE_TEST& inTest, bool inAnyHit) : rangeTest(inTest), anyHit(inAnyHit) {}
-        bool test(int primitive, double minimumT, double maximumT, double* hitT)
+        /// BORROW: `hitTRef`: valid during the call; never deleted here.
+        bool test(int primitive, double minimumT, double maximumT, double* hitTRef)
         {
             int position = 0;
-            *hitT = maximumT;
-            return rangeTest.testRange(primitive, 1, minimumT, *hitT, anyHit, position);
+            *hitTRef = maximumT;
+            return rangeTest.testRange(primitive, 1, minimumT, *hitTRef, anyHit, position);
         }
     };
 

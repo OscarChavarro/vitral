@@ -50,9 +50,9 @@ XImage* XlibRGBImageUncompressedRenderer::exportToXImage(
         for ( int x = 0; x < width; x++ ) {
             source.getPixelRgb(x, y, &pixel);
             XPutPixel(image, x, y, palette->rgbToPixel(
-                static_cast<unsigned char>(pixel.r),
-                static_cast<unsigned char>(pixel.g),
-                static_cast<unsigned char>(pixel.b), x, y));
+                static_cast<unsigned char>(pixel.getR()),
+                static_cast<unsigned char>(pixel.getG()),
+                static_cast<unsigned char>(pixel.getB()), x, y));
         }
     }
     return image;

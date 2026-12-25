@@ -70,6 +70,7 @@ private:
     static const int MINIMUM_EDGES_PER_BLOCK = 16;
 
     int numberOfThreads;
+    /// OWN: deleted in `ParallelHiddenLineRenderer::dispose`.
     java::ExecutorService* executorService;
     /// Guards `executorService` between the calls and `dispose`
     pthread_mutex_t executorMutex;
@@ -86,17 +87,26 @@ private:
 
     static int availableProcessors();
 
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`, `outHiddenFreeLineSetsRef`: valid
+    /// during the call; never deleted here.
     void execute(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         bool collectDiagnostics,
         HiddenLineRenderer::AppelAlgorithmDump& outDump,
-        const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSets,
-        java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSets,
-        java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSets);
+        const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSetsRef,
+        java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSetsRef,
+        java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSetsRef);
 
     void processBlocks(
         _AppelRenderGeneration& generation,
@@ -167,24 +177,38 @@ public:
     of lines of the bodies as seen by the camera, appended to the given
     buffers.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     void executeAppelAlgorithm(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet);
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef);
 
     /**
     As `HiddenLineRenderer::executeAppelAlgorithm` with free lines: lines that
     are not edges of the solids, hidden by them; they are processed on the
     caller's thread, after the edges.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     void executeAppelAlgorithm(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
         java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
         java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets);
@@ -194,12 +218,19 @@ public:
     @param outDump the diagnostics of every edge, in the order of the serial
     renderer (C++ port: an output parameter instead of the return value)
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner); never deleted here.
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner); never
+    /// deleted here.
     void executeAppelAlgorithmWithDiagnostics(
         java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         HiddenLineRenderer::AppelAlgorithmDump& outDump);
 };
 

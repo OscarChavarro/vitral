@@ -4,14 +4,18 @@
 #include "vsdk/toolkit/media/image/RGBAPixelHDR.h"
 class IndexedColorImageHDRUncompressed {
   private:
+    /// OWN: array deleted in the destructor, and in `allocate` when it is replaced.
     unsigned char *data;
     int xSize;
     int ySize;
     int colorMapSize;
+    /// OWN: array deleted in the destructor and when `setColorTable` replaces it.
     RGBAPixelHDR *colorTable;
 
   public:
     IndexedColorImageHDRUncompressed();
+    IndexedColorImageHDRUncompressed(const IndexedColorImageHDRUncompressed &) = delete;
+    IndexedColorImageHDRUncompressed &operator=(const IndexedColorImageHDRUncompressed &) = delete;
     virtual ~IndexedColorImageHDRUncompressed();
 
     int getXSize() const;
@@ -21,7 +25,11 @@ class IndexedColorImageHDRUncompressed {
 
     int getColorMapSize() const;
     void setColorMapSize(int n);
+    /// BORROW (return): table owned by this image; valid until `setColorTable` or its end; never
+    /// deleted by the caller.
     RGBAPixelHDR *getColorTable() const;
+    /// OWN: `ct`: array whose ownership passes to this image; deleted in the destructor; the
+    /// previous one is not deleted.
     void setColorTable(RGBAPixelHDR *ct);
 
     void allocate(int w, int h);

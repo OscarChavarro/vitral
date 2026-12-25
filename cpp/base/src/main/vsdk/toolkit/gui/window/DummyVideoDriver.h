@@ -20,8 +20,10 @@ class DummyVideoDriver : public VideoDriver
     bool setDisplayMode(VideoDisplay &display, const DisplayMode &mode) override;
     bool createWindow(VideoWindow &video) override;
     void destroyWindow(VideoWindow &video) override;
-    void setWindowTitle(VideoWindow &video, const char *title) override;
-    void setWindowIcon(VideoWindow &video, const unsigned int *argb, int width, int height) override;
+    /// BORROW: `titleRef`: valid during the call; never deleted here.
+    void setWindowTitle(VideoWindow &video, const char *titleRef) override;
+    /// BORROW: `argbRef`: valid during the call; never deleted here.
+    void setWindowIcon(VideoWindow &video, const unsigned int *argbRef, int width, int height) override;
     void setWindowMinimumSize(VideoWindow &video) override;
     void setWindowSize(VideoWindow &video) override;
     void showWindow(VideoWindow &video) override;
@@ -37,6 +39,7 @@ class DummyVideoDriver : public VideoDriver
     bool canWarp() const override;
     void warpMouse(VideoWindow &video, int x, int y) override;
     bool setRelativeMouseMode(bool enabled) override;
+    /// OWN (return): new surface, or null without a window; the caller deletes it.
     WindowSurface *createSurface(VideoWindow &video) override;
 };
 

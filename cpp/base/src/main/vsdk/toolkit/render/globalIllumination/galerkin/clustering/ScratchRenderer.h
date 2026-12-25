@@ -13,7 +13,8 @@ class ScratchRenderer final: public ClusterLeafOperation {
   public:
     ScratchRenderer(Vector3Dd inEyePoint, ScratchVisibilityBuffer &inTarget);
     ~ScratchRenderer() final;
-    void apply(GalerkinElement *galerkinElement, const GalerkinState *galerkinState, double epsilon) final;
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    void apply(GalerkinElement *galerkinElementRef, const GalerkinState *galerkinStateRef, double epsilon) final;
 };
 
 #endif

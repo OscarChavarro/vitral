@@ -32,29 +32,33 @@ class SpatialGroupTree {
     java::ArrayList<double> groupBoxes;
     java::ArrayList<char> groupBounded;
     java::ArrayList<int> groupParent;
+    /// OWN: elements deleted in `SpatialGroupTree::~SpatialGroupTree`.
     java::ArrayList<java::ArrayList<int> *> groupMembers;
     java::ArrayList<int> groupPrimitiveCount;
     java::ArrayList<char> primitiveGrouped;
     int numberOfPrimitives;
 
-    int newGroup(int parent, const double *box);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    int newGroup(int parent, const double *boxRef);
 
   public:
     /**
     @param inPrimitiveBoxes six values per primitive, ids 0 .. n - 1
-    @param rootBox six values, or null for an unbounded root group
+    @param rootBoxRef six values, or null for an unbounded root group
     */
-    SpatialGroupTree(const java::ArrayList<double> &inPrimitiveBoxes, const double *rootBox);
+    /// BORROW: `rootBoxRef`: valid during the call; never deleted here.
+    SpatialGroupTree(const java::ArrayList<double> &inPrimitiveBoxes, const double *rootBoxRef);
     ~SpatialGroupTree();
     SpatialGroupTree(const SpatialGroupTree &) = delete;
     SpatialGroupTree &operator=(const SpatialGroupTree &) = delete;
 
     /**
     Adds a group as the last member of `parent`.
-    @param box six values, or null for an unbounded group
+    @param boxRef six values, or null for an unbounded group
     @return the id of the new group, or -1 when `parent` is not a group
     */
-    int addGroup(int parent, const double *box);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    int addGroup(int parent, const double *boxRef);
 
     /**
     Adds a primitive as the last member of `group`.

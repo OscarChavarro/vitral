@@ -256,7 +256,11 @@ TEST(TriangleMeshGroupTest, given_aGroup_when_measured_then_itHasTheSizeOfItsMes
     EXPECT_GT(size, 2*meshSize);
     EXPECT_LE(size, 2*(meshSize + 8));
     EXPECT_STREQ("TriangleMeshGroup < #Mesh: 2 >", group.toString().c_str());
-    EXPECT_EQ(&group, group.exportToTriangleMeshGroup());
+    TriangleMeshGroup* exported = group.exportToTriangleMeshGroup();
+    EXPECT_NE(&group, exported);
+    EXPECT_EQ(group.getMeshes().size(), exported->getMeshes().size());
+    EXPECT_STREQ(group.toString().c_str(), exported->toString().c_str());
+    delete exported;
 }
 
 TEST(TriangleMeshGroupTest, given_aPoint_when_testingContainment_then_itIsInTheLimitOfAnyMesh) {

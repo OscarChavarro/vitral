@@ -12,9 +12,12 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Geometry::doIntersectionFirstHit;
+    /// BORROW (return): always null.
     virtual Ray* doIntersectionFirstHit(const Ray& r) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 
     /**
     Exports a line approximation of current curve, as the 3D segments of a
@@ -24,6 +27,7 @@ public:
     @return a new buffer (owned by the caller) with the segments
     approximating the curve
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer() = 0;
 };
 

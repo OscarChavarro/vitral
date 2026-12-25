@@ -8,11 +8,12 @@ class ProgressMonitor;
 
 class TriangleMeshVoxelization {
 public:
+    /// BORROW: `reporterRef`: valid during the call; never deleted here.
     static void doVoxelization(
         TriangleMesh& mesh,
         VoxelVolume& vv,
         const Matrix4x4d& M,
-        ProgressMonitor* reporter);
+        ProgressMonitor* reporterRef);
 };
 
 #endif

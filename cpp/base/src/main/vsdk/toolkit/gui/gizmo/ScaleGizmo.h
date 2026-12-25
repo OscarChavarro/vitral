@@ -114,7 +114,9 @@ public:
 
 private:
     Matrix4x4d transformationMatrix;
-    Camera* camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before; never deleted
+    /// here.
+    Camera* cameraRef;
 
     /// Scale factors shown (and edited) by the gizmo; kept apart from
     /// `transformationMatrix`, which only carries the orientation and
@@ -130,11 +132,14 @@ private:
     double currentScale;
 
     /// Geometric model based in primitive instancing: primitive concretions.
+    /// OWN: deleted in `ScaleGizmo::~ScaleGizmo`.
     Cone* shaftModel;
+    /// OWN: deleted in `ScaleGizmo::~ScaleGizmo`.
     Box* tipModel;
 
     /// Geometric model based in primitive instancing: primitive instances,
     /// always of size 6, in the order given by the `*_ELEMENT` constants
+    /// OWN: elements deleted in `ScaleGizmo::~ScaleGizmo`.
     java::ArrayList<SimpleBody*> elements;
 
     ColorRgb axisColors[AXIS_COUNT];
@@ -144,22 +149,26 @@ private:
     int persistentSelection;
     int volatileSelection;
 
-    void init(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void init(Camera* camRef);
     void updateScale();
+    /// BORROW: `axesRef`: valid during the call; never deleted here.
     void addContourEdge(java::ArrayList<ContourSegment>& segments,
                         const Vector3Dd& a, const Vector3Dd& b,
-                        const int axes[2], bool highlighted) const;
+                        const int axesRef[2], bool highlighted) const;
     static int groupOfElement(int element);
     void calculateGeometryState();
     static SimpleMaterial createMaterial(const ColorRgb& c);
     static Matrix4x4d axisTilt(int axis);
+    /// BORROW: `outTRef`: valid during the call; never deleted here.
     static bool nearestOfTwoTriangles(const Ray& ray,
         const Vector3Dd& a1, const Vector3Dd& b1, const Vector3Dd& c1,
         const Vector3Dd& a2, const Vector3Dd& b2, const Vector3Dd& c2,
-        double* outT);
+        double* outTRef);
+    /// BORROW: `outTRef`: valid during the call; never deleted here.
     static bool rayTriangleT(const Vector3Dd& origin, const Vector3Dd& dir,
         const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c,
-        double* outT);
+        double* outTRef);
     static Vector3Dd unitAxis(int axis);
     static void checkAxis(int axis);
 
@@ -168,10 +177,11 @@ private:
 
 public:
     /**
-    @param cam camera the gizmo is seen from, or null if it is not known yet
+    @param camRef camera the gizmo is seen from, or null if it is not known yet
     (see `setCamera`)
     */
-    explicit ScaleGizmo(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit ScaleGizmo(Camera* camRef);
 
     /**
     Creates a gizmo with no camera yet (see `setCamera`); its apparent size
@@ -181,7 +191,9 @@ public:
     virtual ~ScaleGizmo();
 
     //= Camera and size ===================================================
-    void setCamera(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* camRef);
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
     int getApparentSizeInPixels() const;
     void setApparentSizeInPixels(int size);
@@ -195,7 +207,8 @@ public:
     that make it look proportional to the screen resolution. The new size is
     used the next time the geometry state is updated.
     */
-    void applyScale(const ViewportElementScaler* scaler);
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
+    void applyScale(const ViewportElementScaler* scalerRef);
     double getCurrentScale() const;
 
     /**
@@ -283,18 +296,20 @@ public:
 
     /**
     @param group `XY_GROUP`, `YZ_GROUP` or `XZ_GROUP`
-    @param outAxes the two axes (0, 1 or 2) whose plane contains the handles
+    @param outAxesRef the two axes (0, 1 or 2) whose plane contains the handles
     of the group
     */
-    static void bandAxes(int group, int outAxes[2]);
+    /// BORROW: `outAxesRef`: valid during the call; never deleted here.
+    static void bandAxes(int group, int outAxesRef[2]);
 
     /**
     Gives the trapezoidal band of a two-axis handle.
-    @param outQuad the 4 vertices of the quad, in world space, in the order
+    @param outQuadRef the 4 vertices of the quad, in world space, in the order
     of a triangle strip (inner and outer point of the first axis, then the
     ones of the second one)
     */
-    void buildBandQuad(int group, Vector3Dd outQuad[4]) const;
+    /// BORROW: `outQuadRef`: valid during the call; never deleted here.
+    void buildBandQuad(int group, Vector3Dd outQuadRef[4]) const;
 
     /**
     Gives the three triangles of the uniform (all-axis) handle.
@@ -303,6 +318,7 @@ public:
     java::ArrayList<Vector3Dd> buildUniformTriangles() const;
 
     //= Numeric input ======================================================
+    /// BORROW (return): address of `inputGizmo`; never deleted by the caller.
     InputGizmo* getInputGizmo();
 
     //= Events =============================================================

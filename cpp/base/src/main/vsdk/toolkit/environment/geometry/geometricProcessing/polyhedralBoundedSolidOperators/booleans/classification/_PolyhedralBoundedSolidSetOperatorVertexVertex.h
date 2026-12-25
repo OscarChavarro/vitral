@@ -18,19 +18,25 @@ C++ counterpart of Java's `_PolyhedralBoundedSolidSetOperatorVertexVertex`
 */
 class _PolyhedralBoundedSolidSetOperatorVertexVertex {
 private:
-    _PolyhedralBoundedSolidVertex* va;
-    _PolyhedralBoundedSolidVertex* vb;
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex* vaRef;
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex* vbRef;
 
 public:
 
-    _PolyhedralBoundedSolidSetOperatorVertexVertex() : va(nullptr), vb(nullptr) {}
+    _PolyhedralBoundedSolidSetOperatorVertexVertex() : vaRef(nullptr), vbRef(nullptr) {}
 
     java::String toString() const;
 
-    _PolyhedralBoundedSolidVertex *getVa() const { return va; }
-    void setVa(_PolyhedralBoundedSolidVertex *value) { va = value; }
-    _PolyhedralBoundedSolidVertex *getVb() const { return vb; }
-    void setVb(_PolyhedralBoundedSolidVertex *value) { vb = value; }
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex *getVa() const { return vaRef; }
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void setVa(_PolyhedralBoundedSolidVertex *valueRef) { vaRef = valueRef; }
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex *getVb() const { return vbRef; }
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void setVb(_PolyhedralBoundedSolidVertex *valueRef) { vbRef = valueRef; }
 };
 
 #endif

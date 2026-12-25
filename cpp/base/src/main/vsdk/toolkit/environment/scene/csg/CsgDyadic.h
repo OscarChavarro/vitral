@@ -10,7 +10,8 @@ private:
     int exponent;
     int sign;
     bool normalize();
-    static bool shifted(const CsgDyadic& value, int exponent, unsigned int* result);
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    static bool shifted(const CsgDyadic& value, int exponent, unsigned int* resultRef);
 public:
     CsgDyadic();
     static bool fromDouble(double value, CsgDyadic& result);

@@ -18,6 +18,8 @@ public:
     static const int COMPRESSION_DXT5 = 5;
 
 private:
+    /// OWN: array deleted in the destructor and in `detach`, and in the `init` methods when it is
+    /// replaced.
     char* data;
     int xSize;
     int ySize;
@@ -26,6 +28,8 @@ private:
 
 public:
     RGBAImageCompressed();
+    RGBAImageCompressed(const RGBAImageCompressed &) = delete;
+    RGBAImageCompressed &operator=(const RGBAImageCompressed &) = delete;
     virtual ~RGBAImageCompressed();
 
     void detach();
@@ -36,32 +40,40 @@ public:
 
     virtual bool initNoFill(int width, int height) override;
 
+    /// BORROW: `compressedDataRef`: valid during the call; never deleted here.
     bool initCompressed(
         int width,
         int height,
         int compressionFormat,
-        char* compressedData,
+        char* compressedDataRef,
         int dataSize);
 
+    /// BORROW: `compressedDataRef`: valid during the call; never deleted here.
     void setRawImage(
         int width,
         int height,
         int compressionFormat,
-        char* compressedData,
+        char* compressedDataRef,
         int dataSize);
 
     int getCompressionFormat() const;
 
     int getCompressedDataSize() const;
 
+    /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
+    /// BORROW (return): array of this image; valid until it changes or ends; never deleted by the
+    /// caller.
     const char* getRawImageDirectBuffer() const;
 
-    virtual void putPixelRgb(int x, int y, RGBPixel* p) override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void putPixelRgb(int x, int y, RGBPixel* pRef) override;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual RGBPixel* getPixelRgb(int x, int y) const override;
 
-    virtual void getPixelRgb(int x, int y, RGBPixel* p) const override;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    virtual void getPixelRgb(int x, int y, RGBPixel* pRef) const override;
 
     virtual int getXSize() const override;
 
@@ -78,14 +90,20 @@ public:
 
 private:
     static int calculateTopLevelDataSize(int width, int height, int compressionFormat);
-    static int readUShort(const unsigned char* data, int offset);
-    static int readInt(const unsigned char* data, int offset);
-    static unsigned long long readAlphaBits(const unsigned char* data,
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static int readUShort(const unsigned char* dataRef, int offset);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static int readInt(const unsigned char* dataRef, int offset);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
+    static unsigned long long readAlphaBits(const unsigned char* dataRef,
                                             int offset);
-    static void decodeRgb565(int packed, int r[4], int g[4], int b[4],
+    /// BORROW: `rRef`, `gRef`, `bRef`: valid during the call; never deleted here.
+    static void decodeRgb565(int packed, int rRef[4], int gRef[4], int bRef[4],
                              int index);
-    static void buildAlphaTable(int a0, int a1, int outTable[8]);
-    void reportUnsupportedPixelAccess(const char* method) const;
+    /// BORROW: `outTableRef`: valid during the call; never deleted here.
+    static void buildAlphaTable(int a0, int a1, int outTableRef[8]);
+    /// BORROW: `methodRef`: valid during the call; never deleted here.
+    void reportUnsupportedPixelAccess(const char* methodRef) const;
 };
 
 #endif

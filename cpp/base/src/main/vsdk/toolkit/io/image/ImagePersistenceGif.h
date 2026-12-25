@@ -47,19 +47,25 @@ class ImagePersistenceGif {
     /// One color table index by pixel, from the top row
     java::ArrayList<unsigned char> indices;
 
+    /// BORROW (return): null when it was read, else a string constant with the problem; never
+    /// deleted by the caller.
     const char* open(const java::File& srcFile);
-    static bool readByte(java::InputStream& dis, int* value);
-    static bool readShortLE(java::InputStream& dis, int* value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool readByte(java::InputStream& dis, int* valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static bool readShortLE(java::InputStream& dis, int* valueRef);
     static bool readColorTable(java::InputStream& dis, int packedFields,
                                java::ArrayList<unsigned char>& table);
+    /// BORROW: `dataRef`: valid during the call; never deleted here.
     static bool readSubBlocks(java::InputStream& dis,
-                              java::ArrayList<unsigned char>* data);
+                              java::ArrayList<unsigned char>* dataRef);
     bool readGraphicControl(java::InputStream& dis);
     void decode(const java::ArrayList<unsigned char>& codes, int minCodeSize,
                 bool interlaced);
     int imageRow(int decodedRow, bool interlaced) const;
     bool openOrReport(const java::File& inFileFd);
-    void colorOf(int x, int y, unsigned char* rgb) const;
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    void colorOf(int x, int y, unsigned char* rgbRef) const;
 
   public:
     ImagePersistenceGif();
@@ -74,6 +80,7 @@ class ImagePersistenceGif {
     @return the image, owned by the caller, or null if the file is not a GIF
     image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* importRGB(const java::File& inFileFd);
 
     /**
@@ -82,6 +89,7 @@ class ImagePersistenceGif {
     @return the image, owned by the caller, or null if the file is not a GIF
     image this class reads
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* importRGBA(const java::File& inFileFd);
 };
 

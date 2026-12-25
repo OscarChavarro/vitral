@@ -14,6 +14,7 @@ deletes them when it is destroyed.
 */
 class VisualVariableSet : public PresentationElement {
 private:
+    /// OWN: elements deleted in `VisualVariableSet::~VisualVariableSet`.
     java::ArrayList<VisualDoubleVariable*> doubles;
 
     VisualVariableSet(const VisualVariableSet& other);

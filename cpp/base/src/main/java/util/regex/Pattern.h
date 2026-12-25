@@ -22,7 +22,9 @@ other alternatives may select a longer text than Java.
 class Pattern {
   private:
     java::String patternText;
-    _CompiledExpression *expression;
+    /// SHARED: counted by its references: the one of this pattern is released in its destructor;
+    /// the last one deletes it.
+    _CompiledExpression *expressionRef;
 
     explicit Pattern(const java::String &regex);
 

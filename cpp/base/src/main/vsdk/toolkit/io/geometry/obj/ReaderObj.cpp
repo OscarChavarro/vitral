@@ -24,19 +24,44 @@
 
 /** The state of a read. */
 class _ReaderObjReading {
-  public:
+  private:
     java::String path;
     java::ArrayList<Vector3Dd> positions;
     java::ArrayList<Vector3Dd> normals;
     java::ArrayList<Vector3Dd> textureCoordinates;
+    /// BORROW: elements of `loadedImages`; null for a file not read.
     java::HashMap<java::String, Image*> textures;
+    /// OWN: in `finish`, the images that a mesh uses pass to the group and the others are deleted.
+    java::ArrayList<Image*> loadedImages;
+    /// OWN: returned by `read` to its caller, or deleted there when an exception leaves it.
     TriangleMeshGroup* group;
     _ReaderObjMaterialLibrary materials;
     _ReaderObjMeshBuilder object;
 
+  public:
     explicit _ReaderObjReading(const java::String& path)
         : path(path), group(new TriangleMeshGroup()), object("OBJ_default_material")
     {
+    }
+
+    /**
+    Ends the read, also after an exception: the group owns the materials and
+    the images of its meshes, and what no mesh uses is deleted.
+    */
+    void finish()
+    {
+        object.releaseMaterials();
+        group->takeOwnershipOfMeshResources();
+        for ( long int i = 0; i < loadedImages.size(); i++ ) {
+            bool used = false;
+            for ( long int j = 0; j < group->getMeshes().size() && !used; j++ ) {
+                used = group->getMeshes().get(j).getTextures().contains(loadedImages.get(i));
+            }
+            if ( !used ) {
+                delete loadedImages.get(i);
+            }
+        }
+        loadedImages.clear();
     }
 
     /** Adds the mesh of the object, if it has triangles. */
@@ -55,6 +80,20 @@ class _ReaderObjReading {
             mesh.setOwnsMaterials(true);
         }
     }
+
+    const java::String& getPath() const { return path; }
+    java::ArrayList<Vector3Dd>& getPositions() { return positions; }
+    java::ArrayList<Vector3Dd>& getNormals() { return normals; }
+    java::ArrayList<Vector3Dd>& getTextureCoordinates() { return textureCoordinates; }
+    java::HashMap<java::String, Image*>& getTextures() { return textures; }
+    java::ArrayList<Image*>& getLoadedImages() { return loadedImages; }
+    /// OWN (return): the attribute `group`: `read` returns it to its caller, or deletes it when an
+    /// exception leaves it; this state never deletes it.
+    TriangleMeshGroup* getGroup() const { return group; }
+    _ReaderObjMaterialLibrary& getMaterials() { return materials; }
+    void setMaterials(const _ReaderObjMaterialLibrary& value) { materials = value; }
+    _ReaderObjMeshBuilder& getObject() { return object; }
+    void setObject(const _ReaderObjMeshBuilder& value) { object = value; }
 };
 
 /** The file of the name beside the file of the path. */
@@ -77,21 +116,26 @@ static java::String argument(const java::ArrayList<java::String>& tokens, const 
 The texture of a file beside the OBJ file, read once; null for `(null)` and
 for files that cannot be read.
 */
+/// BORROW (return): image of `loadedImages`; may be null; never deleted by the caller.
 static Image* texture(_ReaderObjReading& reading, const java::String& name)
 {
-    if ( !reading.textures.containsKey(name) ) {
+    if ( !reading.getTextures().containsKey(name) ) {
+        /// OWN: handed to list `loadedImages`; may be null.
         Image* texture = 0;
         if ( !name.equals("(null)") ) {
             try {
-                texture = ImagePersistence::importRGBA(java::File(sibling(reading.path, name)));
+                texture = ImagePersistence::importRGBA(java::File(sibling(reading.getPath(), name)));
             }
             catch ( const java::Exception& ) {
                 texture = 0;
             }
         }
-        reading.textures.put(name, texture);
+        if ( texture != 0 ) {
+            reading.getLoadedImages().add(texture);
+        }
+        reading.getTextures().put(name, texture);
     }
-    return *reading.textures.get(name);
+    return *reading.getTextures().get(name);
 }
 
 /** The vector of the first numbers after the keyword; 0 for the rest. */
@@ -124,46 +168,47 @@ static void readLine(_ReaderObjReading& reading, const java::ArrayList<java::Str
 {
     const java::String& keyword = tokens.get(0);
     if ( keyword.equals("v") ) {
-        reading.positions.add(vector(tokens, 3, line));
+        reading.getPositions().add(vector(tokens, 3, line));
     }
     else if ( keyword.equals("vn") ) {
-        reading.normals.add(vector(tokens, 3, line));
+        reading.getNormals().add(vector(tokens, 3, line));
     }
     else if ( keyword.equals("vt") ) {
-        reading.textureCoordinates.add(vector(tokens, 2, line));
+        reading.getTextureCoordinates().add(vector(tokens, 2, line));
     }
     else if ( keyword.equals("f") ) {
         java::ArrayList<_ReaderObjVertex> corners;
         for ( long int i = 1; i < tokens.size(); i++ ) {
             corners.add(_ReaderObjVertex::parse(tokens.get(i)));
         }
-        reading.object.addPolygon(corners);
+        reading.getObject().addPolygon(corners);
     }
     else if ( keyword.equals("mtllib") ) {
-        reading.materials =
-            _ReaderObjMaterialLibrary::read(sibling(reading.path, argument(tokens, line)));
+        reading.setMaterials(
+            _ReaderObjMaterialLibrary::read(sibling(reading.getPath(), argument(tokens, line))));
     }
     else if ( keyword.equals("usemtl") ) {
-        reading.object.useMaterial(reading.materials.get(argument(tokens, line)));
+        reading.getObject().useMaterial(reading.getMaterials().get(argument(tokens, line)));
     }
     else if ( keyword.equals("usemap") ) {
-        reading.object.useTexture(texture(reading, argument(tokens, line)));
+        reading.getObject().useTexture(texture(reading, argument(tokens, line)));
     }
     else if ( keyword.equals("o") || keyword.equals("g") ) {
-        java::String name = tokens.size() > 1 ? tokens.get(1) : reading.object.getName();
-        if ( reading.positions.size() == 0 ) {
+        java::String name = tokens.size() > 1 ? tokens.get(1) : reading.getObject().getName();
+        if ( reading.getPositions().size() == 0 ) {
             // Before the first position, the object only gets a name
-            reading.object.setName(name);
+            reading.getObject().setName(name);
         }
         else {
             reading.endObject();
-            reading.object = _ReaderObjMeshBuilder(name);
+            reading.setObject(_ReaderObjMeshBuilder(name));
         }
     }
     // comments, smoothing groups and other statements are not used
 }
 
 /** @throws java::IOException as importEnvironment */
+/// OWN (return): new group; the caller deletes it or gives it to a body.
 static TriangleMeshGroup* read(const java::File& file)
 {
     if ( !file.isFile() || !file.canRead() ) {
@@ -185,13 +230,13 @@ static TriangleMeshGroup* read(const java::File& file)
         reading.endObject();
     }
     catch ( ... ) {
-        reading.group->takeOwnershipOfMeshResources();
-        delete reading.group;
+        reading.finish();
+        delete reading.getGroup();
         throw;
     }
     // The materials and textures built for the meshes go with the group
-    reading.group->takeOwnershipOfMeshResources();
-    return reading.group;
+    reading.finish();
+    return reading.getGroup();
 }
 
 static SimpleMaterial defaultMaterial()
@@ -203,18 +248,20 @@ static SimpleMaterial defaultMaterial()
         .withDoubleSided(false);
 }
 
-void ReaderObj::importEnvironment(const java::File& sceneFile, SimpleScene* scene)
+void ReaderObj::importEnvironment(const java::File& sceneFile, SimpleScene* sceneRef)
 {
-    if ( scene == 0 ) {
+    if ( sceneRef == 0 ) {
         return;
     }
     // Read first: nothing is left to release when the file is broken
-    TriangleMeshGroup* group = read(sceneFile);
+    /// BORROW: result of `read`; valid in this function; never deleted here.
+    TriangleMeshGroup* groupRef = read(sceneFile);
+    /// OWN: handed to list `getSimpleBodies`.
     SimpleBody* body = new SimpleBody();
-    body->setGeometry(group);
+    body->setGeometry(groupRef);
     body->setPosition(Vector3Dd());
     body->setRotation(Matrix4x4d());
     body->setRotationInverse(Matrix4x4d());
     body->setMaterial(new SimpleMaterial(defaultMaterial()));
-    scene->getSimpleBodies().add(body);
+    sceneRef->getSimpleBodies().add(body);
 }

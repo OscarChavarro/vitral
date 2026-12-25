@@ -13,8 +13,12 @@ referenced, not owned.
 */
 class CubemapBackground : public Background {
 private:
-    RGBAImageUncompressed* images[6];
-    Camera* camera;
+    /// BORROW: images of the caller, usually in `SimpleScene::addImage`; must outlive this
+    /// background; never deleted here.
+    RGBAImageUncompressed* imagesRef[6];
+    /// BORROW: camera of the caller; must outlive this background; never deleted here.
+    Camera* cameraRef;
+    /// OWN: deleted in `CubemapBackground::~CubemapBackground`.
     Box* boundingCube;
 
     int classifyPlane(const Vector3Dd& normal) const;
@@ -23,13 +27,16 @@ private:
     CubemapBackground& operator=(const CubemapBackground& other);
 
 public:
-    CubemapBackground(Camera* camera,
-                      RGBAImageUncompressed* front,
-                      RGBAImageUncompressed* right,
-                      RGBAImageUncompressed* back,
-                      RGBAImageUncompressed* left,
-                      RGBAImageUncompressed* down,
-                      RGBAImageUncompressed* up);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    /// BORROW: `frontRef`, `rightRef`, `backRef`, `leftRef`, `downRef`, `upRef`: image of the
+    /// caller, kept in `imagesRef`; must outlive this background; never deleted here.
+    CubemapBackground(Camera* cameraRef,
+                      RGBAImageUncompressed* frontRef,
+                      RGBAImageUncompressed* rightRef,
+                      RGBAImageUncompressed* backRef,
+                      RGBAImageUncompressed* leftRef,
+                      RGBAImageUncompressed* downRef,
+                      RGBAImageUncompressed* upRef);
     virtual ~CubemapBackground();
 
     /**
@@ -41,9 +48,12 @@ public:
     /**
     @return array of 6 images: front, right, back, left, down and up
     */
+    /// BORROW (return): array `images`; never deleted by the caller.
     RGBAImageUncompressed* const* getImages() const;
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
-    void setCamera(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* cameraRef);
 };
 
 #endif

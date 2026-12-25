@@ -4,8 +4,10 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 class PolygonTopologicalMerger {
 public:
-    void mergeInPlace(Polygon2D* polygon);
-    void mergeInPlace(Polygon2D* polygon, double epsilon);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    void mergeInPlace(Polygon2D* polygonRef);
+    /// BORROW: `polygonRef`: valid during the call; never deleted here.
+    void mergeInPlace(Polygon2D* polygonRef, double epsilon);
 };
 
 #endif

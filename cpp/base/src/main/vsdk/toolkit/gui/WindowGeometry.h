@@ -23,7 +23,8 @@ class WindowGeometry {
     bool xNegative;
     bool yNegative;
 
-    static bool readNumber(const char *text, int *position, int *value);
+    /// BORROW: `textRef`, `positionRef`, `valueRef`: valid during the call; never deleted here.
+    static bool readNumber(const char *textRef, int *positionRef, int *valueRef);
 
   public:
     /**
@@ -37,9 +38,10 @@ class WindowGeometry {
     WindowGeometry(int width, int height);
 
     /**
-    @return true when `text` is a geometry; then `geometry` gets it
+    @return true when `text` is a geometry; then `geometryRef` gets it
     */
-    static bool parse(const java::String &text, WindowGeometry *geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static bool parse(const java::String &text, WindowGeometry *geometryRef);
 
     bool isWidthGiven() const;
     bool isHeightGiven() const;

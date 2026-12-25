@@ -11,17 +11,17 @@
 #include "vsdk/toolkit/render/shaders/PhongTextureBumpShader.h"
 #include "vsdk/toolkit/render/shaders/PhongTextureShader.h"
 #include "vsdk/toolkit/render/shaders/ShaderSelector.h"
-Shader* ShaderSelector::select(const RendererConfiguration* qualitySelection)
+Shader* ShaderSelector::select(const RendererConfiguration* qualitySelectionRef)
 {
-    int shadingType = qualitySelection->getShadingType();
-    bool textureEnabled = qualitySelection->isTextureSet();
-    bool bumpMapEnabled = qualitySelection->isBumpMapSet();
+    int shadingType = qualitySelectionRef->getShadingType();
+    bool textureEnabled = qualitySelectionRef->isTextureSet();
+    bool bumpMapEnabled = qualitySelectionRef->isBumpMapSet();
 
     if ( shadingType == RendererConfiguration::SHADING_TYPE_NOLIGHT ) {
         if ( textureEnabled ) return new ConstantTextureShader();
         return new ConstantShader();
     }
-    IndirectIlluminationComposition indirect = IndirectIlluminationSelector::select(qualitySelection);
+    IndirectIlluminationComposition indirect = IndirectIlluminationSelector::select(qualitySelectionRef);
     if ( shadingType == RendererConfiguration::SHADING_TYPE_FLAT ) {
         if ( textureEnabled ) return new FlatTexturedShader(indirect);
         return new FlatShader(indirect);

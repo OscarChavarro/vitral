@@ -32,8 +32,11 @@ class MidiPersistence
   private:
     static constexpr int CHUNK_TYPE_SIZE = 4;
     static constexpr int STATUS_BIT = 0x80;
+    /// BORROW: string constant; never deleted.
     static constexpr const char *SEQUENCE_TYPE = "vsdk.toolkit.media.music.MidiSequence";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TRACK_TYPE = "vsdk.toolkit.media.music.MidiTrack";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *EVENT_TYPE = "vsdk.toolkit.media.music.MidiEvent";
 
     /**
@@ -75,6 +78,7 @@ class MidiPersistence
     static java::String readChunkType(PersistenceElement &in);
     static void skip(PersistenceElement &in, long long count);
 
+    /// OWN (return): new object; the caller deletes it.
     static MidiSequence *importChunks(PersistenceElement &in, int length);
     static MidiTrack importTrack(Chunk &chunk);
     static void importEvents(Chunk &chunk, MidiTrack &track);
@@ -88,7 +92,8 @@ class MidiPersistence
 
     static java::ArrayList<unsigned char> headerOf(const MidiSequence &sequence);
     static void putShort(java::ArrayList<unsigned char> &bytes, int value);
-    static void writeChunk(PersistenceElement &out, const char *type, const java::ArrayList<unsigned char> &bytes);
+    /// BORROW: `typeRef`: valid during the call; never deleted here.
+    static void writeChunk(PersistenceElement &out, const char *typeRef, const java::ArrayList<unsigned char> &bytes);
     static java::ArrayList<unsigned char> bytesOf(const MidiTrack &track);
     static void putNumber(java::ArrayList<unsigned char> &bytes, int number);
 
@@ -97,6 +102,7 @@ class MidiPersistence
     The music of a file of length bytes, owned by the caller. Throws java::IOException when it is not a Standard
     MIDI File, when a chunk goes past its end, or when it can not be read.
     */
+    /// OWN (return): new object; the caller deletes it.
     static MidiSequence *importMidi(PersistenceElement &in, int length);
 
     /**

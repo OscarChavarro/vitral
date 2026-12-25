@@ -3,7 +3,8 @@
 
 class QuadraticSolver {
   public:
-    static int solve(const double *coefficients, double *roots);
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call; never deleted here.
+    static int solve(const double *coefficientsRef, double *rootsRef);
 };
 
 #endif

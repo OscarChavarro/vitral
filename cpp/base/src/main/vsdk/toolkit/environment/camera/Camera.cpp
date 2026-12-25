@@ -471,7 +471,7 @@ CameraSnapshot* Camera::exportToCameraSnapshot(int viewportXSizeIn, int viewport
         tmp.farPlaneDistance);
 }
 
-bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
+bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixelRef)
 {
     if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
         Vector3Dd pixel;
@@ -482,7 +482,7 @@ bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
              pixel.y() < 0.0 || pixel.y() > viewportYSize ) {
             return false;
         }
-        *outPixel = pixel;
+        *outPixelRef = pixel;
         return true;
     }
 
@@ -499,7 +499,7 @@ bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
         return false;
     }
 
-    *outPixel = Vector3Dd(
+    *outPixelRef = Vector3Dd(
         (p.x() + 1.0)/2.0 * getViewportXSize(),
         getViewportYSize() - (p.y() + 1.0)/2.0 * getViewportYSize(),
         0.0);
@@ -507,7 +507,7 @@ bool Camera::projectPoint(const Vector3Dd& worldPosition, Vector3Dd* outPixel)
 }
 
 bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
-                                        Vector3Dd* outProjected)
+                                        Vector3Dd* outProjectedRef)
 {
     // 1. Calculate vectors
     Vector3Dd upCopy;
@@ -548,6 +548,7 @@ bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
         Ray r(p, inPoint.subtract(p));
 
         // 3.3. Project point in view plane from perspective eyepoint
+        /// OWN: deleted in this function.
         Ray* hit = viewPlane.doIntersectionFirstHit(r);
         if ( hit == nullptr ||
              r.getDirection().length() < VSDK::EPSILON ) {
@@ -571,6 +572,6 @@ bool Camera::projectPointUsingRayMethod(const Vector3Dd& inPoint,
         y = (1-(projected.dotProduct(upCopy)/2+0.5))*viewportYSize;
     }
 
-    *outProjected = Vector3Dd(x, y, 0.0);
+    *outProjectedRef = Vector3Dd(x, y, 0.0);
     return true;
 }

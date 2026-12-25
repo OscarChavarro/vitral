@@ -30,8 +30,12 @@ public:
     virtual bool processMouseDraggedEvent(const MouseEvent& e) = 0;
     virtual bool processMouseWheelEvent(const MouseEvent& e) = 0;
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     virtual Camera* getCamera() = 0;
-    virtual void setCamera(Camera* camera) = 0;
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    virtual void setCamera(Camera* cameraRef) = 0;
     virtual void setDeltaMovement(double factor) = 0;
 
     virtual void tick(double inCurrentTime) {}
@@ -81,7 +85,8 @@ protected:
     volume of the camera: a perspective camera changes its field of view,
     an orthogonal one divides (or multiplies) its zoom by twice the clicks.
     */
-    static void changeViewVolume(Camera* camera, int clicks);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static void changeViewVolume(Camera* cameraRef, int clicks);
 
     /**
     Changes the view volume of the camera with the keys A and a (as one
@@ -90,7 +95,8 @@ protected:
     (switches between the perspective and the orthogonal projections).
     @return true for those keys; false, changing nothing, for the others
     */
-    static bool changeViewVolumeWithKey(Camera* camera, int keycode);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static bool changeViewVolumeWithKey(Camera* cameraRef, int keycode);
 
     /**
     @return orthogonal for a perspective projection, perspective otherwise
@@ -114,7 +120,8 @@ protected:
     Places the camera at the eye position, at the distance of the focused
     position, and with the rotation (which gives its direction).
     */
-    static void setPose(Camera* camera, const Vector3Dd& eyePosition,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static void setPose(Camera* cameraRef, const Vector3Dd& eyePosition,
         const Vector3Dd& focusedPosition, const Matrix4x4d& R);
 
     /**
@@ -122,7 +129,8 @@ protected:
     along the axes.
     @return the new focused position
     */
-    static Vector3Dd translate(Camera* camera, double dx, double dy, double dz);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static Vector3Dd translate(Camera* cameraRef, double dx, double dy, double dz);
 
     /**
     @return the change of a mouse coordinate, limited to
@@ -136,14 +144,16 @@ protected:
     axis by `step` times the vertical one.
     @return the new focused position
     */
-    static Vector3Dd moveWithDrag(Camera* camera, int deltaX, int deltaY, double step);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static Vector3Dd moveWithDrag(Camera* cameraRef, int deltaX, int deltaY, double step);
 
     /**
     Moves the camera back along its front axis by `step` times the vertical
     change of the mouse (forward when the mouse goes up), and rolls it
     around that axis by 0.01 radians per unit of the horizontal change.
     */
-    static void advanceWithDrag(Camera* camera, int deltaX, int deltaY, double step);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static void advanceWithDrag(Camera* cameraRef, int deltaX, int deltaY, double step);
 };
 
 #endif

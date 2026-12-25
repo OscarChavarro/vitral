@@ -30,22 +30,22 @@ typedef _PolyhedralBoundedSolidSetNonIntersectingClassifier Classifier;
 
 /**
 Precomputes the containing plane and the bounding box of every face of
-`solid`, indexed by face position. Point classification tests many points
+`solidRef`, indexed by face position. Point classification tests many points
 against the same unmutated solid, so computing each plane once (instead of
 once per point per face) removes the dominant Newell/tolerance-context
 recompute from the hot path, and the box skips the point-in-face test for
-points far from the face (Stage G). Only valid while `solid` is not
+points far from the face (Stage G). Only valid while `solidRef` is not
 mutated.
 
 C++ port note: this holder is the Java `precomputeFacePlanes` array; it
 frees the snapshots when it goes out of scope.
 */
-Classifier::FacePlanes::FacePlanes(PolyhedralBoundedSolid* solid)
+Classifier::FacePlanes::FacePlanes(PolyhedralBoundedSolid* solidRef)
 {
-    if ( solid == 0 ) {
+    if ( solidRef == 0 ) {
         return;
     }
-    planes = PolyhedralBoundedSolidFaceGeometry::of(solid);
+    planes = PolyhedralBoundedSolidFaceGeometry::of(solidRef);
 }
 
 Classifier::FacePlanes::~FacePlanes()
@@ -74,38 +74,42 @@ gives no lamina: a collapsed lamina is not a valid result (see
 _GeometricCollapsedLaminaStrategy).
 
 The laminae are an addition to the regularised answer, so they are
-given only when they are a valid solid. `outRes` stays empty when a
+given only when they are a valid solid. `outResRef` stays empty when a
 shared part is not the intersection of two convex faces, or when two
 laminae touch each other.
 
 This is part of the "no intersections found" resolution of the
 pipeline ([MANT1988] 15.4).
 */
-void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* outRes)
+void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef, PolyhedralBoundedSolid* outResRef)
 {
     PolyhedralBoundedSolid laminae;
     java::String message;
     int i;
     int j;
 
-    for ( i = 0; i < inSolidA->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* faceA =
-            inSolidA->getPolygonsList().get(i);
-        for ( j = 0; j < inSolidB->getPolygonsList().size(); j++ ) {
-            _PolyhedralBoundedSolidFace* faceB =
-                inSolidB->getPolygonsList().get(j);
-            if ( !coplanarFaces(faceA, faceB) ||
-                 !partialCoplanarFaceAreaOverlap(faceA, faceB) ) {
+    for ( i = 0; i < inSolidARef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceARef =
+            inSolidARef->getPolygonsList().get(i);
+        for ( j = 0; j < inSolidBRef->getPolygonsList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidFace* faceBRef =
+                inSolidBRef->getPolygonsList().get(j);
+            if ( !coplanarFaces(faceARef, faceBRef) ||
+                 !partialCoplanarFaceAreaOverlap(faceARef, faceBRef) ) {
                 continue;
             }
-            if ( !isConvex(faceA) || !isConvex(faceB) ) {
+            if ( !isConvex(faceARef) || !isConvex(faceBRef) ) {
                 return;
             }
-            Polygon polygon = coplanarFaceIntersectionPolygon(faceA, faceB);
+            Polygon polygon = coplanarFaceIntersectionPolygon(faceARef, faceBRef);
             if ( polygonArea(polygon) >=
                  PolyhedralBoundedSolidGeometricValidator
                      ::collapsedFaceAreaThreshold(numericContext) ) {
+                /// OWN: new solid that `merge` leaves empty; deleted here.
                 PolyhedralBoundedSolid* lamina =
                     createLaminaFromPolygon(polygon);
                 laminae.merge(lamina);
@@ -119,25 +123,27 @@ void Classifier::appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
              &laminae, &message) &&
          PolyhedralBoundedSolidGeometricValidator
              ::validateFaceIntersectionsStrict(&laminae, &message) ) {
-        outRes->merge(&laminae);
+        outResRef->merge(&laminae);
     }
 }
 
 /** True for a face with one loop that turns only to the left. */
-bool Classifier::isConvex(_PolyhedralBoundedSolidFace* face)
+bool Classifier::isConvex(_PolyhedralBoundedSolidFace* faceRef)
 {
-    _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(0);
-    Vector3Dd normal = face->containingPlaneNormal();
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(0);
+    Vector3Dd normal = faceRef->containingPlaneNormal();
     int i;
 
-    if ( face->getBoundariesList().size() != 1 ) {
+    if ( faceRef->getBoundariesList().size() != 1 ) {
         return false;
     }
-    for ( i = 0; i < loop->getHalfEdgesList().size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = loop->getHalfEdgesList().get(i);
-        Vector3Dd p = he->getStartingVertex()->getPosition();
-        Vector3Dd previous = he->previous()->getStartingVertex()->getPosition();
-        Vector3Dd next = he->next()->getStartingVertex()->getPosition();
+    for ( i = 0; i < loopRef->getHalfEdgesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = loopRef->getHalfEdgesList().get(i);
+        Vector3Dd p = heRef->getStartingVertex()->getPosition();
+        Vector3Dd previous = heRef->previous()->getStartingVertex()->getPosition();
+        Vector3Dd next = heRef->next()->getStartingVertex()->getPosition();
         Vector3Dd in = p.subtract(previous);
         if ( in.crossProduct(next.subtract(p)).dotProduct(normal) <
              -numericContext.bigEpsilon() * in.length() ) {
@@ -147,40 +153,43 @@ bool Classifier::isConvex(_PolyhedralBoundedSolidFace* face)
     return true;
 }
 
-int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solidRef,
     const java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>& facePlanes,
     const Vector3Dd& point)
 {
-    return classifyPointAgainstSolid(solid, facePlanes, point,
+    return classifyPointAgainstSolid(solidRef, facePlanes, point,
         numericContext.bigEpsilon());
 }
 
-int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solidRef,
     const java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>& facePlanes,
     const Vector3Dd& point, double surfaceTolerance)
 {
     long int i;
     int j;
-    _PolyhedralBoundedSolidFace* face;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* faceRef;
     double eps = numericContext.bigEpsilon();
     int insideVotes = 0;
     int outsideVotes = 0;
 
-    if ( solid == 0 || solid->getPolygonsList().size() < 1 ) {
+    if ( solidRef == 0 || solidRef->getPolygonsList().size() < 1 ) {
         return Geometry::OUTSIDE;
     }
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        face = solid->getPolygonsList().get(i);
-        InfinitePlane* facePlane = facePlanes.get(i)->getPlane();
-        if ( facePlane == 0 ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this
+        /// function; never deleted here.
+        InfinitePlane* facePlaneRef = facePlanes.get(i)->getPlane();
+        if ( facePlaneRef == 0 ) {
             continue;
         }
-        if ( std::fabs(facePlane->pointDistance(point)) <=
+        if ( std::fabs(facePlaneRef->pointDistance(point)) <=
                  surfaceTolerance &&
              !facePlanes.get(i)->projectionExcludes(point,
                  surfaceTolerance) &&
-             face->testPointInside(point, surfaceTolerance, facePlane) !=
+             faceRef->testPointInside(point, surfaceTolerance, facePlaneRef) !=
                  Geometry::OUTSIDE ) {
             return Geometry::LIMIT;
         }
@@ -198,15 +207,18 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
         java::ArrayList<double> distances;
         Ray ray(point, dirs[j]);
 
-        for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-            face = solid->getPolygonsList().get(i);
-            InfinitePlane* facePlane = facePlanes.get(i)->getPlane();
-            if ( facePlane == 0 ) {
+        for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+            faceRef = solidRef->getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this
+            /// function; never deleted here.
+            InfinitePlane* facePlaneRef = facePlanes.get(i)->getPlane();
+            if ( facePlaneRef == 0 ) {
                 ambiguous = true;
                 break;
             }
             Ray rayHit(ray);
-            Ray* hit = facePlane->doIntersectionFirstHit(rayHit);
+            /// OWN: deleted in this function.
+            Ray* hit = facePlaneRef->doIntersectionFirstHit(rayHit);
             if ( hit == 0 ) {
                 continue;
             }
@@ -220,7 +232,7 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
                 continue;
             }
 
-            int status = face->testPointInside(pi, eps, facePlane);
+            int status = faceRef->testPointInside(pi, eps, facePlaneRef);
             if ( status == Geometry::LIMIT ) {
                 ambiguous = true;
                 break;
@@ -266,39 +278,39 @@ Witness test used to tell a right empty result from a lost solid
 to both solids, so their intersection cannot be empty. The operands
 must be intact (not consumed by a set operation).
 */
-bool Classifier::interiorsOverlap(PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB)
+bool Classifier::interiorsOverlap(PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolids(solidA, solidB);
+        PolyhedralBoundedSolidNumericPolicy::forSolids(solidARef, solidBRef);
     setNumericContext(&context);
-    return hasConfirmedInteriorOverlap(solidA, solidB);
+    return hasConfirmedInteriorOverlap(solidARef, solidBRef);
 }
 
 /**
 Witness test for A \ B: true when a vertex or a face interior witness
-of `solidA` lies strictly outside `solidB`. A boundary point of A
+of `solidARef` lies strictly outside `solidBRef`. A boundary point of A
 outside B has interior points of A around it that are outside B, so
 A \ B cannot be empty. (The converse does not hold, so a false answer
 proves nothing.)
 */
-bool Classifier::hasBoundaryPointOutside(PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB)
+bool Classifier::hasBoundaryPointOutside(PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef)
 {
     int i;
 
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolids(solidA, solidB);
+        PolyhedralBoundedSolidNumericPolicy::forSolids(solidARef, solidBRef);
     setNumericContext(&context);
-    FacePlanes planesB(solidB);
-    for ( i = 0; i < solidA->getVerticesList().size(); i++ ) {
-        if ( classifyPointAgainstSolid(solidB, planesB.list(),
-                 solidA->getVerticesList().get(i)->getPosition()) ==
+    FacePlanes planesB(solidBRef);
+    for ( i = 0; i < solidARef->getVerticesList().size(); i++ ) {
+        if ( classifyPointAgainstSolid(solidBRef, planesB.list(),
+                 solidARef->getVerticesList().get(i)->getPosition()) ==
              Geometry::OUTSIDE ) {
             return true;
         }
     }
-    return someFaceWitnessIsOutside(solidA, solidB, planesB.list());
+    return someFaceWitnessIsOutside(solidARef, solidBRef, planesB.list());
 }
 
 /**
@@ -306,25 +318,25 @@ True when some point is strictly inside both solids. Decided from the
 boundaries by `_PolyhedralBoundedSolidInteriorOverlap`, without sampling.
 */
 bool Classifier::hasConfirmedInteriorOverlap(
-    PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB)
+    PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef)
 {
     return _PolyhedralBoundedSolidInteriorOverlap::interiorsOverlap(
-        solidA, solidB);
+        solidARef, solidBRef);
 }
 
 bool Classifier::someFaceWitnessIsOutside(
-    PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB,
+    PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef,
     const java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>& planesB)
 {
     int i;
 
-    for ( i = 0; i < solidA->getPolygonsList().size(); i++ ) {
+    for ( i = 0; i < solidARef->getPolygonsList().size(); i++ ) {
         Vector3Dd witness;
-        if ( faceInteriorWitness(solidA->getPolygonsList().get(i),
+        if ( faceInteriorWitness(solidARef->getPolygonsList().get(i),
                  &witness) &&
-             classifyPointAgainstSolid(solidB, planesB, witness) ==
+             classifyPointAgainstSolid(solidBRef, planesB, witness) ==
                  Geometry::OUTSIDE ) {
             return true;
         }
@@ -337,68 +349,76 @@ A point strictly inside the face: the centroid of the first triangle of
 consecutive outer-loop vertices whose centroid the face classifies as
 INSIDE (holes and concave corners are rejected by that test).
 C++ port note: the Java null answer is a false return value.
-@return true and the witness in `out`, or false when no such triangle
+@return true and the witness in `outRef`, or false when no such triangle
 exists
 */
-bool Classifier::faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
-    Vector3Dd* out)
+bool Classifier::faceInteriorWitness(_PolyhedralBoundedSolidFace* faceRef,
+    Vector3Dd* outRef)
 {
-    _PolyhedralBoundedSolidLoop* loop;
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef;
+    /// BORROW: `n1Ref`, result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in
+    /// this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// OWN: deleted in this function.
     InfinitePlane* plane;
     double eps = numericContext.bigEpsilon();
 
-    if ( face == 0 || face->getBoundariesList().size() < 1 ) {
+    if ( faceRef == 0 || faceRef->getBoundariesList().size() < 1 ) {
         return false;
     }
-    plane = face->getContainingPlane();
-    loop = face->getBoundariesList().get(0);
-    if ( plane == 0 || loop == 0 ||
-         loop->getBoundaryStartHalfEdge() == 0 ) {
+    plane = faceRef->getContainingPlane();
+    loopRef = faceRef->getBoundariesList().get(0);
+    if ( plane == 0 || loopRef == 0 ||
+         loopRef->getBoundaryStartHalfEdge() == 0 ) {
         delete plane;
         return false;
     }
-    he = loop->getBoundaryStartHalfEdge();
+    heRef = loopRef->getBoundaryStartHalfEdge();
     do {
-        _PolyhedralBoundedSolidHalfEdge* n1 = he->next();
-        if ( n1 == 0 || n1->next() == 0 ) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* n1Ref = heRef->next();
+        if ( n1Ref == 0 || n1Ref->next() == 0 ) {
             delete plane;
             return false;
         }
-        Vector3Dd c = he->getStartingVertex()->getPosition()
-            .add(n1->getStartingVertex()->getPosition())
-            .add(n1->next()->getStartingVertex()->getPosition())
+        Vector3Dd c = heRef->getStartingVertex()->getPosition()
+            .add(n1Ref->getStartingVertex()->getPosition())
+            .add(n1Ref->next()->getStartingVertex()->getPosition())
             .multiply(1.0 / 3.0);
-        if ( face->testPointInside(c, eps, plane) == Geometry::INSIDE ) {
+        if ( faceRef->testPointInside(c, eps, plane) == Geometry::INSIDE ) {
             delete plane;
-            *out = c;
+            *outRef = c;
             return true;
         }
-        he = n1;
-    } while ( he != loop->getBoundaryStartHalfEdge() );
+        heRef = n1Ref;
+    } while ( heRef != loopRef->getBoundaryStartHalfEdge() );
     delete plane;
     return false;
 }
 
 //= Coplanar faces overlap ==========================================
 
-bool Classifier::coplanarFaces(_PolyhedralBoundedSolidFace* faceA,
-    _PolyhedralBoundedSolidFace* faceB)
+bool Classifier::coplanarFaces(_PolyhedralBoundedSolidFace* faceARef,
+    _PolyhedralBoundedSolidFace* faceBRef)
 {
-    if ( faceA == 0 || faceB == 0 ) {
+    if ( faceARef == 0 || faceBRef == 0 ) {
         return false;
     }
-    InfinitePlane* planeA = faceA->getContainingPlane();
-    InfinitePlane* planeB = faceB->getContainingPlane();
+    /// OWN: deleted in this function.
+    InfinitePlane* planeA = faceARef->getContainingPlane();
+    /// OWN: deleted in this function.
+    InfinitePlane* planeB = faceBRef->getContainingPlane();
     bool coplanar = false;
 
     if ( planeA != 0 && planeB != 0 &&
          PolyhedralBoundedSolidNumericPolicy::unitVectorsParallel(
              planeA->getNormal(), planeB->getNormal(), numericContext) &&
-         faceB->getBoundariesList().size() >= 1 &&
-         faceB->getBoundariesList().get(0)->getBoundaryStartHalfEdge() != 0 ) {
+         faceBRef->getBoundariesList().size() >= 1 &&
+         faceBRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge() != 0 ) {
         coplanar = std::fabs(planeA->pointDistance(
-            faceB->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+            faceBRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
                 ->getStartingVertex()->getPosition())) <= numericContext.bigEpsilon();
     }
     delete planeA;
@@ -407,27 +427,28 @@ bool Classifier::coplanarFaces(_PolyhedralBoundedSolidFace* faceA,
 }
 
 bool Classifier::partialCoplanarFaceAreaOverlap(
-    _PolyhedralBoundedSolidFace* faceA,
-    _PolyhedralBoundedSolidFace* faceB)
+    _PolyhedralBoundedSolidFace* faceARef,
+    _PolyhedralBoundedSolidFace* faceBRef)
 {
-    if ( faceHasInteriorVertexOrEdgeMidpoint(faceA, faceB) ||
-         faceHasInteriorVertexOrEdgeMidpoint(faceB, faceA) ) {
+    if ( faceHasInteriorVertexOrEdgeMidpoint(faceARef, faceBRef) ||
+         faceHasInteriorVertexOrEdgeMidpoint(faceBRef, faceARef) ) {
         return true;
     }
 
-    return faceBoundariesCrossProperly(faceA, faceB);
+    return faceBoundariesCrossProperly(faceARef, faceBRef);
 }
 
 Classifier::Polygon Classifier::coplanarFaceIntersectionPolygon(
-    _PolyhedralBoundedSolidFace* faceA,
-    _PolyhedralBoundedSolidFace* faceB)
+    _PolyhedralBoundedSolidFace* faceARef,
+    _PolyhedralBoundedSolidFace* faceBRef)
 {
     Polygon points;
 
-    appendFaceVerticesInsideOther(points, faceA, faceB);
-    appendFaceVerticesInsideOther(points, faceB, faceA);
-    appendBoundaryIntersections(points, faceA, faceB);
-    InfinitePlane* planeA = faceA->getContainingPlane();
+    appendFaceVerticesInsideOther(points, faceARef, faceBRef);
+    appendFaceVerticesInsideOther(points, faceBRef, faceARef);
+    appendBoundaryIntersections(points, faceARef, faceBRef);
+    /// OWN: deleted in this function.
+    InfinitePlane* planeA = faceARef->getContainingPlane();
     Vector3Dd planeNormalA = planeA->getNormal();
     delete planeA;
     sortCoplanarPolygon(points, planeNormalA);
@@ -442,49 +463,57 @@ Classifier::Polygon Classifier::coplanarFaceIntersectionPolygon(
 
 void Classifier::appendFaceVerticesInsideOther(
     Polygon& points,
-    _PolyhedralBoundedSolidFace* source,
-    _PolyhedralBoundedSolidFace* target)
+    _PolyhedralBoundedSolidFace* sourceRef,
+    _PolyhedralBoundedSolidFace* targetRef)
 {
     long int i;
 
-    for ( i = 0; i < source->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = source->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start;
-        _PolyhedralBoundedSolidHalfEdge* he;
+    for ( i = 0; i < sourceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = sourceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef;
 
-        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
+        if ( loopRef == 0 || loopRef->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->getBoundaryStartHalfEdge();
-        he = start;
+        startRef = loopRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         do {
-            if ( target->testPointInside(he->getStartingVertex()->getPosition(),
+            if ( targetRef->testPointInside(heRef->getStartingVertex()->getPosition(),
                      numericContext.bigEpsilon()) != Geometry::OUTSIDE ) {
-                appendUniquePoint(points, he->getStartingVertex()->getPosition());
+                appendUniquePoint(points, heRef->getStartingVertex()->getPosition());
             }
-            he = he->next();
-        } while ( he != 0 && he != start );
+            heRef = heRef->next();
+        } while ( heRef != 0 && heRef != startRef );
     }
 }
 
 void Classifier::appendBoundaryIntersections(
     Polygon& points,
-    _PolyhedralBoundedSolidFace* faceA,
-    _PolyhedralBoundedSolidFace* faceB)
+    _PolyhedralBoundedSolidFace* faceARef,
+    _PolyhedralBoundedSolidFace* faceBRef)
 {
     long int i;
     long int j;
-    int dominantCoordinate = dominantCoordinateForFace(faceA);
+    int dominantCoordinate = dominantCoordinateForFace(faceARef);
 
-    for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loopA = faceA->getBoundariesList().get(i);
-        if ( loopA == 0 ) {
+    for ( i = 0; i < faceARef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopARef = faceARef->getBoundariesList().get(i);
+        if ( loopARef == 0 ) {
             continue;
         }
-        for ( j = 0; j < faceB->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loopB = faceB->getBoundariesList().get(j);
-            if ( loopB != 0 ) {
-                appendLoopIntersections(points, loopA, loopB,
+        for ( j = 0; j < faceBRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopBRef = faceBRef->getBoundariesList().get(j);
+            if ( loopBRef != 0 ) {
+                appendLoopIntersections(points, loopARef, loopBRef,
                     dominantCoordinate);
             }
         }
@@ -493,41 +522,44 @@ void Classifier::appendBoundaryIntersections(
 
 void Classifier::appendLoopIntersections(
     Polygon& points,
-    _PolyhedralBoundedSolidLoop* loopA,
-    _PolyhedralBoundedSolidLoop* loopB,
+    _PolyhedralBoundedSolidLoop* loopARef,
+    _PolyhedralBoundedSolidLoop* loopBRef,
     int dominantCoordinate)
 {
     long int i;
     long int j;
 
-    for ( i = 0; i < loopA->getHalfEdgesList().size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(i);
-        if ( heA == 0 || heA->next() == 0 ) {
+    for ( i = 0; i < loopARef->getHalfEdgesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heARef = loopARef->getHalfEdgesList().get(i);
+        if ( heARef == 0 || heARef->next() == 0 ) {
             continue;
         }
-        for ( j = 0; j < loopB->getHalfEdgesList().size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(j);
-            if ( heB == 0 || heB->next() == 0 ) {
+        for ( j = 0; j < loopBRef->getHalfEdgesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heBRef = loopBRef->getHalfEdgesList().get(j);
+            if ( heBRef == 0 || heBRef->next() == 0 ) {
                 continue;
             }
-            appendSegmentIntersection(points, heA, heB, dominantCoordinate);
+            appendSegmentIntersection(points, heARef, heBRef, dominantCoordinate);
         }
     }
 }
 
 void Classifier::appendSegmentIntersection(
     Polygon& points,
-    _PolyhedralBoundedSolidHalfEdge* heA,
-    _PolyhedralBoundedSolidHalfEdge* heB,
+    _PolyhedralBoundedSolidHalfEdge* heARef,
+    _PolyhedralBoundedSolidHalfEdge* heBRef,
     int dominantCoordinate)
 {
-    Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(),
+    Vector2Dd a1 = projectPointTo2D(heARef->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd a2 = projectPointTo2D(heA->next()->getStartingVertex()->getPosition(),
+    Vector2Dd a2 = projectPointTo2D(heARef->next()->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(),
+    Vector2Dd b1 = projectPointTo2D(heBRef->getStartingVertex()->getPosition(),
         dominantCoordinate);
-    Vector2Dd b2 = projectPointTo2D(heB->next()->getStartingVertex()->getPosition(),
+    Vector2Dd b2 = projectPointTo2D(heBRef->next()->getStartingVertex()->getPosition(),
         dominantCoordinate);
     double den;
     double t;
@@ -545,9 +577,9 @@ void Classifier::appendSegmentIntersection(
     }
 
     t = cross2D(ba, db) / den;
-    appendUniquePoint(points, heA->getStartingVertex()->getPosition().add(
-        heA->next()->getStartingVertex()->getPosition()
-            .subtract(heA->getStartingVertex()->getPosition()).multiply(t)));
+    appendUniquePoint(points, heARef->getStartingVertex()->getPosition().add(
+        heARef->next()->getStartingVertex()->getPosition()
+            .subtract(heARef->getStartingVertex()->getPosition()).multiply(t)));
 }
 
 double Classifier::cross2D(const Vector2Dd& a, const Vector2Dd& b)
@@ -642,6 +674,7 @@ double Classifier::polygonArea(const Polygon& points)
 PolyhedralBoundedSolid* Classifier::createLaminaFromPolygon(
     const Polygon& points)
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid;
     size_t i;
 
@@ -661,60 +694,68 @@ PolyhedralBoundedSolid* Classifier::createLaminaFromPolygon(
 }
 
 bool Classifier::faceHasInteriorVertexOrEdgeMidpoint(
-    _PolyhedralBoundedSolidFace* source,
-    _PolyhedralBoundedSolidFace* target)
+    _PolyhedralBoundedSolidFace* sourceRef,
+    _PolyhedralBoundedSolidFace* targetRef)
 {
     long int i;
 
-    for ( i = 0; i < source->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = source->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start;
-        _PolyhedralBoundedSolidHalfEdge* he;
+    for ( i = 0; i < sourceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = sourceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef;
 
-        if ( loop == 0 || loop->getBoundaryStartHalfEdge() == 0 ) {
+        if ( loopRef == 0 || loopRef->getBoundaryStartHalfEdge() == 0 ) {
             continue;
         }
-        start = loop->getBoundaryStartHalfEdge();
-        he = start;
+        startRef = loopRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         do {
-            if ( target->testPointInside(he->getStartingVertex()->getPosition(),
+            if ( targetRef->testPointInside(heRef->getStartingVertex()->getPosition(),
                      numericContext.bigEpsilon()) == Geometry::INSIDE ) {
                 return true;
             }
-            if ( he->next() != 0 ) {
-                Vector3Dd midpoint = he->getStartingVertex()->getPosition().add(
-                    he->next()->getStartingVertex()->getPosition()
-                        .subtract(he->getStartingVertex()->getPosition())
+            if ( heRef->next() != 0 ) {
+                Vector3Dd midpoint = heRef->getStartingVertex()->getPosition().add(
+                    heRef->next()->getStartingVertex()->getPosition()
+                        .subtract(heRef->getStartingVertex()->getPosition())
                         .multiply(0.5));
-                if ( target->testPointInside(midpoint,
+                if ( targetRef->testPointInside(midpoint,
                          numericContext.bigEpsilon()) == Geometry::INSIDE ) {
                     return true;
                 }
             }
-            he = he->next();
-        } while ( he != 0 && he != start );
+            heRef = heRef->next();
+        } while ( heRef != 0 && heRef != startRef );
     }
 
     return false;
 }
 
 bool Classifier::faceBoundariesCrossProperly(
-    _PolyhedralBoundedSolidFace* faceA,
-    _PolyhedralBoundedSolidFace* faceB)
+    _PolyhedralBoundedSolidFace* faceARef,
+    _PolyhedralBoundedSolidFace* faceBRef)
 {
     long int i;
     long int j;
-    int dominantCoordinate = dominantCoordinateForFace(faceA);
+    int dominantCoordinate = dominantCoordinateForFace(faceARef);
 
-    for ( i = 0; i < faceA->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loopA = faceA->getBoundariesList().get(i);
-        if ( loopA == 0 ) {
+    for ( i = 0; i < faceARef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopARef = faceARef->getBoundariesList().get(i);
+        if ( loopARef == 0 ) {
             continue;
         }
-        for ( j = 0; j < faceB->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loopB = faceB->getBoundariesList().get(j);
-            if ( loopB != 0 &&
-                 loopsCrossProperly(loopA, loopB, dominantCoordinate) ) {
+        for ( j = 0; j < faceBRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopBRef = faceBRef->getBoundariesList().get(j);
+            if ( loopBRef != 0 &&
+                 loopsCrossProperly(loopARef, loopBRef, dominantCoordinate) ) {
                 return true;
             }
         }
@@ -723,32 +764,35 @@ bool Classifier::faceBoundariesCrossProperly(
     return false;
 }
 
-bool Classifier::loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopA,
-    _PolyhedralBoundedSolidLoop* loopB,
+bool Classifier::loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopARef,
+    _PolyhedralBoundedSolidLoop* loopBRef,
     int dominantCoordinate)
 {
     long int i;
     long int j;
 
-    for ( i = 0; i < loopA->getHalfEdgesList().size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* heA = loopA->getHalfEdgesList().get(i);
-        if ( heA == 0 || heA->next() == 0 ) {
+    for ( i = 0; i < loopARef->getHalfEdgesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heARef = loopARef->getHalfEdgesList().get(i);
+        if ( heARef == 0 || heARef->next() == 0 ) {
             continue;
         }
-        Vector2Dd a1 = projectPointTo2D(heA->getStartingVertex()->getPosition(),
+        Vector2Dd a1 = projectPointTo2D(heARef->getStartingVertex()->getPosition(),
             dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heA->next()->getStartingVertex()->getPosition(),
+        Vector2Dd a2 = projectPointTo2D(heARef->next()->getStartingVertex()->getPosition(),
             dominantCoordinate);
 
-        for ( j = 0; j < loopB->getHalfEdgesList().size(); j++ ) {
-            _PolyhedralBoundedSolidHalfEdge* heB = loopB->getHalfEdgesList().get(j);
-            if ( heB == 0 || heB->next() == 0 ) {
+        for ( j = 0; j < loopBRef->getHalfEdgesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidHalfEdge* heBRef = loopBRef->getHalfEdgesList().get(j);
+            if ( heBRef == 0 || heBRef->next() == 0 ) {
                 continue;
             }
-            Vector2Dd b1 = projectPointTo2D(heB->getStartingVertex()->getPosition(),
+            Vector2Dd b1 = projectPointTo2D(heBRef->getStartingVertex()->getPosition(),
                 dominantCoordinate);
             Vector2Dd b2 = projectPointTo2D(
-                heB->next()->getStartingVertex()->getPosition(), dominantCoordinate);
+                heBRef->next()->getStartingVertex()->getPosition(), dominantCoordinate);
             if ( segmentsCrossProperly2D(a1, a2, b1, b2) ) {
                 return true;
             }
@@ -758,9 +802,10 @@ bool Classifier::loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopA,
     return false;
 }
 
-int Classifier::dominantCoordinateForFace(_PolyhedralBoundedSolidFace* face)
+int Classifier::dominantCoordinateForFace(_PolyhedralBoundedSolidFace* faceRef)
 {
-    InfinitePlane* plane = face->getContainingPlane();
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = faceRef->getContainingPlane();
     Vector3Dd n = plane->getNormal();
     delete plane;
 

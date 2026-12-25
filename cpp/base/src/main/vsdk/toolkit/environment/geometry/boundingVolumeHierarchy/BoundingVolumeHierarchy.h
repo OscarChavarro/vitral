@@ -21,6 +21,7 @@ class BoundingVolumeHierarchy : public PreRayHitElement {
     virtual AxisAlignedBoundingBox axisAlignedExtent() const = 0;
 
     /** Caller owns the returned copy. */
+    /// OWN (return): new object; the caller deletes it.
     virtual BoundingVolumeHierarchy *copy() const = 0;
 };
 

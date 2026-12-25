@@ -130,7 +130,7 @@ Coordinates are computed directly from the digits of the index, so any seed
 in [0, getMaximumSeed()] can be requested in any order
 */
 void
-Faure::getPoint(int seed, double x[]) const {
+Faure::getPoint(int seed, double xRef[]) const {
     if ( seed < 0 || seed > getMaximumSeed() ) {
         Logger::reportMessage("Faure", Logger::FATAL_ERROR, "getPoint",
             java::String::format("Seed %d outside [0, %d]", seed, getMaximumSeed()));
@@ -153,7 +153,7 @@ Faure::getPoint(int seed, double x[]) const {
             }
             xx = xx / base + y;
         }
-        x[i] = xx / base;
+        xRef[i] = xx / base;
     }
 }
 

@@ -4,16 +4,16 @@
 WorkerPool::Task::~Task() {
 }
 
-WorkerPool::PoolThread::PoolThread(WorkerPool *inPool, int inWorker):
+WorkerPool::PoolThread::PoolThread(WorkerPool *inPoolRef, int inWorker):
     java::Runnable(),
-    pool(inPool),
+    poolRef(inPoolRef),
     worker(inWorker)
 {
 }
 
 void
 WorkerPool::PoolThread::run() {
-    pool->serve(worker);
+    poolRef->serve(worker);
 }
 
 WorkerPool::WorkerPool(int inNumberOfWorkers):
@@ -23,7 +23,7 @@ WorkerPool::WorkerPool(int inNumberOfWorkers):
     workDone(nullptr),
     runnables(),
     threads(),
-    currentTask(nullptr),
+    currentTaskRef(nullptr),
     generation(0),
     unfinished(0),
     stopping(false)
@@ -75,10 +75,11 @@ WorkerPool::serve(int worker) {
             return;
         }
         served = generation;
-        Task *task = currentTask;
+        /// BORROW: `currentTaskRef`; valid in this function; never deleted here.
+        Task *taskRef = currentTaskRef;
         lock.unlock();
 
-        task->work(worker);
+        taskRef->work(worker);
 
         lock.lock();
         unfinished--;
@@ -90,24 +91,24 @@ WorkerPool::serve(int worker) {
 }
 
 void
-WorkerPool::run(Task *task) {
+WorkerPool::run(Task *taskRef) {
     if ( numberOfWorkers == 1 ) {
-        task->work(0);
+        taskRef->work(0);
         return;
     }
     lock.lock();
-    currentTask = task;
+    currentTaskRef = taskRef;
     unfinished = numberOfWorkers - 1;
     generation++;
     workAvailable->signalAll();
     lock.unlock();
 
-    task->work(0);
+    taskRef->work(0);
 
     lock.lock();
     while ( unfinished > 0 ) {
         workDone->await();
     }
-    currentTask = nullptr;
+    currentTaskRef = nullptr;
     lock.unlock();
 }

@@ -34,13 +34,15 @@ class PlanarFaceTable {
     java::ArrayList<int> kinds;
     java::ArrayList<int> runEnds; // Of the run of faces of the same kind that contains each face
 
+    /// BORROW: `valueRef`, `hitRef`: valid during the call; never deleted here.
     template <int KIND>
-    static bool faceHit(const double *value, const Vector3Dd &origin, const Vector3Dd &direction, bool acceptFront,
-        bool acceptBack, double minimumDistance, double maximumDistance, PlanarFace::RayHit *hit);
+    static bool faceHit(const double *valueRef, const Vector3Dd &origin, const Vector3Dd &direction, bool acceptFront,
+        bool acceptBack, double minimumDistance, double maximumDistance, PlanarFace::RayHit *hitRef);
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     template <int KIND, class Filter>
     int runHit(int first, int end, const Vector3Dd &origin, const Vector3Dd &direction, bool acceptFront,
         bool acceptBack, double minimumDistance, double &inOutBestDistance, bool anyHit, const Filter &filter,
-        PlanarFace::RayHit *hit) const;
+        PlanarFace::RayHit *hitRef) const;
 
   public:
     PlanarFaceTable();
@@ -58,28 +60,29 @@ class PlanarFaceTable {
     several at the same distance the last one is taken.
     @param filter `bool operator()(int face)`: whether a face that is hit counts
     @param anyHit ends at the first hit
-    @return the face of the accepted hit, or -1; `hit` is only written with one
+    @return the face of the accepted hit, or -1; `hitRef` is only written with one
     */
+    /// BORROW: `hitRef`: output record of the caller, may be null; only written during the call.
     template <class Filter>
     int rangeHit(int first, int count, const Vector3Dd &origin, const Vector3Dd &direction, bool acceptFront,
         bool acceptBack, double minimumDistance, double &inOutBestDistance, bool anyHit, const Filter &filter,
-        PlanarFace::RayHit *hit) const;
+        PlanarFace::RayHit *hitRef) const;
 };
 
 template <int KIND>
 inline bool
-PlanarFaceTable::faceHit(const double *value, const Vector3Dd &origin, const Vector3Dd &direction,
+PlanarFaceTable::faceHit(const double *valueRef, const Vector3Dd &origin, const Vector3Dd &direction,
     const bool acceptFront, const bool acceptBack, const double minimumDistance, const double maximumDistance,
-    PlanarFace::RayHit *hit)
+    PlanarFace::RayHit *hitRef)
 {
-    const double normalDotDirection = value[0] * direction.x() + value[1] * direction.y() + value[2] * direction.z();
+    const double normalDotDirection = valueRef[0] * direction.x() + valueRef[1] * direction.y() + valueRef[2] * direction.z();
     const bool back = normalDotDirection > PlanarFaceParametrization::EPSILON;
     const bool front = normalDotDirection < -PlanarFaceParametrization::EPSILON;
     if ( !((back && acceptBack) || (front && acceptFront)) ) {
         return false;
     }
     const double distance =
-        -(value[0] * origin.x() + value[1] * origin.y() + value[2] * origin.z() + value[3]) / normalDotDirection;
+        -(valueRef[0] * origin.x() + valueRef[1] * origin.y() + valueRef[2] * origin.z() + valueRef[3]) / normalDotDirection;
     if ( distance > maximumDistance || distance < minimumDistance ) {
         return false;
     }
@@ -91,14 +94,14 @@ PlanarFaceTable::faceHit(const double *value, const Vector3Dd &origin, const Vec
     const double a = axis == 0 ? y : x;
     const double b = axis == 2 ? y : z;
     Vector2Dd uv;
-    if ( !(isTriangle ? PlanarFaceParametrization::triangle(a, b, value + PLANE_VALUES, &uv)
-                      : PlanarFaceParametrization::quadrilateral(a, b, value + PLANE_VALUES, &uv)) ) {
+    if ( !(isTriangle ? PlanarFaceParametrization::triangle(a, b, valueRef + PLANE_VALUES, &uv)
+                      : PlanarFaceParametrization::quadrilateral(a, b, valueRef + PLANE_VALUES, &uv)) ) {
         return false;
     }
-    hit->setSide(back ? PlanarFace::Side::BACK : PlanarFace::Side::FRONT);
-    hit->setDistance(distance);
-    hit->setPoint(x, y, z);
-    hit->setParameters(uv.x(), uv.y());
+    hitRef->setSide(back ? PlanarFace::Side::BACK : PlanarFace::Side::FRONT);
+    hitRef->setDistance(distance);
+    hitRef->setPoint(x, y, z);
+    hitRef->setParameters(uv.x(), uv.y());
     return true;
 }
 
@@ -106,16 +109,17 @@ template <int KIND, class Filter>
 inline int
 PlanarFaceTable::runHit(const int first, const int end, const Vector3Dd &origin, const Vector3Dd &direction,
     const bool acceptFront, const bool acceptBack, const double minimumDistance, double &inOutBestDistance,
-    const bool anyHit, const Filter &filter, PlanarFace::RayHit *hit) const
+    const bool anyHit, const Filter &filter, PlanarFace::RayHit *hitRef) const
 {
     int found = -1;
-    const double *value = &values.get((long int)STRIDE * first);
-    for ( int i = first; i < end; i++, value += STRIDE ) {
+    /// BORROW: `get`; valid in this function; never deleted here.
+    const double *valueRef = &values.get((long int)STRIDE * first);
+    for ( int i = first; i < end; i++, valueRef += STRIDE ) {
         PlanarFace::RayHit candidate;
-        if ( faceHit<KIND>(value, origin, direction, acceptFront, acceptBack, minimumDistance, inOutBestDistance,
+        if ( faceHit<KIND>(valueRef, origin, direction, acceptFront, acceptBack, minimumDistance, inOutBestDistance,
                  &candidate) && filter(i) ) {
             found = i;
-            *hit = candidate;
+            *hitRef = candidate;
             inOutBestDistance = candidate.getDistance();
             if ( anyHit ) {
                 break;
@@ -129,7 +133,7 @@ template <class Filter>
 inline int
 PlanarFaceTable::rangeHit(const int first, const int count, const Vector3Dd &origin, const Vector3Dd &direction,
     const bool acceptFront, const bool acceptBack, const double minimumDistance, double &inOutBestDistance,
-    const bool anyHit, const Filter &filter, PlanarFace::RayHit *hit) const
+    const bool anyHit, const Filter &filter, PlanarFace::RayHit *hitRef) const
 {
     int found = -1;
     const int end = first + count;
@@ -139,7 +143,7 @@ PlanarFaceTable::rangeHit(const int first, const int count, const Vector3Dd &ori
         switch ( kinds.get(i) ) {
 #define VITRAL_RUN(KIND) \
             case KIND: face = runHit<KIND>(i, runEnd, origin, direction, acceptFront, acceptBack, \
-                minimumDistance, inOutBestDistance, anyHit, filter, hit); break;
+                minimumDistance, inOutBestDistance, anyHit, filter, hitRef); break;
             VITRAL_RUN(TRIANGLE_YZ)
             VITRAL_RUN(TRIANGLE_XZ)
             VITRAL_RUN(TRIANGLE_XY)

@@ -127,14 +127,11 @@ TEST(RGBImageUncompressedTest, given_pixelObject_when_putPixel_then_itsValuesAre
     // 1. Arrange
     RGBImageUncompressed image;
     image.init(WIDTH, HEIGHT);
-    RGBPixel pixel;
-    pixel.r = 1;
-    pixel.g = 2;
-    pixel.b = 3;
+    RGBPixel pixel(1, 2, 3);
 
     // Action
     image.putPixel(1, 1, &pixel);
-    pixel.r = 99;
+    pixel.setR(99);
 
     // Assert
     EXPECT_EQ(text(image.getPixel(1, 1)), "<1, 2, 3>");
@@ -167,7 +164,7 @@ TEST(RGBImageUncompressedTest, given_image_when_convertedToRgba_then_colorsAreKe
     for ( int y = 0; y < HEIGHT; y++ ) {
         for ( int x = 0; x < WIDTH; x++ ) {
             EXPECT_EQ(text(converted.getPixelRgb(x, y)), text(image.getPixelRgb(x, y)));
-            EXPECT_EQ(take(converted.getPixel(x, y)).a & 0xFF, 255);
+            EXPECT_EQ(take(converted.getPixel(x, y)).getA() & 0xFF, 255);
         }
     }
 }

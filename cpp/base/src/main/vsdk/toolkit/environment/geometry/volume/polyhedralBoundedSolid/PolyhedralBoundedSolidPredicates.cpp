@@ -45,8 +45,9 @@ bool containsApproxDistance(
     return false;
 }
 
+/// BORROW: `solidRef`: valid during the call; never deleted here.
 int countBoundaryCrossingsToInfinity(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& point,
     const Vector3Dd& direction,
     double maxT,
@@ -54,10 +55,11 @@ int countBoundaryCrossingsToInfinity(
 {
     Ray ray(point, direction);
     java::ArrayList<double> crossings;
-    bool borrowedPlanes = solid->visibilityQueriesActive();
+    // Plane of the current face when the solid has no cached planes
+    InfinitePlane facePlane(0, 0, 1, 0);
 
-    for (long int i = 0; i < solid->getPolygonsList().size(); ++i) {
-        if (!solid->queryRayReachesFace(
+    for (long int i = 0; i < solidRef->getPolygonsList().size(); ++i) {
+        if (!solidRef->queryRayReachesFace(
                 point,
                 direction.x(),
                 direction.y(),
@@ -68,15 +70,16 @@ int countBoundaryCrossingsToInfinity(
             continue;
         }
 
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = solid->cachedFacePlane(static_cast<int>(i));
-        if (face == 0 || plane == 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: plane of the solid or address of `facePlane`; never deleted here.
+        InfinitePlane* planeRef = solidRef->cachedFacePlane(static_cast<int>(i), facePlane);
+        if (faceRef == 0 || planeRef == 0) {
             continue;
         }
 
         RayHit planeHit;
-        if (!plane->doIntersectionFirstHit(ray, &planeHit) || planeHit.getRay() == 0) {
-            if (!borrowedPlanes) delete plane;
+        if (!planeRef->doIntersectionFirstHit(ray, &planeHit) || planeHit.getRay() == 0) {
             continue;
         }
 
@@ -84,13 +87,11 @@ int countBoundaryCrossingsToInfinity(
         hit = hit.withDirection(hit.getDirection().normalized());
         double t = hit.getT();
         if (t <= bigEps || t >= maxT) {
-            if (!borrowedPlanes) delete plane;
             continue;
         }
 
         Vector3Dd pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-        int classification = face->testPointInside(pi, bigEps, plane);
-        if (!borrowedPlanes) delete plane;
+        int classification = faceRef->testPointInside(pi, bigEps, planeRef);
 
         if (classification == Geometry::LIMIT) {
             return -(static_cast<int>(crossings.size()) + 1);
@@ -106,8 +107,9 @@ int countBoundaryCrossingsToInfinity(
     return static_cast<int>(crossings.size());
 }
 
+/// BORROW: `solidRef`: valid during the call; never deleted here.
 java::ArrayList<double> collectBoundaryCrossings(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& eye,
     const Vector3Dd& direction,
     double reach,
@@ -116,10 +118,11 @@ java::ArrayList<double> collectBoundaryCrossings(
     Ray ray(eye, direction);
     double bigEps = context.bigEpsilon();
     java::ArrayList<double> crossings;
-    bool borrowedPlanes = solid->visibilityQueriesActive();
+    // Plane of the current face when the solid has no cached planes
+    InfinitePlane facePlane(0, 0, 1, 0);
 
-    for (long int i = 0; i < solid->getPolygonsList().size(); ++i) {
-        if (!solid->queryRayReachesFace(
+    for (long int i = 0; i < solidRef->getPolygonsList().size(); ++i) {
+        if (!solidRef->queryRayReachesFace(
                 eye,
                 direction.x(),
                 direction.y(),
@@ -130,15 +133,16 @@ java::ArrayList<double> collectBoundaryCrossings(
             continue;
         }
 
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = solid->cachedFacePlane(static_cast<int>(i));
-        if (face == 0 || plane == 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: plane of the solid or address of `facePlane`; never deleted here.
+        InfinitePlane* planeRef = solidRef->cachedFacePlane(static_cast<int>(i), facePlane);
+        if (faceRef == 0 || planeRef == 0) {
             continue;
         }
 
         RayHit planeHit;
-        if (!plane->doIntersectionFirstHit(ray, &planeHit) || planeHit.getRay() == 0) {
-            if (!borrowedPlanes) delete plane;
+        if (!planeRef->doIntersectionFirstHit(ray, &planeHit) || planeHit.getRay() == 0) {
             continue;
         }
 
@@ -146,13 +150,11 @@ java::ArrayList<double> collectBoundaryCrossings(
         hit = hit.withDirection(hit.getDirection().normalized());
         double t = hit.getT();
         if (t <= bigEps || t >= reach) {
-            if (!borrowedPlanes) delete plane;
             continue;
         }
 
         Vector3Dd pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-        int classification = face->testPointInside(pi, bigEps, plane);
-        if (!borrowedPlanes) delete plane;
+        int classification = faceRef->testPointInside(pi, bigEps, planeRef);
         if (classification == Geometry::OUTSIDE) {
             continue;
         }
@@ -168,11 +170,11 @@ java::ArrayList<double> collectBoundaryCrossings(
 } // namespace
 
 bool PolyhedralBoundedSolidPredicates::isPointInside(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& point)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        solid->queryToleranceContext();
+        solidRef->queryToleranceContext();
     double bigEps = context.bigEpsilon();
     double maxT = context.modelScale() * 100.0 + 1.0;
     int lastCrossings = 0;
@@ -180,7 +182,7 @@ bool PolyhedralBoundedSolidPredicates::isPointInside(
     const java::ArrayList<Vector3Dd>& probes = probeDirections();
     for (long int i = 0; i < probes.size(); ++i) {
         int crossings = countBoundaryCrossingsToInfinity(
-            solid, point, probes.get(i), maxT, bigEps);
+            solidRef, point, probes.get(i), maxT, bigEps);
         if (crossings >= 0) {
             return (crossings & 1) == 1;
         }
@@ -191,43 +193,43 @@ bool PolyhedralBoundedSolidPredicates::isPointInside(
 }
 
 int PolyhedralBoundedSolidPredicates::classifyPoint(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& point,
     double distanceTolerance)
 {
     double tolerance = java::Math::max(distanceTolerance,
-        solid->queryToleranceContext().bigEpsilon());
-    // C++ port: outside a visibility query the plane is new (see
-    // cachedFacePlane)
-    bool borrowedPlanes = solid->visibilityQueriesActive();
+        solidRef->queryToleranceContext().bigEpsilon());
+    // Plane of the current face when the solid has no cached planes
+    InfinitePlane facePlane(0, 0, 1, 0);
 
-    for ( int i = 0; i < (int)solid->getPolygonsList().size(); i++ ) {
-        if ( !solid->queryPointNearFace(point, i, tolerance) ) {
+    for ( int i = 0; i < (int)solidRef->getPolygonsList().size(); i++ ) {
+        if ( !solidRef->queryPointNearFace(point, i, tolerance) ) {
             continue;
         }
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = solid->cachedFacePlane(i);
-        if ( plane == nullptr ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: plane of the solid or address of `facePlane`; never deleted here.
+        InfinitePlane* planeRef = solidRef->cachedFacePlane(i, facePlane);
+        if ( planeRef == nullptr ) {
             continue;
         }
-        bool onBoundary = std::abs(plane->pointDistance(point)) <= tolerance &&
-             face->testPointInside(point, tolerance, plane) !=
+        bool onBoundary = std::abs(planeRef->pointDistance(point)) <= tolerance &&
+             faceRef->testPointInside(point, tolerance, planeRef) !=
                  Geometry::OUTSIDE;
-        if ( !borrowedPlanes ) delete plane;
         if ( onBoundary ) {
             return Geometry::LIMIT;
         }
     }
-    return isPointInside(solid, point) ? Geometry::INSIDE : Geometry::OUTSIDE;
+    return isPointInside(solidRef, point) ? Geometry::INSIDE : Geometry::OUTSIDE;
 }
 
 int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& eye,
     const Vector3Dd& point)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        solid->queryToleranceContext();
+        solidRef->queryToleranceContext();
     double eps = context.epsilon();
     Vector3Dd direction = point.subtract(eye);
     double distance = direction.length();
@@ -238,7 +240,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     direction = direction.multiply(1.0 / distance);
     double reach = distance - context.bigEpsilon();
     java::ArrayList<double> crossings =
-        collectBoundaryCrossings(solid, eye, direction, reach, context);
+        collectBoundaryCrossings(solidRef, eye, direction, reach, context);
     if (crossings.isEmpty()) {
         return 0;
     }
@@ -249,7 +251,7 @@ int PolyhedralBoundedSolidPredicates::quantitativeInvisibility(
     for (long int i = 0; i <= crossings.size(); ++i) {
         double upper = i < crossings.size() ? crossings.get(i) : reach;
         if (upper - previousBound > eps) {
-            int state = classifyOnSegment(solid,
+            int state = classifyOnSegment(solidRef,
                 eye.add(direction.multiply(previousBound)),
                 eye.add(direction.multiply(upper)), context);
             bool interior = state == INTERIOR;
@@ -278,38 +280,40 @@ meets the face of the point at a grazing angle does next to the point, is on
 the side of that face where the midpoint is.
 */
 int PolyhedralBoundedSolidPredicates::classifyOnSegment(
-    PolyhedralBoundedSolid* solid,
+    PolyhedralBoundedSolid* solidRef,
     const Vector3Dd& from,
     const Vector3Dd& to,
     const PolyhedralBoundedSolidNumericPolicy::ToleranceContext& context)
 {
     double bigEps = context.bigEpsilon();
-    bool borrowedPlanes = solid->visibilityQueriesActive();
+    // Plane of the current face when the solid has no cached planes
+    InfinitePlane facePlane(0, 0, 1, 0);
     Vector3Dd point = from.add(to).multiply(0.5);
     Vector3Dd direction = to.subtract(from).normalized();
     int nearFaces = 0;
     double nearDistance = 0.0;
 
-    for (long int i = 0; i < solid->getPolygonsList().size(); ++i) {
-        if (!solid->queryPointNearFace(point, static_cast<int>(i), bigEps)) {
+    for (long int i = 0; i < solidRef->getPolygonsList().size(); ++i) {
+        if (!solidRef->queryPointNearFace(point, static_cast<int>(i), bigEps)) {
             continue;
         }
 
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = solid->cachedFacePlane(static_cast<int>(i));
-        if (face == 0 || plane == 0) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: plane of the solid or address of `facePlane`; never deleted here.
+        InfinitePlane* planeRef = solidRef->cachedFacePlane(static_cast<int>(i), facePlane);
+        if (faceRef == 0 || planeRef == 0) {
             continue;
         }
 
-        double distance = plane->pointDistance(point);
+        double distance = planeRef->pointDistance(point);
         bool near = std::abs(distance) < bigEps &&
-            face->testPointInside(point, bigEps, plane) != Geometry::OUTSIDE;
+            faceRef->testPointInside(point, bigEps, planeRef) != Geometry::OUTSIDE;
         bool alongTheFace = near &&
-            std::abs(direction.dotProduct(plane->getNormal())) <
+            std::abs(direction.dotProduct(planeRef->getNormal())) <
                 context.coplanarDotTolerance() &&
-            std::abs(plane->pointDistance(from)) < bigEps &&
-            std::abs(plane->pointDistance(to)) < bigEps;
-        if (!borrowedPlanes) delete plane;
+            std::abs(planeRef->pointDistance(from)) < bigEps &&
+            std::abs(planeRef->pointDistance(to)) < bigEps;
 
         if (alongTheFace) {
             return ON_SURFACE;
@@ -323,5 +327,5 @@ int PolyhedralBoundedSolidPredicates::classifyOnSegment(
     if (nearFaces == 1 && nearDistance != 0.0) {
         return nearDistance < 0.0 ? INTERIOR : OUTSIDE;
     }
-    return isPointInside(solid, point) ? INTERIOR : OUTSIDE;
+    return isPointInside(solidRef, point) ? INTERIOR : OUTSIDE;
 }

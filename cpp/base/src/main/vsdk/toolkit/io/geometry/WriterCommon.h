@@ -9,14 +9,18 @@
 C++ port helper shared by the scene writers: the triangle mesh to export
 for a geometry, or null if it has none.
 */
-inline TriangleMesh* writerMeshOf(Geometry* g)
+/// BORROW: `gRef`: geometry of the caller; can be the result; never deleted here.
+/// BORROW (return): the geometry itself or its internal mesh, or null; valid while the geometry
+/// lives; never deleted by the caller.
+inline TriangleMesh* writerMeshOf(Geometry* gRef)
 {
-    FunctionalExplicitSurface* surface =
-        dynamic_cast<FunctionalExplicitSurface*>(g);
-    if ( surface != nullptr ) {
-        return surface->getInternalTriangleMesh();
+    /// BORROW: parameter `gRef`; valid in this function; never deleted here.
+    FunctionalExplicitSurface* surfaceRef =
+        dynamic_cast<FunctionalExplicitSurface*>(gRef);
+    if ( surfaceRef != nullptr ) {
+        return surfaceRef->getInternalTriangleMesh();
     }
-    return dynamic_cast<TriangleMesh*>(g);
+    return dynamic_cast<TriangleMesh*>(gRef);
 }
 
 #endif

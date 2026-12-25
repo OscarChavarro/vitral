@@ -15,10 +15,14 @@ bool CsgRothRayClassifier::evaluate(const CsgExpression& expression,
     const CsgOperation operation=expression.getOperation();
     bool result=false;
     for (long int i=0;i<expression.getOperandCount();++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
-        const CsgExpression* child=operand->getChildExpression();
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef->getChildExpression();
         // Every operand is visited so that the leaf order stays aligned.
-        const bool inside=child ? evaluate(*child,states,leafIndex) : states.get(leafIndex++);
+        const bool inside=childRef ? evaluate(*childRef,states,leafIndex) : states.get(leafIndex++);
         result=i==0 ? inside : CsgMembershipRule::combine(operation,result,inside);
     }
     return result;

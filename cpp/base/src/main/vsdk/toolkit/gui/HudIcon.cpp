@@ -7,11 +7,11 @@
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 
 HudIcon::HudIcon(int x, int y, int xSize, int ySize,
-    const char* imageFilename, int keyEvent) :
+    const char* imageFilenameRef, int keyEvent) :
     image(nullptr), x(x), y(y), xSize(xSize), ySize(ySize), keyEvent(keyEvent)
 {
-    if ( imageFilename != nullptr ) {
-        loadImage(imageFilename);
+    if ( imageFilenameRef != nullptr ) {
+        loadImage(imageFilenameRef);
     }
 }
 
@@ -20,11 +20,12 @@ HudIcon::~HudIcon()
     delete image;
 }
 
-void HudIcon::loadImage(const char* imageFilename)
+void HudIcon::loadImage(const char* imageFilenameRef)
 {
+    /// OWN: handed to `image`.
     RGBAImageUncompressed* loaded = nullptr;
     try {
-        loaded = ImagePersistence::importRGBA(java::File(imageFilename));
+        loaded = ImagePersistence::importRGBA(java::File(imageFilenameRef));
     }
     catch ( const java::Exception& e ) {
         Logger::reportMessageWithException("HudIcon", Logger::WARNING,
@@ -105,7 +106,7 @@ java::String HudIcon::getMapTag(const java::String& baseUrl) const
         "/>";
 }
 
-void HudIcon::overWritePixels(Image* output) const
+void HudIcon::overWritePixels(Image* outputRef) const
 {
     if ( image == nullptr ) {
         return;
@@ -113,27 +114,27 @@ void HudIcon::overWritePixels(Image* output) const
 
     int myXSize = image->getXSize();
     int myYSize = image->getYSize();
-    int left = resolve(x, myXSize, output->getXSize());
-    int top = resolve(y, myYSize, output->getYSize());
+    int left = resolve(x, myXSize, outputRef->getXSize());
+    int top = resolve(y, myYSize, outputRef->getYSize());
     RGBAPixel origin;
     RGBPixel target;
 
     for ( int xi = 0; xi < myXSize; xi++ ) {
         int outX = xi + left;
-        if ( outX < 0 || outX >= output->getXSize() ) {
+        if ( outX < 0 || outX >= outputRef->getXSize() ) {
             continue;
         }
         for ( int yi = 0; yi < myYSize; yi++ ) {
             int outY = yi + top;
-            if ( outY < 0 || outY >= output->getYSize() ) {
+            if ( outY < 0 || outY >= outputRef->getYSize() ) {
                 continue;
             }
             image->getPixelRgba(xi, yi, &origin);
-            if ( (int)(unsigned char)origin.a > 250 ) {
-                target.r = origin.r;
-                target.g = origin.g;
-                target.b = origin.b;
-                output->putPixelRgb(outX, outY, &target);
+            if ( (int)(unsigned char)origin.getA() > 250 ) {
+                target.setR(origin.getR());
+                target.setG(origin.getG());
+                target.setB(origin.getB());
+                outputRef->putPixelRgb(outX, outY, &target);
             }
         }
     }

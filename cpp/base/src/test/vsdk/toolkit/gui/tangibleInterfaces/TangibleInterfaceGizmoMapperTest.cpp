@@ -146,7 +146,6 @@ TEST(TangibleInterfaceGizmoMapperTest, given_markerPoses_when_mappingThemToAPlan
         expectVector(snapshot->getPoint(), -0.1 * 4 * DEPTH_SCALE, -5 + DEPTH_SCALE - 14,
                      1 + 0.2 * 4 * DEPTH_SCALE);
         expectVector(snapshot->getNormal(), normals[i][0], normals[i][1], normals[i][2]);
-        delete snapshot;
     }
 }
 

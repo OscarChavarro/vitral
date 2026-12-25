@@ -4,12 +4,15 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/toneMapping/ToneMap.h"
 
-ToneMap *ToneMap::activeToneMap = nullptr;
+ToneMap *ToneMap::activeToneMapRef = nullptr;
 
 ToneMap::ToneMap(): colorSpace() {
 }
 
 ToneMap::~ToneMap() {
+    if ( activeToneMapRef == this ) {
+        activeToneMapRef = nullptr;
+    }
 }
 
 /**
@@ -37,10 +40,10 @@ ToneMap::toneMappingGammaCorrection(const ColorRgb &rgb, const ToneMappingContex
 
 ColorRgb
 ToneMap::toneMapScaleForDisplay(const ColorRgb &radiance) {
-    if ( activeToneMap == nullptr ) {
+    if ( activeToneMapRef == nullptr ) {
         Logger::reportMessage("ToneMap", Logger::FATAL_ERROR, "ToneMap::toneMapScaleForDisplay", "No active tone map");
     }
-    return activeToneMap->scaleForDisplay(radiance);
+    return activeToneMapRef->scaleForDisplay(radiance);
 }
 
 double
@@ -76,8 +79,8 @@ ToneMap::recomputeGammaTables(ToneMappingContext &toneMapOptions, ColorRgb gamma
 }
 
 void
-ToneMap::setActiveToneMap(ToneMap *toneMap) {
-    activeToneMap = toneMap;
+ToneMap::setActiveToneMap(ToneMap *toneMapRef) {
+    activeToneMapRef = toneMapRef;
 }
 
 ColorRgb

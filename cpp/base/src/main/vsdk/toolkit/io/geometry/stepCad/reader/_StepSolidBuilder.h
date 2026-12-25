@@ -81,6 +81,7 @@ public:
     /**
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolid* build(const _StepEntityMap& entities);
 
 private:
@@ -99,43 +100,65 @@ private:
     /** The EDGE_CURVE ids, in reaching order. */
     java::ArrayList<int> edgeCurveIds;
 
+    /// ARENA: vertex of the `verticesList` of the solid being built; deleted with the solid.
     java::HashMap<int, _PolyhedralBoundedSolidVertex*> vertexByVpId;
 
     /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; deleted with the
+    /// solid.
     java::HashMap<int, _PolyhedralBoundedSolidHalfEdge*> forwardHalfEdge;
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; deleted with the
+    /// solid.
     java::HashMap<int, _PolyhedralBoundedSolidHalfEdge*> reverseHalfEdge;
 
     /** Every half-edge, in the order they are built. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; deleted with the
+    /// solid.
     java::ArrayList<_PolyhedralBoundedSolidHalfEdge*> halfEdges;
 
     explicit _StepSolidBuilder(const _StepEntityMap& entities);
 
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildInternal();
 
     int findClosedShellId();
     java::ArrayList<_StepEntity*> referenced(const java::String& aggregate,
                                              const java::String& expectedName);
-    java::ArrayList<_StepEntity*> loopsOf(_StepEntity* face);
-    java::ArrayList<_StepEntity*> orientedEdgesOf(_StepEntity* loop);
-    static int edgeCurveId(_StepEntity* orientedEdge);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    java::ArrayList<_StepEntity*> loopsOf(_StepEntity* faceRef);
+    /// BORROW: `loopRef`: valid during the call; never deleted here.
+    java::ArrayList<_StepEntity*> orientedEdgesOf(_StepEntity* loopRef);
+    /// BORROW: `orientedEdgeRef`: valid during the call; never deleted here.
+    static int edgeCurveId(_StepEntity* orientedEdgeRef);
     void collectEdgeCurveEndpoints(const java::ArrayList<_StepEntity*>& faces);
 
-    void pass1CreateVertices(PolyhedralBoundedSolid* solid);
-    void createVertex(PolyhedralBoundedSolid* solid, int vpId);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    void pass1CreateVertices(PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    void createVertex(PolyhedralBoundedSolid* solidRef, int vpId);
     Vector3Dd resolveVertexPosition(int vpId);
     double detectLengthUnitScale();
     static double siPrefixToScale(const java::String& prefix);
 
-    void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: solid being built, owned by `buildInternal`; the new faces point to it;
+    /// never deleted here.
+    void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid* solidRef,
                                       const java::ArrayList<_StepEntity*>& faces);
-    static bool parseFaceSameSense(_StepEntity* faceEntity);
-    void buildLoop(_PolyhedralBoundedSolidFace* face,
-                   _StepEntity* loopEntity,
+    /// BORROW: `faceEntityRef`: valid during the call; never deleted here.
+    static bool parseFaceSameSense(_StepEntity* faceEntityRef);
+    /// ARENA: `faceRef`: face of the `polygonsList` of the solid being built; deleted with the
+    /// solid.
+    /// BORROW: `loopEntityRef`: valid during the call; never deleted here.
+    void buildLoop(_PolyhedralBoundedSolidFace* faceRef,
+                   _StepEntity* loopEntityRef,
                    bool faceSameSense);
 
-    void pass3WireEdges(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    void pass3WireEdges(PolyhedralBoundedSolid* solidRef);
     void pass4SetEmanatingHalfEdges();
 
+    /// BORROW (return): entity owned by the `_StepEntityMap` given to this builder; never deleted
+    /// by the caller.
     _StepEntity* require(int id, const java::String& expectedName);
 
     _StepSolidBuilder(const _StepSolidBuilder&);

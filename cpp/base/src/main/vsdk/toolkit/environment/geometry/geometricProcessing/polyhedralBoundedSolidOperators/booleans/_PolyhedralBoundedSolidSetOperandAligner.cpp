@@ -18,16 +18,16 @@ const double _PolyhedralBoundedSolidSetOperandAligner::BAND_IN_TOLERANCES = 2.0;
 const double _PolyhedralBoundedSolidSetOperandAligner::ALREADY_ALIGNED = 1.0e-6;
 
 Vector3Dd* _PolyhedralBoundedSolidSetOperandAligner::align(
-    PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB)
+    PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolids(solidA, solidB);
+        PolyhedralBoundedSolidNumericPolicy::forSolids(solidARef, solidBRef);
     double tolerance = context.bigEpsilon();
     double band = BAND_IN_TOLERANCES * tolerance;
     java::ArrayList<PolyhedralBoundedSolidFaceGeometry*> facesA =
-        PolyhedralBoundedSolidFaceGeometry::of(solidA);
+        PolyhedralBoundedSolidFaceGeometry::of(solidARef);
     java::ArrayList<PolyhedralBoundedSolidFaceGeometry*> facesB =
-        PolyhedralBoundedSolidFaceGeometry::of(solidB);
+        PolyhedralBoundedSolidFaceGeometry::of(solidBRef);
     java::ArrayList<Vector3Dd> basis;
     Vector3Dd displacement(0, 0, 0);
     bool found = false;
@@ -36,22 +36,26 @@ Vector3Dd* _PolyhedralBoundedSolidSetOperandAligner::align(
     int k;
 
     for ( i = 0; i < facesA.size(); i++ ) {
-        InfinitePlane* planeA = facesA.get(i)->getPlane();
+        /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this
+        /// function; never deleted here.
+        InfinitePlane* planeARef = facesA.get(i)->getPlane();
         Vector3Dd pointA;
-        if ( planeA == nullptr ||
-             !firstVertex(solidA->getPolygonsList().get(i), &pointA) ) {
+        if ( planeARef == nullptr ||
+             !firstVertex(solidARef->getPolygonsList().get(i), &pointA) ) {
             continue;
         }
-        Vector3Dd normalA = unit(planeA->getNormal());
+        Vector3Dd normalA = unit(planeARef->getNormal());
         for ( j = 0; j < facesB.size(); j++ ) {
-            InfinitePlane* planeB = facesB.get(j)->getPlane();
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this
+            /// function; never deleted here.
+            InfinitePlane* planeBRef = facesB.get(j)->getPlane();
             Vector3Dd pointB;
-            if ( planeB == nullptr ||
-                 !firstVertex(solidB->getPolygonsList().get(j), &pointB) ||
+            if ( planeBRef == nullptr ||
+                 !firstVertex(solidBRef->getPolygonsList().get(j), &pointB) ||
                  facesA.get(i)->boxSeparatedFrom(facesB.get(j), band) ) {
                 continue;
             }
-            Vector3Dd normalB = unit(planeB->getNormal());
+            Vector3Dd normalB = unit(planeBRef->getNormal());
             if ( normalA.crossProduct(normalB).length() >
                  context.unitVectorTolerance() ) {
                 continue;
@@ -93,10 +97,11 @@ Vector3Dd* _PolyhedralBoundedSolidSetOperandAligner::align(
     if ( !found ) {
         return nullptr;
     }
-    for ( i = 0; i < solidB->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* vertex =
-            solidB->getVerticesList().get(i);
-        vertex->setPosition(vertex->getPosition().add(displacement));
+    for ( i = 0; i < solidBRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vertexRef =
+            solidBRef->getVerticesList().get(i);
+        vertexRef->setPosition(vertexRef->getPosition().add(displacement));
     }
     return new Vector3Dd(displacement);
 }
@@ -105,13 +110,13 @@ Vector3Dd* _PolyhedralBoundedSolidSetOperandAligner::align(
 C++ port note: the Java null answer is a false return value.
 */
 bool _PolyhedralBoundedSolidSetOperandAligner::firstVertex(
-    _PolyhedralBoundedSolidFace* face, Vector3Dd* out)
+    _PolyhedralBoundedSolidFace* faceRef, Vector3Dd* outRef)
 {
-    if ( face->getBoundariesList().size() < 1 ||
-         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == nullptr ) {
+    if ( faceRef->getBoundariesList().size() < 1 ||
+         faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == nullptr ) {
         return false;
     }
-    *out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+    *outRef = faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
         ->getStartingVertex()->getPosition();
     return true;
 }

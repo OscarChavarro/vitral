@@ -23,7 +23,9 @@ public:
         const Vector3Dd& point, double tolerance);
     bool isEquivalence() const;
     const CsgPointWitness& getEquivalentPath() const;
-    bool prepend(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of this
+    /// evidence; the expression must outlive it.
+    bool prepend(const CsgOperandView* operandRef);
     void reverseOrientation();
     CsgPointWitness& getPath();
     const CsgPointWitness& getPath() const;

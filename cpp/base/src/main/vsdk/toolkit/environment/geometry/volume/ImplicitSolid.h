@@ -63,17 +63,22 @@ public:
     // Boundary requires two certified points of opposite sign within the ball.
     GeometryContainment classifyPointCertified(const Vector3Dd& point, double tolerance) const override;
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = nullptr) const override;
+        RayHit* hitRef, RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const override;
+        RayHit* hitRef) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
-    bool doIntersectionFirstHit(const Ray& ray, RayHit* hit) const override;
-    void doExtraInformation(const Ray& ray, double t, RayHit* hit) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    bool doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const override;
     int doContainmentTest(const Vector3Dd& point, double tolerance) override;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
     //= Boundary representation =============================================
@@ -82,6 +87,8 @@ public:
     Polyhedral approximation with the default number of divisions (see
     `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -94,6 +101,7 @@ public:
     @return a new polyhedral approximation, or null if the solid is empty or
     its bounds can not be determined
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int divisions);
 
     /**
@@ -103,6 +111,7 @@ public:
     @param maximum maximum corner of the box
     @return a new polyhedral approximation, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int divisions,
         const Vector3Dd& minimum, const Vector3Dd& maximum);
 };

@@ -101,19 +101,23 @@ public:
     static const int COMPASS_SLICES = 24;
 
 private:
+    /// BORROW: string constant; never deleted.
     static const char* const FACE_LABELS[6];
 
     //= Model =============================================================
     /// Direction (i, j, k) of each region of the cube
     int regionDirections[NUMBER_OF_CUBE_REGIONS][3];
     /// Bodies of the regions, then the compass (owned)
+    /// OWN: elements deleted in `CameraControlGizmo::~CameraControlGizmo`.
     java::ArrayList<SimpleBody*> parts;
     /// Edges of the boundary representations of the parts, by part (empty
     /// until they are first requested)
     java::ArrayList<java::ArrayList<float> > edgeSegments;
 
     //= Presentation ======================================================
-    Camera* camera;
+    /// BORROW: camera of the application, may be null; must outlive this gizmo or be replaced
+    /// before; never deleted here.
+    Camera* cameraRef;
     Camera hudCamera;
     int baseSizeInPixels;
     int baseMarginInPixels;
@@ -139,11 +143,14 @@ private:
 
     /**
     C++ port: Java returns the interval; here it is an output parameter.
-    @param out receives the interval [min, max] of the band `v` (-1, 0 or 1)
+    @param outRef receives the interval [min, max] of the band `v` (-1, 0 or 1)
     of an axis, without the gaps towards its neighbor bands
     */
-    static void band(int v, double out[2]);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void band(int v, double outRef[2]);
     void buildModel();
+    /// OWN: `geometry`: ownership passes to the new body; deleted with it.
+    /// OWN (return): new object; the caller deletes it.
     static SimpleBody* createPart(Geometry* geometry,
         const Vector3Dd& position, const java::String& name);
 
@@ -168,6 +175,7 @@ public:
     space of the part (its body places it with its position), owned by the
     caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportPartToPolyhedralBoundedSolid(int part);
 
     /**
@@ -181,9 +189,10 @@ public:
 
     /**
     @param region a region of the cube
-    @param out receives its direction (i, j, k), each component -1, 0 or 1
+    @param outRef receives its direction (i, j, k), each component -1, 0 or 1
     */
-    void getRegionDirectionComponents(int region, int out[3]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void getRegionDirectionComponents(int region, int outRef[3]) const;
 
     /**
     @param region a region of the cube
@@ -218,9 +227,10 @@ public:
     java::String regionName(int region) const;
 
     /**
-    @param faces receives the regions that are faces of the cube
+    @param facesRef receives the regions that are faces of the cube
     */
-    void getFaceRegions(int faces[6]) const;
+    /// BORROW: `facesRef`: valid during the call; never deleted here.
+    void getFaceRegions(int facesRef[6]) const;
 
     /**
     @param region a face region
@@ -235,11 +245,12 @@ public:
     Builds a camera rotation (as given by `Camera::getRotation()`: columns
     front, left and up) looking along `front`, with the up direction as near
     as possible to `upHint`.
-    @param result receives the rotation
+    @param resultRef receives the rotation
     @return false (Java: null) if `upHint` is parallel to `front`
     */
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
     static bool createCameraRotation(const Vector3Dd& front,
-        const Vector3Dd& upHint, Matrix4x4d* result);
+        const Vector3Dd& upHint, Matrix4x4d* resultRef);
 
     /**
     Calculates the orientation of the camera for the view of a region: it
@@ -250,26 +261,30 @@ public:
     @param region a region of the cube
     @param currentRotation rotation of the camera now (columns front, left,
     up)
-    @param result receives the rotation of the camera for the view of the
+    @param resultRef receives the rotation of the camera for the view of the
     region
     @return false (Java: null) if it can not be calculated
     */
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
     bool calculateViewRotation(int region, const Matrix4x4d& currentRotation,
-        Matrix4x4d* result) const;
+        Matrix4x4d* resultRef) const;
 
     //= Presentation ======================================================
 
     /**
-    @param camera camera of the view the gizmo shows and controls
+    @param cameraRef camera of the view the gizmo shows and controls
     (referenced, not owned)
     */
-    void setCamera(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* cameraRef);
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
 
     /**
     @return the orthogonal camera the gizmo is seen through, oriented as the
     camera of the view, with a viewport of the size of the area of the gizmo
     */
+    /// BORROW (return): address of `hudCamera`; never deleted by the caller.
     Camera* getHudCamera();
 
     /**
@@ -288,20 +303,22 @@ public:
     there is no title)
     @param titleAreaEndY first pixel under the title area (0 if there is no
     title)
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
     void placeInViewport(int viewportSizeX, int titleAreaEndX,
-                         int titleAreaEndY, const ViewportElementScaler* scaler);
+                         int titleAreaEndY, const ViewportElementScaler* scalerRef);
 
     /**
     Makes the gizmo show and control the camera of a viewport, placed at its
     upper right corner, avoiding its title (see `Viewport::getTitleAreaSizeX`).
     Renderers and interaction techniques must place the gizmo the same way.
-    @param viewport viewport where the gizmo is presented
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param viewportRef viewport where the gizmo is presented
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
-    void placeInViewport(Viewport* viewport,
-                         const ViewportElementScaler* scaler);
+    /// BORROW: `viewportRef`, `scalerRef`: valid during the call; never deleted here.
+    void placeInViewport(Viewport* viewportRef,
+                         const ViewportElementScaler* scalerRef);
 
     int getBaseSizeInPixels() const;
     void setBaseSizeInPixels(int baseSizeInPixels);
@@ -328,9 +345,10 @@ public:
 
     /**
     Projects a point of the model to the viewport.
-    @param out receives {x, y}: the pixel of the viewport (y from the top)
+    @param outRef receives {x, y}: the pixel of the viewport (y from the top)
     */
-    void projectToViewport(const Vector3Dd& p, double out[2]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void projectToViewport(const Vector3Dd& p, double outRef[2]) const;
 
     /**
     @param region a face region

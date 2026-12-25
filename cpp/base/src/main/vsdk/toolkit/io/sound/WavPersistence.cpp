@@ -17,9 +17,9 @@ void WavPersistence::check(int status)
     }
 }
 
-void WavPersistence::writeTag(PersistenceElement &out, const char *tag)
+void WavPersistence::writeTag(PersistenceElement &out, const char *tagRef)
 {
-    check(out.writeBytes(reinterpret_cast<const unsigned char *>(tag), 0, 4));
+    check(out.writeBytes(reinterpret_cast<const unsigned char *>(tagRef), 0, 4));
 }
 
 void WavPersistence::exportWav(PersistenceElement &out, const PcmSound &sound)
@@ -57,9 +57,21 @@ PcmSound *WavPersistence::importWav(PersistenceElement &in, int length)
     {
         throw java::IOException("WavPersistence: no RIFF header");
     }
-    PersistenceLabel *label = in.startLabel("vsdk.toolkit.media.sound.PcmSound", "wave");
-    PcmSound *sound = importFields(in, length);
-    in.endLabel(label);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel("vsdk.toolkit.media.sound.PcmSound", "wave");
+    /// OWN: returned to the caller.
+    PcmSound *sound;
+    try
+    {
+        sound = importFields(in, length);
+    }
+    catch (...)
+    {
+        in.endLabel(labelRef);
+        throw;
+    }
+    in.endLabel(labelRef);
     return sound;
 }
 
@@ -85,7 +97,9 @@ PcmSound *WavPersistence::importFields(PersistenceElement &in, int length)
     bool hasSamples = false;
     while (remaining >= CHUNK_HEADER_SIZE)
     {
-        PersistenceLabel *chunkLabel = in.startLabel("riffChunk", "chunk");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *chunkLabelRef = in.startLabel("riffChunk", "chunk");
         java::String chunkId;
         unsigned int chunkSize = 0;
         check(in.readFixedSizeAsciiString(4, &chunkId));
@@ -115,7 +129,7 @@ PcmSound *WavPersistence::importFields(PersistenceElement &in, int length)
             skipTheRest(in, 1);
             remaining--;
         }
-        in.endLabel(chunkLabel);
+        in.endLabel(chunkLabelRef);
     }
     skipTheRest(in, length - (end - remaining));
     if (!hasFormat || !hasSamples)
@@ -157,12 +171,14 @@ void WavPersistence::importSamples(PersistenceElement &in, int count, java::Arra
     {
         samples.add(0);
     }
-    PersistenceLabel *label = in.startLabel("byte[]", "samples");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel("byte[]", "samples");
     if (count > 0)
     {
         check(in.readBytes(&samples.get(0), 0, count));
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
 }
 
 void WavPersistence::skipTheRest(PersistenceElement &in, long long count)

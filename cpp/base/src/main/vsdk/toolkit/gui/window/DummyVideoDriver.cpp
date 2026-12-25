@@ -34,11 +34,11 @@ void DummyVideoDriver::destroyWindow(VideoWindow &video)
 {
 }
 
-void DummyVideoDriver::setWindowTitle(VideoWindow &video, const char *title)
+void DummyVideoDriver::setWindowTitle(VideoWindow &video, const char *titleRef)
 {
 }
 
-void DummyVideoDriver::setWindowIcon(VideoWindow &video, const unsigned int *argb, int width, int height)
+void DummyVideoDriver::setWindowIcon(VideoWindow &video, const unsigned int *argbRef, int width, int height)
 {
 }
 

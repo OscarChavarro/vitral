@@ -125,6 +125,7 @@ ArrayList<T>::add(T voxelData)
             newMaxSize = maxSize + 1;
         }
 
+        /// OWN: handed to `Data`.
         T *newData = new T[newMaxSize];
         if ( !newData ) {
             return false;
@@ -161,13 +162,15 @@ ArrayList<T>::get(long int i) const {
 template <class T> void
 ArrayList<T>::ensureCapacity(long int n) {
     if (n <= maxSize) return;
+    /// OWN: handed to `Data`.
     T* newData = new T[n];
     // The array and the size in local variables: a store of a char may
     // change any memory, so the fields would be read again for each element
-    const T *oldData = Data;
+    /// BORROW: `Data`; valid in this function; never deleted here.
+    const T *oldDataRef = Data;
     const long int count = currentSize;
     for (long int i = 0; i < count; i++) {
-        newData[i] = oldData[i];
+        newData[i] = oldDataRef[i];
     }
     delete[] Data;
     Data = newData;
@@ -278,10 +281,12 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
     // Read after ensureCapacity: when other is this list, its elements are
     // copied after themselves, into the free part of the same array. The
     // arrays in local variables, as in ensureCapacity
-    const T *source = other.Data;
-    T *target = Data + currentSize;
+    /// BORROW: storage of the other list; valid in this function; never deleted here.
+    const T *sourceRef = other.Data;
+    /// BORROW: free part of the storage of this list; valid in this function; never deleted here.
+    T *targetRef = Data + currentSize;
     for ( long int i = 0; i < count; i++ ) {
-        target[i] = source[i];
+        targetRef[i] = sourceRef[i];
     }
     currentSize = needed;
     return true;
@@ -303,14 +308,14 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
 template <class T>
 template <class C>
 void
-ArrayList<T>::mergeSort(T *buffer, long int from, long int to, const C &comparator)
+ArrayList<T>::mergeSort(T *bufferRef, long int from, long int to, const C &comparator)
 {
     if ( to - from < 2 ) {
         return;
     }
     long int middle = from + (to - from) / 2;
-    mergeSort(buffer, from, middle, comparator);
-    mergeSort(buffer, middle, to, comparator);
+    mergeSort(bufferRef, from, middle, comparator);
+    mergeSort(bufferRef, middle, to, comparator);
     // Only "goes before" questions are asked (as the C++ ordering
     // predicates do), so both kinds of comparators give the same result
     if ( !_goesBefore(_compareWith(comparator, Data[middle], Data[middle - 1])) ) {
@@ -318,22 +323,22 @@ ArrayList<T>::mergeSort(T *buffer, long int from, long int to, const C &comparat
     }
     long int i;
     for ( i = from; i < middle; i++ ) {
-        buffer[i] = Data[i];
+        bufferRef[i] = Data[i];
     }
     long int left = from;
     long int right = middle;
     long int target = from;
     while ( left < middle && right < to ) {
         // Takes the right element only when strictly smaller: stable
-        if ( _goesBefore(_compareWith(comparator, Data[right], buffer[left])) ) {
+        if ( _goesBefore(_compareWith(comparator, Data[right], bufferRef[left])) ) {
             Data[target++] = Data[right++];
         }
         else {
-            Data[target++] = buffer[left++];
+            Data[target++] = bufferRef[left++];
         }
     }
     while ( left < middle ) {
-        Data[target++] = buffer[left++];
+        Data[target++] = bufferRef[left++];
     }
 }
 
@@ -350,8 +355,16 @@ ArrayList<T>::sort(const C &comparator) {
     if ( currentSize < 2 ) {
         return;
     }
+    /// OWN: workspace of the merges; deleted at the end of this function.
     T *buffer = new T[currentSize];
-    mergeSort(buffer, 0, currentSize, comparator);
+    try {
+        mergeSort(buffer, 0, currentSize, comparator);
+    }
+    catch ( ... ) {
+        // The comparator can throw
+        delete[] buffer;
+        throw;
+    }
     delete[] buffer;
 }
 
@@ -361,23 +374,26 @@ ArrayList<T>::iterator() const
 {
     class ArrayListIterator : public Iterator<T> {
       public:
-        explicit ArrayListIterator(const ArrayList<T> *list)
+        /// BORROW: `listRef`: list traversed; must outlive the iterator; never deleted here.
+        explicit ArrayListIterator(const ArrayList<T> *listRef)
         {
-            this->source = list;
+            this->sourceRef = listRef;
             this->sizeOf = &ArrayListIterator::count;
             this->elementAt = &ArrayListIterator::at;
         }
 
+        /// BORROW: `listRef`: valid during the call; never deleted here.
         static long
-        count(const void *list)
+        count(const void *listRef)
         {
-            return static_cast<const ArrayList<T> *>(list)->size();
+            return static_cast<const ArrayList<T> *>(listRef)->size();
         }
 
+        /// BORROW: `listRef`: valid during the call; never deleted here.
         static const T &
-        at(const void *list, long index)
+        at(const void *listRef, long index)
         {
-            return static_cast<const ArrayList<T> *>(list)->get(index);
+            return static_cast<const ArrayList<T> *>(listRef)->get(index);
         }
     };
     return ArrayListIterator(this);

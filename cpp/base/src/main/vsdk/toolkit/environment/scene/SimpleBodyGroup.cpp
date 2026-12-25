@@ -56,6 +56,7 @@ Ray* SimpleBodyGroup::doIntersectionFirstHit(const Ray& inputRay)
             origin.z() / scale.z()),
         direction, inOutRay.getT());
 
+    /// OWN: deleted in this function, returned to the caller.
     Ray* nearestHit = 0;
 
     for (long int i = 0; i < bodies.size(); i++) {
@@ -79,14 +80,16 @@ double* SimpleBodyGroup::getMinMax() const
     java::ArrayList<Vector3Dd> points;
 
     for (long int i = 0; i < bodies.size(); i++) {
-        SimpleBody* bi = bodies.get(i);
-        if ( bi == 0 || bi->getGeometry() == 0 ) continue;
-        double* minmaxSub = bi->getGeometry()->getMinMax();
-        Matrix4x4d M = bi->getTransformationMatrix();
-        if ( bi->supportsDecomposedPlacement() ) {
-            Matrix4x4d R = bi->getRotation();
-            Matrix4x4d T = Matrix4x4d().translation(bi->getPosition());
-            Matrix4x4d S = Matrix4x4d().scale(bi->getScale());
+        /// BORROW: element of `bodies`; valid in this function; never deleted here.
+        SimpleBody* biRef = bodies.get(i);
+        if ( biRef == 0 || biRef->getGeometry() == 0 ) continue;
+        /// OWN: deleted in this function.
+        double* minmaxSub = biRef->getGeometry()->getMinMax();
+        Matrix4x4d M = biRef->getTransformationMatrix();
+        if ( biRef->supportsDecomposedPlacement() ) {
+            Matrix4x4d R = biRef->getRotation();
+            Matrix4x4d T = Matrix4x4d().translation(biRef->getPosition());
+            Matrix4x4d S = Matrix4x4d().scale(biRef->getScale());
             M = T.multiply(R).multiply(S);
         }
 
@@ -102,6 +105,7 @@ double* SimpleBodyGroup::getMinMax() const
         delete[] minmaxSub;
     }
 
+    /// OWN: returned to the caller.
     double* MinMax = new double[6];
     double minX = DBL_MAX, minY = DBL_MAX, minZ = DBL_MAX;
     double maxX = -DBL_MAX, maxY = -DBL_MAX, maxZ = -DBL_MAX;

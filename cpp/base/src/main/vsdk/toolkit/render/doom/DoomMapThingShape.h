@@ -26,6 +26,7 @@ public:
     static const int COUNT = 7;
 
     /** @return the COUNT constants, in the order of Java's `values()` */
+    /// BORROW (return): array `VALUES`; never deleted by the caller.
     static const DoomMapThingShape* values()
     {
         static const DoomMapThingShape VALUES[COUNT] = {

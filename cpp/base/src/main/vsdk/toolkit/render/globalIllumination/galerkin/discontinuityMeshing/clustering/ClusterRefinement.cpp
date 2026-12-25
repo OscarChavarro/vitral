@@ -35,28 +35,35 @@ static bool relevantDiscontinuities(const ClusterEndpoint &receiver, const Clust
 
 static bool boxesOverlap(const ClusterEndpoint &a, const ClusterEndpoint &b) {
     Vector3Dd amin, amax, bmin, bmax;
-    const ClusterEndpoint *endpoints[2] = { &a, &b };
-    Vector3Dd *mins[2] = { &amin, &bmin };
-    Vector3Dd *maxs[2] = { &amax, &bmax };
+    /// BORROW: addresses of the parameters; valid in this function.
+    const ClusterEndpoint *endpointsRef[2] = { &a, &b };
+    /// BORROW: addresses of local boxes; valid in this function.
+    Vector3Dd *minsRef[2] = { &amin, &bmin };
+    /// BORROW: addresses of local boxes; valid in this function.
+    Vector3Dd *maxsRef[2] = { &amax, &bmax };
     for ( int e = 0; e < 2; e++ ) {
-        if ( endpoints[e]->getCluster() != nullptr ) {
-            const ClusterNode *node = endpoints[e]->getCluster();
-            if ( !node->hasBoundingBox() ) return false;
-            *mins[e] = node->getMinimum();
-            *maxs[e] = node->getMaximum();
+        if ( endpointsRef[e]->getCluster() != nullptr ) {
+            /// BORROW: result of `ClusterEndpoint::getCluster`; valid in this function; never
+            /// deleted here.
+            const ClusterNode *nodeRef = endpointsRef[e]->getCluster();
+            if ( !nodeRef->hasBoundingBox() ) return false;
+            *minsRef[e] = nodeRef->getMinimum();
+            *maxsRef[e] = nodeRef->getMaximum();
         } else {
-            const TriangleElement *t = endpoints[e]->getTriangle();
+            /// BORROW: result of `ClusterEndpoint::getTriangle`; valid in this function; never
+            /// deleted here.
+            const TriangleElement *tRef = endpointsRef[e]->getTriangle();
             double lo[3], hi[3];
-            for ( int k = 0; k < 3; k++ ) lo[k] = hi[k] = t->getSpaceVertex(0).component(k);
+            for ( int k = 0; k < 3; k++ ) lo[k] = hi[k] = tRef->getSpaceVertex(0).component(k);
             for ( int v = 1; v < 3; v++ ) {
                 for ( int k = 0; k < 3; k++ ) {
-                    const double x = t->getSpaceVertex(v).component(k);
+                    const double x = tRef->getSpaceVertex(v).component(k);
                     if ( x < lo[k] ) lo[k] = x;
                     if ( x > hi[k] ) hi[k] = x;
                 }
             }
-            *mins[e] = Vector3Dd(lo[0], lo[1], lo[2]);
-            *maxs[e] = Vector3Dd(hi[0], hi[1], hi[2]);
+            *minsRef[e] = Vector3Dd(lo[0], lo[1], lo[2]);
+            *maxsRef[e] = Vector3Dd(hi[0], hi[1], hi[2]);
         }
     }
     for ( int k = 0; k < 3; k++ ) {

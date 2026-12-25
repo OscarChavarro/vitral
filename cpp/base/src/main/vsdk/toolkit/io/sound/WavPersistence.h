@@ -42,7 +42,9 @@ class WavPersistence
         int bitsPerSample;
     };
 
-    static void writeTag(PersistenceElement &out, const char *tag);
+    /// BORROW: `tagRef`: valid during the call; never deleted here.
+    static void writeTag(PersistenceElement &out, const char *tagRef);
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *importFields(PersistenceElement &in, int length);
     static WavFormat importFormat(PersistenceElement &in, long long chunkSize);
     static void importSamples(PersistenceElement &in, int count, java::ArrayList<unsigned char> &samples);
@@ -67,6 +69,7 @@ class WavPersistence
     RIFF file of form WAVE, a chunk goes past their end, or they have no
     `fmt ` or no `data` chunk.
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *importWav(PersistenceElement &in, int length);
 };
 

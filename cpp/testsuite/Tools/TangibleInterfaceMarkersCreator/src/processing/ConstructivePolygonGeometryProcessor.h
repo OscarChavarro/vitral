@@ -8,7 +8,11 @@ public:
     ConstructivePolygonGeometryProcessor();
     ~ConstructivePolygonGeometryProcessor();
 
-    Polygon2D execute(java::ArrayList<Polygon2D*>* polygons) const;
+    /**
+    Adds to `out`, a new polygon of the caller, the contours of the union of
+    `polygons`; it stays empty when there is no area.
+    */
+    void execute(java::ArrayList<Polygon2D*>* polygons, Polygon2D& out) const;
 };
 
 #endif

@@ -80,7 +80,8 @@ private:
     double firstSurfaceHit(const Ray& ray, double afterT, int& part) const;
 
     /** Data of the point at distance `t` of the ray, which is on `part` */
-    void setHitData(const Ray& ray, double t, int part, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void setHitData(const Ray& ray, double t, int part, RayHit* outHitRef) const;
 
     /**
     The part of the surface that is nearest to a point close to it.
@@ -91,9 +92,10 @@ private:
 
     /**
     Point and normal of the hit at `t` on the given part, marked as
-    available in `hit`.
+    available in `hitRef`.
     */
-    void fillSurfaceData(const Ray& ray, double t, int part, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void fillSurfaceData(const Ray& ray, double t, int part, RayHit* hitRef) const;
 
     bool hasValidParameters() const;
 
@@ -109,23 +111,27 @@ private:
     (a convex set, so there is at most one).
     @return false when the line misses the cone
     */
-    bool interiorInterval(const Ray& ray, double* start, double* end) const;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
+    bool interiorInterval(const Ray& ray, double* startRef, double* endRef) const;
 
     /**
     Parameters of the hits of the line of the ray with the parts that are
     present, sorted and without repetitions.
     @return how many there are, at most 4
     */
-    int surfaceHits(const Ray& ray, double hits[4]) const;
+    /// BORROW: `hitsRef`: valid during the call; never deleted here.
+    int surfaceHits(const Ray& ray, double hitsRef[4]) const;
 
     /**
     Splits face `faceId`, a single loop polygon, into a fan of triangles
     towards a new vertex at (0, 0, `apexZ`); the face keeps one of the
     triangles.
     */
-    static void closeFaceToApex(PolyhedralBoundedSolid* solid, int faceId,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    static void closeFaceToApex(PolyhedralBoundedSolid* solidRef, int faceId,
         double apexZ);
 
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(int nsides,
         int heightDivisions);
 
@@ -133,6 +139,7 @@ private:
     Open lamina of the lateral surface (see `exportToPolyhedralBoundedSolid`
     with `withCaps` false).
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* buildOpenLamina(int nsides);
 
     /**
@@ -140,12 +147,14 @@ private:
     whose rim is at the end without disk (see
     `exportToPolyhedralBoundedSolid`).
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildCupLamina(int nsides, bool bottomDisk);
 
     /**
     Circular laminae of the disks, one shell each, in a new solid (empty
     without disks).
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildDiskLaminae(int nsides, bool bottomDisk,
         bool topDisk);
 
@@ -181,9 +190,12 @@ public:
 
     // The other overloads of the base (the one with the workspace) stay visible
     using Solid::doIntersectionFirstHit;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const override;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 
     /**
     @return approximate distance from a point to the parts of the surface that
@@ -204,11 +216,13 @@ public:
     */
     RayCrossingSupport emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const override;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = nullptr) const override;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = nullptr) const override;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const override;
+        const RayBoundary& boundary, RayHit* hitRef) const override;
 
     /**
     Classifies the ray against the interior of the closed cone, following
@@ -225,6 +239,7 @@ public:
     */
     GeometryContainment classifyPoint(const Vector3Dd& p,
         double distanceTolerance) const override;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     // Finite solid bounds: |x|,|y| <= max radius and 0 <= z <= height.
     void getBounds(GeometryBounds& result) const override;
@@ -233,6 +248,8 @@ public:
     @return a new boundary representation of the cone with the default
     divisions, owned by the caller
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() override;
 
     /**
@@ -287,6 +304,7 @@ public:
     @param withCaps true for the parts of the cone, false for its side only
     @return a new boundary representation of the cone, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions, bool withCaps = true);
 

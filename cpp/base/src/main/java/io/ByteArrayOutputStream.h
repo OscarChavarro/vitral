@@ -18,6 +18,7 @@ class ByteArrayOutputStream : public OutputStream {
   protected:
     // The protected fields of Java's class: the buffer and the number of
     // bytes written in it.
+    /// OWN: memory from `realloc`; released with `free` in the destructor.
     unsigned char *buf;
     int count;
 
@@ -30,13 +31,16 @@ class ByteArrayOutputStream : public OutputStream {
   public:
     ByteArrayOutputStream();
     explicit ByteArrayOutputStream(int initialSize);
+    ByteArrayOutputStream(const ByteArrayOutputStream &) = delete;
+    ByteArrayOutputStream &operator=(const ByteArrayOutputStream &) = delete;
     ~ByteArrayOutputStream() override;
 
     void
     write(int value) override;
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void
-    write(const unsigned char *buffer, int offset, int length) override;
+    write(const unsigned char *bufferRef, int offset, int length) override;
 
     void
     flush() override;
@@ -53,6 +57,8 @@ class ByteArrayOutputStream : public OutputStream {
     int
     size() const;
 
+    /// BORROW (return): bytes of this stream; valid until the next write or its end; never deleted
+    /// by the caller.
     const unsigned char *
     toByteArray() const;
 

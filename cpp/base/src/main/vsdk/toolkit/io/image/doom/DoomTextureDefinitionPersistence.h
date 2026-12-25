@@ -34,13 +34,21 @@ class DoomTextureDefinitionPersistence
     static constexpr int OFFSET_SIZE = 4;
     static constexpr int TEXTURE_NAME_SIZE = 8;
 
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PATCH_NAMES_TYPE = "vsdk.toolkit.media.doom.DoomPatchNames";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *NAMES_TYPE = "java.lang.String[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TEXTURES_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *TEXTURE_TYPE = "vsdk.toolkit.media.doom.DoomTextureDefinition";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *OFFSETS_TYPE = "textureOffsets";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PLACEMENTS_TYPE = "vsdk.toolkit.media.doom.DoomPatchPlacement[]";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PLACEMENT_TYPE = "vsdk.toolkit.media.doom.DoomPatchPlacement";
+    /// BORROW: string constant; never deleted.
     static constexpr const char *PATCH_INDEX_TYPE = "patchIndex";
 
     DoomTextureDefinitionPersistence();
@@ -56,7 +64,8 @@ class DoomTextureDefinitionPersistence
     */
     static bool isStrife(const java::ArrayList<int> &offsets, int length);
 
-    static void fail(const char *message);
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    static void fail(const char *messageRef);
 
     /**
     C++ port note: the reads of the element, which throw java::IOException

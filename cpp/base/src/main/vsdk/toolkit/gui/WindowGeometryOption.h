@@ -13,10 +13,12 @@ class WindowGeometryOption : public CommandLineOption {
     WindowGeometry value;
 
   protected:
-    bool parseValues(const java::String *values, CommandLineDiagnostics &diagnostics) override;
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    bool parseValues(const java::String *valuesRef, CommandLineDiagnostics &diagnostics) override;
 
   public:
-    WindowGeometryOption(const char *name, const char *description, const WindowGeometry &defaultValue);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    WindowGeometryOption(const char *nameRef, const char *descriptionRef, const WindowGeometry &defaultValue);
 
     const WindowGeometry &getValue() const;
     const WindowGeometry &getDefaultValue() const;

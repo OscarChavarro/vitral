@@ -4,19 +4,19 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
-FixedBackground::FixedBackground(Camera* camera, RGBAImageUncompressed* image)
-    : image(image), camera(camera)
+FixedBackground::FixedBackground(Camera* cameraRef, RGBAImageUncompressed* imageRef)
+    : imageRef(imageRef), cameraRef(cameraRef)
 {
 }
 
-void FixedBackground::setImage(RGBAImageUncompressed* image)
+void FixedBackground::setImage(RGBAImageUncompressed* imageRef)
 {
-    this->image = image;
+    this->imageRef = imageRef;
 }
 
 RGBAImageUncompressed* FixedBackground::getImage() const
 {
-    return image;
+    return imageRef;
 }
 
 // Image sampling is periodic, so the position is kept between the first and
@@ -30,9 +30,9 @@ static double toTexel(double position, int size)
 
 ColorRgb FixedBackground::colorInDireccion(const Vector3Dd& d)
 {
-    Vector3Dd right = camera->getRightWithScale();
-    Vector3Dd up = camera->getUpWithScale();
-    double depth = d.dotProduct(camera->getFront());
+    Vector3Dd right = cameraRef->getRightWithScale();
+    Vector3Dd up = cameraRef->getUpWithScale();
+    double depth = d.dotProduct(cameraRef->getFront());
 
     if ( depth < VSDK::EPSILON*d.length() ) {
         return ColorRgb();
@@ -45,9 +45,10 @@ ColorRgb FixedBackground::colorInDireccion(const Vector3Dd& d)
     if ( std::abs(u) > 0.5 + VSDK::EPSILON || std::abs(v) > 0.5 + VSDK::EPSILON ) {
         return ColorRgb();
     }
-    ColorRgb *sample = image->getColorRgbBiLinear(
-        toTexel(u + 0.5, image->getXSize()),
-        toTexel(0.5 - v - 1.0/camera->getViewportYSize(), image->getYSize()));
+    /// OWN: deleted in this function.
+    ColorRgb *sample = imageRef->getColorRgbBiLinear(
+        toTexel(u + 0.5, imageRef->getXSize()),
+        toTexel(0.5 - v - 1.0/cameraRef->getViewportYSize(), imageRef->getYSize()));
     ColorRgb color = *sample;
 
     delete sample;
@@ -56,5 +57,5 @@ ColorRgb FixedBackground::colorInDireccion(const Vector3Dd& d)
 
 Camera* FixedBackground::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }

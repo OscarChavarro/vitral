@@ -6,20 +6,20 @@
 
 /** The corners of the leaves of an element tree, in tree order */
 void
-LocalMesh::collectCorners(const TriangleElement *element, java::ArrayList<Vector2Dd> *corners) {
-    if ( element->isLeaf() ) {
+LocalMesh::collectCorners(const TriangleElement *elementRef, java::ArrayList<Vector2Dd> *cornersRef) {
+    if ( elementRef->isLeaf() ) {
         for ( int k = 0; k < 3; k++ ) {
-            corners->add(element->getPlaneVertex(k));
+            cornersRef->add(elementRef->getPlaneVertex(k));
         }
         return;
     }
-    for ( int i = 0; i < element->getNumberOfChildren(); i++ ) {
-        collectCorners(element->getChild(i), corners);
+    for ( int i = 0; i < elementRef->getNumberOfChildren(); i++ ) {
+        collectCorners(elementRef->getChild(i), cornersRef);
     }
 }
 
-LocalMesh::LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangulator):
-    mesh(inMesh),
+LocalMesh::LocalMesh(const PatchMesh *inMeshRef, const PolygonTriangulator &triangulator):
+    meshRef(inMeshRef),
     triangles(),
     minimumX(0.0),
     minimumY(0.0),
@@ -37,16 +37,16 @@ LocalMesh::LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangu
     triangleCorners()
 {
     Polygon2D polygon;
-    PlanarClipping::setPolygon(mesh->getOutline(), &polygon);
+    PlanarClipping::setPolygon(meshRef->getOutline(), &polygon);
     TriangulationConstraints constraints;
-    const DiscontinuityTable &table = mesh->getDiscontinuities();
+    const DiscontinuityTable &table = meshRef->getDiscontinuities();
     for ( int i = 0; i < table.getNumberOfSegments(); i++ ) {
         const DiscontinuitySegment &segment = table.getSegment(i);
         constraints.addSegment(segment.getStart().x(), segment.getStart().y(), segment.getEnd().x(), segment.getEnd().y());
     }
     java::ArrayList<Vector2Dd> corners;
-    for ( int i = 0; i < mesh->getNumberOfRoots(); i++ ) {
-        collectCorners(mesh->getRoot(i), &corners);
+    for ( int i = 0; i < meshRef->getNumberOfRoots(); i++ ) {
+        collectCorners(meshRef->getRoot(i), &corners);
     }
     for ( int i = 0; i < corners.size(); i++ ) {
         constraints.addPoint(corners.get(i).x(), corners.get(i).y());
@@ -76,7 +76,7 @@ LocalMesh::LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangu
             }
         }
     }
-    const double tolerance = mesh->getLengthTolerance();
+    const double tolerance = meshRef->getLengthTolerance();
     for ( long t = 0; t < numberOfTriangles; t++ ) {
         Vector2Dd centroid(0.0, 0.0);
         for ( int k = 0; k < 3; k++ ) {
@@ -114,14 +114,16 @@ LocalMesh::LocalMesh(const PatchMesh *inMesh, const PolygonTriangulator &triangu
                 nodePoint.add(point);
                 nodeShared.add(shared);
                 const Vector2Dd lookup = shared ? point : point.add(centroid.subtract(point).multiply(SIDE_OFFSET));
-                const TriangleElement *leaf = nullptr;
-                for ( int r = 0; r < mesh->getNumberOfRoots() && leaf == nullptr; r++ ) {
-                    leaf = mesh->getRoot(r)->leafAt(lookup, tolerance);
+                /// BORROW: result of `PatchMesh::leafAt`, result of `TriangleElement::leafAt`;
+                /// valid in this function; never deleted here.
+                const TriangleElement *leafRef = nullptr;
+                for ( int r = 0; r < meshRef->getNumberOfRoots() && leafRef == nullptr; r++ ) {
+                    leafRef = meshRef->getRoot(r)->leafAt(lookup, tolerance);
                 }
-                if ( leaf == nullptr ) {
-                    leaf = mesh->leafAt(lookup);
+                if ( leafRef == nullptr ) {
+                    leafRef = meshRef->leafAt(lookup);
                 }
-                nodeLeaf.add(leaf);
+                nodeLeaf.add(leafRef);
                 if ( shared ) {
                     if ( k < 3 ) {
                         vertexNode.set(a, found);
@@ -156,8 +158,8 @@ LocalMesh::shadeNodes(
     int last,
     LinkShader::Method method,
     bool recomputeVisibility,
-    const GalerkinVisibilityQuery *visibilityQuery,
-    WorkerScratch *scratch,
+    const GalerkinVisibilityQuery *visibilityQueryRef,
+    WorkerScratch *scratchRef,
     double epsilon)
 {
     for ( int n = first; n < last; n++ ) {
@@ -165,7 +167,7 @@ LocalMesh::shadeNodes(
             nodeValue.set(n, nodeLeaf.get(n)->getRadiance());
         } else {
             nodeValue.set(n, LinkShader::radianceAt(
-                method, mesh, nodeLeaf.get(n), nodePoint.get(n), recomputeVisibility, visibilityQuery, scratch, epsilon));
+                method, meshRef, nodeLeaf.get(n), nodePoint.get(n), recomputeVisibility, visibilityQueryRef, scratchRef, epsilon));
         }
     }
 }
@@ -206,15 +208,15 @@ LocalMesh::getNumberOfTriangles() const {
 }
 
 void
-LocalMesh::cellRange(double x0, double x1, double y0, double y1, int *c0, int *c1, int *r0, int *r1) const {
-    *c0 = static_cast<int>(java::Math::floor((x0 - minimumX) / cellWidth));
-    *c1 = static_cast<int>(java::Math::floor((x1 - minimumX) / cellWidth));
-    *r0 = static_cast<int>(java::Math::floor((y0 - minimumY) / cellHeight));
-    *r1 = static_cast<int>(java::Math::floor((y1 - minimumY) / cellHeight));
-    *c0 = *c0 < 0 ? 0 : (*c0 >= columns ? columns - 1 : *c0);
-    *c1 = *c1 < 0 ? 0 : (*c1 >= columns ? columns - 1 : *c1);
-    *r0 = *r0 < 0 ? 0 : (*r0 >= rows ? rows - 1 : *r0);
-    *r1 = *r1 < 0 ? 0 : (*r1 >= rows ? rows - 1 : *r1);
+LocalMesh::cellRange(double x0, double x1, double y0, double y1, int *c0Ref, int *c1Ref, int *r0Ref, int *r1Ref) const {
+    *c0Ref = static_cast<int>(java::Math::floor((x0 - minimumX) / cellWidth));
+    *c1Ref = static_cast<int>(java::Math::floor((x1 - minimumX) / cellWidth));
+    *r0Ref = static_cast<int>(java::Math::floor((y0 - minimumY) / cellHeight));
+    *r1Ref = static_cast<int>(java::Math::floor((y1 - minimumY) / cellHeight));
+    *c0Ref = *c0Ref < 0 ? 0 : (*c0Ref >= columns ? columns - 1 : *c0Ref);
+    *c1Ref = *c1Ref < 0 ? 0 : (*c1Ref >= columns ? columns - 1 : *c1Ref);
+    *r0Ref = *r0Ref < 0 ? 0 : (*r0Ref >= rows ? rows - 1 : *r0Ref);
+    *r1Ref = *r1Ref < 0 ? 0 : (*r1Ref >= rows ? rows - 1 : *r1Ref);
 }
 
 void
@@ -249,13 +251,14 @@ LocalMesh::buildGrid() {
     // Two passes: count, then fill
     for ( int pass = 0; pass < 2; pass++ ) {
         for ( int t = 0; t < triangles.size(); t++ ) {
-            const QuadraticTriangle *triangle = triangles.get(t);
-            double x0 = triangle->getVertex(0).x();
+            /// BORROW: element of `triangles`; valid in this function; never deleted here.
+            const QuadraticTriangle *triangleRef = triangles.get(t);
+            double x0 = triangleRef->getVertex(0).x();
             double x1 = x0;
-            double y0 = triangle->getVertex(0).y();
+            double y0 = triangleRef->getVertex(0).y();
             double y1 = y0;
             for ( int k = 1; k < 3; k++ ) {
-                const Vector2Dd &p = triangle->getVertex(k);
+                const Vector2Dd &p = triangleRef->getVertex(k);
                 x0 = p.x() < x0 ? p.x() : x0;
                 x1 = p.x() > x1 ? p.x() : x1;
                 y0 = p.y() < y0 ? p.y() : y0;
@@ -293,7 +296,7 @@ LocalMesh::buildGrid() {
 ColorRgb
 LocalMesh::radianceAt(const Vector2Dd &point) const {
     if ( triangles.size() == 0 ) {
-        return mesh->leafAt(point)->getRadiance();
+        return meshRef->leafAt(point)->getRadiance();
     }
     int c0, c1, r0, r1;
     cellRange(point.x(), point.x(), point.y(), point.y(), &c0, &c1, &r0, &r1);
@@ -312,7 +315,7 @@ LocalMesh::radianceAt(const Vector2Dd &point) const {
         }
     }
     if ( best < 0 ) {
-        return mesh->leafAt(point)->getRadiance();
+        return meshRef->leafAt(point)->getRadiance();
     }
     triangles.get(best)->barycentric(point, lambda);
     // A point just outside, by round off: the nearest point of the triangle

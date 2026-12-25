@@ -39,17 +39,20 @@ class PcmSound : public Audio
     rate and the same bits per sample, or a java::IllegalArgumentException is
     thrown; the shorter ones are followed by silence.
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *ofChannels(const java::ArrayList<const PcmSound *> &tracks);
 
     /**
     A sound of 16 bits made of its samples, one for each channel in each
     frame, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *ofSamples(int sampleRate, int channels, const java::ArrayList<short> &samples);
 
     /**
     One channel, from 0, as a mono sound, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PcmSound *extractChannel(int channel) const;
 
     int getSampleRate() const override;

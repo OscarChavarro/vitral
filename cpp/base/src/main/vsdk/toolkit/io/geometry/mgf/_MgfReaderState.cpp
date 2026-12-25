@@ -1,10 +1,10 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfReaderState.h"
 
-_MgfReaderState::_MgfReaderState(const MgfReaderConfiguration &inConfiguration, MgfIncludeResolver *includes, MgfSceneBuilder *builder):
+_MgfReaderState::_MgfReaderState(const MgfReaderConfiguration &inConfiguration, MgfIncludeResolver *includesRef, MgfSceneBuilder *builderRef):
     configuration(inConfiguration),
-    inputs(includes),
-    geometry(builder),
+    inputs(includesRef),
+    geometry(builderRef),
     materialSelection(inConfiguration.getInitialMaterialName(), inConfiguration.isInitialMaterialSided()),
     colors(),
     materials(),
@@ -100,7 +100,8 @@ _MgfReaderState::getTransforms() const {
 }
 
 void
-_MgfReaderState::warning(const char *message) {
-    const _MgfInput *input = inputs.getCurrent();
-    Logger::reportMessage("_MgfEntityControl", Logger::WARNING, "", java::String::format("%s line %d: %s", input->getFileName().c_str(), input->getLineNumber(), message));
+_MgfReaderState::warning(const char *messageRef) {
+    /// BORROW: result of `_MgfInputStack::getCurrent`; valid in this function; never deleted here.
+    const _MgfInput *inputRef = inputs.getCurrent();
+    Logger::reportMessage("_MgfEntityControl", Logger::WARNING, "", java::String::format("%s line %d: %s", inputRef->getFileName().c_str(), inputRef->getLineNumber(), messageRef));
 }

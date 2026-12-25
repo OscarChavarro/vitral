@@ -50,113 +50,144 @@ class DiscontinuityLocator {
     static constexpr long MAXIMUM_OCCLUDERS_PER_PAIR = 128;
     static constexpr long MAXIMUM_EVENT_SEGMENTS_PER_PAIR = 2048;
 
+    /// OWN: `polygon`: deleted by the callee.
+    /// OWN (return): new object; the caller deletes it.
     static Polygon2D *sanitized(Polygon2D *polygon);
 
     static bool isTooThin(const java::ArrayList<Vector2Dd> &polygon);
 
     static double planeDistance(const Vector3Dd &normal, double constant, const Vector3Dd &point);
-    static void patchPolygon(const PatchMesh *mesh, java::ArrayList<Vector3Dd> *polygon);
-    static void patchBox(const PatchMesh *mesh, Vector3Dd *minimum, Vector3Dd *maximum);
+    /// BORROW: `meshRef`, `polygonRef`: valid during the call; never deleted here.
+    static void patchPolygon(const PatchMesh *meshRef, java::ArrayList<Vector3Dd> *polygonRef);
+    /// BORROW: `meshRef`, `minimumRef`, `maximumRef`: valid during the call; never deleted here.
+    static void patchBox(const PatchMesh *meshRef, Vector3Dd *minimumRef, Vector3Dd *maximumRef);
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call; never deleted here.
     static void addSegment(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector2Dd &a,
         const Vector2Dd &b,
         const DiscontinuitySegment &model,
         double tolerance,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `meshesRef`, `indexRef`, `candidatesRef`, `bufferRef`, `segmentsRef`:
+    /// valid during the call; never deleted here.
     static void addContactSegments(
-        const PatchMesh *receiver,
-        const java::ArrayList<PatchMesh *> *meshes,
-        const OccluderIndex *index,
+        const PatchMesh *receiverRef,
+        const java::ArrayList<PatchMesh *> *meshesRef,
+        const OccluderIndex *indexRef,
         double tolerance,
-        java::ArrayList<int> *candidates,
-        java::ArrayList<int> *buffer,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<int> *candidatesRef,
+        java::ArrayList<int> *bufferRef,
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `candidateRef`: valid during the call; never deleted
+    /// here.
     static bool isOccluder(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
-        const PatchMesh *candidate,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
+        const PatchMesh *candidateRef,
         const Vector3Dd &boxMinimum,
         const Vector3Dd &boxMaximum,
         double tolerance);
+    /// BORROW: `receiverRef`, `sourceRef`, `normalsRef`, `constantsRef`: valid during the call;
+    /// never deleted here.
     static void shaftPlanes(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         double tolerance,
-        java::ArrayList<Vector3Dd> *normals,
-        java::ArrayList<double> *constants);
+        java::ArrayList<Vector3Dd> *normalsRef,
+        java::ArrayList<double> *constantsRef);
+    /// BORROW: `candidateRef`: valid during the call; never deleted here.
     static bool insideShaft(
-        const PatchMesh *candidate,
+        const PatchMesh *candidateRef,
         const java::ArrayList<Vector3Dd> &normals,
         const java::ArrayList<double> &constants,
         double tolerance);
+    /// OWN: `accumulated`, `added`: taken by the callee: deleted there, or returned as the result.
+    /// BORROW: `clipperRef`, `abandonedRef`: valid during the call; never deleted here.
+    /// OWN (return): new polygon, or one of the two given, or null; the caller deletes it.
     static Polygon2D *unionInto(
         Polygon2D *accumulated,
         Polygon2D *added,
-        WeilerAthertonPolygonClipper *clipper,
-        bool *abandoned);
+        WeilerAthertonPolygonClipper *clipperRef,
+        bool *abandonedRef);
+    /// BORROW: `receiverRef`, `occluderRef`, `pieceRef`: valid during the call; never deleted here.
     static bool occluderPiece(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector3Dd &vertex,
-        const PatchMesh *occluder,
+        const PatchMesh *occluderRef,
         bool requireFacing,
         double tolerance,
-        java::ArrayList<Vector2Dd> *piece);
+        java::ArrayList<Vector2Dd> *pieceRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `clipperRef`, `abandonedRef`: valid during the call;
+    /// never deleted here.
+    /// OWN (return): new polygon, or null; the caller deletes it.
     static Polygon2D *penumbraOuterBound(
-        const PatchMesh *receiver,
-        const SourcePolygon *source,
+        const PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         const java::ArrayList<const PatchMesh *> &occluders,
-        WeilerAthertonPolygonClipper *clipper,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        bool *abandoned);
+        bool *abandonedRef);
+    /// BORROW: `receiverRef`, `clipperRef`, `abandonedRef`: valid during the call; never deleted
+    /// here.
+    /// OWN (return): new polygon, or null; the caller deletes it.
     static Polygon2D *shadowFromVertex(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         const Vector3Dd &vertex,
         const java::ArrayList<const PatchMesh *> &occluders,
-        WeilerAthertonPolygonClipper *clipper,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        bool *abandoned);
+        bool *abandonedRef);
+    /// BORROW: `segmentsRef`: valid during the call; never deleted here.
     static void addEdgeSegments(
         const Polygon2D &polygon,
         const Polygon2D &penumbra,
         const DiscontinuitySegment &model,
         double tolerance,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `segmentsRef`: valid during the call; never deleted
+    /// here.
     static void abandonPair(
-        PatchMesh *receiver,
-        const SourcePolygon *source,
+        PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
         long firstSegment,
         DiscontinuityTable::UnclassifiedCause cause,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
+    /// BORROW: `receiverRef`, `sourceRef`, `meshesRef`, `indexRef`, `clipperRef`, `candidatesRef`,
+    /// `bufferRef`, `segmentsRef`: valid during the call; never deleted here.
     static void locateSource(
-        PatchMesh *receiver,
-        const SourcePolygon *source,
-        const java::ArrayList<PatchMesh *> *meshes,
-        const OccluderIndex *index,
-        WeilerAthertonPolygonClipper *clipper,
+        PatchMesh *receiverRef,
+        const SourcePolygon *sourceRef,
+        const java::ArrayList<PatchMesh *> *meshesRef,
+        const OccluderIndex *indexRef,
+        WeilerAthertonPolygonClipper *clipperRef,
         double tolerance,
-        java::ArrayList<int> *candidates,
-        java::ArrayList<int> *buffer,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<int> *candidatesRef,
+        java::ArrayList<int> *bufferRef,
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
     static bool precedes(const DiscontinuitySegment &a, const DiscontinuitySegment &b, bool byStartX);
-    static void sortSegments(java::ArrayList<DiscontinuitySegment> *segments, bool byStartX);
+    /// BORROW: `segmentsRef`: valid during the call; never deleted here.
+    static void sortSegments(java::ArrayList<DiscontinuitySegment> *segmentsRef, bool byStartX);
+    /// BORROW: `receiverRef`, `segmentsRef`: valid during the call; never deleted here.
     static void finish(
-        const PatchMesh *receiver,
+        const PatchMesh *receiverRef,
         double tolerance,
-        java::ArrayList<DiscontinuitySegment> *segments);
+        java::ArrayList<DiscontinuitySegment> *segmentsRef);
 
   public:
     /**
-    @param index the boxes of the meshes, in their order
+    @param indexRef the boxes of the meshes, in their order
     @param withEvents false: the contact lines only
     */
+    /// BORROW: `receiverRef`, `meshesRef`, `sourcesRef`, `indexRef`, `clipperRef`: valid during the
+    /// call; never deleted here.
     static void locate(
-        PatchMesh *receiver,
-        const java::ArrayList<PatchMesh *> *meshes,
-        const java::ArrayList<SourcePolygon *> *sources,
-        const OccluderIndex *index,
+        PatchMesh *receiverRef,
+        const java::ArrayList<PatchMesh *> *meshesRef,
+        const java::ArrayList<SourcePolygon *> *sourcesRef,
+        const OccluderIndex *indexRef,
         bool withEvents,
-        WeilerAthertonPolygonClipper *clipper);
+        WeilerAthertonPolygonClipper *clipperRef);
 };
 
 #endif

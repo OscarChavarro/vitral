@@ -7,9 +7,9 @@
 static const long AWAIT_STEP_MILLISECONDS = 10;
 
 SocketGuiViewerCommandReceiver::SocketGuiViewerCommandReceiver(
-    GuiViewerCommandQueue* target, java::net::Socket* socket)
-    : target(target), reader(*socket->getInputStream()), input(&reader),
-      socket(socket), task([this]() { run(); }), thread(&task), stopping(0),
+    GuiViewerCommandQueue* targetRef, java::net::Socket* socketRef)
+    : targetRef(targetRef), reader(*socketRef->getInputStream()), input(&reader),
+      socketRef(socketRef), task([this]() { run(); }), thread(&task), stopping(0),
       running(0), started(0), closed(0), receivedCount(0), failure(),
       hasFailure(false)
 {
@@ -17,8 +17,8 @@ SocketGuiViewerCommandReceiver::SocketGuiViewerCommandReceiver(
 }
 
 SocketGuiViewerCommandReceiver::SocketGuiViewerCommandReceiver(
-    GuiViewerCommandQueue* target, java::InputStream* input)
-    : target(target), reader(*input), input(&reader), socket(nullptr),
+    GuiViewerCommandQueue* targetRef, java::InputStream* inputRef)
+    : targetRef(targetRef), reader(*inputRef), input(&reader), socketRef(nullptr),
       task([this]() { run(); }), thread(&task), stopping(0), running(0),
       started(0), closed(0), receivedCount(0), failure(), hasFailure(false)
 {
@@ -52,9 +52,10 @@ void SocketGuiViewerCommandReceiver::run()
             if ( line.trim().isEmpty() ) {
                 continue;
             }
+            /// OWN: deleted in this function.
             GuiViewerCommand* command = GuiViewerCommand::fromJson(line);
             if ( command != nullptr ) {
-                target->push(*command);
+                targetRef->push(*command);
                 delete command;
                 receivedCount.incrementAndGet();
             }
@@ -98,8 +99,8 @@ void SocketGuiViewerCommandReceiver::close()
     }
     closed.set(1);
     stopping.set(1);
-    if ( socket != nullptr ) {
-        socket->close();
+    if ( socketRef != nullptr ) {
+        socketRef->close();
     }
     else {
         input.close();

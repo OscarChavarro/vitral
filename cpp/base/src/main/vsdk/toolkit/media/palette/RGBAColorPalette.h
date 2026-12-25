@@ -13,11 +13,15 @@ addColorAt / evalLinear with positions stored supports non-uniform stops.
 class RGBAColorPalette : public MediaEntity {
 
   protected:
+    /// OWN: elements deleted in the destructor and in `init`, and in `setColorAt` when they are
+    /// replaced.
     java::ArrayList<ColorRgba*> colors;
     java::ArrayList<double>     positions; // empty = uniform spacing
 
   public:
     RGBAColorPalette();
+    RGBAColorPalette(const RGBAColorPalette&) = delete;
+    RGBAColorPalette& operator=(const RGBAColorPalette&) = delete;
     virtual ~RGBAColorPalette();
 
     void init(int size);
@@ -25,6 +29,7 @@ class RGBAColorPalette : public MediaEntity {
     int size() const;
     bool hasPositions() const;
 
+    /// OWN (return): new object; the caller deletes it.
     ColorRgba* getColorAt(int i) const;
     double     getPositionAt(int i) const;
 
@@ -35,7 +40,9 @@ class RGBAColorPalette : public MediaEntity {
     virtual void addColor(double r, double g, double b, double a);
     virtual void addColorAt(double position, const ColorRgba& c);
 
+    /// OWN (return): new object; the caller deletes it.
     ColorRgba* evalNearest(double t) const;
+    /// OWN (return): new object; the caller deletes it.
     ColorRgba* evalLinear(double t) const;
 };
 

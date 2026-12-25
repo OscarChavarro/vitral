@@ -1,8 +1,8 @@
 #include "java/io/BufferedInputStream.h"
 namespace java {
 
-BufferedInputStream::BufferedInputStream(InputStream *inputStream):
-    inputStream(inputStream)
+BufferedInputStream::BufferedInputStream(InputStream *inputStreamRef):
+    inputStreamRef(inputStreamRef)
 {
 }
 
@@ -12,18 +12,18 @@ BufferedInputStream::~BufferedInputStream() {
 
 int
 BufferedInputStream::read() {
-    if ( inputStream == nullptr ) {
+    if ( inputStreamRef == nullptr ) {
         return -1;
     }
-    return inputStream->read();
+    return inputStreamRef->read();
 }
 
 int
-BufferedInputStream::read(unsigned char *buffer, int offset, int length) {
-    if ( inputStream == nullptr ) {
+BufferedInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    if ( inputStreamRef == nullptr ) {
         return -1;
     }
-    return inputStream->read(buffer, offset, length);
+    return inputStreamRef->read(bufferRef, offset, length);
 }
 
 void
@@ -33,11 +33,11 @@ BufferedInputStream::close() {
 
 void
 BufferedInputStream::dispose() {
-    if ( inputStream == nullptr ) {
+    if ( inputStreamRef == nullptr ) {
         return;
     }
-    inputStream->dispose();
-    inputStream = nullptr;
+    inputStreamRef->dispose();
+    inputStreamRef = nullptr;
 }
 
 }

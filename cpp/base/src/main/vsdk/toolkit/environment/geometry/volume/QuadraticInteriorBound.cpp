@@ -3,18 +3,18 @@
 #include "java/lang/Math.h"
 
 double QuadraticInteriorBound::improve(double radius, const FloatingInterval& localSquared,
-    const FloatingInterval gradient[3], const FloatingInterval quadratic[3][3], double spectralUpper)
+    const FloatingInterval gradientRef[3], const FloatingInterval quadraticRef[3][3], double spectralUpper)
 {
     if (!(spectralUpper>0) || !java::Double::isFinite(spectralUpper)) return 0;
     const FloatingInterval radiusSquared=FloatingInterval::exact(radius).square();
     double q[3][3],g[3];
     for (int i=0;i<3;++i) {
-        if (!gradient[i].isValid()) return 0;
-        g[i]=0.5*gradient[i].getLower()+0.5*gradient[i].getUpper();
+        if (!gradientRef[i].isValid()) return 0;
+        g[i]=0.5*gradientRef[i].getLower()+0.5*gradientRef[i].getUpper();
         if (!java::Double::isFinite(g[i])) return 0;
         for (int j=0;j<3;++j) {
-            if (!quadratic[i][j].isValid()) return 0;
-            q[i][j]=0.5*quadratic[i][j].getLower()+0.5*quadratic[i][j].getUpper();
+            if (!quadraticRef[i][j].isValid()) return 0;
+            q[i][j]=0.5*quadraticRef[i][j].getLower()+0.5*quadraticRef[i][j].getUpper();
             if (!java::Double::isFinite(q[i][j])) return 0;
         }
     }
@@ -47,10 +47,10 @@ double QuadraticInteriorBound::improve(double radius, const FloatingInterval& lo
         FloatingInterval residualSquared=FloatingInterval::exact(0);
         for (int i=0;i<3;++i) {
             const FloatingInterval zi=FloatingInterval::exact(z[i]);
-            dot=dot.add(gradient[i].multiply(zi));
-            FloatingInterval residual=gradient[i];
+            dot=dot.add(gradientRef[i].multiply(zi));
+            FloatingInterval residual=gradientRef[i];
             for (int j=0;j<3;++j) {
-                const FloatingInterval p=FloatingInterval::exact(i==j ? lambda : 0).subtract(quadratic[i][j]);
+                const FloatingInterval p=FloatingInterval::exact(i==j ? lambda : 0).subtract(quadraticRef[i][j]);
                 const FloatingInterval pz=p.multiply(FloatingInterval::exact(z[j]));
                 residual=residual.subtract(pz);
                 quadraticTerm=quadraticTerm.add(zi.multiply(pz));

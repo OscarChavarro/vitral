@@ -6,9 +6,9 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineValueParser.h"
 
-CommandLineParser::CommandLineParser(const char *programName, const char *operandsUsage):
-    programName(programName),
-    operandsUsage(operandsUsage == nullptr ? "" : operandsUsage),
+CommandLineParser::CommandLineParser(const char *programNameRef, const char *operandsUsageRef):
+    programName(programNameRef),
+    operandsUsage(operandsUsageRef == nullptr ? "" : operandsUsageRef),
     description(""),
     standardOptions(),
     groups(),
@@ -26,8 +26,8 @@ CommandLineParser::~CommandLineParser() {
 }
 
 void
-CommandLineParser::setDescription(const char *text) {
-    description = text;
+CommandLineParser::setDescription(const char *textRef) {
+    description = textRef;
 }
 
 void
@@ -110,9 +110,10 @@ CommandLineParser::clash(const CommandLineOption &a, const CommandLineOption &b)
 CommandLineOption *
 CommandLineParser::findLongOption(const java::String &name) const {
     for ( int g = 0; g < groups.size(); g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        for ( int i = 0; i < group->getOptionCount(); i++ ) {
-            CommandLineOption &option = group->getOption(i);
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+            CommandLineOption &option = groupRef->getOption(i);
             if ( !option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                 return &option;
             }
@@ -124,9 +125,10 @@ CommandLineParser::findLongOption(const java::String &name) const {
 CommandLineOption *
 CommandLineParser::findNativeOption(const java::String &name) const {
     for ( int g = 0; g < groups.size(); g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        for ( int i = 0; i < group->getOptionCount(); i++ ) {
-            CommandLineOption &option = group->getOption(i);
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+            CommandLineOption &option = groupRef->getOption(i);
             if ( option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                 return &option;
             }
@@ -138,9 +140,10 @@ CommandLineParser::findNativeOption(const java::String &name) const {
 CommandLineOption *
 CommandLineParser::findShortOption(char letter) const {
     for ( int g = 0; g < groups.size(); g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        for ( int i = 0; i < group->getOptionCount(); i++ ) {
-            CommandLineOption &option = group->getOption(i);
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+            CommandLineOption &option = groupRef->getOption(i);
             if ( option.getShortName() != '\0' && option.getShortName() == letter ) {
                 return &option;
             }
@@ -155,8 +158,10 @@ a native option (`-geometry`, `-2`)
 */
 CommandLineOption *
 CommandLineParser::findSingleDashOption(const java::String &argument) const {
-    CommandLineOption *option = argument.length() == 2 ? findShortOption(argument.charAt(1)) : nullptr;
-    return option != nullptr ? option : findNativeOption(argument.substring(1));
+    /// BORROW: result of `CommandLineParser::findShortOption`; valid in this function; never
+    /// deleted here.
+    CommandLineOption *optionRef = argument.length() == 2 ? findShortOption(argument.charAt(1)) : nullptr;
+    return optionRef != nullptr ? optionRef : findNativeOption(argument.substring(1));
 }
 
 void
@@ -176,9 +181,10 @@ CommandLineParser::checkOptionDeclaration(const CommandLineOption &option) const
     }
     bool duplicated = false;
     for ( int g = 0; g < groups.size() && !duplicated; g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        for ( int i = 0; i < group->getOptionCount() && !duplicated; i++ ) {
-            duplicated = clash(option, group->getOption(i));
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        for ( int i = 0; i < groupRef->getOptionCount() && !duplicated; i++ ) {
+            duplicated = clash(option, groupRef->getOption(i));
         }
     }
     if ( duplicated ) {
@@ -218,7 +224,9 @@ int
 CommandLineParser::editDistance(const java::String &a, const java::String &b) {
     const int n = a.length();
     const int m = b.length();
+    /// OWN: deleted in this function.
     int *previous = new int[m + 1];
+    /// OWN: deleted in this function.
     int *current = new int[m + 1];
     for ( int j = 0; j <= m; j++ ) {
         previous[j] = j;
@@ -235,6 +243,7 @@ CommandLineParser::editDistance(const java::String &a, const java::String &b) {
             }
             current[j] = best;
         }
+        /// OWN: deleted in this function.
         int *swap = previous;
         previous = current;
         current = swap;
@@ -258,9 +267,10 @@ CommandLineParser::nearestSpelling(const java::String &spelling) const {
     }
     bestDistance++;
     for ( int g = 0; g < groups.size(); g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        for ( int i = 0; i < group->getOptionCount(); i++ ) {
-            const java::String candidate = group->getOption(i).getSpelling();
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+            const java::String candidate = groupRef->getOption(i).getSpelling();
             const int distance = editDistance(spelling, candidate);
             if ( distance < bestDistance ) {
                 bestDistance = distance;
@@ -452,32 +462,36 @@ CommandLineParser::parseArguments(
             const java::String body = argument.substring(2);
             const int equals = body.indexOf('=');
             const java::String name = equals < 0 ? body : body.substring(0, equals);
-            CommandLineOption *option = findLongOption(name);
-            if ( option == nullptr && name.length() > 3 && haveSameName(name.substring(0, 3), java::String("no-")) ) {
-                CommandLineOption *negatable = findLongOption(name.substring(3));
-                if ( negatable != nullptr && negatable->isNegatable() ) {
+            /// BORROW: result of `CommandLineParser::findLongOption`; valid in this function; never
+            /// deleted here.
+            CommandLineOption *optionRef = findLongOption(name);
+            if ( optionRef == nullptr && name.length() > 3 && haveSameName(name.substring(0, 3), java::String("no-")) ) {
+                /// BORROW: result of `CommandLineParser::findLongOption`; valid in this function;
+                /// never deleted here.
+                CommandLineOption *negatableRef = findLongOption(name.substring(3));
+                if ( negatableRef != nullptr && negatableRef->isNegatable() ) {
                     if ( equals >= 0 ) {
                         result.getDiagnostics().addError(java::String("option '--") + name + "' takes no value");
-                    } else if ( !isIgnoredRepetition(*negatable, taken, result) ) {
-                        negatable->negate();
+                    } else if ( !isIgnoredRepetition(*negatableRef, taken, result) ) {
+                        negatableRef->negate();
                     }
                     continue;
                 }
             }
-            if ( option == nullptr ) {
+            if ( optionRef == nullptr ) {
                 keepOrReject(argument, argumentIndex, result);
                 continue;
             }
             if ( equals >= 0 ) {
-                if ( !isIgnoredRepetition(*option, taken, result) ) {
-                    takeAttachedValues(*option, body.substring(equals + 1), result);
+                if ( !isIgnoredRepetition(*optionRef, taken, result) ) {
+                    takeAttachedValues(*optionRef, body.substring(equals + 1), result);
                 }
-            } else if ( option->getValueCount() == 0 ) {
-                if ( !isIgnoredRepetition(*option, taken, result) ) {
-                    option->parse(nullptr, 0, result.getDiagnostics());
+            } else if ( optionRef->getValueCount() == 0 ) {
+                if ( !isIgnoredRepetition(*optionRef, taken, result) ) {
+                    optionRef->parse(nullptr, 0, result.getDiagnostics());
                 }
             } else {
-                i += takeValues(*option, arguments, argumentIndices, i, taken, result);
+                i += takeValues(*optionRef, arguments, argumentIndices, i, taken, result);
             }
             continue;
         }
@@ -492,20 +506,22 @@ CommandLineParser::parseArguments(
                 }
                 continue;
             }
-            CommandLineOption *option = findSingleDashOption(argument);
-            if ( option == nullptr ) {
+            /// BORROW: result of `CommandLineParser::findSingleDashOption`; valid in this function;
+            /// never deleted here.
+            CommandLineOption *optionRef = findSingleDashOption(argument);
+            if ( optionRef == nullptr ) {
                 keepOrReject(argument, argumentIndex, result);
                 continue;
             }
-            if ( option->getValueCount() == 0 ) {
-                if ( !isIgnoredRepetition(*option, taken, result) ) {
-                    option->parse(nullptr, 0, result.getDiagnostics());
+            if ( optionRef->getValueCount() == 0 ) {
+                if ( !isIgnoredRepetition(*optionRef, taken, result) ) {
+                    optionRef->parse(nullptr, 0, result.getDiagnostics());
                 }
-                if ( option->isPassedToToolkit() ) {
+                if ( optionRef->isPassedToToolkit() ) {
                     result.addKeptArgument(argument, argumentIndex);
                 }
             } else {
-                i += takeValues(*option, arguments, argumentIndices, i, taken, result);
+                i += takeValues(*optionRef, arguments, argumentIndices, i, taken, result);
             }
             continue;
         }
@@ -521,10 +537,11 @@ one given
 void
 CommandLineParser::checkRequirements(CommandLineParseResult &result) const {
     for ( int g = 0; g < groups.size(); g++ ) {
-        const CommandLineOptionGroup *group = groups.get(g);
-        if ( group->isApplicable() ) {
-            for ( int i = 0; i < group->getOptionCount(); i++ ) {
-                const CommandLineOption &option = group->getOption(i);
+        /// BORROW: element of `groups`; valid in this function; never deleted here.
+        const CommandLineOptionGroup *groupRef = groups.get(g);
+        if ( groupRef->isApplicable() ) {
+            for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+                const CommandLineOption &option = groupRef->getOption(i);
                 if ( option.isRequired() && !option.isPresent() ) {
                     result.getDiagnostics().addError(java::String("missing required option '")
                         + option.getSpelling() + "'");
@@ -532,14 +549,18 @@ CommandLineParser::checkRequirements(CommandLineParseResult &result) const {
             }
             continue;
         }
-        const ChoiceOption *selector = group->getRequirementSelector();
-        const char *required = selector->getChoiceName(group->getRequirementValue());
-        for ( int i = 0; i < group->getOptionCount(); i++ ) {
-            const CommandLineOption &option = group->getOption(i);
+        /// BORROW: result of `CommandLineOptionGroup::getRequirementSelector`; valid in this
+        /// function; never deleted here.
+        const ChoiceOption *selectorRef = groupRef->getRequirementSelector();
+        /// BORROW: result of `ChoiceOption::getChoiceName`; valid in this function; never deleted
+        /// here.
+        const char *requiredRef = selectorRef->getChoiceName(groupRef->getRequirementValue());
+        for ( int i = 0; i < groupRef->getOptionCount(); i++ ) {
+            const CommandLineOption &option = groupRef->getOption(i);
             if ( option.isGiven() ) {
                 result.getDiagnostics().addWarning(java::String("option '") + option.getSpelling()
-                    + "' has no effect: it applies only with " + selector->getSpelling() + " "
-                    + (required == nullptr ? "" : required));
+                    + "' has no effect: it applies only with " + selectorRef->getSpelling() + " "
+                    + (requiredRef == nullptr ? "" : requiredRef));
             }
         }
     }
@@ -581,12 +602,12 @@ CommandLineParser::parse(const java::ArrayList<java::String> &arguments) {
 }
 
 CommandLineParseResult
-CommandLineParser::parse(int argc, char **argv) {
+CommandLineParser::parse(int argc, char **argvRef) {
     java::ArrayList<java::String> arguments;
     java::ArrayList<int> indices;
     for ( int i = 1; i < argc; i++ ) {
-        if ( argv[i] != nullptr ) {
-            arguments.add(java::String(argv[i]));
+        if ( argvRef[i] != nullptr ) {
+            arguments.add(java::String(argvRef[i]));
             indices.add(i);
         }
     }
@@ -594,7 +615,7 @@ CommandLineParser::parse(int argc, char **argv) {
 }
 
 bool
-CommandLineParser::reportOutcome(const CommandLineParser &parser, const CommandLineParseResult &result, int *exitCode) {
+CommandLineParser::reportOutcome(const CommandLineParser &parser, const CommandLineParseResult &result, int *exitCodeRef) {
     const CommandLineDiagnostics &diagnostics = result.getDiagnostics();
     java::StringBuilder text;
     switch ( result.getStatus() ) {
@@ -602,13 +623,13 @@ CommandLineParser::reportOutcome(const CommandLineParser &parser, const CommandL
         CommandLineHelpFormatter::appendHelp(parser, text);
         java::System::out.print(text.toString().c_str());
         java::System::out.flush();
-        *exitCode = EXIT_CODE_SUCCESS;
+        *exitCodeRef = EXIT_CODE_SUCCESS;
         return true;
       case CommandLineParseResult::CONFIGURATION_REQUESTED:
         CommandLineHelpFormatter::appendConfiguration(parser, result, text);
         java::System::out.print(text.toString().c_str());
         java::System::out.flush();
-        *exitCode = EXIT_CODE_SUCCESS;
+        *exitCodeRef = EXIT_CODE_SUCCESS;
         return true;
       default:
         break;
@@ -620,10 +641,10 @@ CommandLineParser::reportOutcome(const CommandLineParser &parser, const CommandL
     if ( result.getStatus() == CommandLineParseResult::ERROR_FOUND ) {
         java::System::err.printf("Try '%s --help'.\n", parser.getProgramName().c_str());
         java::System::err.flush();
-        *exitCode = EXIT_CODE_USAGE_ERROR;
+        *exitCodeRef = EXIT_CODE_USAGE_ERROR;
         return true;
     }
     java::System::err.flush();
-    *exitCode = EXIT_CODE_SUCCESS;
+    *exitCodeRef = EXIT_CODE_SUCCESS;
     return false;
 }

@@ -50,17 +50,17 @@ FramebufferTheme::forSurface(const Framebuffer &surface) {
 }
 
 int
-FramebufferTheme::colors(uint32_t *out, int size) const {
+FramebufferTheme::colors(uint32_t *outRef, int size) const {
     const uint32_t all[] = {text, armedText, desktop, face, light, shadow, outline, activeFace, activeLight,
                             activeShadow, disabledText, armedFace};
     int count = 0;
     for (uint32_t color : all) {
         bool seen = false;
         for (int i = 0; i < count && !seen; i++) {
-            seen = out[i] == color;
+            seen = outRef[i] == color;
         }
         if (!seen && count < size) {
-            out[count++] = color;
+            outRef[count++] = color;
         }
     }
     return count;

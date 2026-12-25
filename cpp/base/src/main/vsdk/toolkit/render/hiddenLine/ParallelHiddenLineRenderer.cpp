@@ -35,14 +35,13 @@ class _ParallelHiddenLineBlock {
 private:
     _ParallelHiddenLineBlock(const _ParallelHiddenLineBlock& other);
     _ParallelHiddenLineBlock& operator=(const _ParallelHiddenLineBlock& other);
-
-public:
     Calligraphic2DBuffer visibleContourLines;
     Calligraphic2DBuffer visibleNonContourLines;
     Calligraphic2DBuffer hiddenLines;
     java::ArrayList<HiddenLineRenderer::AppelEdgeDump> edgeDumps;
     java::ArrayList<java::String> debugMessages;
 
+public:
     /// @param initialLines lines each buffer holds before growing
     explicit _ParallelHiddenLineBlock(int initialLines)
         : visibleContourLines(initialLines),
@@ -52,6 +51,12 @@ public:
           debugMessages()
     {
     }
+
+    Calligraphic2DBuffer& getVisibleContourLines() { return visibleContourLines; }
+    Calligraphic2DBuffer& getVisibleNonContourLines() { return visibleNonContourLines; }
+    Calligraphic2DBuffer& getHiddenLines() { return hiddenLines; }
+    java::ArrayList<HiddenLineRenderer::AppelEdgeDump>& getEdgeDumps() { return edgeDumps; }
+    java::ArrayList<java::String>& getDebugMessages() { return debugMessages; }
 };
 
 namespace {
@@ -62,28 +67,34 @@ when its processing throws (after every block stopped).
 */
 class ParallelHiddenLineQueryScope {
 private:
+    /// BORROW: solids owned by the generation or by their bodies; valid during the rendering; never
+    /// deleted here.
     java::ArrayList<PolyhedralBoundedSolid*>& querySolids;
-    const void* owner;
+    /// BORROW: address of the rendering that took the solids, used only as a key; never deleted
+    /// here.
+    const void* ownerRef;
 
     ParallelHiddenLineQueryScope(const ParallelHiddenLineQueryScope& other);
     ParallelHiddenLineQueryScope& operator=(const ParallelHiddenLineQueryScope& other);
 
 public:
+    /// BORROW: `ownerRef`: kept in attribute `ownerRef` (see its owner); never deleted here.
     ParallelHiddenLineQueryScope(java::ArrayList<PolyhedralBoundedSolid*>& querySolids,
-                                 const void* owner)
-        : querySolids(querySolids), owner(owner)
+                                 const void* ownerRef)
+        : querySolids(querySolids), ownerRef(ownerRef)
     {
     }
 
     ~ParallelHiddenLineQueryScope()
     {
-        HiddenLineRenderer::endVisibilityQueries(querySolids, owner);
+        HiddenLineRenderer::endVisibilityQueries(querySolids, ownerRef);
     }
 };
 
 /** Deletes the results of the blocks when they go out of scope */
 class ParallelHiddenLineBlocksScope {
 private:
+    /// OWN: elements deleted in `ParallelHiddenLineBlocksScope::~ParallelHiddenLineBlocksScope`.
     java::ArrayList<_ParallelHiddenLineBlock*>& blocks;
 
     ParallelHiddenLineBlocksScope(const ParallelHiddenLineBlocksScope& other);
@@ -111,55 +122,69 @@ points to the state of the call, which waits for it before releasing it.
 */
 class ParallelHiddenLineBlockWorker : public java::Callable<java::Void*> {
 private:
-    _AppelRenderGeneration* generation;
-    java::ConcurrentLinkedQueue<int>* pendingBlocks;
+    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
+    _AppelRenderGeneration* generationRef;
+    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
+    java::ConcurrentLinkedQueue<int>* pendingBlocksRef;
     // Written only at the index of each block taken; read after the join
-    java::ArrayList<_ParallelHiddenLineBlock*>* results;
+    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
+    java::ArrayList<_ParallelHiddenLineBlock*>* resultsRef;
     int blockSize;
-    java::AtomicLong* cancelled;
+    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
+    java::AtomicLong* cancelledRef;
 
 public:
-    ParallelHiddenLineBlockWorker(_AppelRenderGeneration* generation,
-                                  java::ConcurrentLinkedQueue<int>* pendingBlocks,
-                                  java::ArrayList<_ParallelHiddenLineBlock*>* results,
+    /// BORROW: `generationRef`: kept in attribute `generationRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `pendingBlocksRef`: kept in attribute `pendingBlocksRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `resultsRef`: kept in attribute `resultsRef` (see its owner); never deleted here.
+    /// BORROW: `cancelledRef`: kept in attribute `cancelledRef` (see its owner); never deleted
+    /// here.
+    ParallelHiddenLineBlockWorker(_AppelRenderGeneration* generationRef,
+                                  java::ConcurrentLinkedQueue<int>* pendingBlocksRef,
+                                  java::ArrayList<_ParallelHiddenLineBlock*>* resultsRef,
                                   int blockSize,
-                                  java::AtomicLong* cancelled)
-        : generation(generation),
-          pendingBlocks(pendingBlocks),
-          results(results),
+                                  java::AtomicLong* cancelledRef)
+        : generationRef(generationRef),
+          pendingBlocksRef(pendingBlocksRef),
+          resultsRef(resultsRef),
           blockSize(blockSize),
-          cancelled(cancelled)
+          cancelledRef(cancelledRef)
     {
     }
 
+    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
     virtual java::Void* call() override
     {
         int block = 0;
 
-        while ( cancelled->get() == 0 && pendingBlocks->poll(&block) ) {
+        while ( cancelledRef->get() == 0 && pendingBlocksRef->poll(&block) ) {
             int firstEdge = block * blockSize;
             int endEdge = firstEdge + blockSize;
-            if ( endEdge > static_cast<int>(generation->getCache().size()) ) {
-                endEdge = static_cast<int>(generation->getCache().size());
+            if ( endEdge > static_cast<int>(generationRef->getCache().size()) ) {
+                endEdge = static_cast<int>(generationRef->getCache().size());
             }
             // Room for about two segments per edge before growing
+            /// OWN: new block; kept in the results and deleted by `ParallelHiddenLineBlocksScope`,
+            /// or deleted here on an exception.
             _ParallelHiddenLineBlock* result =
                 new _ParallelHiddenLineBlock(2 * (endEdge - firstEdge));
-            _AppelEdgeOutput output(&result->visibleContourLines,
-                &result->visibleNonContourLines, &result->hiddenLines);
-            output.setEdgeDumps(generation->isCollectDiagnostics() ?
-                &result->edgeDumps : 0);
-            output.setDebugMessages(&result->debugMessages);
+            _AppelEdgeOutput output(&result->getVisibleContourLines(),
+                &result->getVisibleNonContourLines(), &result->getHiddenLines());
+            output.setEdgeDumps(generationRef->isCollectDiagnostics() ?
+                &result->getEdgeDumps() : 0);
+            output.setDebugMessages(&result->getDebugMessages());
             try {
-                HiddenLineRenderer::processEdgeRange(*generation, firstEdge,
+                HiddenLineRenderer::processEdgeRange(*generationRef, firstEdge,
                     endEdge, output);
             }
             catch ( ... ) {
-                cancelled->set(1);
+                cancelledRef->set(1);
                 delete result;
                 throw;
             }
-            results->get(block) = result;
+            resultsRef->get(block) = result;
         }
         return nullptr;
     }
@@ -270,61 +295,61 @@ void ParallelHiddenLineRenderer::dispose()
 
 void ParallelHiddenLineRenderer::executeAppelAlgorithm(
     java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-    const Camera* inCamera,
-    Calligraphic2DBuffer* outVisibleContourLineSet,
-    Calligraphic2DBuffer* outVisibleNonContourLineSet,
-    Calligraphic2DBuffer* outHiddenLineSet)
+    const Camera* inCameraRef,
+    Calligraphic2DBuffer* outVisibleContourLineSetRef,
+    Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+    Calligraphic2DBuffer* outHiddenLineSetRef)
 {
     HiddenLineRenderer::AppelAlgorithmDump unusedDump;
-    execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-        outVisibleNonContourLineSet, outHiddenLineSet, false, unusedDump,
+    execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+        outVisibleNonContourLineSetRef, outHiddenLineSetRef, false, unusedDump,
         0, 0, 0);
 }
 
 void ParallelHiddenLineRenderer::executeAppelAlgorithm(
     java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-    const Camera* inCamera,
-    Calligraphic2DBuffer* outVisibleContourLineSet,
-    Calligraphic2DBuffer* outVisibleNonContourLineSet,
-    Calligraphic2DBuffer* outHiddenLineSet,
+    const Camera* inCameraRef,
+    Calligraphic2DBuffer* outVisibleContourLineSetRef,
+    Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+    Calligraphic2DBuffer* outHiddenLineSetRef,
     const java::ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
     java::ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
     java::ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets)
 {
     HiddenLineRenderer::AppelAlgorithmDump unusedDump;
-    execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-        outVisibleNonContourLineSet, outHiddenLineSet, false, unusedDump,
+    execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+        outVisibleNonContourLineSetRef, outHiddenLineSetRef, false, unusedDump,
         &inFreeLineSets, &outVisibleFreeLineSets, &outHiddenFreeLineSets);
 }
 
 void ParallelHiddenLineRenderer::executeAppelAlgorithmWithDiagnostics(
     java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-    const Camera* inCamera,
-    Calligraphic2DBuffer* outVisibleContourLineSet,
-    Calligraphic2DBuffer* outVisibleNonContourLineSet,
-    Calligraphic2DBuffer* outHiddenLineSet,
+    const Camera* inCameraRef,
+    Calligraphic2DBuffer* outVisibleContourLineSetRef,
+    Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+    Calligraphic2DBuffer* outHiddenLineSetRef,
     HiddenLineRenderer::AppelAlgorithmDump& outDump)
 {
-    execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-        outVisibleNonContourLineSet, outHiddenLineSet, true, outDump,
+    execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+        outVisibleNonContourLineSetRef, outHiddenLineSetRef, true, outDump,
         0, 0, 0);
 }
 
 void ParallelHiddenLineRenderer::execute(
     java::ArrayList<SimpleBody*>& inSimpleBodyArray,
-    const Camera* inCamera,
-    Calligraphic2DBuffer* outVisibleContourLineSet,
-    Calligraphic2DBuffer* outVisibleNonContourLineSet,
-    Calligraphic2DBuffer* outHiddenLineSet,
+    const Camera* inCameraRef,
+    Calligraphic2DBuffer* outVisibleContourLineSetRef,
+    Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+    Calligraphic2DBuffer* outHiddenLineSetRef,
     bool collectDiagnostics,
     HiddenLineRenderer::AppelAlgorithmDump& outDump,
-    const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSets,
-    java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSets,
-    java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSets)
+    const java::ArrayList<Calligraphic3DBuffer*>* inFreeLineSetsRef,
+    java::ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSetsRef,
+    java::ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSetsRef)
 {
     //- 1. Validate input -------------------------------------------------
-    if ( inCamera == 0 || outVisibleContourLineSet == 0 ||
-         outVisibleNonContourLineSet == 0 || outHiddenLineSet == 0 ) {
+    if ( inCameraRef == 0 || outVisibleContourLineSetRef == 0 ||
+         outVisibleNonContourLineSetRef == 0 || outHiddenLineSetRef == 0 ) {
         throw java::IllegalArgumentException(
             "Null camera or output buffers");
     }
@@ -334,7 +359,7 @@ void ParallelHiddenLineRenderer::execute(
     //- 2. Prepare the generation and its visibility-query caches ---------
     // Declared before the scopes that use it: it is deleted after them
     _AppelRenderGeneration generation;
-    HiddenLineRenderer::prepareGeneration(inSimpleBodyArray, inCamera,
+    HiddenLineRenderer::prepareGeneration(inSimpleBodyArray, inCameraRef,
         collectDiagnostics, generation);
     java::ArrayList<PolyhedralBoundedSolid*> querySolids;
     HiddenLineRenderer::beginVisibilityQueries(generation, &generation,
@@ -361,8 +386,8 @@ void ParallelHiddenLineRenderer::execute(
 
         if ( !generation.isOnlyPolyhedralBoundedSolids() || numberOfBlocks < 2 ) {
             // Mixed geometry or a small scene: on this thread
-            _AppelEdgeOutput output(outVisibleContourLineSet,
-                outVisibleNonContourLineSet, outHiddenLineSet);
+            _AppelEdgeOutput output(outVisibleContourLineSetRef,
+                outVisibleNonContourLineSetRef, outHiddenLineSetRef);
             output.setEdgeDumps(collectDiagnostics ? &outDump.getEdges() : 0);
             HiddenLineRenderer::processEdgeRange(generation, 0,
                 numberOfEdges, output);
@@ -379,19 +404,20 @@ void ParallelHiddenLineRenderer::execute(
             //- 6. Merge the blocks in their order ------------------------
             long long mergeStart = java::System::nanoTime();
             for ( int i = 0; i < numberOfBlocks; i++ ) {
-                _ParallelHiddenLineBlock* block = results.get(i);
-                outVisibleContourLineSet->append(block->visibleContourLines);
-                outVisibleNonContourLineSet->append(
-                    block->visibleNonContourLines);
-                outHiddenLineSet->append(block->hiddenLines);
+                /// BORROW: element of `results`; valid in this function; never deleted here.
+                _ParallelHiddenLineBlock* blockRef = results.get(i);
+                outVisibleContourLineSetRef->append(blockRef->getVisibleContourLines());
+                outVisibleNonContourLineSetRef->append(
+                    blockRef->getVisibleNonContourLines());
+                outHiddenLineSetRef->append(blockRef->getHiddenLines());
                 if ( collectDiagnostics ) {
-                    for ( long int j = 0; j < block->edgeDumps.size(); j++ ) {
-                        outDump.getEdges().add(block->edgeDumps.get(j));
+                    for ( long int j = 0; j < blockRef->getEdgeDumps().size(); j++ ) {
+                        outDump.getEdges().add(blockRef->getEdgeDumps().get(j));
                     }
                 }
-                for ( long int j = 0; j < block->debugMessages.size(); j++ ) {
+                for ( long int j = 0; j < blockRef->getDebugMessages().size(); j++ ) {
                     java::System::out.println(
-                        block->debugMessages.get(j).c_str());
+                        blockRef->getDebugMessages().get(j).c_str());
                 }
             }
             callTimings.setMergeNanoseconds(
@@ -399,11 +425,11 @@ void ParallelHiddenLineRenderer::execute(
         }
 
         //- Free lines, on this thread ------------------------------------
-        if ( inFreeLineSets != 0 ) {
+        if ( inFreeLineSetsRef != 0 ) {
             long long freeStart = java::System::nanoTime();
             HiddenLineRenderer::processFreeLineSets(generation,
-                *inFreeLineSets, *outVisibleFreeLineSets,
-                *outHiddenFreeLineSets);
+                *inFreeLineSetsRef, *outVisibleFreeLineSetsRef,
+                *outHiddenFreeLineSetsRef);
             callTimings.setFreeLinesNanoseconds(
                 java::System::nanoTime() - freeStart);
         }

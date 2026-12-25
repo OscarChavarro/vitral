@@ -57,45 +57,45 @@ double SimpleCorridorSample::getInterSpace() const
     return interSpace;
 }
 
-void SimpleCorridorSample::paint(GizmoPrimitiveSink* out) const
+void SimpleCorridorSample::paint(GizmoPrimitiveSink* outRef) const
 {
-    if ( out == nullptr ) {
+    if ( outRef == nullptr ) {
         return;
     }
     java::ArrayList<Vector3Dd> t;
 
     addTilesCenter(t, 0, false, 0);
-    flush(out, t, FLOOR_COLOR);
+    flush(outRef, t, FLOOR_COLOR);
     for ( int i = 0; i < 4; i++ ) {
         addTilesLong(t, 90 * i, false, 0);
-        flush(out, t, FLOOR_COLOR);
+        flush(outRef, t, FLOOR_COLOR);
     }
 
     addTilesCenter(t, 0, true, height);
-    flush(out, t, CEILING_COLOR);
+    flush(outRef, t, CEILING_COLOR);
     for ( int i = 0; i < 4; i++ ) {
         addTilesLong(t, 90 * i, true, height);
-        flush(out, t, CEILING_COLOR);
+        flush(outRef, t, CEILING_COLOR);
     }
 
     for ( int i = 0; i < 4; i++ ) {
         addTilesWallA(t, 90 * i);
-        flush(out, t, END_WALL_COLORS[i]);
+        flush(outRef, t, END_WALL_COLORS[i]);
     }
 
     for ( int i = 0; i < 4; i++ ) {
         addTilesWallB(t, 90 * i);
-        flush(out, t, SIDE_WALL_COLOR);
+        flush(outRef, t, SIDE_WALL_COLOR);
         addTilesWallC(t, 90 * i);
-        flush(out, t, SIDE_WALL_COLOR);
+        flush(outRef, t, SIDE_WALL_COLOR);
     }
 }
 
-void SimpleCorridorSample::flush(GizmoPrimitiveSink* out,
+void SimpleCorridorSample::flush(GizmoPrimitiveSink* outRef,
                                  java::ArrayList<Vector3Dd>& t,
                                  const ColorRgb& color)
 {
-    out->addTriangles(t, color, 1.0);
+    outRef->addTriangles(t, color, 1.0);
     t.clear();
 }
 

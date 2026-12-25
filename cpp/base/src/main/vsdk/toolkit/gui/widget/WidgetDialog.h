@@ -16,6 +16,8 @@ private:
     java::String id;
     java::String name;
     int orientation;
+    /// ARENA: nodes of the element tree of the `Widget` that holds this dialog; deleted in
+    /// `Widget::~Widget`.
     java::ArrayList<WidgetElement*> widgetElementList;
     /// In the importing from file process, a dialog could be "incomplete",
     /// due to having a variable reference to a variable that is not loaded
@@ -57,6 +59,8 @@ public:
     /**
     @return the first element (in depth) with the given action, or null
     */
+    /// BORROW (return): element stored in this dialog, or null; valid while the dialog is not
+    /// changed; never deleted by the caller.
     const WidgetDialogElement* getElementByAction(
         const java::String& action) const;
 

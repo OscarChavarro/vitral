@@ -77,6 +77,7 @@ private:
     class Tab {
     public:
         java::String label;
+        /// OWN: elements deleted in `FramebufferSidePanel::clearPage`.
         java::ArrayList<Entry *> entries;
         int x;
         int y;
@@ -86,8 +87,11 @@ private:
         Tab() : x(0), y(0), width(0), height(0), scroll(0) {}
     };
 
+    /// OWN: elements deleted in `FramebufferSidePanel::clear`.
     java::ArrayList<Tab *> tabs;
-    Framebuffer *surface;
+    /// BORROW: surface given to `layout`, of the application; must outlive the use of this panel;
+    /// never deleted here.
+    Framebuffer *surfaceRef;
     FramebufferTheme theme;
     int panelX;
     int panelY;
@@ -109,6 +113,8 @@ private:
     // Dragging the slider: the pointer's distance from the slider's top, or -1.
     int dragOffset;
 
+    /// BORROW (return): new entry owned by the page of the tab, or null; deleted in
+    /// `FramebufferSidePanel::clearPage`.
     Entry *newEntry(int tab, Kind kind, const java::String &text, long tag);
     void layoutPage();
     bool hasBar() const { return contentHeight > pageHeight; }
@@ -120,6 +126,7 @@ private:
     void drawBar();
     int tabAt(int x, int y) const;
     int entryAt(int x, int y) const;
+    /// BORROW (return): element of `tabs`; never deleted by the caller.
     Tab *page() const { return selectedTab >= 0 && selectedTab < (int)tabs.size() ? tabs.get(selectedTab) : nullptr; }
 };
 

@@ -15,11 +15,13 @@ Looks up the first material defined with the given name. Returns its index
 in the definition list, which is its scene builder handle, or -1 if not found
 */
 int
-_MgfMaterialEntitySupport::materialLookup(const char *name, const _MgfReaderState *state) {
-    const _MgfMaterialSelection &selection = state->getMaterialSelection();
+_MgfMaterialEntitySupport::materialLookup(const char *nameRef, const _MgfReaderState *stateRef) {
+    const _MgfMaterialSelection &selection = stateRef->getMaterialSelection();
     for ( int i = 0; i < selection.getNumberOfDefinitions(); i++ ) {
-        const MgfMaterialDefinition *m = selection.getDefinition(i);
-        if ( m != nullptr && strcmp(m->getName().c_str(), name) == 0 ) {
+        /// BORROW: result of `_MgfMaterialSelection::getDefinition`; valid in this function; never
+        /// deleted here.
+        const MgfMaterialDefinition *mRef = selection.getDefinition(i);
+        if ( mRef != nullptr && strcmp(mRef->getName().c_str(), nameRef) == 0 ) {
             return i;
         }
     }
@@ -27,9 +29,9 @@ _MgfMaterialEntitySupport::materialLookup(const char *name, const _MgfReaderStat
 }
 
 void
-_MgfMaterialEntitySupport::selectMaterial(int handle, _MgfReaderState *state) {
-    state->getMaterialSelection().setCurrentMaterial(state->getMaterialSelection().getDefinition(handle));
-    state->getGeometry().getSceneBuilder()->selectMaterial(handle);
+_MgfMaterialEntitySupport::selectMaterial(int handle, _MgfReaderState *stateRef) {
+    stateRef->getMaterialSelection().setCurrentMaterial(stateRef->getMaterialSelection().getDefinition(handle));
+    stateRef->getGeometry().getSceneBuilder()->selectMaterial(handle);
 }
 
 /**
@@ -37,57 +39,62 @@ Gives the scene builder the material of the current material context, unless
 it has it already, and selects it
 */
 void
-_MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, _MgfReaderState *state) {
-    _MgfMaterialContext *currentMaterialContext = state->getMaterials().getCurrentMaterialContext();
-    _MgfMaterialSelection &selection = state->getMaterialSelection();
+_MgfMaterialEntitySupport::mgfGetCurrentMaterial(bool allSurfacesSided, _MgfReaderState *stateRef) {
+    /// BORROW: result of `_MgfMaterialRegistry::getCurrentMaterialContext`; valid in this function;
+    /// never deleted here.
+    _MgfMaterialContext *currentMaterialContextRef = stateRef->getMaterials().getCurrentMaterialContext();
+    _MgfMaterialSelection &selection = stateRef->getMaterialSelection();
     const java::String materialName = selection.getCurrentMaterialName().isEmpty() ? java::String("unnamed") : selection.getCurrentMaterialName();
 
     // Is it another material than the one used for the previous face? If not, the
     // material remains the same
-    if ( materialName.equals(selection.getCurrentMaterial()->getName()) && currentMaterialContext->getClock() == 0 ) {
+    if ( materialName.equals(selection.getCurrentMaterial()->getName()) && currentMaterialContextRef->getClock() == 0 ) {
         return;
     }
 
-    const int storedMaterial = _MgfMaterialEntitySupport::materialLookup(materialName.c_str(), state);
-    if ( storedMaterial >= 0 && currentMaterialContext->getClock() == 0 ) {
-        _MgfMaterialEntitySupport::selectMaterial(storedMaterial, state);
+    const int storedMaterial = _MgfMaterialEntitySupport::materialLookup(materialName.c_str(), stateRef);
+    if ( storedMaterial >= 0 && currentMaterialContextRef->getClock() == 0 ) {
+        _MgfMaterialEntitySupport::selectMaterial(storedMaterial, stateRef);
         return;
     }
 
     // New material, or a material that changed
+    /// OWN: handed to list `definitions`.
     MgfMaterialDefinition *definition = new MgfMaterialDefinition(
         materialName,
-        currentMaterialContext->getMaterial(),
-        allSurfacesSided || currentMaterialContext->getMaterial().isSided());
+        currentMaterialContextRef->getMaterial(),
+        allSurfacesSided || currentMaterialContextRef->getMaterial().isSided());
     const int index = selection.addDefinition(definition);
-    const int handle = state->getGeometry().getSceneBuilder()->defineMaterial(definition, state);
+    const int handle = stateRef->getGeometry().getSceneBuilder()->defineMaterial(definition, stateRef);
     if ( handle != index ) {
         Logger::reportMessage("_MgfMaterialEntitySupport", Logger::FATAL_ERROR, "mgfGetCurrentMaterial", "Scene builder material handles out of definition order");
     }
-    _MgfMaterialEntitySupport::selectMaterial(handle, state);
+    _MgfMaterialEntitySupport::selectMaterial(handle, stateRef);
 
     // Reset the clock value to be aware of possible changes in future
-    currentMaterialContext->markUsed();
+    currentMaterialContextRef->markUsed();
 }
 
 void
-_MgfMaterialEntitySupport::initMaterialContextTables(_MgfReaderState *state) {
-    state->getMaterials().reset();
-    state->getMaterialSelection().setCurrentMaterialName("");
+_MgfMaterialEntitySupport::initMaterialContextTables(_MgfReaderState *stateRef) {
+    stateRef->getMaterials().reset();
+    stateRef->getMaterialSelection().setCurrentMaterialName("");
 }
 
 /**
 This routine returns true if the current material has changed
 */
 bool
-_MgfMaterialEntitySupport::mgfMaterialChanged(const MgfMaterialDefinition *material, const _MgfReaderState *state) {
-    const java::String &currentName = state->getMaterialSelection().getCurrentMaterialName();
-    const char *materialName = currentName.isEmpty() ? "unnamed" : currentName.c_str();
+_MgfMaterialEntitySupport::mgfMaterialChanged(const MgfMaterialDefinition *materialRef, const _MgfReaderState *stateRef) {
+    const java::String &currentName = stateRef->getMaterialSelection().getCurrentMaterialName();
+    /// BORROW: result of `String::c_str`, string constant; valid in this function; never deleted
+    /// here.
+    const char *materialNameRef = currentName.isEmpty() ? "unnamed" : currentName.c_str();
 
     // Is it another material than the one used for the previous face? If not, the
     // current material context remains the same
-    if ( strcmp(materialName, material->getName().c_str()) == 0 &&
-         state->getMaterials().getCurrentMaterialContext()->getClock() == 0 ) {
+    if ( strcmp(materialNameRef, materialRef->getName().c_str()) == 0 &&
+         stateRef->getMaterials().getCurrentMaterialContext()->getClock() == 0 ) {
         return false;
     }
 
@@ -99,12 +106,12 @@ Reads the value of a material component: MGF_OK, or an error when it is not
 a number or is out of [minimum, maximum]
 */
 int
-_MgfMaterialEntitySupport::readValue(const java::String &argument, double minimum, double maximum, double *value) {
+_MgfMaterialEntitySupport::readValue(const java::String &argument, double minimum, double maximum, double *valueRef) {
     if ( !_MgfTokenValidator::isFloat(argument) ) {
         return MgfError::MGF_ERROR_ARGUMENT_TYPE;
     }
-    *value = strtod(argument.c_str(), nullptr);
-    if ( *value < minimum || *value > maximum ) {
+    *valueRef = strtod(argument.c_str(), nullptr);
+    if ( *valueRef < minimum || *valueRef > maximum ) {
         return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
     }
     return MgfError::MGF_OK;
@@ -114,11 +121,13 @@ _MgfMaterialEntitySupport::readValue(const java::String &argument, double minimu
 Handle material entity
 */
 int
-_MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::String> &av, _MgfReaderState *state) {
+_MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::String> &av, _MgfReaderState *stateRef) {
     const int ac = static_cast<int>(av.size());
-    _MgfMaterialRegistry &materials = state->getMaterials();
-    _MgfMaterialContext *currentMaterialContext = materials.getCurrentMaterialContext();
-    const MgfColor &color = *state->getColors().getCurrentColor();
+    _MgfMaterialRegistry &materials = stateRef->getMaterials();
+    /// ARENA: material of the registry of the reader state; deleted by the registry; null after a
+    /// failed lookup.
+    _MgfMaterialContext *currentMaterialContextRef = materials.getCurrentMaterialContext();
+    const MgfColor &color = *stateRef->getColors().getCurrentColor();
     const double unbounded = java::Double::MAX_VALUE;
     double value;
     double roughness;
@@ -133,18 +142,18 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
             if ( ac == 1 ) {
                 // Set unnamed material context
                 materials.selectUnnamed();
-                state->getMaterialSelection().setCurrentMaterialName("");
+                stateRef->getMaterialSelection().setCurrentMaterialName("");
                 return MgfError::MGF_OK;
             }
             if ( !_MgfTokenValidator::isName(av.get(1)) ) {
                 return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            currentMaterialContext = materials.find(av.get(1)); // Lookup context
-            materials.setCurrent(currentMaterialContext);
-            state->getMaterialSelection().setCurrentMaterialName(currentMaterialContext != nullptr ? av.get(1) : java::String());
+            currentMaterialContextRef = materials.find(av.get(1)); // Lookup context
+            materials.setCurrent(currentMaterialContextRef);
+            stateRef->getMaterialSelection().setCurrentMaterialName(currentMaterialContextRef != nullptr ? av.get(1) : java::String());
             if ( ac == 2 ) {
                 // Re-establish previous context
-                if ( currentMaterialContext == nullptr) {
+                if ( currentMaterialContextRef == nullptr) {
                     return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
                 }
                 return MgfError::MGF_OK;
@@ -152,22 +161,24 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
             if ( av.get(2).charAt(0) != '=' || av.get(2).charAt(1) ) {
                 return MgfError::MGF_ERROR_ARGUMENT_TYPE;
             }
-            if ( currentMaterialContext == nullptr ) {
+            if ( currentMaterialContextRef == nullptr ) {
                 // Create new material
-                state->getMaterialSelection().setCurrentMaterialName(av.get(1));
-                currentMaterialContext = materials.create(av.get(1));
-                materials.setCurrent(currentMaterialContext);
+                stateRef->getMaterialSelection().setCurrentMaterialName(av.get(1));
+                currentMaterialContextRef = materials.create(av.get(1));
+                materials.setCurrent(currentMaterialContextRef);
             }
             if ( ac == 3 ) {
                 // Use default template
-                currentMaterialContext->replaceMaterial(materials.getDefaultMaterialContext().getMaterial());
+                currentMaterialContextRef->replaceMaterial(materials.getDefaultMaterialContext().getMaterial());
                 return MgfError::MGF_OK;
             }
-            const _MgfMaterialContext *templateMaterial = materials.find(av.get(3)); // Lookup template
-            if ( templateMaterial == nullptr ) {
+            /// BORROW: result of `_MgfMaterialRegistry::find`; valid in this function; never
+            /// deleted here.
+            const _MgfMaterialContext *templateMaterialRef = materials.find(av.get(3)); // Lookup template
+            if ( templateMaterialRef == nullptr ) {
                 return MgfError::MGF_ERROR_UNDEFINED_REFERENCE;
             }
-            currentMaterialContext->replaceMaterial(templateMaterial->getMaterial());
+            currentMaterialContextRef->replaceMaterial(templateMaterialRef->getMaterial());
             return MgfError::MGF_OK;
         }
 
@@ -183,8 +194,8 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
             if ( real <= VSDK::EPSILON ) {
                 return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            currentMaterialContext->getMaterial().setRefractionIndex(real, strtod(av.get(2).c_str(), nullptr));
-            currentMaterialContext->markChanged();
+            currentMaterialContextRef->getMaterial().setRefractionIndex(real, strtod(av.get(2).c_str(), nullptr));
+            currentMaterialContextRef->markChanged();
             return MgfError::MGF_OK;
         }
 
@@ -200,13 +211,13 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
                 return status;
             }
             if ( _MgfEntity::number(av.get(0)) == _MgfEntity::RD ) {
-                currentMaterialContext->getMaterial().setDiffuseReflection(MgfMaterialComponent(value, color, 0.0));
+                currentMaterialContextRef->getMaterial().setDiffuseReflection(MgfMaterialComponent(value, color, 0.0));
             } else if ( _MgfEntity::number(av.get(0)) == _MgfEntity::TD ) {
-                currentMaterialContext->getMaterial().setDiffuseTransmission(MgfMaterialComponent(value, color, 0.0));
+                currentMaterialContextRef->getMaterial().setDiffuseTransmission(MgfMaterialComponent(value, color, 0.0));
             } else {
-                currentMaterialContext->getMaterial().setDiffuseEmission(MgfMaterialComponent(value, color, 0.0));
+                currentMaterialContextRef->getMaterial().setDiffuseEmission(MgfMaterialComponent(value, color, 0.0));
             }
-            currentMaterialContext->markChanged();
+            currentMaterialContextRef->markChanged();
             return MgfError::MGF_OK;
 
         case _MgfEntity::RS:
@@ -226,11 +237,11 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
                 return status;
             }
             if ( _MgfEntity::number(av.get(0)) == _MgfEntity::RS ) {
-                currentMaterialContext->getMaterial().setSpecularReflection(MgfMaterialComponent(value, color, roughness));
+                currentMaterialContextRef->getMaterial().setSpecularReflection(MgfMaterialComponent(value, color, roughness));
             } else {
-                currentMaterialContext->getMaterial().setSpecularTransmission(MgfMaterialComponent(value, color, roughness));
+                currentMaterialContextRef->getMaterial().setSpecularTransmission(MgfMaterialComponent(value, color, roughness));
             }
-            currentMaterialContext->markChanged();
+            currentMaterialContextRef->markChanged();
             return MgfError::MGF_OK;
 
         case _MgfEntity::SIDES: {
@@ -245,8 +256,8 @@ _MgfMaterialEntitySupport::handleMaterialEntity(const java::ArrayList<java::Stri
             if ( sides != 1 && sides != 2 ) {
                 return MgfError::MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
-            currentMaterialContext->getMaterial().setSided(sides == 1);
-            currentMaterialContext->markChanged();
+            currentMaterialContextRef->getMaterial().setSided(sides == 1);
+            currentMaterialContextRef->markChanged();
             return MgfError::MGF_OK;
         }
 

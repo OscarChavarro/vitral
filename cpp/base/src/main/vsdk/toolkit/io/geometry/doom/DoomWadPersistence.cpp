@@ -98,7 +98,8 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
 
     DoomPatchNames patchNames;
     java::ArrayList<java::String> foldersRead;
-    PersistenceLabel *contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *contentsLabelRef = wad.startLabel(CONTENTS_TYPE, "contents");
     for (int k = 0; k < order.size(); k++)
     {
         const int index = order.get(k);
@@ -110,7 +111,8 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
         }
         // One label per entry of contents, opened here, so that each entry is an iteration of this loop
         const java::String type = folder.isEmpty() ? labelType(kind) : folderType(kind);
-        PersistenceLabel *label = wad.startLabel(type.c_str(),
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = wad.startLabel(type.c_str(),
                                                  folder.isEmpty() ? directory.getLump(index).getName().c_str()
                                                                   : folder.c_str());
         if (folder.isEmpty())
@@ -122,9 +124,9 @@ WadDirectory DoomWadPersistence::importWad(PersistenceElement &wad)
             foldersRead.add(folder);
             importFolder(wad, directory, kinds, order, k, patchNames);
         }
-        wad.endLabel(label);
+        wad.endLabel(labelRef);
     }
-    wad.endLabel(contentsLabel);
+    wad.endLabel(contentsLabelRef);
     return directory;
 }
 
@@ -139,9 +141,10 @@ void DoomWadPersistence::importFolder(PersistenceElement &wad, const WadDirector
         if (isRead(directory, kinds, i) && folder.equals(folderOf(kinds.get(i))))
         {
             const java::String type = labelType(kinds.get(i));
-            PersistenceLabel *label = wad.startLabel(type.c_str(), directory.getLump(i).getName().c_str());
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel *labelRef = wad.startLabel(type.c_str(), directory.getLump(i).getName().c_str());
             tryImportLump(wad, directory, i, kinds.get(i), patchNames);
-            wad.endLabel(label);
+            wad.endLabel(labelRef);
         }
     }
 }
@@ -342,19 +345,21 @@ void DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDirect
                                 " is a map of Hexen");
     }
     DoomMapPersistence::importThings(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP));
-    PersistenceLabel *geometryLabel = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *geometryLabelRef = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
     DoomMapPersistence::importLineDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP));
     DoomMapPersistence::importSideDefs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP));
     DoomMapPersistence::importVertices(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP));
     const java::ArrayList<DoomSector> sectors =
         DoomMapPersistence::importSectors(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP));
-    wad.endLabel(geometryLabel);
-    PersistenceLabel *bspLabel = wad.startLabel(BSP_2D_TYPE, BSP_2D);
+    wad.endLabel(geometryLabelRef);
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *bspLabelRef = wad.startLabel(BSP_2D_TYPE, BSP_2D);
     DoomMapPersistence::importSegs(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP));
     DoomMapPersistence::importSubSectors(wad,
                                          seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP));
     DoomMapPersistence::importNodes(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP));
-    wad.endLabel(bspLabel);
+    wad.endLabel(bspLabelRef);
     DoomMapPersistence::importReject(wad, seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP),
                                      sectors.size());
     DoomMapPersistence::importBlockMap(wad,

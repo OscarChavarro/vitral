@@ -54,8 +54,9 @@ public:
     solid; they are not deleted here.
     @return what was wrong before the rebuild
     */
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static Report remakeEmanatingHalfEdgeReferences(
-        PolyhedralBoundedSolid* solid);
+        PolyhedralBoundedSolid* solidRef);
 
 private:
     PolyhedralBoundedSolidRepair();

@@ -51,6 +51,7 @@ class VgaTextScreenDump
     /**
     C++ port note: the new image is owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed *computeImage(const VgaFont &font, bool blinkingShown) const;
     static int getScale(int imageWidth, int imageHeight, int viewportWidth, int viewportHeight);
     static int getOffset(int imageSize, int scale, int viewportSize);

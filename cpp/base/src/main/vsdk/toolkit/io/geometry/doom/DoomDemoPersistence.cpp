@@ -19,7 +19,9 @@ DoomDemo *DoomDemoPersistence::importDemo(PersistenceElement &in, int length)
     {
         throw java::IOException("DoomDemoPersistence: the lump is empty");
     }
-    PersistenceLabel *label = in.startLabel(DEMO_TYPE, "demo");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(DEMO_TYPE, "demo");
+    /// OWN: returned to the caller.
     DoomDemo *demo = nullptr;
     try
     {
@@ -27,10 +29,10 @@ DoomDemo *DoomDemoPersistence::importDemo(PersistenceElement &in, int length)
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return demo;
 }
 
@@ -84,35 +86,36 @@ DoomDemo *DoomDemoPersistence::importFields(PersistenceElement &in, int length)
                         consolePlayer, playing, commands);
 }
 
-void DoomDemoPersistence::importPlayers(PersistenceElement &in, bool playing[DoomDemo::MAXIMUM_PLAYERS])
+void DoomDemoPersistence::importPlayers(PersistenceElement &in, bool playingRef[DoomDemo::MAXIMUM_PLAYERS])
 {
-    PersistenceLabel *label = in.startLabel(PLAYERS_TYPE, "playersInGame");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(PLAYERS_TYPE, "playersInGame");
     try
     {
         for (int i = 0; i < DoomDemo::MAXIMUM_PLAYERS; i++)
         {
             const int inGame = readUInt8(in);
-            playing[i] = inGame != 0;
+            playingRef[i] = inGame != 0;
         }
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
-    if (countOf(playing) == 0)
+    in.endLabel(labelRef);
+    if (countOf(playingRef) == 0)
     {
         throw java::IOException("DoomDemoPersistence: nobody plays");
     }
 }
 
-int DoomDemoPersistence::countOf(const bool playing[DoomDemo::MAXIMUM_PLAYERS])
+int DoomDemoPersistence::countOf(const bool playingRef[DoomDemo::MAXIMUM_PLAYERS])
 {
     int count = 0;
     for (int i = 0; i < DoomDemo::MAXIMUM_PLAYERS; i++)
     {
-        count += playing[i] ? 1 : 0;
+        count += playingRef[i] ? 1 : 0;
     }
     return count;
 }
@@ -182,12 +185,14 @@ java::ArrayList<DoomTicCommand> DoomDemoPersistence::importCommands(PersistenceE
     const int tics = ticsOf(remaining, players, longTics);
     java::ArrayList<DoomTicCommand> commands;
     bool ended = false;
-    PersistenceLabel *label = in.startLabel(COMMANDS_TYPE, "commands");
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef = in.startLabel(COMMANDS_TYPE, "commands");
     try
     {
         for (int i = 0; i < tics * players && !ended; i++)
         {
-            PersistenceLabel *commandLabel = in.startLabel(COMMAND_TYPE, "command");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel *commandLabelRef = in.startLabel(COMMAND_TYPE, "command");
             try
             {
                 const int forwardMove = readInt8(in);
@@ -202,18 +207,18 @@ java::ArrayList<DoomTicCommand> DoomDemoPersistence::importCommands(PersistenceE
             }
             catch (...)
             {
-                in.endLabel(commandLabel);
+                in.endLabel(commandLabelRef);
                 throw;
             }
-            in.endLabel(commandLabel);
+            in.endLabel(commandLabelRef);
         }
     }
     catch (...)
     {
-        in.endLabel(label);
+        in.endLabel(labelRef);
         throw;
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (commands.size() % players != 0)
     {
         throw java::IOException("DoomDemoPersistence: the last tic has not the commands of every player");

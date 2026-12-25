@@ -5,26 +5,32 @@
 
 class GatheringSimpleStrategy final: public GatheringStrategy {
   private:
-    static void patchUpdatePotential(int patch, const GalerkinDirectPotentials *directPotentials, const GalerkinState *galerkinState);
-    static void patchUpdateRadiance(int patch, GalerkinState *galerkinState, double epsilon);
+    /// BORROW: `directPotentialsRef`, `galerkinStateRef`: valid during the call; never deleted
+    /// here.
+    static void patchUpdatePotential(int patch, const GalerkinDirectPotentials *directPotentialsRef, const GalerkinState *galerkinStateRef);
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    static void patchUpdateRadiance(int patch, GalerkinState *galerkinStateRef, double epsilon);
 
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
     static void
     patchLazyCreateInteractions(
         int patch,
-        const GalerkinState *galerkinState,
+        const GalerkinState *galerkinStateRef,
         double epsilon);
 
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
     static void
     patchGather(
         int patch,
-        GalerkinState *galerkinState,
+        GalerkinState *galerkinStateRef,
         double epsilon);
 
   public:
     GatheringSimpleStrategy();
     ~GatheringSimpleStrategy() final;
 
-    bool doGatheringIteration(GalerkinState *galerkinState, bool directPotentialsUpdated, double epsilon) final;
+    /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
+    bool doGatheringIteration(GalerkinState *galerkinStateRef, bool directPotentialsUpdated, double epsilon) final;
 };
 
 #endif

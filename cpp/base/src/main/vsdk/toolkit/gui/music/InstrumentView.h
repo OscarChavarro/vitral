@@ -220,8 +220,10 @@ class InstrumentView
     /**
     The last samples of what is heard, from the oldest one, for who plays it to write them
     */
+    /// BORROW (return): array `wave`; never deleted by the caller.
     double *getWave();
 
+    /// BORROW (return): array `wave`; never deleted by the caller.
     const double *getWave() const;
 
     int getWaveRate() const;
