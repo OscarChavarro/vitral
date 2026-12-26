@@ -22,6 +22,13 @@ class Condition {
     allows), then takes it again
     */
     virtual void await() = 0;
+
+    /**
+    As `await`, for a limited time.
+    @param nanosTimeout longest wait, in nanoseconds
+    @return an estimate of the time left, or a value <= 0 if it ended
+    */
+    virtual long long awaitNanos(long long nanosTimeout) = 0;
     virtual void signal() = 0;
     virtual void signalAll() = 0;
 };

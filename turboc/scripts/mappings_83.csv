@@ -4093,3 +4093,13 @@ base/src/test/java/util/LinkedHashSetTest.cpp,BASE/SRC/TEST/JAVA/UTIL/LIHASETE.C
 base/src/test/java/util/OptionalTest.cpp,BASE/SRC/TEST/JAVA/UTIL/OPTIONTE.CPP,OptionalTest.cpp,OPTIONTE.CPP
 base/src/test/java/util/concurrent/atomic/AtomicsTest.cpp,BASE/SRC/TEST/JAVA/UTIL/CONCURRE/ATOMIC/ATOMICTE.CPP,AtomicsTest.cpp,ATOMICTE.CPP
 base/src/test/java/util/concurrent/locks/ReentrantReadWriteLockTest.cpp,BASE/SRC/TEST/JAVA/UTIL/CONCURRE/LOCKS/REREWLTE.CPP,ReentrantReadWriteLockTest.cpp,REREWLTE.CPP
+base/src/main/java/net/SocketTimeoutException.h,BASE/SRC/MAIN/JAVA/NET/SOCTIMEX.H,SocketTimeoutException.h,SOCTIMEX.H
+base/src/main/java/net/_SocketWait.cpp,BASE/SRC/MAIN/JAVA/NET/SOCKWAIT.CPP,_SocketWait.cpp,SOCKWAIT.CPP
+base/src/main/java/net/_SocketWait.h,BASE/SRC/MAIN/JAVA/NET/SOCKWAIT.H,_SocketWait.h,SOCKWAIT.H
+base/src/main/java/security/SecureRandom.cpp,BASE/SRC/MAIN/JAVA/SECURITY/SECURAND.CPP,SecureRandom.cpp,SECURAND.CPP
+base/src/main/java/security/SecureRandom.h,BASE/SRC/MAIN/JAVA/SECURITY/SECURAND.H,SecureRandom.h,SECURAND.H
+base/src/main/java/util/Base64.cpp,BASE/SRC/MAIN/JAVA/UTIL/BASE64.CPP,Base64.cpp,BASE64.CPP
+base/src/main/java/util/Base64.h,BASE/SRC/MAIN/JAVA/UTIL/BASE64.H,Base64.h,BASE64.H
+base/src/main/java/util/concurrent/locks/ReentrantLock.cpp,BASE/SRC/MAIN/JAVA/UTIL/CONCURRE/LOCKS/REENLOCK.CPP,ReentrantLock.cpp,REENLOCK.CPP
+base/src/test/java/net/SocketTest.cpp,BASE/SRC/TEST/JAVA/NET/SOCKETTE.CPP,SocketTest.cpp,SOCKETTE.CPP
+base/src/test/java/util/Base64Test.cpp,BASE/SRC/TEST/JAVA/UTIL/BASE64TE.CPP,Base64Test.cpp,BASE64TE.CPP

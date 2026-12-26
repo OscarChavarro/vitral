@@ -1,6 +1,7 @@
 #ifndef __SYSTEM__
 #define __SYSTEM__
 
+#include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/PrintStream.h"
 #include "java/lang/String.h"
@@ -10,6 +11,9 @@ class System {
     // Public as in Java, whose programs write to these streams
     static PrintStream out;
     static PrintStream err;
+    /// The standard input. `read(buffer, ...)` waits until the buffer is full
+    /// or the input ends; `read()` gives each byte as soon as it arrives
+    static FileInputStream in;
     static void exit(int status);
     static long long nanoTime();
     static long long currentTimeMillis();

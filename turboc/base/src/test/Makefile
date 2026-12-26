@@ -64,12 +64,14 @@ TESTS = \
     java/lang/StringTest \
     java/lang/ThreadTest \
     java/net/DatagramSocketTest \
+    java/net/SocketTest \
     java/nio/ByteBufferTest \
     java/nio/channels/DatagramChannelTest \
     java/nio/file/FilesTest \
     java/security/MessageDigestTest \
     java/util/ArrayListTest \
     java/util/ArraysTest \
+    java/util/Base64Test \
     java/util/FormatterTest \
     java/util/HashMapTest \
     java/util/JdkCollectionsApiTest \

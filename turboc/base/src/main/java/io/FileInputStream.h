@@ -18,9 +18,12 @@ is not open reads as empty. Read errors throw `IOException`, as in Java.
 */
 class FileInputStream : public InputStream {
   private:
-    /// OWN: C stream opened by this object; closed with `fclose` in `close`, called by the
-    /// destructor.
-    FILE *stream;
+    /// OWN: C stream opened by the constructor with a file name, null for a wrapped stream (see
+    /// `FileInputStream(FILE*)`); closed with `fclose` in `close`, called by the destructor.
+    FILE *ownedStream;
+    /// BORROW: C stream in use: `ownedStream` or the one of the caller, null when it is not open;
+    /// never closed through this pointer.
+    FILE *streamRef;
     _FileDescriptorImpl fd;
     _FileChannelImpl channel;
 
@@ -31,6 +34,17 @@ class FileInputStream : public InputStream {
 
     /// BORROW: `fileNameRef`: valid during the call; never deleted here.
     explicit FileInputStream(const char *fileNameRef);
+
+    /**
+    Reads a stream that is already open (as Java's `FileInputStream` over
+    the `FileDescriptor.in` of `System.in`), sharing its buffer and position
+    with the C stdio functions that use it. The stream is not closed by this
+    object.
+    @param openStreamRef i.e. `stdin`
+    */
+    /// BORROW: `openStreamRef`: C stream of the caller, such as `stdin`; must outlive this object;
+    /// never closed here.
+    explicit FileInputStream(FILE *openStreamRef);
     ~FileInputStream();
 
     int

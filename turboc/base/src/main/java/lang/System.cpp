@@ -20,6 +20,7 @@ static FileOutputStream standardOutput(stdout);
 static FileOutputStream standardError(stderr);
 PrintStream System::out(&standardOutput);
 PrintStream System::err(&standardError);
+FileInputStream System::in(stdin);
 
 void
 System::exit(int status) {

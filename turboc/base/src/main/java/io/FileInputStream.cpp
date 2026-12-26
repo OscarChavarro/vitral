@@ -14,14 +14,24 @@ FileInputStream::getClass() const {
 }
 
 FileInputStream::FileInputStream(const char *fileNameRef):
-    stream(NULL)
+    ownedStream(NULL),
+    streamRef(NULL)
 {
     if ( fileNameRef != NULL && fileNameRef[0] != '\0' ) {
         const String platformName = File::toPlatformName(fileNameRef);
-        stream = fopen(platformName.c_str(), "rb");
+        ownedStream = fopen(platformName.c_str(), "rb");
+        streamRef = ownedStream;
     }
-    fd.setValid(stream != NULL);
-    channel.setStream(stream);
+    fd.setValid(streamRef != NULL);
+    channel.setStream(streamRef);
+}
+
+FileInputStream::FileInputStream(FILE *openStreamRef):
+    ownedStream(NULL),
+    streamRef(openStreamRef)
+{
+    fd.setValid(streamRef != NULL);
+    channel.setStream(streamRef);
 }
 
 FileInputStream::~FileInputStream() {
@@ -30,8 +40,8 @@ FileInputStream::~FileInputStream() {
 
 int
 FileInputStream::read() {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == NULL ) {
         return -1;
     }
@@ -45,8 +55,8 @@ FileInputStream::read() {
 
 int
 FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == NULL ) {
         return -1;
     }
@@ -69,15 +79,18 @@ FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
 
 void
 FileInputStream::close() {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
-    if ( fileHandleRef == NULL ) {
+    if ( streamRef == NULL ) {
         return;
     }
-    stream = NULL;
+    streamRef = NULL;
     channel.setStream(NULL);
     fd.setValid(FALSE);
-    fclose(fileHandleRef);
+    if ( ownedStream != NULL ) {
+        /// OWN: closed in this function.
+        FILE *closing = ownedStream;
+        ownedStream = NULL;
+        fclose(closing);
+    }
 }
 
 void
@@ -87,7 +100,7 @@ FileInputStream::dispose() {
 
 long
 FileInputStream::skip(long count) {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return 0;
     }
     const long here = channel.position();
@@ -100,7 +113,7 @@ FileInputStream::skip(long count) {
 
 int
 FileInputStream::available() {
-    if ( stream == NULL ) {
+    if ( streamRef == NULL ) {
         return 0;
     }
     const long here = channel.position();

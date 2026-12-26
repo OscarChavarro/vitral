@@ -1,0 +1,169 @@
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/io/InputStream.h"
+#include "java/io/OutputStream.h"
+#include "java/lang/Runnable.h"
+#include "java/lang/Thread.h"
+#include "java/lang/RuntimeException.h"
+#include "java/net/InetAddress.h"
+#include "java/net/ServerSocket.h"
+#include "java/net/Socket.h"
+#include "java/net/SocketTimeoutException.h"
+
+// Connections of this computer with itself, at a free port.
+
+TEST(SocketTest, bytesGoInBothDirections)
+{
+    // 1. Arrange
+    ServerSocket server(0);
+    ASSERT_TRUE(server.isBound());
+    Socket client("127.0.0.1", server.getLocalPort());
+    ASSERT_TRUE(client.isConnected());
+    Socket *accepted = server.accept();
+    ASSERT_NE(NULL, accepted);
+    const unsigned char text[] = {'x', 'a', 'b', 'c'};
+    unsigned char received[3] = {};
+
+    // Action
+    client.getOutputStream()->write(200);
+    client.getOutputStream()->write(text, 1, 3);
+    client.getOutputStream()->flush();
+    const int first = accepted->getInputStream()->read();
+    int count = 0;
+    while ( count < 3 ) {
+        const int n = accepted->getInputStream()->read(received, count, 3 - count);
+        ASSERT_GT(n, 0);
+        count += n;
+    }
+    accepted->getOutputStream()->write('!');
+    const int answer = client.getInputStream()->read();
+    accepted->close();
+    const int end = client.getInputStream()->read();
+
+    // Assert
+    EXPECT_EQ(200, first);
+    EXPECT_EQ('a', received[0]);
+    EXPECT_EQ('c', received[2]);
+    EXPECT_EQ('!', answer);
+    EXPECT_EQ(-1, end);
+    EXPECT_TRUE(accepted->isClosed());
+    delete accepted;
+}
+
+/// Java throws `BindException`; C++ writes the error and the socket is not bound
+TEST(SocketTest, aPortHasOneServer)
+{
+    // 1. Arrange
+    ServerSocket first(0);
+    ASSERT_TRUE(first.isBound());
+
+    // Action
+    ServerSocket second(first.getLocalPort());
+
+    // Assert
+    EXPECT_FALSE(second.isBound());
+    EXPECT_TRUE(second.isClosed());
+    EXPECT_EQ(-1, second.getLocalPort());
+}
+
+/// Java throws `ConnectException` or `UnknownHostException`; C++ gives a closed socket
+TEST(SocketTest, withoutServerThereIsNoConnection)
+{
+    // 1. Arrange
+    int port;
+    {
+        ServerSocket server(0);
+        port = server.getLocalPort();
+    }
+
+    // Action
+    Socket socket("127.0.0.1", port);
+    Socket withoutHost("not a host name", port);
+
+    // Assert
+    EXPECT_TRUE(socket.isClosed());
+    EXPECT_FALSE(socket.isConnected());
+    EXPECT_TRUE(withoutHost.isClosed());
+}
+
+TEST(SocketTest, given_theLoopbackAddress_when_itIsBound_then_onlyItAcceptsClients)
+{
+    // 1. Arrange
+    ServerSocket server(0, 4, InetAddress::getLoopbackAddress());
+    ASSERT_TRUE(server.isBound());
+
+    // Action
+    const Socket client("127.0.0.1", server.getLocalPort());
+    // Another address of this computer: a server on all of them accepts it
+    const Socket other("127.0.0.2", server.getLocalPort());
+
+    // Assert
+    EXPECT_TRUE(client.isConnected());
+    EXPECT_FALSE(other.isConnected());
+}
+
+TEST(SocketTest, given_aTimeLimit_when_nothingArrives_then_theWaitEndsAndTheSocketsWork)
+{
+    // 1. Arrange
+    ServerSocket server(0);
+    server.setSoTimeout(20);
+
+    // Action, Assert
+    EXPECT_THROW(delete server.accept(), SocketTimeoutException);
+    Socket client("127.0.0.1", server.getLocalPort());
+    Socket *accepted = server.accept();
+    ASSERT_NE(NULL, accepted);
+    client.setSoTimeout(20);
+    EXPECT_THROW(client.getInputStream()->read(), SocketTimeoutException);
+    accepted->getOutputStream()->write('a');
+    client.setSoTimeout(0);
+    EXPECT_EQ('a', client.getInputStream()->read());
+    delete accepted;
+}
+
+TEST(SocketTest, given_aClosedOutput_when_theOtherSideReads_then_itFindsTheEndAndCanAnswer)
+{
+    // 1. Arrange
+    ServerSocket server(0);
+    Socket client("127.0.0.1", server.getLocalPort());
+    Socket *accepted = server.accept();
+    ASSERT_NE(NULL, accepted);
+
+    // Action
+    client.shutdownOutput();
+
+    // Assert
+    EXPECT_EQ(-1, accepted->getInputStream()->read());
+    accepted->getOutputStream()->write('b');
+    EXPECT_EQ('b', client.getInputStream()->read());
+    client.shutdownInput();
+    EXPECT_EQ(-1, client.getInputStream()->read());
+    delete accepted;
+}
+
+/// BORROW: `outputRef`: valid during the call; never deleted here.
+static void writeMany(OutputStream *outputRef)
+{
+    for ( int i = 0; i < 1000; i++ ) {
+        outputRef->write('c');
+        Thread::sleep(1);
+    }
+}
+
+/// It would end the program with a SIGPIPE
+TEST(SocketTest, given_aClientThatIsGone_when_theServerWrites_then_anExceptionIsThrown)
+{
+    // 1. Arrange
+    ServerSocket server(0);
+    Socket *client = new Socket("127.0.0.1", server.getLocalPort());
+    Socket *accepted = server.accept();
+    ASSERT_NE(NULL, accepted);
+    delete client;
+
+    // Action, Assert
+    EXPECT_THROW(writeMany(accepted->getOutputStream()), RuntimeException);
+    delete accepted;
+}
+
+VITRAL_TEST_MAIN()

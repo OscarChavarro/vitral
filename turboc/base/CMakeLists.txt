@@ -181,6 +181,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/nio/channels/FileChannel.cpp
     src/main/java/security/MessageDigest.cpp
     src/main/java/security/_Sha1MessageDigest.cpp
+    src/main/java/security/SecureRandom.cpp
     src/main/java/net/DatagramPacket.cpp
     src/main/java/net/DatagramSocket.cpp
     src/main/java/net/InetAddress.cpp
@@ -189,12 +190,15 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/ServerSocket.cpp
     src/main/java/net/_SocketInputStream.cpp
     src/main/java/net/_SocketOutputStream.cpp
+    src/main/java/net/_SocketWait.cpp
     src/main/java/net/Socket.cpp
+    src/main/java/util/Base64.cpp
     src/main/java/util/Formatter.cpp
     src/main/java/util/_CFormatter.cpp
     src/main/java/util/Arrays.cpp
     src/main/java/util/Objects.cpp
     src/main/java/util/concurrent/locks/_ReadWriteLockState.cpp
+    src/main/java/util/concurrent/locks/ReentrantLock.cpp
     src/main/java/util/_HashMapTable.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/regex/Pattern.cpp

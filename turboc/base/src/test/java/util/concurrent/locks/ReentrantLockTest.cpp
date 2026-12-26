@@ -19,4 +19,23 @@ TEST(ReentrantLockTest, NewConditionSignalsUnderTheLock)
     delete condition;
 }
 
+TEST(ReentrantLockTest, given_aConditionWithoutSignal_when_awaitedForATime_then_theTimeEnds)
+{
+    // 1. Arrange
+    ReentrantLock lock;
+    Condition *condition = lock.newCondition();
+    long long left = VSDK_LL(20000000);
+
+    // Action
+    lock.lock();
+    while ( left > 0 ) {
+        left = condition->awaitNanos(left);
+    }
+    lock.unlock();
+
+    // Assert
+    EXPECT_LE(left, 0);
+    delete condition;
+}
+
 VITRAL_TEST_MAIN()

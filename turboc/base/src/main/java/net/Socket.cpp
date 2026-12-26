@@ -45,6 +45,18 @@ Socket::Socket(const String& host, int port)
 {
 }
 
+void Socket::shutdownInput() {
+    if (fd_ >= 0) {
+        ::shutdown(fd_, 0); // SHUT_RD
+    }
+}
+
+void Socket::shutdownOutput() {
+    if (fd_ >= 0) {
+        ::shutdown(fd_, 1); // SHUT_WR
+    }
+}
+
 void Socket::close() {
     if (fd_ >= 0) {
         ::shutdown(fd_, 2); // SHUT_RDWR

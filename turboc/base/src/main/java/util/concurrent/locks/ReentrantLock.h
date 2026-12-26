@@ -38,6 +38,8 @@ class _LockCondition : public Condition {
         pthread_cond_wait(&condition, mutexRef);
     }
 
+    virtual long long awaitNanos(long long nanosTimeout);
+
     virtual void signal()
     {
         pthread_cond_signal(&condition);
