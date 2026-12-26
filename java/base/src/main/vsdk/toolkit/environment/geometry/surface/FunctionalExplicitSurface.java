@@ -4,6 +4,7 @@ import java.io.Serial;
 // VitralSDK classes
 import vsdk.toolkit.common.symbolicAlgebra.AlgebraicExpression;
 import vsdk.toolkit.common.symbolicAlgebra.AlgebraicExpressionException;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
@@ -208,6 +209,12 @@ public class FunctionalExplicitSurface extends Surface
     public TriangleMesh getInternalTriangleMesh()
     {
         return internalTriangleMesh;
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        internalTriangleMesh.getBounds(result);
     }
 
     /**

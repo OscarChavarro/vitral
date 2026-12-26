@@ -12,6 +12,7 @@ import java.io.Serial;
 
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
@@ -735,6 +736,18 @@ public class ParametricBiCubicPatch extends Surface {
             outDataRef.setU(hit.getU());
             outDataRef.setV(hit.getV());
         }
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        final _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( intersectorRef == null ) {
+            result.setEmpty();
+            return;
+        }
+        intersectorRef.getBounds(result);
     }
 
     /** 

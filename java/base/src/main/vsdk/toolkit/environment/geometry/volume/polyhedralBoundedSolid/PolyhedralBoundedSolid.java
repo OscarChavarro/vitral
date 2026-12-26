@@ -18,6 +18,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.dataStructures.CircularArrayList;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.RayHit;
@@ -451,6 +452,42 @@ public class PolyhedralBoundedSolid extends Solid {
         minMax[4] = maxY;
         minMax[5] = maxZ;
         return minMax;
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+        boolean first = true;
+        for ( int i = 0; i < verticesList.size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            final _PolyhedralBoundedSolidVertex vertexRef = verticesList.get(i);
+            final double x = vertexRef.getPosition().x();
+            final double y = vertexRef.getPosition().y();
+            final double z = vertexRef.getPosition().z();
+            if ( !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) ) {
+                result.setIndeterminate();
+                return;
+            }
+            if ( first ) {
+                minX = maxX = x;
+                minY = maxY = y;
+                minZ = maxZ = z;
+                first = false;
+            }
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            minZ = Math.min(minZ, z);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+            maxZ = Math.max(maxZ, z);
+        }
+        if ( first ) {
+            result.setEmpty();
+        }
+        else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

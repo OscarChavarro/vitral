@@ -5,6 +5,7 @@ import java.io.Serial;
 import java.util.ArrayList;
 
 // VitralSDK classes
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.Triangle;
 import vsdk.toolkit.environment.geometry.element.Vertex;
@@ -438,6 +439,45 @@ public class QuadMesh extends Surface {
     public int doContainmentTest(Vector3Dd p, double distanceTolerance)
     {
         return exportToTriangleMeshGroup().doContainmentTest(p, distanceTolerance);
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+        boolean first = true;
+        for ( int i = 0; quadIndices != null && i < quadIndices.length; i++ ) {
+            final int index = quadIndices[i];
+            if ( index < 0 || index >= getNumVertices() ) {
+                result.setIndeterminate();
+                return;
+            }
+            final double x = vertexPositions[3*index];
+            final double y = vertexPositions[3*index+1];
+            final double z = vertexPositions[3*index+2];
+            if ( !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) ) {
+                result.setIndeterminate();
+                return;
+            }
+            if ( first ) {
+                minX = maxX = x;
+                minY = maxY = y;
+                minZ = maxZ = z;
+                first = false;
+            }
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            minZ = Math.min(minZ, z);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+            maxZ = Math.max(maxZ, z);
+        }
+        if ( first ) {
+            result.setEmpty();
+        }
+        else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

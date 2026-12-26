@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 
 /**
@@ -587,6 +588,50 @@ public class ParametricCurve extends Curve {
 
         }
         return pol;
+    }
+
+    /**
+    The box of the polylines of `calculatePoints`, as in `getMinMax`.
+    */
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+        boolean first = true;
+        for ( int i = 1; i < types.size(); i++ ) {
+            final ArrayList<Vector3Dd> polyline = calculatePoints(i, false);
+            for ( int j = 0; j < polyline.size(); j++ ) {
+                final Vector3Dd p = polyline.get(j);
+                if ( p == null ) {
+                    continue;
+                }
+                final double x = p.x();
+                final double y = p.y();
+                final double z = p.z();
+                if ( !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) ) {
+                    result.setIndeterminate();
+                    return;
+                }
+                if ( first ) {
+                    minX = maxX = x;
+                    minY = maxY = y;
+                    minZ = maxZ = z;
+                    first = false;
+                }
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                minZ = Math.min(minZ, z);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                maxZ = Math.max(maxZ, z);
+            }
+        }
+        if ( first ) {
+            result.setEmpty();
+        }
+        else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

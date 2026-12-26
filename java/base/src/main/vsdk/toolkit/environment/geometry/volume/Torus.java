@@ -9,6 +9,7 @@ import java.io.Serial;
 import java.util.Arrays;
 
 // VSDK classes
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -1540,6 +1541,14 @@ public class Torus extends Solid
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        final double extent = majorRadius + minorRadius;
+        result.setFinite(new Vector3Dd(-extent, -extent, -minorRadius),
+            new Vector3Dd(extent, extent, minorRadius));
     }
 
     /**

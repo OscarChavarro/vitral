@@ -7,6 +7,7 @@ import java.io.Serial;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Vertex;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 
@@ -59,6 +60,49 @@ public class TriangleStripMesh extends Surface {
         minMax[4] = maxY;
         minMax[5] = maxZ;
         return minMax;
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+        boolean first = true;
+        for ( int i = 0; vertexes != null && strips != null && i < strips.length; i++ ) {
+            final int[] strip = strips[i];
+            for ( int j = 0; strip != null && strip.length > 2 && j < strip.length; j++ ) {
+                final int index = strip[j];
+                // The indexes out of range are skipped, as in the intersections
+                if ( index < 0 || index >= vertexes.length ) {
+                    continue;
+                }
+                final Vector3Dd p = vertexes[index].getPosition();
+                final double x = p.x();
+                final double y = p.y();
+                final double z = p.z();
+                if ( !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z) ) {
+                    result.setIndeterminate();
+                    return;
+                }
+                if ( first ) {
+                    minX = maxX = x;
+                    minY = maxY = y;
+                    minZ = maxZ = z;
+                    first = false;
+                }
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                minZ = Math.min(minZ, z);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+                maxZ = Math.max(maxZ, z);
+            }
+        }
+        if ( first ) {
+            result.setEmpty();
+        }
+        else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

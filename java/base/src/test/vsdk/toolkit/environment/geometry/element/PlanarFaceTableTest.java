@@ -213,4 +213,28 @@ class PlanarFaceTableTest
         assertThat(distance[0]).isEqualTo(100);
         assertThat(hit.getDistance()).isEqualTo(-7);
     }
+
+    @Test
+    void given_aClosedTable_when_itIsRead_then_theRowsAreTheOnesOfTheFaces()
+    {
+        // 1. Arrange
+        Vector3Dd[] triangle = { new Vector3Dd(5, 0, 0), new Vector3Dd(5, 1, 0), new Vector3Dd(5, 0, 2) };
+        PlanarFaceTable table = new PlanarFaceTable();
+        table.addFace(square(3));
+        table.addFace(new PlanarFace(3, triangle));
+
+        // Action
+        table.close();
+
+        // Assert
+        double[][] rows = {
+            { 0, 0, 1, -3, 0, 0, 1, 0, 1, 1, 0, 1 }, { 1, 0, 0, -5, 0, 0, 1, 0, 0, 2, 0, 0 } };
+        for ( int face = 0; face < 2; face++ ) {
+            for ( int i = 0; i < PlanarFaceTable.STRIDE; i++ ) {
+                assertThat(table.getValue(face, i)).isEqualTo(rows[face][i]);
+            }
+        }
+        assertThat(table.getKind(0)).isEqualTo(5);
+        assertThat(table.getKind(1)).isZero();
+    }
 }

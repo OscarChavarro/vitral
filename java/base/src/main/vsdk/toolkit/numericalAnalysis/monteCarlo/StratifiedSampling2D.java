@@ -94,7 +94,7 @@ public class StratifiedSampling2D
     divisor of samples not above the ceiling of its square root
     */
     /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call.
-    private static void getNumberOfDivisions(int samples, int[] divs1Ref, int[] divs2Ref)
+    public static void getNumberOfDivisions(int samples, int[] divs1Ref, int[] divs2Ref)
     {
         if ( samples <= 0 ) {
             divs1Ref[0] = 0;

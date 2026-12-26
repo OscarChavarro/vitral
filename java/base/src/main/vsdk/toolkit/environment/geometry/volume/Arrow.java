@@ -4,6 +4,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import java.io.Serial;
 
 import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -238,6 +239,13 @@ public class Arrow extends Solid {
         if ( outDataRef.needsPoint() && outDataRef.getPoint() != null ) {
             outDataRef.setPoint(new Vector3Dd(outDataRef.getPoint().x(), outDataRef.getPoint().y(), outDataRef.getPoint().z() + baseLength));
         }
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        final double r = Math.max(baseRadius, headRadius);
+        result.setFinite(new Vector3Dd(-r, -r, 0), new Vector3Dd(r, r, baseLength + headLength));
     }
 
     /**

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -351,6 +352,12 @@ public class VoxelVolume extends Solid {
             //
         }
         return 0;
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        result.setFinite(new Vector3Dd(-1, -1, -1), new Vector3Dd(1, 1, 1));
     }
 
     /**

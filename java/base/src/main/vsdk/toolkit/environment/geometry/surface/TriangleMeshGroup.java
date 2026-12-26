@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
@@ -192,6 +193,17 @@ public class TriangleMeshGroup extends Surface {
 
     public TriangleMesh getMeshAt(int index) {
         return this.meshes.get(index);
+    }
+
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        result.setEmpty();
+        for ( int i = 0; i < meshes.size(); i++ ) {
+            GeometryBounds meshBounds = new GeometryBounds();
+            meshes.get(i).getBounds(meshBounds);
+            result.assign(result.enclosing(meshBounds));
+        }
     }
 
     /**
