@@ -20,7 +20,7 @@ BOOLEAN TessellationMeshCheck::isClosedAndOriented(const TriangleMesh& mesh)
             const long int a = t.get(i + k), b = t.get(i + (k + 1)%3);
             if (a == b) return FALSE;
             // A repeated directed edge is a fold or a third sheet on the edge.
-            if (!directed.put(a*n + b, 1)) return FALSE;
+            if (directed.put(a*n + b, 1).isPresent()) return FALSE;
         }
     }
     TreeSet<long int> edgeSet = directed.keySet();

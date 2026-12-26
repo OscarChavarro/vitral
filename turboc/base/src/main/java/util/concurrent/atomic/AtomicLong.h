@@ -46,6 +46,15 @@ public:
         return result;
     }
 
+    long long getAndSet(long long newValue)
+    {
+        lock.lock();
+        long long previous = value;
+        value = newValue;
+        lock.unlock();
+        return previous;
+    }
+
     long long incrementAndGet()
     {
         lock.lock();

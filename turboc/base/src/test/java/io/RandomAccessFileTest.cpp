@@ -1,24 +1,63 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
+#include "java/io/FileOutputStream.h"
+#include "java/io/FileReader.h"
 #include "java/io/IOException.h"
 #include "java/io/RandomAccessFile.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/NullPointerException.h"
+#include "java/nio/channels/ClosedChannelException.h"
 #include "java/io/TemporaryFile.h"
+
+TEST(RandomAccessFileTest, aFileThatCanNotBeOpenedThrows)
+{
+    EXPECT_THROW(FileInputStream("/nonexistent/vitral/file"), FileNotFoundException);
+    EXPECT_THROW(FileOutputStream("/nonexistent/vitral/file"), FileNotFoundException);
+    EXPECT_THROW(FileReader("/nonexistent/vitral/file"), FileNotFoundException);
+    EXPECT_THROW(FileInputStream("/tmp"), FileNotFoundException);
+    EXPECT_THROW(FileOutputStream("/tmp"), FileNotFoundException);
+    EXPECT_THROW(FileInputStream(""), FileNotFoundException);
+    try {
+        FileInputStream input("/nonexistent/vitral/file");
+    }
+    catch ( const FileNotFoundException &e ) {
+        EXPECT_STREQ("/nonexistent/vitral/file (No such file or directory)", e.getMessage().c_str());
+    }
+}
+
+TEST(RandomAccessFileTest, closedStreamsThrow)
+{
+    TemporaryFile temporary;
+    const unsigned char bytes[] = {1, 2};
+    FileOutputStream output(temporary.name());
+    output.write(bytes, 0, 2);
+    output.close();
+    EXPECT_THROW(output.write(3), IOException);
+    EXPECT_THROW(output.write(bytes, 0, 2), IOException);
+
+    FileInputStream input(temporary.name());
+    EXPECT_EQ(2, input.available());
+    input.close();
+    unsigned char buffer[2];
+    EXPECT_THROW(input.read(), IOException);
+    EXPECT_THROW(input.read(buffer, 0, 2), IOException);
+    EXPECT_THROW(input.read(buffer, -1, 2), IndexOutOfBoundsException);
+    EXPECT_THROW(input.read(NULL, 0, 2), NullPointerException);
+    EXPECT_THROW(input.available(), IOException);
+    EXPECT_THROW(input.getChannel()->position(-1), ClosedChannelException);
+    EXPECT_THROW(input.getChannel()->size(), ClosedChannelException);
+}
 
 TEST(RandomAccessFileTest, missingFileInReadMode)
 {
-    // Action
-    RandomAccessFile f("/nonexistent/vitral/file", "r");
-
-    // Assert
-    EXPECT_FALSE(f.getFD().valid());
-    EXPECT_FALSE(f.getChannel()->isOpen());
-
-    // Action / Assert
-    EXPECT_THROW(f.read(), IOException);
-    EXPECT_THROW(f.length(), IOException);
-    f.close();
+    EXPECT_THROW(RandomAccessFile("/nonexistent/vitral/file", "r"), FileNotFoundException);
+    EXPECT_THROW(RandomAccessFile("/nonexistent/vitral/file", "rw"), FileNotFoundException);
+    EXPECT_THROW(RandomAccessFile("/tmp", "r"), FileNotFoundException);
+    EXPECT_THROW(RandomAccessFile("", "r"), FileNotFoundException);
 }
 
 TEST(RandomAccessFileTest, unknownMode)

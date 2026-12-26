@@ -12,9 +12,12 @@
 
 /**
 C++ port of `java.io.FileInputStream`.
-Deviation from Java: the constructor does not throw `FileNotFoundException`;
-`getFD().valid()` tells whether the file could be opened, and a stream that
-is not open reads as empty. Read errors throw `IOException`, as in Java.
+As in Java, the constructor throws `FileNotFoundException`, and reading a
+closed stream or a read error throws `IOException`.
+
+C++ port note: where a `throw` ends the program (VSDK_WITHOUT_EXCEPTIONS, as
+in DOS) a file that can not be opened gives a stream that is not open:
+`getFD().valid()` tells it, and it reads as empty.
 */
 class FileInputStream : public InputStream {
   private:
@@ -32,6 +35,10 @@ class FileInputStream : public InputStream {
     /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
+    /**
+    @throws NullPointerException when the name is null
+    @throws FileNotFoundException when the file can not be opened
+    */
     /// BORROW: `fileNameRef`: valid during the call; never deleted here.
     explicit FileInputStream(const char *fileNameRef);
 

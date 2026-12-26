@@ -9,7 +9,7 @@
 
 static String encode(const char *text)
 {
-    return Base64::encodeToString(((const unsigned char *)(text)),
+    return Base64::getEncoder().encodeToString(((const unsigned char *)(text)),
         ((int)(strlen(text))));
 }
 
@@ -33,7 +33,7 @@ TEST(Base64Test, given_allTheBytes_when_encodedAndDecoded_then_theyAreTheSame)
 
     // Action
     const ArrayList<unsigned char> decoded =
-        Base64::decode(Base64::encodeToString(bytes, 256));
+        Base64::getDecoder().decode(Base64::getEncoder().encodeToString(bytes, 256));
 
     // Assert
     ASSERT_EQ(256, decoded.size());
@@ -44,10 +44,10 @@ TEST(Base64Test, given_allTheBytes_when_encodedAndDecoded_then_theyAreTheSame)
 
 TEST(Base64Test, given_wrongTexts_when_decoded_then_anExceptionIsThrown)
 {
-    EXPECT_THROW(Base64::decode("Zg="), IllegalArgumentException);
-    EXPECT_THROW(Base64::decode("Z"), IllegalArgumentException);
-    EXPECT_THROW(Base64::decode("Zm9*"), IllegalArgumentException);
-    EXPECT_THROW(Base64::decode("Zg==Zg=="), IllegalArgumentException);
+    EXPECT_THROW(Base64::getDecoder().decode("Zg="), IllegalArgumentException);
+    EXPECT_THROW(Base64::getDecoder().decode("Z"), IllegalArgumentException);
+    EXPECT_THROW(Base64::getDecoder().decode("Zm9*"), IllegalArgumentException);
+    EXPECT_THROW(Base64::getDecoder().decode("Zg==Zg=="), IllegalArgumentException);
 }
 
 VITRAL_TEST_MAIN()

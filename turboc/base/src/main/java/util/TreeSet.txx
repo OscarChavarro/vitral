@@ -12,7 +12,7 @@ TreeSet<T>::TreeSet()
 }
 
 template <class T>
-TreeSet<T>::TreeSet(const TreeSet<T> &other) : Object(), elements(other.elements)
+TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), elements(other.elements)
 {
 }
 
@@ -102,7 +102,7 @@ TreeSet<T>::remove(const T &element)
 {
     long index = lowerBound(element);
     if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
-        elements.remove(index);
+        elements.removeAt(index);
         return TRUE;
     }
     return FALSE;

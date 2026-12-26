@@ -1,9 +1,11 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
+#include "java/io/_FileOpener.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/NullPointerException.h"
 
 const Class FileOutputStream::CLASS = { "FileOutputStream", &OutputStream::CLASS };
 
@@ -15,11 +17,11 @@ FileOutputStream::getClass() const {
 FileOutputStream::FileOutputStream(const char *fileNameRef):
     ownedStream(NULL), streamRef(NULL)
 {
-    if ( fileNameRef != NULL && fileNameRef[0] != '\0' ) {
-        const String platformName = File::toPlatformName(fileNameRef);
-        ownedStream = fopen(platformName.c_str(), "wb");
-        streamRef = ownedStream;
+    if ( fileNameRef == NULL ) {
+        throw NullPointerException();
     }
+    ownedStream = _FileOpener::open(fileNameRef, "wb");
+    streamRef = ownedStream;
     fd.setValid(streamRef != NULL);
     channel.setStream(streamRef);
 }
@@ -40,7 +42,11 @@ FileOutputStream::write(int value) {
     /// BORROW: `streamRef`; valid in this function; never deleted here.
     FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
         return;
+#endif
     }
     if ( fputc(((unsigned char)(value & 0xFF)), fileHandleRef) == EOF ) {
         clearerr(fileHandleRef);
@@ -52,11 +58,21 @@ void
 FileOutputStream::write(const unsigned char *bufferRef, int offset, int length) {
     /// BORROW: `streamRef`; valid in this function; never deleted here.
     FILE *fileHandleRef = streamRef;
-    if ( fileHandleRef == NULL || bufferRef == NULL || offset < 0 || length < 0 ) {
-        return;
+    if ( bufferRef == NULL ) {
+        throw NullPointerException();
+    }
+    if ( offset < 0 || length < 0 ) {
+        throw IndexOutOfBoundsException();
     }
     if ( length == 0 ) {
         return;
+    }
+    if ( fileHandleRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
+        return;
+#endif
     }
     if ( fwrite(bufferRef + offset, 1, ((size_t)(length)), fileHandleRef) != ((size_t)(length)) ) {
         clearerr(fileHandleRef);

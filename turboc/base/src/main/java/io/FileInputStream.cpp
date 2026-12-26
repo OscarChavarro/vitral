@@ -2,9 +2,11 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/File.h"
 #include "java/io/FileInputStream.h"
 #include "java/io/IOException.h"
+#include "java/io/_FileOpener.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/NullPointerException.h"
 
 const Class FileInputStream::CLASS = { "FileInputStream", &InputStream::CLASS };
 
@@ -17,11 +19,11 @@ FileInputStream::FileInputStream(const char *fileNameRef):
     ownedStream(NULL),
     streamRef(NULL)
 {
-    if ( fileNameRef != NULL && fileNameRef[0] != '\0' ) {
-        const String platformName = File::toPlatformName(fileNameRef);
-        ownedStream = fopen(platformName.c_str(), "rb");
-        streamRef = ownedStream;
+    if ( fileNameRef == NULL ) {
+        throw NullPointerException();
     }
+    ownedStream = _FileOpener::open(fileNameRef, "rb");
+    streamRef = ownedStream;
     fd.setValid(streamRef != NULL);
     channel.setStream(streamRef);
 }
@@ -43,7 +45,11 @@ FileInputStream::read() {
     /// BORROW: `streamRef`; valid in this function; never deleted here.
     FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
         return -1;
+#endif
     }
     const int c = fgetc(fileHandleRef);
     if ( c == EOF && ferror(fileHandleRef) ) {
@@ -57,14 +63,21 @@ int
 FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
     /// BORROW: `streamRef`; valid in this function; never deleted here.
     FILE *fileHandleRef = streamRef;
-    if ( fileHandleRef == NULL ) {
-        return -1;
+    if ( bufferRef == NULL ) {
+        throw NullPointerException();
     }
-    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
-        return -1;
+    if ( offset < 0 || length < 0 ) {
+        throw IndexOutOfBoundsException();
     }
     if ( length == 0 ) {
         return 0;
+    }
+    if ( fileHandleRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
+        return -1;
+#endif
     }
     const int readCount = ((int)(fread(&bufferRef[offset], 1, ((size_t)(length)), fileHandleRef)));
     if ( readCount < length && ferror(fileHandleRef) ) {
@@ -101,7 +114,11 @@ FileInputStream::dispose() {
 long
 FileInputStream::skip(long count) {
     if ( streamRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
         return 0;
+#endif
     }
     const long here = channel.position();
     if ( here + count < 0 ) {
@@ -114,7 +131,11 @@ FileInputStream::skip(long count) {
 int
 FileInputStream::available() {
     if ( streamRef == NULL ) {
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        throw IOException("Stream Closed");
+#else
         return 0;
+#endif
     }
     const long here = channel.position();
     const long end = channel.size();

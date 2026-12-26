@@ -23,6 +23,7 @@ _HashMapTable::_HashMapTable(KeyOrder inKeyOrder):
     buckets(NULL),
     bucketCount(0),
     elementCount(0),
+    modificationCount(0),
     threshold(0),
     keyOrder(inKeyOrder)
 {
@@ -201,6 +202,7 @@ _HashMapTable::add(_HashMapNode *nodeRef)
         }
     }
     elementCount++;
+    modificationCount++;
     if ( elementCount > threshold ) {
         resize();
     }
@@ -227,6 +229,7 @@ _HashMapTable::remove(_HashMapNode *nodeRef)
         previousRef->setNext(nodeRef->getNext());
     }
     elementCount--;
+    modificationCount++;
 }
 
 void
@@ -236,6 +239,7 @@ _HashMapTable::empty()
         buckets[i] = NULL;
     }
     elementCount = 0;
+    modificationCount++;
 }
 
 void
@@ -245,6 +249,7 @@ _HashMapTable::discard()
     buckets = NULL;
     bucketCount = 0;
     elementCount = 0;
+    modificationCount++;
     threshold = 0;
 }
 
@@ -638,4 +643,23 @@ _HashMapTable::removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef)
         replaceChild(rootRef, linksRef->getParent(), nodeRef, NULL);
     }
     moveRootToFront(bucketRef, rootRef);
+}
+
+const _HashMapNode *
+_HashMapTable::firstFrom(long index) const {
+    while ( buckets != NULL && index < bucketCount ) {
+        if ( buckets[index] != NULL ) {
+            return buckets[index];
+        }
+        index++;
+    }
+    return NULL;
+}
+
+const _HashMapNode *
+_HashMapTable::getFollowing(const _HashMapNode *nodeRef) const {
+    if ( nodeRef->getNext() != NULL ) {
+        return nodeRef->getNext();
+    }
+    return firstFrom((nodeRef->getHash() & (bucketCount - 1)) + 1);
 }

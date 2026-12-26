@@ -4,7 +4,8 @@
 #include <stddef.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/lang/Object.h"
+#include "java/util/ArrayList.h"
+#include "java/util/Set.h"
 #include "java/util/Objects.h"
 #include "java/util/_LinkedHashIterator.h"
 #include "java/util/_LinkedHashTable.h"
@@ -20,7 +21,7 @@ C++ port note: legacy compilers have no member templates, so `addAll` and
 `containsAll` take only another set.
 */
 template <class E>
-class LinkedHashSet: public Object {
+class LinkedHashSet: public Set<E> {
   private:
     _LinkedHashTable<E, BOOLEAN> table;
 
@@ -32,7 +33,7 @@ class LinkedHashSet: public Object {
     */
     explicit LinkedHashSet(long initialCapacity): table(initialCapacity) {}
 
-    LinkedHashSet(const LinkedHashSet<E> &other): Object(), table(other.table) {}
+    LinkedHashSet(const LinkedHashSet<E> &other): Set<E>(), table(other.table) {}
 
     ~LinkedHashSet() {}
 
@@ -50,6 +51,7 @@ class LinkedHashSet: public Object {
     BOOLEAN isEmpty() const { return table.size() == 0; }
 
     BOOLEAN contains(const E &element) const { return table.find(element) != NULL; }
+    ArrayList<E> toArray() const;
 
     /**
     @return true when all the elements of the other set are in this one

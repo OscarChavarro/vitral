@@ -44,3 +44,14 @@ LinkedHashSet<E>::hashCode() const {
     }
     return vsdkJavaInt(hash);
 }
+
+template <class E>
+ArrayList<E>
+LinkedHashSet<E>::toArray() const {
+    ArrayList<E> list(size());
+    _LinkedKeyIterator<E, BOOLEAN> elements(table);
+    while ( elements.hasNext() ) {
+        list.add(elements.next());
+    }
+    return list;
+}

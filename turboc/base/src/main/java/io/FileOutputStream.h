@@ -13,10 +13,13 @@
 
 /**
 C++ port of `java.io.FileOutputStream`.
-Deviation from Java: the constructor does not throw `FileNotFoundException`;
-`getFD().valid()` tells whether the file could be opened, and writes to a
-stream that is not open are ignored. Write, flush and close errors throw
-`IOException`, as in Java (the destructor closes without throwing).
+As in Java, the constructor throws `FileNotFoundException`, and writing to a
+closed stream, or a write, flush or close error, throws `IOException` (the
+destructor closes without throwing).
+
+C++ port note: where a `throw` ends the program (VSDK_WITHOUT_EXCEPTIONS, as
+in DOS) a file that can not be opened gives a stream that is not open:
+`getFD().valid()` tells it, and it ignores what is written.
 */
 class FileOutputStream : public OutputStream {
   private:
@@ -37,6 +40,10 @@ class FileOutputStream : public OutputStream {
     /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
+    /**
+    @throws NullPointerException when the name is null
+    @throws FileNotFoundException when the file can not be opened
+    */
     /// BORROW: `fileNameRef`: valid during the call; never deleted here.
     explicit FileOutputStream(const char *fileNameRef);
 

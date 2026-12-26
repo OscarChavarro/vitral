@@ -3,7 +3,19 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/IOException.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/nio/channels/ClosedChannelException.h"
 #include "java/nio/channels/FileChannel.h"
+#include "java/nio/channels/_FileLockHold.h"
+
+FileChannel::~FileChannel() {
+    _dropLockHold();
+}
+
+void
+FileChannel::_dropLockHold() {
+    delete lockHold;
+    lockHold = NULL;
+}
 
 BOOLEAN
 FileChannel::isOpen() const {
@@ -13,7 +25,7 @@ FileChannel::isOpen() const {
 long
 FileChannel::position() {
     if ( streamRef == NULL ) {
-        throw IOException("Stream Closed");
+        throw ClosedChannelException();
     }
     const long here = ftell(streamRef);
     if ( here < 0 ) {
@@ -24,11 +36,11 @@ FileChannel::position() {
 
 FileChannel *
 FileChannel::position(long newPosition) {
+    if ( streamRef == NULL ) {
+        throw ClosedChannelException();
+    }
     if ( newPosition < 0 ) {
         throw IllegalArgumentException("Negative position");
-    }
-    if ( streamRef == NULL ) {
-        throw IOException("Stream Closed");
     }
     if ( fseek(streamRef, newPosition, SEEK_SET) != 0 ) {
         throw IOException("Illegal seek");

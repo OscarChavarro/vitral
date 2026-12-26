@@ -1,10 +1,12 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
 #include "java/lang/Float.h"
+#include "java/lang/_FloatingDecimal.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
 BOOLEAN
@@ -29,28 +31,30 @@ Float::parseFloat(const String& text, float* outValueRef) {
 
 String
 Float::toString(float value) {
-    if ( !Cpp98Support::isFinite(value) || value == 0.0f ) {
-        return Double::toString(((double)(value)));
-    }
-    // Shortest precision that reads back as the same float, then written
-    // as the double with that decimal text (0.1f is "0.1", not
-    // "0.10000000149011612")
-    char buffer[64];
-    for ( int precision = 1; precision <= 9; precision++ ) {
-        snprintf(buffer, sizeof(buffer), "%.*g", precision,
-                      ((double)(value)));
-#ifdef __TURBOC__
-        // Turbo C++ 3.0 has no strtof
-        if ( ((float)(strtod(buffer, NULL))) == value ) {
-#else
-        if ( strtof(buffer, NULL) == value ) {
-#endif
-            break;
-        }
-    }
-    return Double::toString(strtod(buffer, NULL));
+    return _FloatingDecimal::toString(((double)(value)), _FloatingDecimal::FLOAT_PRECISION,
+        _FloatingDecimal::FLOAT_MIN_EXPONENT);
 }
-
 
 const float Float::MIN_VALUE = 1.40129846e-45F;
 const float Float::MAX_VALUE = 3.40282347e+38F;
+
+#ifdef VSDK_HAS_LONG_LONG
+int
+Float::floatToRawIntBits(float value) {
+    int bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+int
+Float::floatToIntBits(float value) {
+    return Cpp98Support::isNaN(value) ? 0x7fc00000 : floatToRawIntBits(value);
+}
+
+float
+Float::intBitsToFloat(int bits) {
+    float value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+#endif

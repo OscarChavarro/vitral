@@ -147,39 +147,41 @@ HashMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const {
 }
 
 template <class K, class V>
-BOOLEAN
+Optional<V>
 HashMap<K, V>::put(const K &key, const V &value) {
     const long hash = spreadHash(key);
     /// ARENA: entry with the key, or null; valid in this function.
     Entry *foundRef = (Entry *)findEntry(hash, key);
     if ( foundRef != NULL ) {
+        Optional<V> previous = Optional<V>::ofNullable(&foundRef->getValue());
         foundRef->setValue(value);
-        return TRUE;
+        return previous;
     }
     if ( !table.prepare() ) {
-        return FALSE;
+        return Optional<V>();
     }
 
     /// OWN: handed to `table`; deleted in `HashMap::clear` or `HashMap::remove`.
     Entry *entry = new Entry(hash, key, value);
     if ( entry == NULL ) {
-        return FALSE;
+        return Optional<V>();
     }
     table.add(entry);
-    return TRUE;
+    return Optional<V>();
 }
 
 template <class K, class V>
-BOOLEAN
+Optional<V>
 HashMap<K, V>::remove(const K &key) {
     /// OWN: taken from `table` and deleted in this function.
     Entry *entry = (Entry *)findEntry(spreadHash(key), key);
     if ( entry == NULL ) {
-        return FALSE;
+        return Optional<V>();
     }
     table.remove(entry);
+    Optional<V> previous = Optional<V>::ofNullable(&entry->getValue());
     delete entry;
-    return TRUE;
+    return previous;
 }
 
 template <class K, class V>

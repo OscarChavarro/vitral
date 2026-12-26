@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/FileReader.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -221,25 +222,32 @@ BOOLEAN GuiEventExecutor::importObjects(const File& file,
 BOOLEAN GuiEventExecutor::exportObjects(const File& file,
                                      ExportFormat format)
 {
-    FileOutputStream fos(file.getPath().c_str());
-    if ( !file.canWrite() ) {
+    try {
+        FileOutputStream fos(file.getPath().c_str());
+        if ( !file.canWrite() ) {
+            return FALSE;
+        }
+
+        switch ( format ) {
+          case ExportFormat::OBJ:
+            EnvironmentPersistence::exportEnvironmentObj(fos, scene()->scene);
+            break;
+          case ExportFormat::GTS:
+            EnvironmentPersistence::exportEnvironmentGts(fos, scene()->scene);
+            break;
+          default:
+            EnvironmentPersistence::exportEnvironmentVtk(fos, scene()->scene);
+            break;
+        }
+
+        fos.close();
+        return TRUE;
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
         return FALSE;
     }
-
-    switch ( format ) {
-      case ExportFormat::OBJ:
-        EnvironmentPersistence::exportEnvironmentObj(fos, scene()->scene);
-        break;
-      case ExportFormat::GTS:
-        EnvironmentPersistence::exportEnvironmentGts(fos, scene()->scene);
-        break;
-      default:
-        EnvironmentPersistence::exportEnvironmentVtk(fos, scene()->scene);
-        break;
-    }
-
-    fos.close();
-    return TRUE;
+#endif
 }
 
 BOOLEAN GuiEventExecutor::loadPalette(const File& file)

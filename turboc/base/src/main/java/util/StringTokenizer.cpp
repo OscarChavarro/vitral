@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/util/NoSuchElementException.h"
 #include "java/util/StringTokenizer.h"
 
 StringTokenizer::StringTokenizer(const String &text, const char *delimitersRef):
@@ -84,7 +85,7 @@ String
 StringTokenizer::nextToken() {
     const int tokenStart = findTokenStart(cursor);
     if ( tokenStart < 0 ) {
-        return String();
+        throw NoSuchElementException();
     }
     const int tokenEnd = findTokenEnd(tokenStart);
     const int sourceLength = ((int)(strlen(text)));

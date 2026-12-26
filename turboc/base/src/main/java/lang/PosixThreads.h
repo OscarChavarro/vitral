@@ -36,6 +36,11 @@ struct VitralNoThreadsCondition {
     int unused;
 };
 
+struct VitralNoThreadsKey {
+    /// BORROW: value of the only thread, or null; owned by the caller; never deleted here.
+    const void *valueRef;
+};
+
 typedef unsigned long VitralNoThreadsThread;
 
 #define pthread_t VitralNoThreadsThread
@@ -43,6 +48,7 @@ typedef unsigned long VitralNoThreadsThread;
 #define pthread_mutexattr_t VitralNoThreadsMutexAttributes
 #define pthread_attr_t VitralNoThreadsAttributes
 #define pthread_cond_t VitralNoThreadsCondition
+#define pthread_key_t VitralNoThreadsKey
 #define PTHREAD_MUTEX_RECURSIVE 1
 
 inline int vitralNoThreadsMutexInit(VitralNoThreadsMutex *,
@@ -77,6 +83,16 @@ inline int vitralNoThreadsDetach(VitralNoThreadsThread) { return 0; }
 inline VitralNoThreadsThread vitralNoThreadsSelf() { return 0; }
 inline int vitralNoThreadsEqual(VitralNoThreadsThread thread1,
     VitralNoThreadsThread thread2) { return thread1 == thread2; }
+/// BORROW: `keyRef`: valid during the call; never deleted here.
+inline int vitralNoThreadsKeyCreate(VitralNoThreadsKey *keyRef, void (*)(void *))
+    { keyRef->valueRef = 0; return 0; }
+inline int vitralNoThreadsKeyDelete(VitralNoThreadsKey &) { return 0; }
+/// BORROW: `valueRef`: owned by the caller; never deleted here.
+inline int vitralNoThreadsSetSpecific(VitralNoThreadsKey &key, const void *valueRef)
+    { key.valueRef = valueRef; return 0; }
+/// BORROW (return): value given to `vitralNoThreadsSetSpecific`, or null.
+inline void *vitralNoThreadsGetSpecific(const VitralNoThreadsKey &key)
+    { return (void *)key.valueRef; }
 
 #define pthread_mutex_init vitralNoThreadsMutexInit
 #define pthread_mutex_destroy vitralNoThreadsMutexOperation
@@ -96,6 +112,10 @@ inline int vitralNoThreadsEqual(VitralNoThreadsThread thread1,
 #define pthread_create vitralNoThreadsCreate
 #define pthread_join vitralNoThreadsJoin
 #define pthread_detach vitralNoThreadsDetach
+#define pthread_key_create vitralNoThreadsKeyCreate
+#define pthread_key_delete vitralNoThreadsKeyDelete
+#define pthread_setspecific vitralNoThreadsSetSpecific
+#define pthread_getspecific vitralNoThreadsGetSpecific
 #define pthread_self vitralNoThreadsSelf
 #define pthread_equal vitralNoThreadsEqual
 

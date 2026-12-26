@@ -4,8 +4,9 @@
 #include <stddef.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/lang/Object.h"
+#include "java/util/Map.h"
 #include "java/util/ArrayList.h"
+#include "java/util/Optional.h"
 #include "java/util/TreeSet.h"
 #include "java/util/_TreeMapEntry.h"
 
@@ -18,7 +19,7 @@ and `putIfAbsent` stay valid while their key is not removed. A value that is
 a null pointer is the null of Java (see `_NullValue.h`).
 */
 template <class K, class V>
-class TreeMap : public Object {
+class TreeMap: public Map<K, V> {
   private:
     /// OWN: elements deleted in `clear`, called by the destructor, and in `remove`.
     ArrayList<_TreeMapEntry<K, V> *> entries;
@@ -35,7 +36,7 @@ class TreeMap : public Object {
     {
     }
 
-    TreeMap(const TreeMap &other) : Object()
+    TreeMap(const TreeMap &other) : Map<K, V>()
     {
         copyFrom(other);
     }
@@ -72,9 +73,9 @@ class TreeMap : public Object {
     V getOrDefault(const K &key, const V &defaultValue) const;
 
     /**
-    @return true if the key was not present before
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN put(const K &key, const V &value);
+    Optional<V> put(const K &key, const V &value);
 
     /**
     As Java `TreeMap.putIfAbsent`: when the key is not present, or its value
@@ -86,9 +87,9 @@ class TreeMap : public Object {
     V *putIfAbsent(const K &key, const V &value);
 
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN remove(const K &key);
+    Optional<V> remove(const K &key);
 
     /**
     As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy

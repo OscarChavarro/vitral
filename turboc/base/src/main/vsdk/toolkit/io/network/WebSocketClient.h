@@ -20,6 +20,8 @@ private:
     /// OWN: deleted in `WebSocketClient::~WebSocketClient`.
     Socket* socket;
     BOOLEAN open;
+    int closeStatusCode;
+    String closeReason;
 
     /// OWN: `socket`: ownership passes to this client; deleted in the destructor.
     explicit WebSocketClient(Socket* socket);
@@ -56,6 +58,18 @@ public:
     @return FALSE if the frame can not be sent
     */
     BOOLEAN sendClose(int statusCode, const String& reason);
+    /**
+    Sends a message in one frame.
+    @return false if it can not be sent
+    */
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
+    BOOLEAN sendMessage(BOOLEAN isText, const unsigned char* bytesRef, int length);
+    /**
+    @return the code that the server gave to end the connection, 1005 when it
+    gave none, or 1006 when the connection was lost (RFC 6455)
+    */
+    int getCloseStatusCode() const;
+    const String& getCloseReason() const;
     void close();
     BOOLEAN isOpen() const;
 };

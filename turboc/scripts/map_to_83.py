@@ -64,6 +64,7 @@ TC_EXCLUDED_SOURCES = {
     "src/main/java/net/_SocketInputStream.cpp",
     "src/main/java/net/_SocketOutputStream.cpp",
     "src/main/java/nio/channels/DatagramChannel.cpp",
+    "src/main/java/nio/channels/FileLock.cpp",
     "src/main/java/util/regex/Pattern.cpp",
     "src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp",
     "src/main/vsdk/toolkit/io/network/WebSocketClient.cpp",

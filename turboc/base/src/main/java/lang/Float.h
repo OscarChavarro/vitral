@@ -32,13 +32,34 @@ class Float {
     static BOOLEAN parseFloat(const String& text, float* outValueRef);
 
     /**
-    Emulation of `Float.toString`: the shortest decimal text that reads
-    back as the same float, written as `Double::toString` does ("0.1",
+    Emulation of `Float.toString`: the decimal text of the JDK 17, that
+    reads back as the same float, written as `Double::toString` does ("0.1",
     "1.0E7").
     @param value number to write
     @return the text of the number
     */
     static String toString(float value);
+
+#ifdef VSDK_HAS_LONG_LONG
+    // C++ port note: not in Turbo C++ 3.0, whose `int` has 16 bits
+    /**
+    Emulation of `Float.floatToRawIntBits`: the bits of the number in the
+    IEEE 754 format, with the payload of a NaN as it is.
+    */
+    static int floatToRawIntBits(float value);
+
+    /**
+    Emulation of `Float.floatToIntBits`: the bits of the number in the
+    IEEE 754 format; 0x7fc00000 for any NaN.
+    */
+    static int floatToIntBits(float value);
+
+    /**
+    Emulation of `Float.intBitsToFloat`.
+    @param bits a number in the IEEE 754 format
+    */
+    static float intBitsToFloat(int bits);
+#endif
 };
 
 

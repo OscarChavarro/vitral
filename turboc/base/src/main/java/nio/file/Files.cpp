@@ -21,13 +21,10 @@ Files::readString(const Path &path, String &outText)
 {
     const String name = path.toString();
     File file(name);
-    if ( !file.isFile() ) {
+    if ( !file.isFile() || !file.canRead() ) {
         return FALSE;
     }
     FileInputStream input(name.c_str());
-    if ( !input.getFD().valid() ) {
-        return FALSE;
-    }
     StringBuilder text;
     char buffer[4096];
     int count;
@@ -55,13 +52,10 @@ Files::readAllBytes(const Path &path, int *outLengthRef)
 {
     const String name = systemName(path);
     File file(name);
-    if ( !file.isFile() ) {
+    if ( !file.isFile() || !file.canRead() ) {
         return NULL;
     }
     FileInputStream input(name.c_str());
-    if ( !input.getFD().valid() ) {
-        return NULL;
-    }
     ByteArrayOutputStream content;
     unsigned char buffer[4096];
     int count;
@@ -93,12 +87,12 @@ BOOLEAN
 Files::write(const Path &path, const unsigned char *bytesRef, int length)
 {
     const String name = systemName(path);
-    FileOutputStream output(name.c_str());
-    if ( !output.getFD().valid() ) {
-        return FALSE;
-    }
     BOOLEAN failed = FALSE;
     try {
+        FileOutputStream output(name.c_str());
+        if ( !output.getFD().valid() ) {
+            return FALSE;
+        }
         output.write(bytesRef, 0, length);
         output.close();
     }
@@ -117,7 +111,7 @@ Files::copy(const Path &source, const Path &target)
     const String targetName = systemName(target);
     File sourceFile(sourceName);
     File targetFile(targetName);
-    if ( !sourceFile.isFile() ) {
+    if ( !sourceFile.isFile() || !sourceFile.canRead() ) {
         return FALSE;
     }
     if ( sourceName.equals(targetName) ) {
@@ -128,17 +122,16 @@ Files::copy(const Path &source, const Path &target)
         return FALSE;
     }
     FileInputStream input(sourceName.c_str());
-    if ( !input.getFD().valid() ) {
-        return FALSE;
-    }
-    FileOutputStream output(targetName.c_str());
-    if ( !output.getFD().valid() ) {
-        return FALSE;
-    }
-    unsigned char buffer[4096];
-    int count;
+    BOOLEAN created = FALSE;
     BOOLEAN failed = FALSE;
     try {
+        FileOutputStream output(targetName.c_str());
+        created = output.getFD().valid();
+        if ( !created ) {
+            return FALSE;
+        }
+        unsigned char buffer[4096];
+        int count;
         while ( (count = input.read(buffer, 0, ((int)(sizeof(buffer))))) > 0 ) {
             output.write(buffer, 0, count);
         }
@@ -150,9 +143,10 @@ Files::copy(const Path &source, const Path &target)
     }
 #endif
     if ( failed ) {
-        output.dispose();
-        const String platformName = File::toPlatformName(targetName);
-        remove(platformName.c_str());
+        if ( created ) {
+            const String platformName = File::toPlatformName(targetName);
+            remove(platformName.c_str());
+        }
         return FALSE;
     }
     return TRUE;

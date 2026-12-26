@@ -9,29 +9,21 @@
 #endif
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/File.h"
 #include "java/io/IOException.h"
 #include "java/io/RandomAccessFile.h"
+#include "java/io/_FileOpener.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 
 RandomAccessFile::RandomAccessFile(const String &name, const String &mode):
     stream(NULL), writable(FALSE), lastOperation(0)
 {
-    const String platformName = File::toPlatformName(name);
     if ( mode.equals("r") ) {
-        if ( !name.isEmpty() ) {
-            stream = fopen(platformName.c_str(), "rb");
-        }
+        stream = _FileOpener::open(name, "rb");
     }
     else if ( mode.equals("rw") ) {
         writable = TRUE;
-        if ( !name.isEmpty() ) {
-            stream = fopen(platformName.c_str(), "r+b");
-            if ( stream == NULL ) {
-                stream = fopen(platformName.c_str(), "w+b");
-            }
-        }
+        stream = _FileOpener::open(name, "r+b", "w+b");
     }
     else {
         throw IllegalArgumentException("Illegal mode \"" + mode + "\" must be one of \"r\" or \"rw\"");

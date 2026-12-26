@@ -171,7 +171,12 @@ File::canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCod
 }
 
 BOOLEAN
-File::isDirectoryByReadProbe(const char *rawPathRef) {
+File::isDirectoryName(const char *rawPathRef) {
+#ifndef __TURBOC__
+    struct stat status;
+    return stat(rawPathRef, &status) == 0 && S_ISDIR(status.st_mode);
+#else
+    // The `stat` of DOS fails for some names of directories: it is read
     int openError = 0;
     if ( canOpenWithMode(rawPathRef, "rb", &openError) ) {
         errno = 0;
@@ -206,6 +211,7 @@ File::isDirectoryByReadProbe(const char *rawPathRef) {
         return TRUE;
     }
     return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
+#endif
 }
 
 File::File(const char *pathRef):
@@ -290,6 +296,10 @@ File::exists() const {
         return FALSE;
     }
 
+#ifndef __TURBOC__
+    struct stat status;
+    return stat(rawPathRef, &status) == 0;
+#else
     int readError = 0;
     if ( canOpenWithMode(rawPathRef, "rb", &readError) ) {
         return TRUE;
@@ -297,7 +307,8 @@ File::exists() const {
     if ( readError == EACCES || readError == EPERM || readError == EISDIR ) {
         return TRUE;
     }
-    return isDirectoryByReadProbe(rawPathRef);
+    return isDirectoryName(rawPathRef);
+#endif
 }
 
 BOOLEAN
@@ -309,7 +320,7 @@ File::isDirectory() const {
         return FALSE;
     }
 
-    return isDirectoryByReadProbe(rawPathRef);
+    return isDirectoryName(rawPathRef);
 }
 
 BOOLEAN
@@ -354,7 +365,7 @@ File::mkdirs() const {
         return FALSE;
     }
 
-    if ( isDirectoryByReadProbe(rawPathRef) ) {
+    if ( isDirectoryName(rawPathRef) ) {
         return TRUE;
     }
 
@@ -375,7 +386,7 @@ File::mkdirs() const {
     const BOOLEAN created = (mkdir(tmp, 0775) == 0);
     delete[] tmp;
 
-    return created || isDirectoryByReadProbe(rawPathRef);
+    return created || isDirectoryName(rawPathRef);
 }
 
 BOOLEAN

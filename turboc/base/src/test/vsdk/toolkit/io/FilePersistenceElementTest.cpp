@@ -242,12 +242,14 @@ TEST(FilePersistenceElementTest, shortRead)
     EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, nullStatus);
 }
 
-TEST(FilePersistenceElementTest, missingFileIsAnError)
+TEST(FilePersistenceElementTest, closedFileIsAnError)
 {
     // 1. Arrange
-    FileInputStream is("/nonexistent/vitral/file");
+    FileInputStream is("/dev/null");
+    is.close();
     unsigned char buffer[4];
-    FileOutputStream os("/nonexistent/vitral/file");
+    FileOutputStream os("/dev/null");
+    os.close();
 
     // Action
     const int readStatus = FilePersistenceElement::readBytesChecked(is, buffer, 4);

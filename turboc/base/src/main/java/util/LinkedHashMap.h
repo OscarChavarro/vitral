@@ -4,9 +4,10 @@
 #include <stddef.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/lang/Object.h"
+#include "java/util/Map.h"
 #include "java/util/ConcurrentModificationException.h"
 #include "java/util/Objects.h"
+#include "java/util/Optional.h"
 #include "java/util/_LinkedHashTable.h"
 #include "java/util/_LinkedHashView.h"
 #include "java/util/_NullValue.h"
@@ -20,12 +21,12 @@ present does not change its place. The class of a key must declare
 
 C++ port notes: `get`, `putIfAbsent` and `computeIfAbsent` give a pointer to
 the value, null when Java gives null. An entry does not move while its key is
-in the map. `put` and `remove` do not give the previous value, which would be
-a copy. A value that is a null pointer is the null of Java (see
+in the map. `put` and `remove` give a copy of the previous value in an
+`Optional`. A value that is a null pointer is the null of Java (see
 `_NullValue.h`). The order of access of Java (`removeEldestEntry`) is not here.
 */
 template <class K, class V>
-class LinkedHashMap: public Object {
+class LinkedHashMap: public Map<K, V> {
   private:
     _LinkedHashTable<K, V> table;
 
@@ -37,7 +38,7 @@ class LinkedHashMap: public Object {
     */
     explicit LinkedHashMap(long initialCapacity): table(initialCapacity) {}
 
-    LinkedHashMap(const LinkedHashMap<K, V> &other): Object(), table(other.table) {}
+    LinkedHashMap(const LinkedHashMap<K, V> &other): Map<K, V>(), table(other.table) {}
 
     ~LinkedHashMap() {}
 
@@ -65,9 +66,9 @@ class LinkedHashMap: public Object {
     V getOrDefault(const K &key, const V &defaultValue) const;
 
     /**
-    @return true if the key was not present before
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN put(const K &key, const V &value);
+    Optional<V> put(const K &key, const V &value);
 
     /**
     Puts the value only when the key is not present, or when its value is a
@@ -94,9 +95,9 @@ class LinkedHashMap: public Object {
     void putAll(const LinkedHashMap<K, V> &other);
 
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN remove(const K &key) { return table.remove(key); }
+    Optional<V> remove(const K &key);
 
     /**
     @return the entries, in the order of insertion: a view of the map, as in

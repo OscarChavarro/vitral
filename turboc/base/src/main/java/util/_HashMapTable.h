@@ -31,6 +31,8 @@ class _HashMapTable {
     _HashMapNode **buckets;
     long bucketCount;
     long elementCount;
+    // Changes of the entries, for the iterators
+    long modificationCount;
     // Size that doubles the table; the first capacity while there is no table
     long threshold;
     KeyOrder keyOrder;
@@ -62,6 +64,14 @@ class _HashMapTable {
 
     long getBucketCount() const { return bucketCount; }
     long getElementCount() const { return elementCount; }
+    long getModificationCount() const { return modificationCount; }
+
+    /// ARENA (return): first entry in the order of the table, or null; owned by the `HashMap`.
+    const _HashMapNode *getFirst() const { return firstFrom(0); }
+    /// ARENA (return): first entry from a bucket on, or null; owned by the `HashMap`.
+    const _HashMapNode *firstFrom(long index) const;
+    /// ARENA: `nodeRef`: entry of the table. Return: the next one in the order of the table, or null.
+    const _HashMapNode *getFollowing(const _HashMapNode *nodeRef) const;
 
     /// ARENA (return): first entry of the bucket, or null; owned by the `HashMap`.
     _HashMapNode *getBucket(long index) const { return buckets[index]; }

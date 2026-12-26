@@ -28,7 +28,6 @@ private:
     BOOLEAN grow(long int minCapacity);
     void copyFrom(const ArrayList& other);
     void addRemaining(Iterator<T> elements);
-    T removeAt(long int pos);
 
     // The functions of `iterator()`
     /// BORROW: `listRef`: valid during the call; never deleted here.
@@ -112,6 +111,12 @@ public:
     @return the removed element
     */
     T remove(long int pos);
+
+    /**
+    The same as `remove(long)`, with a name that is not ambiguous for the
+    lists of `long`.
+    */
+    T removeAt(long int pos);
 
     /**
     As Java `List.remove(Object)`: removes the first element equal

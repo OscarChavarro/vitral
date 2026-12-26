@@ -9,6 +9,7 @@
 #include "java/lang/Integer.h"
 #include "java/lang/Long.h"
 #include "java/lang/NumberFormatException.h"
+#include "java/lang/_FloatingDecimal.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 
 
@@ -103,81 +104,8 @@ double Double::parseDouble(const String& text)
 
 String Double::toString(double value)
 {
-    if ( Cpp98Support::isNaN(value) ) {
-        return "NaN";
-    }
-    if ( Cpp98Support::isInfinite(value) ) {
-        return value > 0 ? "Infinity" : "-Infinity";
-    }
-    if ( value == 0.0 ) {
-        return Cpp98Support::signBit(value) ? "-0.0" : "0.0";
-    }
-
-    // Shortest mantissa that reads back as the same number
-    char buffer[64];
-    int precision;
-    for ( precision = 1; precision <= 17; precision++ ) {
-        snprintf(buffer, sizeof(buffer), "%.*e", precision - 1, value);
-        if ( strtod(buffer, NULL) == value ) {
-            break;
-        }
-    }
-
-    // buffer is "[-]d.ddde[+-]xx": split digits and exponent
-    BOOLEAN negative = buffer[0] == '-';
-    /// BORROW: array `buffer`; valid in this function; never deleted here.
-    const char* pRef = negative ? buffer + 1 : buffer;
-    char digits[32];
-    int digitCount = 0;
-    while ( *pRef != 'e' && *pRef != '\0' ) {
-        if ( *pRef != '.' ) {
-            digits[digitCount++] = *pRef;
-        }
-        pRef++;
-    }
-    digits[digitCount] = '\0';
-    int exponent = (*pRef == 'e') ? atoi(pRef + 1) : 0;
-    while ( digitCount > 1 && digits[digitCount - 1] == '0' ) {
-        digits[--digitCount] = '\0';
-    }
-
-    String out = negative ? "-" : "";
-    char one[2] = {'\0', '\0'};
-    double magnitude = fabs(value);
-
-    if ( magnitude >= 1e-3 && magnitude < 1e7 ) {
-        if ( exponent >= 0 ) {
-            int i;
-            for ( i = 0; i <= exponent; i++ ) {
-                one[0] = i < digitCount ? digits[i] : '0';
-                out += one;
-            }
-            out += ".";
-            if ( exponent + 1 >= digitCount ) {
-                out += "0";
-            }
-            else {
-                out += digits + exponent + 1;
-            }
-        }
-        else {
-            out += "0.";
-            int i;
-            for ( i = 0; i < -exponent - 1; i++ ) {
-                out += "0";
-            }
-            out += digits;
-        }
-        return out;
-    }
-
-    one[0] = digits[0];
-    out += one;
-    out += ".";
-    out += digitCount > 1 ? ((const char *)(digits + 1)) : "0";
-    out += "E";
-    out += String::valueOf(exponent);
-    return out;
+    return _FloatingDecimal::toString(value, _FloatingDecimal::DOUBLE_PRECISION,
+        _FloatingDecimal::DOUBLE_MIN_EXPONENT);
 }
 
 /**
@@ -287,3 +215,24 @@ BOOLEAN Double::isFinite(double value)
 {
     return value >= -MAX_VALUE && value <= MAX_VALUE;
 }
+
+#ifdef VSDK_HAS_LONG_LONG
+long long Double::doubleToRawLongBits(double value)
+{
+    long long bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+long long Double::doubleToLongBits(double value)
+{
+    return isNaN(value) ? VSDK_LL(0x7ff8000000000000) : doubleToRawLongBits(value);
+}
+
+double Double::longBitsToDouble(long long bits)
+{
+    double value;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+#endif

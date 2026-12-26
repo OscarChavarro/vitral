@@ -23,7 +23,8 @@ static int findText(const String& text, const char* needleRef, int fromIndex = 0
 }
 
 WebSocketClient::WebSocketClient(Socket* socket)
-    : socket(socket), open(socket != 0 && socket->isConnected())
+    : socket(socket), open(socket != 0 && socket->isConnected()),
+      closeStatusCode(1006), closeReason()
 {
 }
 
@@ -114,6 +115,18 @@ BOOLEAN WebSocketClient::readText(String* outPayloadRef)
         }
 
         if ( opcode == 8 ) {
+            // The code and the reason are optional, and at most 125 bytes
+            closeStatusCode = 1005;
+            unsigned char closing[126];
+            if ( payloadLen >= 2 && payloadLen <= 125 && readExact(socket, closing, (int)payloadLen) ) {
+                unsigned long long j;
+                for ( j = 0; j < payloadLen; j++ ) {
+                    closing[j] = (unsigned char)(closing[j] ^ mask[j % 4]);
+                }
+                closing[payloadLen] = '\0';
+                closeStatusCode = closing[0] * 256 + closing[1];
+                closeReason = String((const char*)(closing + 2));
+            }
             open = FALSE;
             return FALSE;
         }
@@ -184,6 +197,63 @@ BOOLEAN WebSocketClient::sendClose(int statusCode, const String& reason)
     }
 #endif
     return sent;
+}
+
+BOOLEAN WebSocketClient::sendMessage(BOOLEAN isText, const unsigned char* bytesRef, int length)
+{
+    if ( socket == 0 || !open || length < 0 ) {
+        return FALSE;
+    }
+
+    // With a zero mask, as in `sendClose`
+    unsigned char header[14];
+    int size = 2;
+    header[0] = isText ? 0x81 : 0x82;
+    if ( length < 126 ) {
+        header[1] = (unsigned char)(0x80 | length);
+    }
+    else if ( (long)length < 65536L ) {
+        header[1] = 0x80 | 126;
+        header[2] = (unsigned char)(length >> 8);
+        header[3] = (unsigned char)(length & 0xFF);
+        size = 4;
+    }
+    else {
+        header[1] = 0x80 | 127;
+        int i;
+        for ( i = 0; i < 8; i++ ) {
+            header[2 + i] = i < 4 ? 0 : (unsigned char)(((unsigned long)length >> (56 - 8 * i)) & 0xFF);
+        }
+        size = 10;
+    }
+    memset(header + size, 0, 4);
+    size += 4;
+
+    BOOLEAN sent = FALSE;
+    try {
+        /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
+        OutputStream* outputRef = socket->getOutputStream();
+        outputRef->write(header, 0, size);
+        outputRef->write(bytesRef, 0, length);
+        outputRef->flush();
+        sent = TRUE;
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( ... ) {
+        sent = FALSE;
+    }
+#endif
+    return sent;
+}
+
+int WebSocketClient::getCloseStatusCode() const
+{
+    return closeStatusCode;
+}
+
+const String& WebSocketClient::getCloseReason() const
+{
+    return closeReason;
 }
 
 void WebSocketClient::close()
@@ -264,8 +334,8 @@ BOOLEAN WebSocketClient::sendHandshake(Socket* socketRef, const ParsedUrl& url)
         + "Host: " + url.host + "\r\n"
         + "Upgrade: websocket\r\n"
         + "Connection: Upgrade\r\n"
-        + "Sec-WebSocketClient-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
-        + "Sec-WebSocketClient-Version: 13\r\n\r\n";
+        + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+        + "Sec-WebSocket-Version: 13\r\n\r\n";
 
     /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
     OutputStream* outputRef = socketRef->getOutputStream();

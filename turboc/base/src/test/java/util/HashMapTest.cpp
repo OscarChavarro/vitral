@@ -96,31 +96,31 @@ TEST(HashMapTest, PutGetReplaceAndRemove)
     HashMap<String, int> map;
 
     // Action
-    const BOOLEAN addedOne = map.put(String("one"), 1);
-    const BOOLEAN addedTwo = map.put(String("two"), 2);
+    const Optional<int> addedOne = map.put(String("one"), 1);
+    const Optional<int> addedTwo = map.put(String("two"), 2);
 
     // Assert
-    EXPECT_TRUE(addedOne);
-    EXPECT_TRUE(addedTwo);
+    EXPECT_TRUE(addedOne.isEmpty());
+    EXPECT_TRUE(addedTwo.isEmpty());
     EXPECT_EQ(2, map.size());
     ASSERT_NE((int *)NULL, map.get(String("one")));
     EXPECT_EQ(1, *map.get(String("one")));
 
     // Action
-    const BOOLEAN added = map.put(String("one"), 11);
+    const Optional<int> added = map.put(String("one"), 11);
 
     // Assert
-    EXPECT_TRUE(added);
+    EXPECT_EQ(1, added.get());
     EXPECT_EQ(2, map.size());
     EXPECT_EQ(11, *map.get(String("one")));
 
     // Action
-    const BOOLEAN removed = map.remove(String("one"));
-    const BOOLEAN removedAgain = map.remove(String("one"));
+    const Optional<int> removed = map.remove(String("one"));
+    const Optional<int> removedAgain = map.remove(String("one"));
 
     // Assert
-    EXPECT_TRUE(removed);
-    EXPECT_FALSE(removedAgain);
+    EXPECT_EQ(11, removed.get());
+    EXPECT_TRUE(removedAgain.isEmpty());
     EXPECT_EQ(1, map.size());
     EXPECT_EQ((int *)NULL, map.get(String("one")));
     EXPECT_EQ(2, *map.get(String("two")));
@@ -169,7 +169,7 @@ TEST(HashMapTest, ManyKeysSurviveRehashing)
 
     // Action / Assert
     for ( i = 0; i < 5000; i++ ) {
-        ASSERT_TRUE(map.put(keyFor(i), i));
+        ASSERT_FALSE(map.put(keyFor(i), i).isPresent());
     }
 
     // Assert
@@ -182,7 +182,7 @@ TEST(HashMapTest, ManyKeysSurviveRehashing)
 
     // Action / Assert
     for ( i = 0; i < 5000; i += 2 ) {
-        EXPECT_TRUE(map.remove(keyFor(i)));
+        EXPECT_TRUE(map.remove(keyFor(i)).isPresent());
     }
 
     // Assert
@@ -205,10 +205,10 @@ TEST(HashMapTest, ClearKeepsTheMapUsable)
     EXPECT_EQ((int *)NULL, map.get(String("a")));
 
     // Action
-    const BOOLEAN added = map.put(String("b"), 2);
+    const Optional<int> added = map.put(String("b"), 2);
 
     // Assert
-    EXPECT_TRUE(added);
+    EXPECT_TRUE(added.isEmpty());
     EXPECT_EQ(2, *map.get(String("b")));
 }
 
@@ -419,7 +419,7 @@ TEST(HashMapTest, CollidingKeysMakeATreeAndGoBackToAList)
 
     // Action
     for ( i = 0; i < 12; i += 5 ) {
-        EXPECT_TRUE(map.remove(collidingKeyFor(i)));
+        EXPECT_TRUE(map.remove(collidingKeyFor(i)).isPresent());
     }
 
     // Assert
@@ -427,7 +427,7 @@ TEST(HashMapTest, CollidingKeysMakeATreeAndGoBackToAList)
 
     // Action
     for ( i = 0; i < 5; i++ ) {
-        EXPECT_TRUE(map.remove(collidingKeyFor(removedLast[i])));
+        EXPECT_TRUE(map.remove(collidingKeyFor(removedLast[i])).isPresent());
     }
 
     // Assert

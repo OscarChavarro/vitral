@@ -5,6 +5,7 @@
 
 #include "java/io/File.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/lang/StringBuilder.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -149,7 +150,14 @@ FileUncompressWrapper::openInputStreamCompressWrapper(const char *fileNameRef, i
     } else {
         File file(fileNameRef);
         if ( file.isFile() && file.canRead() ) {
-            stream = new FileInputStream(fileNameRef);
+            try {
+                stream = new FileInputStream(fileNameRef);
+            }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+            catch ( const FileNotFoundException & ) {
+                // Reported below
+            }
+#endif
         }
     }
 
@@ -176,8 +184,16 @@ FileUncompressWrapper::openOutputStreamCompressWrapper(const char *fileNameRef, 
         stream = openPipeOutputStream(command);
     } else if ( !File(fileNameRef).isDirectory() ) {
         /// OWN: deleted in this function, returned to the caller.
-        FileOutputStream *file = new FileOutputStream(fileNameRef);
-        if ( file->getFD().valid() ) {
+        FileOutputStream *file = NULL;
+        try {
+            file = new FileOutputStream(fileNameRef);
+        }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        catch ( const FileNotFoundException & ) {
+            // Reported below
+        }
+#endif
+        if ( file != NULL && file->getFD().valid() ) {
             stream = file;
         } else {
             delete file;

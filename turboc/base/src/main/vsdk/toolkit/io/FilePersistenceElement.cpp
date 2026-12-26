@@ -5,6 +5,7 @@
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/lang/StringBuilder.h"
@@ -1581,26 +1582,33 @@ FilePersistenceElement::open(const char *fileNameRef, OpenMode mode)
     }
     /// OWN: returned to the caller.
     FilePersistenceElement *element = NULL;
-    if ( mode == OPEN_WRITE ) {
-        /// OWN: deleted in this function, handed to `ownedOutput`.
-        FileOutputStream *stream = new FileOutputStream(fileNameRef);
-        if ( !stream->getFD().valid() ) {
-            delete stream;
-            return NULL;
+    try {
+        if ( mode == OPEN_WRITE ) {
+            /// OWN: deleted in this function, handed to `ownedOutput`.
+            FileOutputStream *stream = new FileOutputStream(fileNameRef);
+            if ( !stream->getFD().valid() ) {
+                delete stream;
+                return NULL;
+            }
+            element = new FilePersistenceElement(stream);
+            element->ownedOutput = stream;
         }
-        element = new FilePersistenceElement(stream);
-        element->ownedOutput = stream;
-    }
-    else {
-        /// OWN: deleted in this function, handed to `ownedInput`.
-        FileInputStream *stream = new FileInputStream(fileNameRef);
-        if ( !stream->getFD().valid() ) {
-            delete stream;
-            return NULL;
+        else {
+            /// OWN: deleted in this function, handed to `ownedInput`.
+            FileInputStream *stream = new FileInputStream(fileNameRef);
+            if ( !stream->getFD().valid() ) {
+                delete stream;
+                return NULL;
+            }
+            element = new FilePersistenceElement(stream);
+            element->ownedInput = stream;
         }
-        element = new FilePersistenceElement(stream);
-        element->ownedInput = stream;
     }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
+        return NULL;
+    }
+#endif
     return element;
 }
 

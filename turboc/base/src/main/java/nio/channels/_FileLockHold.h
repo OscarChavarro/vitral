@@ -1,0 +1,15 @@
+#ifndef __FILE_LOCK_HOLD__
+#define __FILE_LOCK_HOLD__
+
+/**
+The place of a `FileChannel` in the locks of this program, while it has the
+lock of its file (internal to `FileChannel` and `FileLock`, as the
+`FileLockTable` of the JDK). Deleting it frees the place. It is an interface,
+so the programs without `FileLock` do not need its code.
+*/
+class _FileLockHold {
+  public:
+    virtual ~_FileLockHold() {}
+};
+
+#endif

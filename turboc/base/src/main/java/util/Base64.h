@@ -7,23 +7,36 @@
 /**
 Emulation of `java.util.Base64`, with the basic alphabet of RFC 4648 and
 padding.
-
-C++ port note: there are no encoder and decoder objects: the methods of
-`Base64.getEncoder()` and `Base64.getDecoder()` are static here.
 */
 class Base64 {
+  private:
+    // No objects: declared and not defined
+    Base64();
+
   public:
     /**
-    As Java `Base64.getEncoder().encodeToString`.
+    Emulation of `java.util.Base64.Encoder`.
     */
-    /// BORROW: `bytesRef`: valid during the call; never deleted here.
-    static String encodeToString(const unsigned char *bytesRef, int length);
+    class Encoder {
+      public:
+        /// BORROW: `bytesRef`: valid during the call; never deleted here.
+        String encodeToString(const unsigned char *bytesRef, int length) const;
+    };
 
     /**
-    As Java `Base64.getDecoder().decode`.
-    @throws IllegalArgumentException if the text is not in Base64
+    Emulation of `java.util.Base64.Decoder`.
     */
-    static ArrayList<unsigned char> decode(const String &text);
+    class Decoder {
+      public:
+        /**
+        As in Java, the padding may be absent, but not incomplete.
+        @throws IllegalArgumentException if the text is not in Base64
+        */
+        ArrayList<unsigned char> decode(const String &text) const;
+    };
+
+    static Encoder getEncoder() { return Encoder(); }
+    static Decoder getDecoder() { return Decoder(); }
 };
 
 #endif

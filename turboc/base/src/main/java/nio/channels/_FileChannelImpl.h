@@ -17,6 +17,9 @@ class _FileChannelImpl : public FileChannel {
     void
     setStream(FILE *fileStreamRef)
     {
+        if ( fileStreamRef == NULL ) {
+            _dropLockHold();
+        }
         streamRef = fileStreamRef;
     }
 };

@@ -101,13 +101,18 @@ SOURCES = \
     src/main/java/lang/Character.cpp \
     src/main/java/lang/Float.cpp \
     src/main/java/lang/Double.cpp \
+    src/main/java/lang/_FloatingDecimal.cpp \
     src/main/java/lang/StringBuilder.cpp \
+    src/main/java/lang/StringBuffer.cpp \
+    src/main/java/lang/StackTraceElement.cpp \
+    src/main/java/lang/ClassLoader.cpp \
     src/main/java/lang/ProcessBuilder.cpp \
     src/main/java/lang/Thread.cpp \
     src/main/java/io/InputStream.cpp \
     src/main/java/io/OutputStream.cpp \
     src/main/java/io/File.cpp \
     src/main/java/io/FileInputStream.cpp \
+    src/main/java/io/_FileOpener.cpp \
     src/main/java/io/FileOutputStream.cpp \
     src/main/java/io/RandomAccessFile.cpp \
     src/main/java/io/ByteArrayInputStream.cpp \
@@ -121,12 +126,19 @@ SOURCES = \
     src/main/java/io/InputStreamReader.cpp \
     src/main/java/io/FileReader.cpp \
     src/main/java/io/StreamTokenizer.cpp \
+    src/main/java/io/DataInputStream.cpp \
+    src/main/java/io/DataOutputStream.cpp \
+    src/main/java/io/PushbackInputStream.cpp \
+    src/main/java/io/StringReader.cpp \
+    src/main/java/io/ObjectInputStream.cpp \
+    src/main/java/io/ObjectOutputStream.cpp \
     src/main/java/nio/file/Files.cpp \
     src/main/java/nio/file/Path.cpp \
     src/main/java/nio/Buffer.cpp \
     src/main/java/nio/ByteBuffer.cpp \
     src/main/java/nio/channels/DatagramChannel.cpp \
     src/main/java/nio/channels/FileChannel.cpp \
+    src/main/java/nio/channels/FileLock.cpp \
     src/main/java/security/MessageDigest.cpp \
     src/main/java/security/_Sha1MessageDigest.cpp \
     src/main/java/security/SecureRandom.cpp \
@@ -140,6 +152,12 @@ SOURCES = \
     src/main/java/net/_SocketOutputStream.cpp \
     src/main/java/net/_SocketWait.cpp \
     src/main/java/net/Socket.cpp \
+    src/main/java/net/http/HttpRequest.cpp \
+    src/main/java/net/http/HttpResponse.cpp \
+    src/main/java/net/http/HttpClient.cpp \
+    src/main/java/net/http/WebSocket.cpp \
+    src/main/java/text/DecimalFormat.cpp \
+    src/main/java/text/SimpleDateFormat.cpp \
     src/main/java/util/Base64.cpp \
     src/main/java/util/Formatter.cpp \
     src/main/java/util/_CFormatter.cpp \
@@ -149,6 +167,8 @@ SOURCES = \
     src/main/java/util/concurrent/locks/ReentrantLock.cpp \
     src/main/java/util/_HashMapTable.cpp \
     src/main/java/util/StringTokenizer.cpp \
+    src/main/java/util/Date.cpp \
+    src/main/java/util/zip/GZIPInputStream.cpp \
     src/main/java/util/regex/Pattern.cpp \
     src/main/java/util/concurrent/Executors.cpp \
     src/main/vsdk/toolkit/gui/KeyEvent.cpp \
@@ -168,6 +188,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp \
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp \
+    src/main/vsdk/toolkit/io/json/JsonWriter.cpp \
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp \
     src/main/vsdk/toolkit/gui/HudIcon.cpp \
     src/main/vsdk/toolkit/gui/TextVisualConfiguration.cpp \

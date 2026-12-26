@@ -55,7 +55,7 @@ TERNARY_RE = re.compile(r"\?[^;]*(?:\bString\s*\(|(?<!new )\b[A-Z]\w*\s*\(\s*\))
 DIRECTIVE_RE = re.compile(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b\s*(.*?)\s*$")
 DEFAULT_ROOTS = ("base/src/main", "dos/src/main", "bgi/src", "testsuite/BGIExamples", "testsuite/OfflineExamples")
 # Sources of base that the DOS batches do not compile (see map_to_83.py)
-EXCLUDED = ("java/net/", "DatagramChannel", "java/util/regex/", "TangibleInterfaceNetworkClient",
+EXCLUDED = ("java/net/", "DatagramChannel", "FileLock", "java/util/regex/", "TangibleInterfaceNetworkClient",
             "WebSocketClient")
 
 

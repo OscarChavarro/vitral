@@ -1,4 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/io/OutputStream.h"
@@ -23,7 +24,15 @@ LogFile::open(const String &fileName)
 {
     close();
     /// OWN: deleted in this function, handed to `ownedStream`.
-    FileOutputStream *file = new FileOutputStream(fileName.c_str());
+    FileOutputStream *file = NULL;
+    try {
+        file = new FileOutputStream(fileName.c_str());
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
+        return FALSE;
+    }
+#endif
     if ( !file->getFD().valid() ) {
         delete file;
         return FALSE;

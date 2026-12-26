@@ -1,6 +1,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/util/TreeMap.h"
+#include "java/util/StringTokenizer.h"
+#include "java/util/NoSuchElementException.h"
+#include "java/util/ArrayDeque.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -74,6 +78,30 @@ TEST(JdkCollectionsApiTest, SwapExchangesTwoPositions)
     // Assert
     EXPECT_EQ(3, list.get(0));
     EXPECT_EQ(1, list.get(2));
+}
+
+TEST(JdkCollectionsApiTest, EmptyDequeAndTokenizer)
+{
+    ArrayDeque<int> deque;
+    EXPECT_THROW(deque.pop(), NoSuchElementException);
+    EXPECT_THROW(deque.removeFirst(), NoSuchElementException);
+    EXPECT_THROW(deque.removeLast(), NoSuchElementException);
+    deque.push(5);
+    EXPECT_EQ(5, deque.pop());
+    EXPECT_EQ(0, deque.peekFirst());
+    EXPECT_EQ(0, deque.peekLast());
+    EXPECT_EQ(0, deque.size());
+    StringTokenizer tokenizer(" ,", " ,");
+    EXPECT_THROW(tokenizer.nextToken(), NoSuchElementException);
+}
+
+TEST(JdkCollectionsApiTest, TreeMapGivesThePreviousValue)
+{
+    TreeMap<int, int> map;
+    EXPECT_TRUE(map.put(1, 10).isEmpty());
+    EXPECT_EQ(10, map.put(1, 11).get());
+    EXPECT_EQ(11, map.remove(1).get());
+    EXPECT_TRUE(map.remove(1).isEmpty());
 }
 
 VITRAL_TEST_MAIN()

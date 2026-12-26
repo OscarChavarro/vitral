@@ -41,8 +41,8 @@ also run without exceptions (Turbo C++ 3.0)
 static BOOLEAN parseDouble(const String& text, double* outValueRef);
 
 /**
-Emulation of `Double.toString`: the shortest decimal text that reads
-back as the same number, with at least one decimal digit ("10.0"), in
+Emulation of `Double.toString`: the decimal text of the JDK 17, that
+reads back as the same number, with at least one decimal digit ("10.0"), in
 computerized scientific notation ("1.0E7") for magnitudes out of
 [1e-3, 1e7).
 @param value number to write
@@ -59,6 +59,27 @@ Emulation of `Double.compare`: a total order where -0.0 is smaller than
 greater than `d2`
 */
 static int compare(double d1, double d2);
+
+#ifdef VSDK_HAS_LONG_LONG
+// C++ port note: not in Turbo C++ 3.0, whose `long long` has 32 bits
+/**
+Emulation of `Double.doubleToRawLongBits`: the bits of the number in
+the IEEE 754 format, with the payload of a NaN as it is.
+*/
+static long long doubleToRawLongBits(double value);
+
+/**
+Emulation of `Double.doubleToLongBits`: the bits of the number in the
+IEEE 754 format; 0x7ff8000000000000 for any NaN.
+*/
+static long long doubleToLongBits(double value);
+
+/**
+Emulation of `Double.longBitsToDouble`.
+@param bits a number in the IEEE 754 format
+*/
+static double longBitsToDouble(long long bits);
+#endif
 };
 
 

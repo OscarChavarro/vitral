@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/lang/Object.h"
+#include "java/util/Set.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Iterator.h"
 #include "java/util/NoSuchElementException.h"
@@ -15,7 +15,7 @@ natural order (`compareTo`, or `operator<` for the primitive types), and
 `iterator()` gives them in that order.
 */
 template <class T>
-class TreeSet : public Object {
+class TreeSet: public Set<T> {
   private:
     ArrayList<T> elements;
 
@@ -32,6 +32,7 @@ class TreeSet : public Object {
     long size() const;
     BOOLEAN isEmpty() const;
     BOOLEAN contains(const T &element) const;
+    ArrayList<T> toArray() const { return elements; }
 
     /**
     @return true if the element was not present before

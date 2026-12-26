@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/regex/Matcher.h"
 #include "java/util/regex/Pattern.h"
+#include "java/util/regex/PatternSyntaxException.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IllegalStateException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
@@ -139,8 +140,8 @@ _CompiledExpression::_CompiledExpression(const char *javaRegexRef)
         char message[256];
         regerror(status, &expression, message, sizeof(message));
         regfree(&expression);
-        throw IllegalArgumentException(
-            String("Invalid regular expression: ") + message);
+        throw PatternSyntaxException(
+            String("Invalid regular expression: ") + message, javaRegexRef, -1);
     }
 }
 

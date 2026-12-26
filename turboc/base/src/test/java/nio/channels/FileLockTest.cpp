@@ -1,0 +1,100 @@
+#include <stdlib.h>
+
+#include <string.h>
+#include <unistd.h>
+
+#include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/VitralTest.h"
+
+#include "java/io/FileOutputStream.h"
+#include "java/lang/String.h"
+#include "java/nio/channels/ClosedChannelException.h"
+#include "java/nio/channels/FileChannel.h"
+#include "java/nio/channels/FileLock.h"
+#include "java/nio/channels/OverlappingFileLockException.h"
+
+// The exclusive lock of a file, between its streams and other programs.
+
+class FileLockTest {
+  protected:
+    char path[64];
+
+  public:
+    FileLockTest()
+    {
+        strcpy(path, "/tmp/vitralFileLockXXXXXX");
+        const int descriptor = mkstemp(path);
+        if ( descriptor >= 0 ) {
+            close(descriptor);
+        }
+    }
+
+    ~FileLockTest() { unlink(path); }
+
+    // Exit status of the shell command `flock`, which asks for the same lock
+    int lockFromShell() const
+    {
+        const String command = String("flock --nonblock ") + path + " true";
+        return system(command.c_str());
+    }
+};
+
+TEST_F(FileLockTest, isRefusedWhileAnotherStreamHasIt)
+{
+    FileOutputStream first(path);
+    FileLock *lock = first.getChannel()->tryLock();
+    ASSERT_NE(lock, NULL);
+    EXPECT_TRUE(lock->isValid());
+
+    FileOutputStream second(path);
+    EXPECT_THROW(second.getChannel()->tryLock(), OverlappingFileLockException);
+    EXPECT_THROW(first.getChannel()->tryLock(), OverlappingFileLockException);
+
+    lock->release();
+    EXPECT_FALSE(lock->isValid());
+    lock->release();
+    FileLock *next = second.getChannel()->tryLock();
+    EXPECT_NE(next, NULL);
+    delete next;
+    delete lock;
+}
+
+TEST_F(FileLockTest, isReleasedWhenTheStreamIsClosed)
+{
+    FileOutputStream first(path);
+    FileLock *lock = first.getChannel()->tryLock();
+    ASSERT_NE(lock, NULL);
+    first.close();
+    EXPECT_FALSE(lock->isValid());
+    EXPECT_THROW(lock->release(), ClosedChannelException);
+    delete lock;
+
+    FileOutputStream second(path);
+    FileLock *next = second.getChannel()->tryLock();
+    EXPECT_NE(next, NULL);
+    delete next;
+}
+
+TEST_F(FileLockTest, isTheOneOfTheShellCommand)
+{
+    if ( system("command -v flock > /dev/null") != 0 ) {
+        GTEST_SKIP();
+    }
+    FileOutputStream stream(path);
+    EXPECT_EQ(lockFromShell(), 0);
+    FileLock *lock = stream.getChannel()->tryLock();
+    ASSERT_NE(lock, NULL);
+    EXPECT_NE(lockFromShell(), 0);
+    lock->release();
+    EXPECT_EQ(lockFromShell(), 0);
+    delete lock;
+}
+
+TEST_F(FileLockTest, needsAnOpenChannel)
+{
+    FileOutputStream stream(path);
+    stream.close();
+    EXPECT_THROW(stream.getChannel()->tryLock(), ClosedChannelException);
+}
+
+VITRAL_TEST_MAIN()

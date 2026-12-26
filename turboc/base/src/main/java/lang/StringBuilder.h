@@ -3,9 +3,10 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Appendable.h"
+#include "java/lang/CharSequence.h"
 #include "java/lang/String.h"
 
-class StringBuilder : public Appendable {
+class StringBuilder : public Appendable, public CharSequence {
   private:
 /// OWN: deleted in `StringBuilder::dispose`, `StringBuilder::ensureCapacity`.
 char *value;
@@ -46,6 +47,12 @@ length() const;
 
 char
 charAt(int index) const;
+
+/**
+@throws StringIndexOutOfBoundsException when the range is not in the text
+*/
+String
+subSequence(int start, int end) const;
 
 /**
 As Java `StringBuilder.setLength`: truncates the text, or extends it

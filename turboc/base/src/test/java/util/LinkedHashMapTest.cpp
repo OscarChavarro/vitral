@@ -106,9 +106,9 @@ TEST(LinkedHashMapTest, IteratesInTheOrderOfInsertion)
 TEST(LinkedHashMapTest, PutOfAPresentKeyChangesTheValueAndKeepsThePlace)
 {
     TextMap map;
-    EXPECT_TRUE(map.put(String("a"), 1));
-    EXPECT_TRUE(map.put(String("b"), 2));
-    EXPECT_FALSE(map.put(String("a"), 3));
+    EXPECT_FALSE(map.put(String("a"), 1).isPresent());
+    EXPECT_FALSE(map.put(String("b"), 2).isPresent());
+    EXPECT_EQ(1, map.put(String("a"), 3).get());
     EXPECT_EQ(2, map.size());
     ASSERT_TRUE(map.get(String("a")) != NULL);
     EXPECT_EQ(3, *map.get(String("a")));
@@ -206,8 +206,8 @@ TEST(LinkedHashMapTest, RemovedKeyGoesToTheEndWhenItIsPutAgain)
     map.put(1, 1);
     map.put(2, 2);
     map.put(3, 3);
-    EXPECT_TRUE(map.remove(1));
-    EXPECT_FALSE(map.remove(1));
+    EXPECT_TRUE(map.remove(1).isPresent());
+    EXPECT_FALSE(map.remove(1).isPresent());
     map.put(1, 4);
     _LinkedKeyIterator<int, int> iterator = map.keySet().iterator();
     EXPECT_EQ(2, iterator.next());
@@ -225,7 +225,7 @@ TEST(LinkedHashMapTest, KeysOfTheSameBucket)
         map.put(CollidingLinkedKey(i), i);
     }
     for ( i = 0; i < 50; i += 2 ) {
-        EXPECT_TRUE(map.remove(CollidingLinkedKey(i)));
+        EXPECT_TRUE(map.remove(CollidingLinkedKey(i)).isPresent());
     }
     EXPECT_EQ(25, map.size());
     for ( i = 0; i < 50; i++ ) {
@@ -322,9 +322,9 @@ TEST(LinkedHashMapTest, NumbersAreComparedAsTheirBoxes)
     const double zero = 0.0;
     const double nan = Double::NaN;
     map.put(zero, 1);
-    EXPECT_TRUE(map.put(-zero, 2));
-    EXPECT_TRUE(map.put(nan, 3));
-    EXPECT_FALSE(map.put(nan, 4));
+    EXPECT_FALSE(map.put(-zero, 2).isPresent());
+    EXPECT_FALSE(map.put(nan, 3).isPresent());
+    EXPECT_EQ(3, map.put(nan, 4).get());
     EXPECT_EQ(3, map.size());
 }
 

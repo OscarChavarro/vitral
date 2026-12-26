@@ -4,10 +4,11 @@
 #include <stddef.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/lang/Object.h"
+#include "java/util/Map.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Objects.h"
+#include "java/util/Optional.h"
 #include "java/util/_HashMapEntry.h"
 #include "java/util/_HashMapTable.h"
 
@@ -20,12 +21,12 @@ keys does not come from their address.
 
 C++ port notes: `get` gives a pointer to the value, null when the key is
 absent. An entry does not move while its key is in the map. `put` and
-`remove` do not give the previous value, which would be a copy. The keys and
+`remove` give a copy of the previous value in an `Optional`. The keys and
 the values have a default constructor, as the elements of any `ArrayList`:
 the legacy compilers instantiate `keySet` and `values` for every map.
 */
 template <class K, class V>
-class HashMap: public Object {
+class HashMap: public Map<K, V> {
   private:
     typedef _HashMapEntry<K, V> Entry;
 
@@ -65,7 +66,7 @@ class HashMap: public Object {
     }
 
     HashMap(const HashMap &other):
-        Object(),
+        Map<K, V>(),
         table(compareEntries)
     {
         putAll(other);
@@ -105,13 +106,13 @@ class HashMap: public Object {
     const V *get(const K &key) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
     /**
-    @return true (false only without memory, in Turbo C++ 3.0)
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN put(const K &key, const V &value);
+    Optional<V> put(const K &key, const V &value);
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    BOOLEAN remove(const K &key);
+    Optional<V> remove(const K &key);
 
     /**
     @return copy of the keys, in the iteration order of Java's `keySet`
@@ -121,6 +122,11 @@ class HashMap: public Object {
     @return copy of the values, in the iteration order of Java's `values`
     */
     ArrayList<V> values() const;
+
+    /**
+    @return the table (internal to the iterator of `HashSet`)
+    */
+    const _HashMapTable &_getTable() const { return table; }
 };
 
 #include "java/util/HashMap.txx"

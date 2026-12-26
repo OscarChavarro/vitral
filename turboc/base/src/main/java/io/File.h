@@ -22,7 +22,7 @@ canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef =
 
 /// BORROW: `rawPathRef`: valid during the call; never deleted here.
 static BOOLEAN
-isDirectoryByReadProbe(const char *rawPathRef);
+isDirectoryName(const char *rawPathRef);
 
   public:
 /// BORROW: `pathRef`: valid during the call; never deleted here.

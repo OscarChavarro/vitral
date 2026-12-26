@@ -7,6 +7,7 @@
 #include "java/io/BufferedOutputStream.h"
 #include "java/io/File.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -471,6 +472,10 @@ RGBImageUncompressed* ImagePersistence::importRGB(const File& inImageFd) {
 
     if (type->equals("ppm")) {
         String ppmNameStr = inImageFd.getPath();
+        if (inImageFd.isDirectory() || !inImageFd.canRead()) {
+            delete type;
+            return new RGBImageUncompressed();
+        }
         FileInputStream fis(ppmNameStr.c_str());
         BufferedInputStream bis(&fis);
 
@@ -753,9 +758,16 @@ BOOLEAN ImagePersistence::exportPPM(const File& fd, Image* imgRef) {
     }
 
     String ppmExportName = fd.getPath();
-    FileOutputStream fos(ppmExportName.c_str());
-    BufferedOutputStream writer(&fos);
-    return exportPPM(writer, imgRef);
+    try {
+        FileOutputStream fos(ppmExportName.c_str());
+        BufferedOutputStream writer(&fos);
+        return exportPPM(writer, imgRef);
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
+        return FALSE;
+    }
+#endif
 }
 
 BOOLEAN ImagePersistence::exportPPM(OutputStream& os, Image* imgRef) {
@@ -821,9 +833,16 @@ BOOLEAN ImagePersistence::exportRGBE(const File& fd, const RGBImageFloatUncompre
     }
 
     String rgbeExportName = fd.getPath();
-    FileOutputStream fos(rgbeExportName.c_str());
-    BufferedOutputStream writer(&fos);
-    return exportRGBE(writer, imgRef);
+    try {
+        FileOutputStream fos(rgbeExportName.c_str());
+        BufferedOutputStream writer(&fos);
+        return exportRGBE(writer, imgRef);
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
+        return FALSE;
+    }
+#endif
 }
 
 BOOLEAN ImagePersistence::exportRGBE(OutputStream& os, const RGBImageFloatUncompressed* imgRef) {
@@ -832,7 +851,7 @@ BOOLEAN ImagePersistence::exportRGBE(OutputStream& os, const RGBImageFloatUncomp
 
 RGBImageFloatUncompressed* ImagePersistence::importRGBE(const File& inImageFd) {
     String rgbeImportName = inImageFd.getPath();
-    if (!inImageFd.exists()) {
+    if (inImageFd.isDirectory() || !inImageFd.canRead()) {
         Logger::reportMessage("ImagePersistence", Logger::ERROR, "importRGBE",
             String("Cannot open RGBE file ") + rgbeImportName);
         return NULL;
@@ -1078,13 +1097,20 @@ static BOOLEAN writePngFile(const File& fd, Image* imgRef, IndexedColorImageUnco
         fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
         return FALSE;
     }
-    FileOutputStream fos(pngExportName.c_str());
-    if (!fos.getFD().valid()) {
-        fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
-        return FALSE;
+    try {
+        FileOutputStream fos(pngExportName.c_str());
+        if (fos.getFD().valid()) {
+            BufferedOutputStream writer(&fos);
+            return writePng(writer, imgRef, indexedRef);
+        }
     }
-    BufferedOutputStream writer(&fos);
-    return writePng(writer, imgRef, indexedRef);
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const FileNotFoundException & ) {
+        // Reported below
+    }
+#endif
+    fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
+    return FALSE;
 }
 #else
 static BOOLEAN reportPngNotCompiled() {

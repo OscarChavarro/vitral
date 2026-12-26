@@ -36,15 +36,30 @@ LinkedHashMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const {
 }
 
 template <class K, class V>
-BOOLEAN
+Optional<V>
 LinkedHashMap<K, V>::put(const K &key, const V &value) {
     BOOLEAN isNew = FALSE;
     /// ARENA: entry of this map, null only without memory; valid in this function.
     _LinkedHashMapEntry<K, V> *entryRef = table.findOrAdd(key, value, isNew);
-    if ( entryRef != NULL && !isNew ) {
-        entryRef->setValue(value);
+    if ( entryRef == NULL || isNew ) {
+        return Optional<V>();
     }
-    return isNew;
+    Optional<V> previous = Optional<V>::ofNullable(&entryRef->getValue());
+    entryRef->setValue(value);
+    return previous;
+}
+
+template <class K, class V>
+Optional<V>
+LinkedHashMap<K, V>::remove(const K &key) {
+    /// ARENA: entry of this map, or null; valid in this function.
+    _LinkedHashMapEntry<K, V> *entryRef = table.find(key);
+    if ( entryRef == NULL ) {
+        return Optional<V>();
+    }
+    Optional<V> previous = Optional<V>::ofNullable(&entryRef->getValue());
+    table.removeEntry(entryRef);
+    return previous;
 }
 
 template <class K, class V>

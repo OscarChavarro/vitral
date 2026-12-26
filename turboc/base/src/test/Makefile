@@ -56,8 +56,11 @@ HELPER_SOURCES = \
 TESTS = \
     java/io/BufferedReaderTest \
     java/io/ByteArrayStreamsTest \
+    java/io/JdkStreamsApiTest \
     java/io/RandomAccessFileTest \
+    java/lang/FloatTest \
     java/lang/JavaEmulationTest \
+    java/lang/JdkLangApiTest \
     java/lang/ProcessBuilderTest \
     java/lang/RuntimeTest \
     java/lang/StringBuilderTest \
@@ -65,15 +68,19 @@ TESTS = \
     java/lang/ThreadTest \
     java/net/DatagramSocketTest \
     java/net/SocketTest \
+    java/net/http/HttpClientTest \
     java/nio/ByteBufferTest \
     java/nio/channels/DatagramChannelTest \
+    java/nio/channels/FileLockTest \
     java/nio/file/FilesTest \
     java/security/MessageDigestTest \
+    java/text/FormatsTest \
     java/util/ArrayListTest \
     java/util/ArraysTest \
     java/util/Base64Test \
     java/util/FormatterTest \
     java/util/HashMapTest \
+    java/util/JdkInterfacesApiTest \
     java/util/JdkCollectionsApiTest \
     java/util/JdkQueuesApiTest \
     java/util/LinkedHashMapTest \
@@ -83,6 +90,8 @@ TESTS = \
     java/util/TreeMapTest \
     java/util/TreeSetTest \
     java/util/concurrent/ExecutorsTest \
+    java/util/concurrent/CompletionStageTest \
+    java/util/zip/GZIPInputStreamTest \
     java/util/concurrent/atomic/AtomicsTest \
     java/util/concurrent/locks/ReentrantLockTest \
     java/util/concurrent/locks/ReentrantReadWriteLockTest \

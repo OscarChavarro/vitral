@@ -157,6 +157,9 @@ void ArrayDeque<E>::push(const E& e) {
 
 template <class E>
 E ArrayDeque<E>::removeFirst() {
+    if (isEmpty()) {
+        throw NoSuchElementException();
+    }
     long m = mask();
     long i = head;
     E result = elements[i & m];
@@ -166,6 +169,9 @@ E ArrayDeque<E>::removeFirst() {
 
 template <class E>
 E ArrayDeque<E>::removeLast() {
+    if (isEmpty()) {
+        throw NoSuchElementException();
+    }
     long m = mask();
     long i = (tail - 1) & m;
     E result = elements[i & m];
@@ -180,12 +186,18 @@ E ArrayDeque<E>::pop() {
 
 template <class E>
 E ArrayDeque<E>::peekFirst() const {
+    if (isEmpty()) {
+        return vsdkDefaultValue((E *)NULL);
+    }
     long m = mask();
     return elements[head & m];
 }
 
 template <class E>
 E ArrayDeque<E>::peekLast() const {
+    if (isEmpty()) {
+        return vsdkDefaultValue((E *)NULL);
+    }
     long m = mask();
     return elements[(tail - 1) & m];
 }
