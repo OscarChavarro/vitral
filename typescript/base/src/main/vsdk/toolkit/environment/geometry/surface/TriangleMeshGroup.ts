@@ -2,6 +2,7 @@ import { Surface } from "./Surface.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
@@ -207,6 +208,15 @@ export class TriangleMeshGroup extends Surface<Ray, RayHit> {
             throw new IndexOutOfBoundsException("Index " + index + " out of bounds for length " + this.meshes.length);
         }
         return this.meshes[index]!;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        result.setEmpty();
+        for (let i = 0; i < this.meshes.length; i++) {
+            const meshBounds = new GeometryBounds();
+            this.meshes[i]!.getBounds(meshBounds);
+            result.assign(result.enclosing(meshBounds));
+        }
     }
 
     /**

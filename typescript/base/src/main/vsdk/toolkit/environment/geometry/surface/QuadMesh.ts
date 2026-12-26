@@ -1,4 +1,5 @@
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import { Triangle } from "../element/Triangle.js";
@@ -9,6 +10,7 @@ import { TriangleMeshGroup } from "./TriangleMeshGroup.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { JavaArray } from "../../../../../java/lang/JavaArray.js";
 import { NullPointerException } from "../../../../../java/lang/NullPointerException.js";
+import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 
 /**
 This class represents a "basic" quad mesh. Its model is based in a set
@@ -364,6 +366,47 @@ export class QuadMesh extends Surface<Ray, RayHit> {
     */
     public override doContainmentTest(p: Vector3Dd, distanceTolerance: number): number {
         return this.exportToTriangleMeshGroup().doContainmentTest(p, distanceTolerance);
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        let minX = 0,
+            minY = 0,
+            minZ = 0,
+            maxX = 0,
+            maxY = 0,
+            maxZ = 0;
+        let first = true;
+        for (let i = 0; this.quadIndices !== null && i < this.quadIndices.length; i++) {
+            const index = this.quadIndices[i]!;
+            if (index < 0 || index >= this.getNumVertices()) {
+                result.setIndeterminate();
+                return;
+            }
+            const x = JavaArray.get(this.vertexPositions, 3 * index);
+            const y = JavaArray.get(this.vertexPositions, 3 * index + 1);
+            const z = JavaArray.get(this.vertexPositions, 3 * index + 2);
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                result.setIndeterminate();
+                return;
+            }
+            if (first) {
+                minX = maxX = x;
+                minY = maxY = y;
+                minZ = maxZ = z;
+                first = false;
+            }
+            minX = JavaMath.min(minX, x);
+            minY = JavaMath.min(minY, y);
+            minZ = JavaMath.min(minZ, z);
+            maxX = JavaMath.max(maxX, x);
+            maxY = JavaMath.max(maxY, y);
+            maxZ = JavaMath.max(maxZ, z);
+        }
+        if (first) {
+            result.setEmpty();
+        } else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

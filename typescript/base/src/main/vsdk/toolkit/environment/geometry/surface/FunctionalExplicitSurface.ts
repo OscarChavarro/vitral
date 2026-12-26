@@ -3,6 +3,7 @@ import { AlgebraicExpression } from "../../../common/symbolicAlgebra/AlgebraicEx
 import { AlgebraicExpressionException } from "../../../common/symbolicAlgebra/AlgebraicExpressionException.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import { VSDK } from "../../../common/VSDK.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import { QuadMesh } from "./QuadMesh.js";
@@ -192,6 +193,10 @@ export class FunctionalExplicitSurface extends Surface<Ray, RayHit> {
     /// BORROW (return): attribute `internalTriangleMesh`
     public getInternalTriangleMesh(): TriangleMesh {
         return this.internalTriangleMesh;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        this.internalTriangleMesh.getBounds(result);
     }
 
     /**

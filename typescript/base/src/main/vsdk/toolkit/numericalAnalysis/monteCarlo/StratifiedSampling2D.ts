@@ -77,7 +77,7 @@ export class StratifiedSampling2D {
     divisor of samples not above the ceiling of its square root
     */
     /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call
-    private static getNumberOfDivisions(samples: number, divs1Ref: number[], divs2Ref: number[]): void {
+    public static getNumberOfDivisions(samples: number, divs1Ref: number[], divs2Ref: number[]): void {
         if (samples <= 0) {
             divs1Ref[0] = 0;
             divs2Ref[0] = 0;

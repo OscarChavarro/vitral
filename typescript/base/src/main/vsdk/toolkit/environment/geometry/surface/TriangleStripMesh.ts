@@ -1,13 +1,15 @@
 import { Surface } from "./Surface.js";
 import type { Vertex } from "../element/Vertex.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import { VSDK } from "../../../common/VSDK.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { TriangleMesh } from "./TriangleMesh.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { ArrayIndexOutOfBoundsException } from "../../../../../java/lang/ArrayIndexOutOfBoundsException.js";
 import { NullPointerException } from "../../../../../java/lang/NullPointerException.js";
+import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 
 export class TriangleStripMesh extends Surface<Ray, RayHit> {
     //= Class attributes ========================================================
@@ -57,6 +59,51 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
         minMax[4] = maxY;
         minMax[5] = maxZ;
         return minMax;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        let minX = 0,
+            minY = 0,
+            minZ = 0,
+            maxX = 0,
+            maxY = 0,
+            maxZ = 0;
+        let first = true;
+        for (let i = 0; this.vertexes !== null && this.strips !== null && i < this.strips.length; i++) {
+            const strip = this.strips[i] ?? null;
+            for (let j = 0; strip !== null && strip.length > 2 && j < strip.length; j++) {
+                const index = strip[j]!;
+                // The indexes out of range are skipped, as in the intersections
+                if (index < 0 || index >= this.vertexes.length) {
+                    continue;
+                }
+                const p = this.vertexes[index]!.getPosition();
+                const x = p.x();
+                const y = p.y();
+                const z = p.z();
+                if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                    result.setIndeterminate();
+                    return;
+                }
+                if (first) {
+                    minX = maxX = x;
+                    minY = maxY = y;
+                    minZ = maxZ = z;
+                    first = false;
+                }
+                minX = JavaMath.min(minX, x);
+                minY = JavaMath.min(minY, y);
+                minZ = JavaMath.min(minZ, z);
+                maxX = JavaMath.max(maxX, x);
+                maxY = JavaMath.max(maxY, y);
+                maxZ = JavaMath.max(maxZ, z);
+            }
+        }
+        if (first) {
+            result.setEmpty();
+        } else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
+        }
     }
 
     /**

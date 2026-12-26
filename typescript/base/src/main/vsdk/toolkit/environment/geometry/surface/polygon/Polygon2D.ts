@@ -1,11 +1,14 @@
 import { Surface } from "../Surface.js";
 import { _Polygon2DContour } from "./_Polygon2DContour.js";
 import { BinaryTreeNode } from "../../../../common/dataStructures/BinaryTreeNode.js";
+import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import type { Ray } from "../../element/Ray.js";
 import type { RayHit } from "../../element/RayHit.js";
 import type { Vertex2D } from "../../element/Vertex2D.js";
 import { Double } from "../../../../../../java/lang/Double.js";
 import { Collections } from "../../../../../../java/util/Collections.js";
+import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
 
 /**
 Planar polygon made of contours. Java's `List<_Polygon2DContour> loops` (an
@@ -74,6 +77,45 @@ export class Polygon2D extends Surface<Ray, RayHit> {
         /// BORROW: element of `loops`; valid in this function
         for (const p2DContourRef of this.loops) {
             Collections.reverse(p2DContourRef.getVertices());
+        }
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        let minX = 0,
+            minY = 0,
+            minZ = 0,
+            maxX = 0,
+            maxY = 0,
+            maxZ = 0;
+        let first = true;
+        for (let i = 0; i < this.loops.length; i++) {
+            for (let j = 0; j < this.loops[i]!.getVertices().length; j++) {
+                const v = this.loops[i]!.getVertices()[j]!;
+                const x = v.getX();
+                const y = v.getY();
+                const z = 0;
+                if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+                    result.setIndeterminate();
+                    return;
+                }
+                if (first) {
+                    minX = maxX = x;
+                    minY = maxY = y;
+                    minZ = maxZ = z;
+                    first = false;
+                }
+                minX = JavaMath.min(minX, x);
+                minY = JavaMath.min(minY, y);
+                minZ = JavaMath.min(minZ, z);
+                maxX = JavaMath.max(maxX, x);
+                maxY = JavaMath.max(maxY, y);
+                maxZ = JavaMath.max(maxZ, z);
+            }
+        }
+        if (first) {
+            result.setEmpty();
+        } else {
+            result.setFinite(new Vector3Dd(minX, minY, minZ), new Vector3Dd(maxX, maxY, maxZ));
         }
     }
 

@@ -116,6 +116,18 @@ export class PlanarFaceTable {
         return this.addedKinds.size() > 0 ? this.addedKinds.size() : this.kinds.length;
     }
 
+    /** @param index 0 to STRIDE - 1: normal, plane constant and four projected
+    vertices (two values each). After `close` */
+    public getValue(face: number, index: number): number {
+        return this.values[PlanarFaceTable.STRIDE * face + index]!;
+    }
+
+    /** @return 0 to 2 for a triangle, 3 to 5 for a quadrilateral: the dominant
+    axis (x, y, z) in each case. After `close` */
+    public getKind(face: number): number {
+        return this.kinds[face]!;
+    }
+
     /** The arrays of this closed table, for `attach`, as they are: close it with a
     `SharedArrayAllocator` to share them. TypeScript only. */
     public describe(): PlanarFaceTableArrays {

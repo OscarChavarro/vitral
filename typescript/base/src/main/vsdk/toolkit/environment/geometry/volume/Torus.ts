@@ -5,6 +5,7 @@
 //=     Computer Science Press, 1988.                                       =
 
 // VSDK classes
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
@@ -383,6 +384,14 @@ export class Torus extends Solid {
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        const extent = this.majorRadius + this.minorRadius;
+        result.setFinite(
+            new Vector3Dd(-extent, -extent, -this.minorRadius),
+            new Vector3Dd(extent, extent, this.minorRadius),
+        );
     }
 
     /**

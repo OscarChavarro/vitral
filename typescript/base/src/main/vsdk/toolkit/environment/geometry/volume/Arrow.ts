@@ -1,5 +1,6 @@
 import { PolyhedralBoundedSolidEulerConstructions } from "./polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
 import { VSDK } from "../../../common/VSDK.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import { Ray } from "../element/Ray.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
@@ -8,6 +9,7 @@ import type { PolyhedralBoundedSolid } from "./polyhedralBoundedSolid/Polyhedral
 import { Cone } from "./Cone.js";
 import { Solid } from "./Solid.js";
 import { Tube } from "./Tube.js";
+import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 
 export class Arrow extends Solid {
     private static readonly NO_HIT = Number.POSITIVE_INFINITY;
@@ -236,6 +238,11 @@ export class Arrow extends Solid {
         if (outDataRef.needsPoint() && point !== null) {
             outDataRef.setPoint(new Vector3Dd(point.x(), point.y(), point.z() + this.baseLength));
         }
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        const r = JavaMath.max(this.baseRadius, this.headRadius);
+        result.setFinite(new Vector3Dd(-r, -r, 0), new Vector3Dd(r, r, this.baseLength + this.headLength));
     }
 
     /**

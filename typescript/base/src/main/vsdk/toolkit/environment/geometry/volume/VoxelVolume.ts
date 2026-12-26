@@ -10,6 +10,7 @@
 import { VSDK } from "../../../common/VSDK.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
@@ -355,6 +356,10 @@ export class VoxelVolume extends Solid {
             //
         }
         return 0;
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        result.setFinite(new Vector3Dd(-1, -1, -1), new Vector3Dd(1, 1, 1));
     }
 
     /**

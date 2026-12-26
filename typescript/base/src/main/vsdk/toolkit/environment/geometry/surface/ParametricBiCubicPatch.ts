@@ -8,6 +8,7 @@
 
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { VSDK } from "../../../common/VSDK.js";
 import { ParametricCurve } from "../curve/ParametricCurve.js";
@@ -775,6 +776,16 @@ export class ParametricBiCubicPatch extends Surface<Ray, RayHit> {
             outDataRef.setU(hit.getU());
             outDataRef.setV(hit.getV());
         }
+    }
+
+    public override getBounds(result: GeometryBounds): void {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this function
+        const intersectorRef = this.getRayIntersector();
+        if (intersectorRef === null) {
+            result.setEmpty();
+            return;
+        }
+        intersectorRef.getBounds(result);
     }
 
     /**
