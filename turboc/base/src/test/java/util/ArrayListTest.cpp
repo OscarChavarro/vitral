@@ -403,6 +403,70 @@ TEST(ArrayListTest, AddAllKeepsTheOrderGrowsAndCopiesItselfRepeatedly)
     }
 }
 
+TEST(ArrayListTest, AddAllAtAnIndexInsertsInOrderGrowsAndCopiesItself)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+    ArrayList<int> other;
+    other.add(8);
+    other.add(9);
+    const ArrayList<int> empty;
+    ArrayList<int> itself = listOf(3);
+
+    // Action
+    const BOOLEAN changedInside = list.addAll(1, other);
+    const BOOLEAN changedAtStart = list.addAll(0, other);
+    const BOOLEAN changedAtEnd = list.addAll(list.size(), other);
+    const BOOLEAN changedByEmpty = list.addAll(2, empty);
+    const BOOLEAN changedByItself = itself.addAll(1, itself);
+
+    // Assert: the results of JDK 17
+    const int expected[] = {8, 9, 0, 8, 9, 1, 2, 8, 9};
+    const int expectedItself[] = {0, 0, 1, 2, 1, 2};
+    EXPECT_TRUE(changedInside);
+    EXPECT_TRUE(changedAtStart);
+    EXPECT_TRUE(changedAtEnd);
+    EXPECT_FALSE(changedByEmpty);
+    EXPECT_TRUE(changedByItself);
+    ASSERT_EQ(9, list.size());
+    int i;
+    for ( i = 0; i < 9; i++ ) {
+        EXPECT_EQ(expected[i], list.get(i));
+    }
+    ASSERT_EQ(6, itself.size());
+    for ( i = 0; i < 6; i++ ) {
+        EXPECT_EQ(expectedItself[i], itself.get(i));
+    }
+}
+
+TEST(ArrayListTest, AddAllOutOfRangeThrowsAndLeavesTheListUnchanged)
+{
+    // 1. Arrange
+    ArrayList<int> list = listOf(3);
+    const ArrayList<int> empty;
+    String before;
+    String after;
+
+    // Action
+    try {
+        list.addAll(-1, list);
+    }
+    catch ( const IndexOutOfBoundsException &e ) {
+        before = e.getMessage();
+    }
+    try {
+        list.addAll(4, empty);
+    }
+    catch ( const IndexOutOfBoundsException &e ) {
+        after = e.getMessage();
+    }
+
+    // Assert
+    EXPECT_STREQ("Index: -1, Size: 3", before.c_str());
+    EXPECT_STREQ("Index: 4, Size: 3", after.c_str());
+    EXPECT_EQ(3, list.size());
+}
+
 TEST(ArrayListTest, AddAllOfStringsCopiesEachElement)
 {
     // 1. Arrange

@@ -9,8 +9,8 @@
 
 /**
 Emulation of `java.util.concurrent.atomic.AtomicReference<V>`, protected by a
-lock and without the modes of access of Java (see `AtomicInteger`). The
-references are pointers: the object is not owned.
+lock, with which all the modes of access of Java are the same (see
+`AtomicInteger`). The references are pointers: the object is not owned.
 */
 template <class V>
 class AtomicReference {
@@ -40,6 +40,27 @@ class AtomicReference {
 
     /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
     void set(V *newValueRef) { getAndSet(newValueRef); }
+
+    /// BORROW (return): object of the caller, or null; never deleted here.
+    V *getPlain() const { return get(); }
+
+    /// BORROW (return): object of the caller, or null; never deleted here.
+    V *getOpaque() const { return get(); }
+
+    /// BORROW (return): object of the caller, or null; never deleted here.
+    V *getAcquire() const { return get(); }
+
+    /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
+    void setPlain(V *newValueRef) { set(newValueRef); }
+
+    /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
+    void setOpaque(V *newValueRef) { set(newValueRef); }
+
+    /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
+    void setRelease(V *newValueRef) { set(newValueRef); }
+
+    /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
+    void lazySet(V *newValueRef) { set(newValueRef); }
 
     /// BORROW: `newValueRef`: object of the caller, or null; never deleted here.
     /// BORROW (return): object of the caller, or null; never deleted here.
@@ -78,6 +99,44 @@ class AtomicReference {
     BOOLEAN compareAndSet(V *expectedValueRef, V *newValueRef)
     {
         return compareAndExchange(expectedValueRef, newValueRef) == expectedValueRef;
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    BOOLEAN weakCompareAndSetPlain(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndSet(expectedValueRef, newValueRef);
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    BOOLEAN weakCompareAndSetVolatile(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndSet(expectedValueRef, newValueRef);
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    BOOLEAN weakCompareAndSetAcquire(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndSet(expectedValueRef, newValueRef);
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    BOOLEAN weakCompareAndSetRelease(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndSet(expectedValueRef, newValueRef);
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    /// BORROW (return): object of the caller, or null; never deleted here.
+    V *compareAndExchangeAcquire(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndExchange(expectedValueRef, newValueRef);
+    }
+
+    /// BORROW: `expectedValueRef`, `newValueRef`: objects of the caller, or null; never deleted here.
+    /// BORROW (return): object of the caller, or null; never deleted here.
+    V *compareAndExchangeRelease(V *expectedValueRef, V *newValueRef)
+    {
+        return compareAndExchange(expectedValueRef, newValueRef);
     }
 };
 

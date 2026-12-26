@@ -1,3 +1,5 @@
+#include <stdlib.h>
+
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
@@ -55,6 +57,21 @@ TEST(JavaEmulationTest, Atan2GivesTheAngleInTheFourQuadrants)
     EXPECT_DOUBLE_EQ(Math::PI, left);
     EXPECT_DOUBLE_EQ(-Math::PI / 2, down);
     EXPECT_EQ(0.0, origin);
+}
+
+TEST(JavaEmulationTest, SystemGetenvReturnsTheValueOfTheVariable)
+{
+    // 1. Arrange
+    static char definition[] = "VITRAL_TEST_GETENV=blue";
+    putenv(definition);
+
+    // Action
+    const String value = System::getenv("VITRAL_TEST_GETENV");
+    const String missing = System::getenv("VITRAL_TEST_GETENV_MISSING");
+
+    // Assert
+    EXPECT_STREQ("blue", value.c_str());
+    EXPECT_STREQ("", missing.c_str());
 }
 
 VITRAL_TEST_MAIN()

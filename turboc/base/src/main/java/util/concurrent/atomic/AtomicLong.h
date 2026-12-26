@@ -7,7 +7,9 @@
 
 /**
 Emulation of `java.util.concurrent.atomic.AtomicLong`. C++98 has no atomic
-operations, so the value is protected by a lock.
+operations, so the value is protected by a lock. With it, the methods with a
+mode of access of Java (`getAcquire`, `setRelease`...) do the same as `get`
+and `set`, whose order is stronger than the one that they ask for.
 */
 class AtomicLong {
 private:
@@ -36,6 +38,13 @@ public:
         value = newValue;
         lock.unlock();
     }
+
+    long long getPlain() const { return get(); }
+    long long getOpaque() const { return get(); }
+    long long getAcquire() const { return get(); }
+    void setPlain(long long newValue) { set(newValue); }
+    void setOpaque(long long newValue) { set(newValue); }
+    void setRelease(long long newValue) { set(newValue); }
 
     long long addAndGet(long long delta)
     {

@@ -68,6 +68,12 @@ System::currentTimeMillis() {
 }
 #endif
 
+String
+System::getenv(const String& name) {
+    /// BORROW: the environment of the process; valid in this function; never deleted here.
+    const char *valueRef = ::getenv(name.c_str());
+    return String(valueRef == NULL ? "" : valueRef);
+}
 
 static TreeMap<String, String>& properties()
 {

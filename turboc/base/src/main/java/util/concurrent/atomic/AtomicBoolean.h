@@ -6,8 +6,8 @@
 
 
 /**
-Emulation of `java.util.concurrent.atomic.AtomicBoolean`, protected by a lock
-and without the modes of access of Java (see `AtomicInteger`).
+Emulation of `java.util.concurrent.atomic.AtomicBoolean`, protected by a lock,
+with which all the modes of access of Java are the same (see `AtomicInteger`).
 */
 class AtomicBoolean {
   private:
@@ -31,6 +31,14 @@ class AtomicBoolean {
     }
 
     void set(BOOLEAN newValue) { getAndSet(newValue); }
+
+    BOOLEAN getPlain() const { return get(); }
+    BOOLEAN getOpaque() const { return get(); }
+    BOOLEAN getAcquire() const { return get(); }
+    void setPlain(BOOLEAN newValue) { set(newValue); }
+    void setOpaque(BOOLEAN newValue) { set(newValue); }
+    void setRelease(BOOLEAN newValue) { set(newValue); }
+    void lazySet(BOOLEAN newValue) { set(newValue); }
 
     BOOLEAN getAndSet(BOOLEAN newValue)
     {
@@ -62,6 +70,36 @@ class AtomicBoolean {
     BOOLEAN compareAndSet(BOOLEAN expectedValue, BOOLEAN newValue)
     {
         return !compareAndExchange(expectedValue, newValue) == !expectedValue;
+    }
+
+    BOOLEAN weakCompareAndSetPlain(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndSet(expectedValue, newValue);
+    }
+
+    BOOLEAN weakCompareAndSetVolatile(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndSet(expectedValue, newValue);
+    }
+
+    BOOLEAN weakCompareAndSetAcquire(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndSet(expectedValue, newValue);
+    }
+
+    BOOLEAN weakCompareAndSetRelease(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndSet(expectedValue, newValue);
+    }
+
+    BOOLEAN compareAndExchangeAcquire(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndExchange(expectedValue, newValue);
+    }
+
+    BOOLEAN compareAndExchangeRelease(BOOLEAN expectedValue, BOOLEAN newValue)
+    {
+        return compareAndExchange(expectedValue, newValue);
     }
 };
 

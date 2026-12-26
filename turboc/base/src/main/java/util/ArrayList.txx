@@ -364,6 +364,37 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
     return TRUE;
 }
 
+template <class T> BOOLEAN
+ArrayList<T>::addAll(long int pos, const ArrayList<T> &other) {
+    if ( pos < 0 || pos > currentSize ) {
+        String msg("Index: ");
+        msg += String::valueOf(pos);
+        msg += ", Size: ";
+        msg += String::valueOf(currentSize);
+        throw IndexOutOfBoundsException(msg);
+    }
+    if ( &other == this ) {
+        const ArrayList<T> copy(other);
+        return addAll(pos, copy);
+    }
+    const long int count = other.currentSize;
+    if ( count == 0 ) {
+        return FALSE;
+    }
+    const long int needed = currentSize + count;
+    if ( needed > maxSize && !grow(needed) ) {
+        return FALSE;
+    }
+    for ( long int i = currentSize - 1; i >= pos; i-- ) {
+        Data[i + count] = Data[i];
+    }
+    for ( long int j = 0; j < count; j++ ) {
+        Data[pos + j] = other.Data[j];
+    }
+    currentSize += count;
+    return TRUE;
+}
+
 template <class T> void
 ArrayList<T>::addRemaining(Iterator<T> elements) {
     while ( elements.hasNext() ) {
