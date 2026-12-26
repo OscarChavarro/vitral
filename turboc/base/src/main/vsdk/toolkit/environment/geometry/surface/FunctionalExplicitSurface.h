@@ -59,6 +59,7 @@ public:
     /// BORROW (return): attribute `internalTriangleMesh`; never deleted by the caller.
     TriangleMesh* getInternalTriangleMesh() const;
 
+    virtual void getBounds(GeometryBounds& result) const;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 

@@ -2,8 +2,11 @@
 #include <math.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/Double.h"
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include <float.h>
 static Matrix4x4d buildLinearMatrix()
@@ -354,6 +357,30 @@ ArrayList<Vector3Dd> ParametricCurve::calculatePoints(int endingPointForSegment,
     }
 
     return pol;
+}
+
+void ParametricCurve::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    BOOLEAN first = TRUE;
+    for (int i = 1; i < (int)types.size(); i++) {
+        const ArrayList<Vector3Dd> polyline = calculatePoints(i, FALSE);
+        for (long int j = 0; j < polyline.size(); j++) {
+            const Vector3Dd p = polyline.get(j);
+            const double x = p.x(), y = p.y(), z = p.z();
+            if (!Double::isFinite(x) || !Double::isFinite(y) || !Double::isFinite(z)) {
+                result.setIndeterminate(); return;
+            }
+            if (first) {
+                minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+                first = FALSE;
+            }
+            minX = Math::min(minX, x); minY = Math::min(minY, y); minZ = Math::min(minZ, z);
+            maxX = Math::max(maxX, x); maxY = Math::max(maxY, y); maxZ = Math::max(maxZ, z);
+        }
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 double* ParametricCurve::getMinMax() const

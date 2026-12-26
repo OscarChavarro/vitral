@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/RayQueryWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
@@ -229,6 +230,16 @@ double* TriangleMeshGroup::computeMinMaxPositions() const
     minMax[4] = maxY;
     minMax[5] = maxZ;
     return minMax;
+}
+
+void TriangleMeshGroup::getBounds(GeometryBounds& result) const
+{
+    result.setEmpty();
+    for (long int i = 0; i < meshes.size(); i++) {
+        GeometryBounds meshBounds;
+        meshes.get(i).getBounds(meshBounds);
+        result = result.enclosing(meshBounds);
+    }
 }
 
 double* TriangleMeshGroup::getMinMax() const

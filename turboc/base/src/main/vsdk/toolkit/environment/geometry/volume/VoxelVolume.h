@@ -117,6 +117,7 @@ public:
     void putVoxelAtPosition(double x, double y, double z, char val);
     void putVoxelAtPosition(const Vector3Dd& p, char val);
 
+    virtual void getBounds(GeometryBounds& result) const;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
     /// OWN (return): new object; the caller deletes it.

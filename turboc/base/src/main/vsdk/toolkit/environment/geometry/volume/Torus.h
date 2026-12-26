@@ -92,6 +92,7 @@ public:
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
+    virtual void getBounds(GeometryBounds& result) const;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 

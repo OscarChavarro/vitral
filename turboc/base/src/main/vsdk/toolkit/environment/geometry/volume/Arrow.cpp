@@ -4,6 +4,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
@@ -148,6 +150,12 @@ void Arrow::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef)
     if (outDataRef->needsPoint()) {
         outDataRef->setPoint(Vector3Dd(outDataRef->getPoint().x(), outDataRef->getPoint().y(), outDataRef->getPoint().z() + baseLength));
     }
+}
+
+void Arrow::getBounds(GeometryBounds& result) const
+{
+    const double r = baseRadius > headRadius ? baseRadius : headRadius;
+    result.setFinite(Vector3Dd(-r, -r, 0), Vector3Dd(r, r, baseLength + headLength));
 }
 
 double* Arrow::getMinMax() const {

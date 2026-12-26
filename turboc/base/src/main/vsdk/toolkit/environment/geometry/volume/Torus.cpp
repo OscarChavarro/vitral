@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
@@ -235,6 +236,12 @@ void Torus::doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) 
             outHitRef->setTangent(Vector3Dd(-sin(theta), cos(theta), 0));
         }
     }
+}
+
+void Torus::getBounds(GeometryBounds& result) const
+{
+    const double extent = majorRadius + minorRadius;
+    result.setFinite(Vector3Dd(-extent, -extent, -minorRadius), Vector3Dd(extent, extent, minorRadius));
 }
 
 double* Torus::getMinMax() const {

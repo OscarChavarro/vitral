@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.h"
 #include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionException.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.h"
@@ -147,6 +148,12 @@ Geometry.getMinMax.
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
+void FunctionalExplicitSurface::getBounds(GeometryBounds& result) const
+{
+    if (internalTriangleMesh == 0) { result.setEmpty(); return; }
+    internalTriangleMesh->getBounds(result);
+}
+
 double* FunctionalExplicitSurface::getMinMax() const { return internalTriangleMesh ? internalTriangleMesh->getMinMax() : 0; }
 
 /*

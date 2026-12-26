@@ -34,12 +34,18 @@ class StratifiedSampling2D {
     int xStratum;
     int yStratum;
 
-    /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call; never deleted here.
-    static void getNumberOfDivisions(int samples, int *divs1Ref, int *divs2Ref);
     /// BORROW: `sequenceRef`: valid during the call; never deleted here.
     static double sampleUnitInterval(SplitMix64Sequence *sequenceRef);
 
   public:
+    /**
+    The grid of the samples: divs1 * divs2 = samples, with divs1 the largest
+    divisor of samples not above the ceiling of its square root; 0 and 0 when
+    samples <= 0
+    */
+    /// BORROW: `divs1Ref`, `divs2Ref`: valid during the call; never deleted here.
+    static void getNumberOfDivisions(int samples, int *divs1Ref, int *divs2Ref);
+
     explicit StratifiedSampling2D(int nrSamples);
 
     /**

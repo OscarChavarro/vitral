@@ -1,11 +1,13 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
@@ -208,6 +210,30 @@ double* QuadMesh::calculateMinMaxPositions() const
     minMax[0] = minX; minMax[1] = minY; minMax[2] = minZ;
     minMax[3] = maxX; minMax[4] = maxY; minMax[5] = maxZ;
     return minMax;
+}
+
+void QuadMesh::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    BOOLEAN first = TRUE;
+    for (long int i = 0; i < quadIndices.size(); i++) {
+        const int index = quadIndices.get(i);
+        if (index < 0 || index >= getNumVertices()) { result.setIndeterminate(); return; }
+        const double x = vertexPositions.get(3*index);
+        const double y = vertexPositions.get(3*index+1);
+        const double z = vertexPositions.get(3*index+2);
+        if (!Double::isFinite(x) || !Double::isFinite(y) || !Double::isFinite(z)) {
+            result.setIndeterminate(); return;
+        }
+        if (first) {
+            minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+            first = FALSE;
+        }
+        minX = Math::min(minX, x); minY = Math::min(minY, y); minZ = Math::min(minZ, z);
+        maxX = Math::max(maxX, x); maxY = Math::max(maxY, y); maxZ = Math::max(maxZ, z);
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 double* QuadMesh::getMinMax() const

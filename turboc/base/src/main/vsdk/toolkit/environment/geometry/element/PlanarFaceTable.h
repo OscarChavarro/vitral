@@ -66,6 +66,12 @@ class PlanarFaceTable {
     /** Call it after the last face: finds the runs */
     void close();
     int getNumberOfFaces() const { return (int)kinds.size(); }
+    /** @param index 0 to STRIDE - 1: normal, plane constant and four projected
+    vertices (two values each) */
+    double getValue(const int face, const int index) const { return values.get((long int)STRIDE * face + index); }
+    /** @return 0 to 2 for a triangle, 3 to 5 for a quadrilateral: the dominant
+    axis (x, y, z) in each case */
+    int getKind(const int face) const { return kinds.get(face); }
 
     /**
     Tests the faces [first, first + count) in this order: two levels of

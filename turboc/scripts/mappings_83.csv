@@ -4106,3 +4106,4 @@ base/src/test/java/util/Base64Test.cpp,BASE/SRC/TEST/JAVA/UTIL/BASE64TE.CPP,Base
 base/src/main/java/lang/Error.h,BASE/SRC/MAIN/JAVA/LANG/ERROR.H,Error.h,ERROR.H
 base/src/main/java/lang/OutOfMemoryError.h,BASE/SRC/MAIN/JAVA/LANG/OUOFMEER.H,OutOfMemoryError.h,OUOFMEER.H
 base/src/main/java/lang/VirtualMachineError.h,BASE/SRC/MAIN/JAVA/LANG/VIRMACER.H,VirtualMachineError.h,VIRMACER.H
+base/src/test/vsdk/toolkit/environment/scene/FiniteBodyBoundsTest.cpp,BASE/SRC/TEST/V/T/ENVI/SCENE/FIBOBOTE.CPP,FiniteBodyBoundsTest.cpp,FIBOBOTE.CPP
