@@ -1158,6 +1158,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/Audio.cpp
     src/main/vsdk/toolkit/media/sound/AudioCompressed.cpp
     src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
+    src/main/vsdk/toolkit/media/sound/AudioStreamDecoder.cpp
     src/main/vsdk/toolkit/media/sound/BlockingSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
@@ -1171,6 +1172,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundSource.cpp
     src/main/vsdk/toolkit/media/sound/StreamedPcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/video/VideoDecoder.cpp
+    src/main/vsdk/toolkit/media/video/YuvImage.cpp
     src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
     src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
     src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp
@@ -2069,6 +2072,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptorTest.cpp
     src/test/vsdk/toolkit/media/sound/VirtualSoundDeviceTest.cpp
     src/test/vsdk/toolkit/media/sound/StreamedPcmSoundOutputTest.cpp
+    src/test/vsdk/toolkit/media/video/YuvImageTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16Test.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSineTest.cpp
     src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp

@@ -34,6 +34,13 @@ The C++ port includes:
 - **Sound** (`doc/audio.md`): ALSA on Linux (`alsa/`), Core Audio on macOS
   (`coreaudio/`) and OSS (`oss/`, the minimalistic kernel), behind the `SoundDevice` of `base/`; the CMake target
   `vitral_audio` is the one of the platform
+- **Compressed sound and video**: MP3 over libmpg123 (`mpg123/`, library
+  `vitral_mpg123`), whole (`Mpg123AudioDecoder`) or while it is heard
+  (`Mpg123StreamDecoder`), and the pictures of VP6 over libavcodec, of FFmpeg
+  (`avcodec/`, library `vitral_avcodec`). `base` only has their interfaces
+  (`AudioDecoder`, `AudioStreamDecoder`, `VideoDecoder`). Each one is built when
+  its library is installed: `libmpg123-dev` and `libavcodec-dev` in Ubuntu,
+  `mpg123` and `ffmpeg` in Homebrew
 - **Minimalistic kernel** (`x86_64_smp_kernel/`): a small preemptive SMP
   kernel for i386 and x86_64 that runs the raytracer and the scene editor
   over `base/` without an operating system (see its README)

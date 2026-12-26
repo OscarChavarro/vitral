@@ -155,6 +155,21 @@ elseif(UNIX)
     add_subdirectory(oss)
   endif()
 endif()
+# Decoders of compressed sounds and videos, one library for each one
+if(PkgConfig_FOUND)
+  pkg_check_modules(MPG123 QUIET libmpg123)
+  pkg_check_modules(AVCODEC QUIET libavcodec libavutil)
+endif()
+if(MPG123_FOUND)
+  add_subdirectory(mpg123)
+else()
+  message(STATUS "vitral_mpg123 disabled: install the development files of libmpg123 (libmpg123-dev) to build it")
+endif()
+if(AVCODEC_FOUND)
+  add_subdirectory(avcodec)
+else()
+  message(STATUS "vitral_avcodec disabled: install the development files of FFmpeg (libavcodec-dev) to build it")
+endif()
 # The programs built in other trees (the variants of the Scene Editor, the
 # tools that need OpenCV, a program configured from its own folder, and the
 # projects built on Vitral) import the libraries of this tree, so every
@@ -162,7 +177,7 @@ endif()
 # module (cmake/vitralSharedLibraries.cmake). The Xt libraries are left out:
 # the variants of the Scene Editor build theirs.
 set(VITRAL_EXPORTS_DIR "${CMAKE_BINARY_DIR}/vitralExports")
-foreach(_module base glfw glut opengl1 opengl4 vulkan14 xlib cocoa alsa oss coreaudio)
+foreach(_module base glfw glut opengl1 opengl4 vulkan14 xlib cocoa alsa oss coreaudio mpg123 avcodec)
   if(TARGET vitral_${_module})
     export(TARGETS vitral_${_module} FILE "${VITRAL_EXPORTS_DIR}/vitral_${_module}.cmake")
   endif()
@@ -186,7 +201,7 @@ add_subdirectory(testsuite)
 # Build the libraries and unit tests without compiling the interactive demos.
 if(VITRAL_BUILD_TESTS)
   add_custom_target(vitral_unit_tests)
-  foreach(_module base glut glfw opengl1 opengl4 vulkan14 gtk4 xt xm xaw xlib cocoa alsa oss coreaudio)
+  foreach(_module base glut glfw opengl1 opengl4 vulkan14 gtk4 xt xm xaw xlib cocoa alsa oss coreaudio mpg123 avcodec)
     if(TARGET vitral_${_module})
       add_dependencies(vitral_unit_tests vitral_${_module})
       # Instrumented and ordinary builds must not overwrite each other's
