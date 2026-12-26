@@ -8,6 +8,7 @@
 #include "java/io/BufferedOutputStream.h"
 #include "java/io/File.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -456,6 +457,10 @@ RGBImageUncompressed* ImagePersistence::importRGB(const java::File& inImageFd) {
 
     if (type->equals("ppm")) {
         java::String ppmNameStr = inImageFd.getPath();
+        if (inImageFd.isDirectory() || !inImageFd.canRead()) {
+            delete type;
+            return new RGBImageUncompressed();
+        }
         java::FileInputStream fis(ppmNameStr.c_str());
         java::BufferedInputStream bis(&fis);
 
@@ -743,9 +748,14 @@ bool ImagePersistence::exportPPM(const java::File& fd, Image* imgRef) {
     }
 
     java::String ppmExportName = fd.getPath();
-    java::FileOutputStream fos(ppmExportName.c_str());
-    java::BufferedOutputStream writer(&fos);
-    return exportPPM(writer, imgRef);
+    try {
+        java::FileOutputStream fos(ppmExportName.c_str());
+        java::BufferedOutputStream writer(&fos);
+        return exportPPM(writer, imgRef);
+    }
+    catch (const java::FileNotFoundException&) {
+        return false;
+    }
 }
 
 bool ImagePersistence::exportPPM(java::OutputStream& os, Image* imgRef) {
@@ -805,9 +815,14 @@ bool ImagePersistence::exportRGBE(const java::File& fd, const RGBImageFloatUncom
     }
 
     java::String rgbeExportName = fd.getPath();
-    java::FileOutputStream fos(rgbeExportName.c_str());
-    java::BufferedOutputStream writer(&fos);
-    return exportRGBE(writer, imgRef);
+    try {
+        java::FileOutputStream fos(rgbeExportName.c_str());
+        java::BufferedOutputStream writer(&fos);
+        return exportRGBE(writer, imgRef);
+    }
+    catch (const java::FileNotFoundException&) {
+        return false;
+    }
 }
 
 bool ImagePersistence::exportRGBE(java::OutputStream& os, const RGBImageFloatUncompressed* imgRef) {
@@ -816,7 +831,7 @@ bool ImagePersistence::exportRGBE(java::OutputStream& os, const RGBImageFloatUnc
 
 RGBImageFloatUncompressed* ImagePersistence::importRGBE(const java::File& inImageFd) {
     java::String rgbeImportName = inImageFd.getPath();
-    if (!inImageFd.exists()) {
+    if (inImageFd.isDirectory() || !inImageFd.canRead()) {
         Logger::reportMessage("ImagePersistence", Logger::ERROR, "importRGBE",
             java::String("Cannot open RGBE file ") + rgbeImportName);
         return nullptr;
@@ -1049,18 +1064,15 @@ bool writePngFile(const java::File& fd, Image* imgRef, IndexedColorImageUncompre
     java::String pngExportName = fd.getPath();
     // As Java, a file that does not exist is created: only a directory or a
     // file that can not be opened are rejected
-    java::File file(pngExportName.c_str());
-    if (file.isDirectory()) {
+    try {
+        java::FileOutputStream fos(pngExportName.c_str());
+        java::BufferedOutputStream writer(&fos);
+        return writePng(writer, imgRef, indexedRef);
+    }
+    catch (const java::FileNotFoundException&) {
         fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
         return false;
     }
-    java::FileOutputStream fos(pngExportName.c_str());
-    if (!fos.getFD().valid()) {
-        fprintf(stderr, "Cannot open file %s for writing\n", pngExportName.c_str());
-        return false;
-    }
-    java::BufferedOutputStream writer(&fos);
-    return writePng(writer, imgRef, indexedRef);
 }
 
 }  // namespace

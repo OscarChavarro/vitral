@@ -13,7 +13,7 @@ TreeSet<T>::TreeSet()
 }
 
 template <class T>
-TreeSet<T>::TreeSet(const TreeSet<T> &other) : Object(), elements(other.elements)
+TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), elements(other.elements)
 {
 }
 

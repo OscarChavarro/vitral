@@ -1,4 +1,6 @@
 #include <gtest/gtest.h>
+#include "java/util/TreeMap.h"
+#include "java/util/ArrayDeque.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -139,6 +141,29 @@ TEST(JdkCollectionsApiTest, TokenizerWithoutTokens)
     EXPECT_STREQ("a", tokenizer.nextToken().c_str());
     EXPECT_STREQ("b", tokenizer.nextToken().c_str());
     EXPECT_FALSE(tokenizer.hasMoreTokens());
-    // Java throws NoSuchElementException here; C++ gives an empty text
-    EXPECT_TRUE(tokenizer.nextToken().isEmpty());
+    EXPECT_THROW(tokenizer.nextToken(), java::NoSuchElementException);
+}
+
+TEST(JdkCollectionsApiTest, EmptyDequeAndTokenizer)
+{
+    java::ArrayDeque<int> deque;
+    EXPECT_THROW(deque.pop(), java::NoSuchElementException);
+    EXPECT_THROW(deque.removeFirst(), java::NoSuchElementException);
+    EXPECT_THROW(deque.removeLast(), java::NoSuchElementException);
+    deque.push(5);
+    EXPECT_EQ(5, deque.pop());
+    EXPECT_EQ(0, deque.peekFirst());
+    EXPECT_EQ(0, deque.peekLast());
+    EXPECT_EQ(0, deque.size());
+    java::StringTokenizer tokenizer(" ,", " ,");
+    EXPECT_THROW(tokenizer.nextToken(), java::NoSuchElementException);
+}
+
+TEST(JdkCollectionsApiTest, TreeMapGivesThePreviousValue)
+{
+    java::TreeMap<int, int> map;
+    EXPECT_TRUE(map.put(1, 10).isEmpty());
+    EXPECT_EQ(10, map.put(1, 11).get());
+    EXPECT_EQ(11, map.remove(1).get());
+    EXPECT_TRUE(map.remove(1).isEmpty());
 }

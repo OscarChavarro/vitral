@@ -3,6 +3,10 @@
 
 #include <gtest/gtest.h>
 
+#include "java/io/FileNotFoundException.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/NullPointerException.h"
+#include "java/nio/channels/ClosedChannelException.h"
 #include "java/io/File.h"
 #include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
@@ -56,22 +60,20 @@ TEST(FileStreamsTest, invalidReads)
     unsigned char buffer[2];
     temporary.write(bytes, 2);
     java::FileInputStream input(temporary.name());
-    java::FileInputStream missing("/none/file");
 
     // Action / Assert
     EXPECT_EQ(0, input.read(buffer, 0, 0));
-    EXPECT_EQ(-1, input.read(nullptr, 0, 1));
-    EXPECT_EQ(-1, missing.read(buffer, 0, 1));
-    EXPECT_EQ(0, missing.available());
-    EXPECT_EQ(0, missing.skip(1));
+    EXPECT_THROW(input.read(nullptr, 0, 1), java::NullPointerException);
+    EXPECT_THROW(input.read(buffer, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.read(buffer, 0, -1), java::IndexOutOfBoundsException);
 }
 
-/// In Linux a directory can be opened, but not read
+/// The byte 0 of the memory of a process can not be read
 TEST(FileStreamsTest, errorsOfReadingAreExceptions)
 {
     // 1. Arrange
     unsigned char buffer[2];
-    java::FileInputStream input("/");
+    java::FileInputStream input("/proc/self/mem");
 
     // Action / Assert
     EXPECT_THROW(input.read(), java::IOException);
@@ -112,7 +114,23 @@ TEST(FileStreamsTest, errorsOfWritingAreExceptions)
     }
 }
 
-TEST(FileStreamsTest, closedOutputIgnoresTheBytes)
+TEST(FileStreamsTest, aFileThatCanNotBeOpenedThrows)
+{
+    EXPECT_THROW(java::FileInputStream("/nonexistent/vitral/file"), java::FileNotFoundException);
+    EXPECT_THROW(java::FileOutputStream("/nonexistent/vitral/file"), java::FileNotFoundException);
+    EXPECT_THROW(java::FileReader("/nonexistent/vitral/file"), java::FileNotFoundException);
+    EXPECT_THROW(java::FileInputStream("/tmp"), java::FileNotFoundException);
+    EXPECT_THROW(java::FileOutputStream("/tmp"), java::FileNotFoundException);
+    EXPECT_THROW(java::FileInputStream(""), java::FileNotFoundException);
+    try {
+        java::FileInputStream input("/nonexistent/vitral/file");
+    }
+    catch ( const java::FileNotFoundException &e ) {
+        EXPECT_STREQ("/nonexistent/vitral/file (No such file or directory)", e.getMessage().c_str());
+    }
+}
+
+TEST(FileStreamsTest, closedStreamsThrow)
 {
     // 1. Arrange
     TemporaryFile temporary;
@@ -122,11 +140,22 @@ TEST(FileStreamsTest, closedOutputIgnoresTheBytes)
     output.write(bytes, 0, 0);
     output.close();
 
-    // Action
-    output.write(3);
-    output.write(bytes, 0, 2);
-    output.flush();
-    output.close();
+    // Action / Assert
+    EXPECT_THROW(output.write(3), java::IOException);
+    EXPECT_THROW(output.write(bytes, 0, 2), java::IOException);
+    EXPECT_NO_THROW(output.write(bytes, 0, 0));
+    EXPECT_NO_THROW(output.flush());
+    EXPECT_NO_THROW(output.close());
+
+    java::FileInputStream input(temporary.name());
+    input.close();
+    unsigned char buffer[2];
+    EXPECT_THROW(input.read(), java::IOException);
+    EXPECT_THROW(input.read(buffer, 0, 2), java::IOException);
+    EXPECT_THROW(input.read(buffer, -1, 2), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.read(nullptr, 0, 2), java::NullPointerException);
+    EXPECT_THROW(input.skip(1), java::IOException);
+    EXPECT_THROW(input.available(), java::IOException);
 
     // Assert
     EXPECT_EQ(2, java::FileInputStream(temporary.name()).available());
@@ -154,8 +183,9 @@ TEST(FileStreamsTest, channelGivesThePosition)
 
     // Assert
     EXPECT_FALSE(input.getChannel()->isOpen());
-    EXPECT_THROW(input.getChannel()->position(), java::IOException);
-    EXPECT_THROW(input.getChannel()->position(1), java::IOException);
+    EXPECT_THROW(input.getChannel()->position(), java::ClosedChannelException);
+    EXPECT_THROW(input.getChannel()->size(), java::ClosedChannelException);
+    EXPECT_THROW(input.getChannel()->position(-1), java::ClosedChannelException);
 }
 
 TEST(FileStreamsTest, readerOfAPath)

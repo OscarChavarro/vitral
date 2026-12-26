@@ -1,3 +1,4 @@
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/io/OutputStream.h"
@@ -20,14 +21,13 @@ LogFile::~LogFile()
 bool LogFile::open(const java::String &fileName)
 {
     close();
-    /// OWN: deleted in this function, handed to `ownedStream`.
-    java::FileOutputStream *file = new java::FileOutputStream(fileName.c_str());
-    if ( !file->getFD().valid() ) {
-        delete file;
+    try {
+        ownedStream = new java::FileOutputStream(fileName.c_str());
+    }
+    catch ( const java::FileNotFoundException & ) {
         return false;
     }
-    ownedStream = file;
-    streamRef = file;
+    streamRef = ownedStream;
     return true;
 }
 

@@ -19,10 +19,18 @@ class Objects {
     }
 
     template <class A, class B>
-    static bool
-    equalsOf(const A &a, const B &b, long)
+    static auto
+    equalsOf(const A &a, const B &b, long) -> decltype(static_cast<bool>(a == b))
     {
         return a == b;
+    }
+
+    // As the `equals` of `java.lang.Object`: it is the same object
+    template <class A, class B>
+    static bool
+    equalsOf(const A &a, const B &b, ...)
+    {
+        return static_cast<const void *>(&a) == static_cast<const void *>(&b);
     }
 
     template <class A>
@@ -97,7 +105,8 @@ class Objects {
     /**
     As Java `Objects.equals`: `a.equals(b)` for the types that have
     `equals` (the emulations of Java classes), and `==` for the primitive
-    types and pointers (Java references compared by identity).
+    types and pointers (Java references compared by identity). An object
+    of any other type is only equal to itself, as in Java.
     */
     template <class A, class B>
     static bool

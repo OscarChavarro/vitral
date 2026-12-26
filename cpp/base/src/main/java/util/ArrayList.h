@@ -1,8 +1,8 @@
 #ifndef __ARRAY_LIST__
 #define __ARRAY_LIST__
 
-#include "java/lang/Object.h"
 #include "java/util/Iterator.h"
+#include "java/util/List.h"
 
 namespace java {
     /**
@@ -21,7 +21,7 @@ namespace java {
     };
 
     template<class T>
-    class ArrayList final : public Object {
+    class ArrayList final : public List<T> {
     private:
         long int currentSize;
         long int maxSize;
@@ -77,18 +77,18 @@ namespace java {
         ArrayList& operator=(ArrayList&& other) noexcept;
         ~ArrayList();
 
-        void dispose();
+        void dispose() override;
 
-        long int size() const;
+        long int size() const override;
         /**
         As Java `List.get`: the element itself (a reference), so that it can
         be changed in place, as an object of a Java list.
         @throws IndexOutOfBoundsException when `i < 0` or `i >= size()`
         */
-        T &get(long int i);
-        const T &get(long int i) const;
+        T &get(long int i) override;
+        const T &get(long int i) const override;
 
-        bool add(T elem);
+        bool add(T elem) override;
         /**
         As Java `ArrayList.ensureCapacity`: room for `minCapacity` elements
         without reallocating.
@@ -98,7 +98,7 @@ namespace java {
         /**
         @return the removed element
         */
-        T remove(long int pos);
+        T remove(long int pos) override;
 
         /**
         As Java `List.remove(Object)`: removes the first element equal
@@ -114,17 +114,18 @@ namespace java {
         @return the element that was at `pos`
         @throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`
         */
-        T set(long int pos, T elem);
-        void clear();
+        T set(long int pos, T elem) override;
+        void clear() override;
 
-        bool isEmpty() const;
+        bool isEmpty() const override;
 
         /**
         @return the index of the first element equal (`Objects.equals`) to
         `elem`, or -1
         */
         long int indexOf(const T &elem) const;
-        bool contains(const T &elem) const;
+        bool contains(const T &elem) const override;
+        ArrayList toArray() const override { return *this; }
         /**
         As Java `ArrayList.addAll(Collection)`: appends the elements of
         `other` in their order; `list.addAll(list)` appends a copy of the list.
@@ -139,8 +140,8 @@ namespace java {
         bool equals(const ArrayList &other) const;
 
         /**
-        Emulation of `java.util.List.sort`: stable merge sort (equal elements
-        keep their relative order). `comparator` is a `Comparator<T>`, a
+        Emulation of `java.util.List.sort`: the stable sort of Java (see
+        `TimSort`). `comparator` is a `Comparator<T>`, a
         lambda `(const T &a, const T &b) -> int` with the same convention,
         or a C++ ordering predicate `(const T &a, const T &b) -> bool` (true
         when `a` goes before `b`).
@@ -153,12 +154,6 @@ namespace java {
         for the primitive types).
         */
         void sort(decltype(nullptr));
-
-    private:
-        /// BORROW: `bufferRef`: workspace made and deleted by `sort`; valid during the call; never
-        /// deleted here.
-        template <class C>
-        void mergeSort(T *bufferRef, long int from, long int to, const C &comparator);
     };
 }
 

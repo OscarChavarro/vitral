@@ -1,8 +1,9 @@
 #ifndef __JAVA_LINKED_HASH_MAP__
 #define __JAVA_LINKED_HASH_MAP__
 
-#include "java/lang/Object.h"
+#include "java/util/Optional.h"
 #include "java/util/ConcurrentModificationException.h"
+#include "java/util/Map.h"
 #include "java/util/Objects.h"
 #include "java/util/_LinkedHashTable.h"
 #include "java/util/_LinkedHashView.h"
@@ -17,13 +18,13 @@ present does not change its place. The class of a key must have `equals` and
 
 C++ port notes: `get`, `putIfAbsent` and `computeIfAbsent` give a pointer to
 the value, null when Java gives null. An entry does not move while its key is
-in the map. `put` and `remove` do not give the previous value, which would be
-a copy. A value that is a null pointer is the null of Java. The iterators are
+in the map. `put` and `remove` give a copy of the previous value in an
+`Optional`. A value that is a null pointer is the null of Java. The iterators are
 objects, for `while ( iterator.hasNext() )`. The order of access of Java
 (`removeEldestEntry`) is not here.
 */
 template <class K, class V>
-class LinkedHashMap final: public Object {
+class LinkedHashMap final: public Map<K, V> {
   public:
     /** As Java `Map.Entry`: `getKey`, `getValue`, `setValue` */
     using Entry = _LinkedHashMapEntry<K, V>;
@@ -56,16 +57,16 @@ class LinkedHashMap final: public Object {
     /**
     As Java, the table keeps its capacity.
     */
-    void clear() { table.clear(); }
-    long size() const { return table.size(); }
-    bool isEmpty() const { return table.size() == 0; }
+    void clear() override { table.clear(); }
+    long size() const override { return table.size(); }
+    bool isEmpty() const override { return table.size() == 0; }
 
-    bool containsKey(const K &key) const { return table.find(key) != nullptr; }
+    bool containsKey(const K &key) const override { return table.find(key) != nullptr; }
 
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
     /// or the map is cleared or assigned.
     V *
-    get(const K &key)
+    get(const K &key) override
     {
         /// ARENA: entry of this map, or null; valid in this function.
         Entry *entryRef = table.find(key);
@@ -75,7 +76,7 @@ class LinkedHashMap final: public Object {
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
     /// or the map is cleared or assigned.
     const V *
-    get(const K &key) const
+    get(const K &key) const override
     {
         /// ARENA: entry of this map, or null; valid in this function.
         const Entry *entryRef = table.find(key);
@@ -91,18 +92,20 @@ class LinkedHashMap final: public Object {
     }
 
     /**
-    @return true if the key was not present before
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool
-    put(const K &key, const V &value)
+    Optional<V>
+    put(const K &key, const V &value) override
     {
         bool isNew = false;
         /// ARENA: entry of this map; valid in this function.
         Entry *entryRef = table.findOrAdd(key, value, isNew);
-        if ( !isNew ) {
-            entryRef->setValue(value);
+        if ( isNew ) {
+            return Optional<V>();
         }
-        return isNew;
+        Optional<V> previous = Optional<V>::ofNullable(&entryRef->getValue());
+        entryRef->setValue(value);
+        return previous;
     }
 
     /**
@@ -177,9 +180,20 @@ class LinkedHashMap final: public Object {
     }
 
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool remove(const K &key) { return table.remove(key); }
+    Optional<V>
+    remove(const K &key) override
+    {
+        /// ARENA: entry of this map, or null; valid in this function.
+        Entry *entryRef = table.find(key);
+        if ( entryRef == nullptr ) {
+            return Optional<V>();
+        }
+        Optional<V> previous = Optional<V>::ofNullable(&entryRef->getValue());
+        table.removeEntry(entryRef);
+        return previous;
+    }
 
     /**
     @return the entries, in the order of insertion: a view of the map, as in

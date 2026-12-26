@@ -1,10 +1,10 @@
 #ifndef __JAVA_TREE_SET__
 #define __JAVA_TREE_SET__
 
-#include "java/lang/Object.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Iterator.h"
 #include "java/util/NoSuchElementException.h"
+#include "java/util/Set.h"
 
 namespace java {
 
@@ -14,7 +14,7 @@ natural order (`compareTo`, or `operator<` for the primitive types), and
 `iterator()` gives them in that order.
 */
 template <class T>
-class TreeSet : public Object {
+class TreeSet final: public Set<T> {
   private:
     ArrayList<T> elements;
 
@@ -27,20 +27,20 @@ class TreeSet : public Object {
 
     TreeSet &operator=(const TreeSet &other);
 
-    void clear();
-    long size() const;
-    bool isEmpty() const;
-    bool contains(const T &element) const;
+    void clear() override;
+    long size() const override;
+    bool isEmpty() const override;
+    bool contains(const T &element) const override;
 
     /**
     @return true if the element was not present before
     */
-    bool add(const T &element);
+    bool add(const T &element) override;
 
     /**
     @return true if the element was present
     */
-    bool remove(const T &element);
+    bool remove(const T &element) override;
 
     /**
     @return true if both sets have the same elements (Java `Set.equals`)
@@ -51,6 +51,7 @@ class TreeSet : public Object {
     As Java `TreeSet.iterator`: the elements in ascending order.
     */
     Iterator<T> iterator() const;
+    ArrayList<T> toArray() const override { return elements; }
 
     /**
     @throws NoSuchElementException when the set is empty

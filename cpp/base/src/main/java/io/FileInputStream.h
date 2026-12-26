@@ -13,9 +13,8 @@ namespace java {
 
 /**
 C++ port of `java.io.FileInputStream`.
-Deviation from Java: the constructor does not throw `FileNotFoundException`;
-`getFD().valid()` tells whether the file could be opened, and a stream that
-is not open reads as empty. Read errors throw `IOException`, as in Java.
+As in Java, the constructor throws `FileNotFoundException`, and reading a
+closed stream or a read error throws `IOException`.
 */
 class FileInputStream : public InputStream {
   private:
@@ -29,6 +28,10 @@ class FileInputStream : public InputStream {
     _FileChannelImpl channel;
 
   public:
+    /**
+    @throws NullPointerException when the name is null
+    @throws FileNotFoundException when the file can not be opened
+    */
     /// BORROW: `fileNameRef`: valid during the call; never deleted here.
     explicit FileInputStream(const char *fileNameRef);
 

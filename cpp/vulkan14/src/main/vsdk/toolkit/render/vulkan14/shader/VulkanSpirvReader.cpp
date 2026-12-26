@@ -1,5 +1,6 @@
 #include <cstdio>
 
+#include "java/io/File.h"
 #include "java/io/FileInputStream.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/vulkan14/shader/VulkanShaders.h"
@@ -22,8 +23,12 @@ bool
 VulkanSpirvReader::readBinaryFile(
     const java::String &path, java::ArrayList<uint8_t> &outContent)
 {
-    java::FileInputStream input(path.c_str());
     outContent.clear();
+    const java::File file(path);
+    if (file.isDirectory() || !file.canRead()) {
+        return false;
+    }
+    java::FileInputStream input(path.c_str());
     const int CHUNK = 64 * 1024;
     unsigned char buffer[CHUNK];
     int count = input.read(buffer, 0, CHUNK);

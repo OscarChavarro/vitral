@@ -31,7 +31,7 @@ class _CompiledExpression {
 
     /**
     @param javaRegexRef expression in Java syntax
-    @throws java::IllegalArgumentException if it is not valid
+    @throws PatternSyntaxException if it is not valid
     */
     /// BORROW: `javaRegexRef`: valid during the call; never deleted here.
     explicit _CompiledExpression(const char *javaRegexRef);

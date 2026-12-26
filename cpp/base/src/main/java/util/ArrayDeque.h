@@ -3,6 +3,7 @@
 
 #include "java/lang/Object.h"
 #include "java/util/Iterator.h"
+#include "java/util/NoSuchElementException.h"
 namespace java {
     template <class E>
     class ArrayDeque final : public Object {
@@ -36,15 +37,16 @@ namespace java {
         void push(const E& e);
 
         // Remove operations
+        // @throws NoSuchElementException when the deque is empty
         E removeFirst();
         E removeLast();
         E pop();
 
-        // Peek operations
+        // Peek operations: the default value (Java: null) when it is empty
         E peekFirst() const;
         E peekLast() const;
 
-        // Poll operations
+        // Poll operations: the default value (Java: null) when it is empty
         E pollFirst();
         E pollLast();
 

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "java/io/FileNotFoundException.h"
 #include "java/io/IOException.h"
 #include "java/io/RandomAccessFile.h"
 #include "java/lang/IllegalArgumentException.h"
@@ -9,21 +10,10 @@
 
 TEST(RandomAccessFileTest, missingFileInReadMode)
 {
-    // 1. Arrange
-    java::RandomAccessFile f("/nonexistent/vitral/file", "r");
-
-    // Action
-    const bool valid = f.getFD().valid();
-
-    // Assert
-    EXPECT_FALSE(valid);
-    EXPECT_FALSE(f.getChannel()->isOpen());
-
-    // Action / Assert
-    EXPECT_THROW(f.read(), java::IOException);
-    EXPECT_THROW(f.length(), java::IOException);
-
-    f.close();
+    EXPECT_THROW(java::RandomAccessFile("/nonexistent/vitral/file", "r"), java::FileNotFoundException);
+    EXPECT_THROW(java::RandomAccessFile("/nonexistent/vitral/file", "rw"), java::FileNotFoundException);
+    EXPECT_THROW(java::RandomAccessFile("/tmp", "r"), java::FileNotFoundException);
+    EXPECT_THROW(java::RandomAccessFile("", "r"), java::FileNotFoundException);
 }
 
 TEST(RandomAccessFileTest, unknownMode)

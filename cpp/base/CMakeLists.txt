@@ -258,18 +258,24 @@ set(VITRAL_BASE_SOURCES
     src/main/java/lang/Character.cpp
     src/main/java/lang/Float.cpp
     src/main/java/lang/Double.cpp
+    src/main/java/lang/_FloatingDecimal.cpp
     src/main/java/lang/StringBuilder.cpp
+    src/main/java/lang/StringBuffer.cpp
+    src/main/java/lang/StackTraceElement.cpp
+    src/main/java/lang/ClassLoader.cpp
     src/main/java/lang/ProcessBuilder.cpp
     src/main/java/lang/Thread.cpp
     src/main/java/io/InputStream.cpp
     src/main/java/io/File.cpp
     src/main/java/io/FileInputStream.cpp
+    src/main/java/io/_FileOpener.cpp
     src/main/java/io/FileOutputStream.cpp
     src/main/java/io/RandomAccessFile.cpp
     src/main/java/nio/Buffer.cpp
     src/main/java/nio/ByteBuffer.cpp
     src/main/java/nio/channels/DatagramChannel.cpp
     src/main/java/nio/channels/FileChannel.cpp
+    src/main/java/nio/channels/FileLock.cpp
     src/main/java/security/MessageDigest.cpp
     src/main/java/security/SecureRandom.cpp
     src/main/java/security/_Sha1MessageDigest.cpp
@@ -286,6 +292,12 @@ set(VITRAL_BASE_SOURCES
     src/main/java/nio/file/Files.cpp
     src/main/java/nio/file/Path.cpp
     src/main/java/io/StreamTokenizer.cpp
+    src/main/java/io/DataInputStream.cpp
+    src/main/java/io/DataOutputStream.cpp
+    src/main/java/io/PushbackInputStream.cpp
+    src/main/java/io/StringReader.cpp
+    src/main/java/io/ObjectInputStream.cpp
+    src/main/java/io/ObjectOutputStream.cpp
     src/main/java/net/DatagramPacket.cpp
     src/main/java/net/DatagramSocket.cpp
     src/main/java/net/InetAddress.cpp
@@ -295,6 +307,12 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/_SocketOutputStream.cpp
     src/main/java/net/Socket.cpp
     src/main/java/net/StandardSocketOptions.cpp
+    src/main/java/net/http/HttpRequest.cpp
+    src/main/java/net/http/HttpResponse.cpp
+    src/main/java/net/http/HttpClient.cpp
+    src/main/java/net/http/WebSocket.cpp
+    src/main/java/text/DecimalFormat.cpp
+    src/main/java/text/SimpleDateFormat.cpp
     src/main/java/util/Base64.cpp
     src/main/java/util/Formatter.cpp
     src/main/java/util/Arrays.cpp
@@ -303,6 +321,8 @@ set(VITRAL_BASE_SOURCES
     src/main/java/util/concurrent/locks/_ReadHolds.cpp
     src/main/java/util/_CFormatter.cpp
     src/main/java/util/StringTokenizer.cpp
+    src/main/java/util/Date.cpp
+    src/main/java/util/zip/GZIPInputStream.cpp
     src/main/java/util/regex/Pattern.cpp
     src/main/java/util/concurrent/Executors.cpp
     src/main/vsdk/toolkit/gui/KeyEvent.cpp
@@ -1197,6 +1217,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     src/main/vsdk/toolkit/environment/geometry/element/GeometryBounds.cpp
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
     src/main/java/lang/Double.cpp
+    src/main/java/lang/_FloatingDecimal.cpp
     PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-ffp-contract=off")
   # Without semantic interposition, PlanarFace's ray kernel (rayHit and the
   # functions it calls) is inlined inside the file instead of called through
@@ -1333,22 +1354,28 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/io/BufferedReaderTest.cpp
     src/test/java/io/ByteArrayStreamsTest.cpp
     src/test/java/io/FileStreamsTest.cpp
+    src/test/java/io/JdkStreamsApiTest.cpp
     src/test/java/io/PrintStreamTest.cpp
     src/test/java/io/PrintWriterTest.cpp
     src/test/java/io/RandomAccessFileTest.cpp
     src/test/java/io/StreamTokenizerTest.cpp
     src/test/java/lang/DoubleTest.cpp
+    src/test/java/lang/FloatTest.cpp
     src/test/java/lang/JavaEmulationTest.cpp
+    src/test/java/lang/JdkLangApiTest.cpp
     src/test/java/lang/ProcessBuilderTest.cpp
     src/test/java/lang/StringBuilderTest.cpp
     src/test/java/lang/StringTest.cpp
     src/test/java/lang/ThreadTest.cpp
     src/test/java/net/DatagramSocketTest.cpp
     src/test/java/net/SocketTest.cpp
+    src/test/java/net/http/HttpClientTest.cpp
     src/test/java/nio/ByteBufferTest.cpp
     src/test/java/nio/channels/DatagramChannelTest.cpp
+    src/test/java/nio/channels/FileLockTest.cpp
     src/test/java/nio/file/FilesTest.cpp
     src/test/java/security/MessageDigestTest.cpp
+    src/test/java/text/FormatsTest.cpp
     src/test/java/util/ArrayListTest.cpp
     src/test/java/util/Base64Test.cpp
     src/test/java/util/FormatterTest.cpp
@@ -1361,6 +1388,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/concurrent/atomic/AtomicsTest.cpp
     src/test/java/util/concurrent/locks/ReentrantReadWriteLockTest.cpp
     src/test/java/util/JdkCollectionsApiTest.cpp
+    src/test/java/util/JdkInterfacesApiTest.cpp
     src/test/java/util/JdkQueuesApiTest.cpp
     src/test/java/util/ObjectsTest.cpp
     src/test/java/util/TreeMapTest.cpp
@@ -1368,6 +1396,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/TreeSetTest.cpp
     src/test/javax/xml/XmlDocumentTest.cpp
     src/test/java/util/concurrent/ExecutorsTest.cpp
+    src/test/java/util/concurrent/CompletionStageTest.cpp
+    src/test/java/util/zip/GZIPInputStreamTest.cpp
     src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
     src/test/java/util/regex/PatternTest.cpp
     src/test/vsdk/toolkit/common/EntityTest.cpp

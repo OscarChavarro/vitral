@@ -31,7 +31,7 @@ java::String decodeHeader(const java::String &value)
          value.length() < PREFIX.length() + SUFFIX.length() ) {
         return value;
     }
-    const java::ArrayList<unsigned char> bytes = java::Base64::decode(
+    const java::ArrayList<unsigned char> bytes = java::Base64::getDecoder().decode(
         value.substring(PREFIX.length(), value.length() - SUFFIX.length()));
     java::StringBuilder text;
     for ( long i = 0; i < bytes.size(); i++ ) {

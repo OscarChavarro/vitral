@@ -16,13 +16,6 @@ PolyhedralBoundedSolid* StepReader::readSolid(const java::File* stepFileRef)
     if ( stepFileRef == nullptr ) {
         throw java::IllegalArgumentException("stepFile is null");
     }
-    // Java's FileInputStream constructor throws FileNotFoundException
-    if ( !stepFileRef->exists() || stepFileRef->isDirectory() ||
-         !stepFileRef->canRead() ) {
-        throw java::Exception(stepFileRef->getPath() +
-            (stepFileRef->exists() ? " (Permission denied)"
-                                : " (No such file or directory)"));
-    }
     java::FileInputStream in(stepFileRef->getPath().c_str());
     /// OWN: returned to the caller.
     PolyhedralBoundedSolid* solid = readSolid(&in);

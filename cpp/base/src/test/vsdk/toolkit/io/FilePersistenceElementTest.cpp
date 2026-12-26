@@ -275,12 +275,14 @@ TEST(FilePersistenceElementTest, shortRead)
     EXPECT_EQ(PERSISTENCE_INVALID_ARGUMENT, bytesRead2);
 }
 
-TEST(FilePersistenceElementTest, missingFileIsAnError)
+TEST(FilePersistenceElementTest, closedFileIsAnError)
 {
     // 1. Arrange
-    java::FileInputStream is("/nonexistent/vitral/file");
+    java::FileInputStream is("/dev/null");
+    is.close();
     unsigned char buffer[4];
-    java::FileOutputStream os("/nonexistent/vitral/file");
+    java::FileOutputStream os("/dev/null");
+    os.close();
 
     // Action
     const int bytesRead = FilePersistenceElement::readBytesChecked(is, buffer, 4);
@@ -1080,8 +1082,10 @@ TEST(FilePersistenceElementTest, given_streamsWithoutPositions_when_seeking_then
 TEST(FilePersistenceElementTest, given_streamsOfFilesThatAreNotOpen_when_seeking_then_areErrors)
 {
     // 1. Arrange
-    java::FileInputStream is("/nonexistent/vitral/file");
-    java::FileOutputStream os("/nonexistent/vitral/file");
+    java::FileInputStream is("/dev/null");
+    is.close();
+    java::FileOutputStream os("/dev/null");
+    os.close();
     long where = -1;
 
     // Action / Assert

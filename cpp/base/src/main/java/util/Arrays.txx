@@ -4,6 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "java/util/Arrays.h"
 #include "java/util/Comparator.h"
+#include "java/util/TimSort.h"
 
 namespace java {
 
@@ -50,7 +51,7 @@ Arrays::insertionSort(T *elementsRef, long count, const C &goesBefore) {
 }
 
 /**
-As `ArrayList::sort`: the first half is copied to the buffer, and an element
+A stable merge: the first half is copied to the buffer, and an element
 of the second one goes before only when it is strictly smaller.
 */
 template <class T, class C>
@@ -117,8 +118,7 @@ template <class T, class C>
 void
 Arrays::sort(T *arrayRef, long fromIndex, long toIndex, const C &comparator) {
     checkRange(fromIndex, toIndex);
-    sortElements(arrayRef + fromIndex, toIndex - fromIndex,
-        [&comparator](const T &a, const T &b) { return _goesBefore(_compareWith(comparator, a, b)); });
+    TimSort<T, C>::sort(arrayRef, fromIndex, toIndex, comparator);
 }
 
 template <class T>

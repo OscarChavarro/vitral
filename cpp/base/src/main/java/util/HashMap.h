@@ -3,10 +3,11 @@
 
 #include <cstddef>
 
-#include "java/lang/Object.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "java/util/Map.h"
 #include "java/util/Objects.h"
+#include "java/util/Optional.h"
 #include "java/util/_HashMapEntry.h"
 namespace java {
 
@@ -20,10 +21,10 @@ when the hash of the keys does not come from their address.
 
 C++ port notes: `get` gives a pointer to the value, null when the key is
 absent. An entry does not move while its key is in the map. `put` and
-`remove` do not give the previous value, which would be a copy.
+`remove` give a copy of the previous value in an `Optional`.
 */
 template <class K, class V>
-class HashMap final: public Object {
+class HashMap final: public Map<K, V> {
   private:
     using Entry = _HashMapEntry<K, V>;
     using Links = _HashMapTreeLinks<K, V>;
@@ -41,6 +42,8 @@ class HashMap final: public Object {
     Entry **buckets;
     long bucketCount;
     long elementCount;
+    // Keys added and removed, for the iterator of `HashSet`
+    int modificationCount;
     // Size that doubles the table; the first capacity while there is no table
     long threshold;
     float loadFactor;
@@ -50,6 +53,8 @@ class HashMap final: public Object {
 
     /// BORROW (return): entry of this map with the key, or null; valid until its key is removed.
     Entry *findEntry(const K &key) const;
+    /// ARENA (return): first entry of the buckets from the given one on, or null.
+    const Entry *firstEntryFrom(long index) const;
     void putAll(const HashMap &other);
     void resize();
     void splitTree(Entry **newBucketsRef, long index);
@@ -94,26 +99,26 @@ class HashMap final: public Object {
     /**
     As Java, the table keeps its capacity.
     */
-    void clear();
-    long size() const;
-    bool isEmpty() const;
+    void clear() override;
+    long size() const override;
+    bool isEmpty() const override;
 
-    bool containsKey(const K &key) const;
+    bool containsKey(const K &key) const override;
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
     /// or the map is cleared or assigned.
-    V *get(const K &key);
+    V *get(const K &key) override;
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed
     /// or the map is cleared or assigned.
-    const V *get(const K &key) const;
+    const V *get(const K &key) const override;
     V getOrDefault(const K &key, const V &defaultValue) const;
     /**
-    @return true
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool put(const K &key, const V &value);
+    Optional<V> put(const K &key, const V &value) override;
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool remove(const K &key);
+    Optional<V> remove(const K &key) override;
 
     /**
     @return copy of the keys, in the iteration order of Java's `keySet`
@@ -123,6 +128,14 @@ class HashMap final: public Object {
     @return copy of the values, in the iteration order of Java's `values`
     */
     ArrayList<V> values() const;
+
+    // Of the iterator of `HashSet`: not part of Java `HashMap`
+
+    int _getModificationCount() const { return modificationCount; }
+    /// ARENA (return): first entry of the order of iteration, or null.
+    const _HashMapEntry<K, V> *_getFirst() const { return firstEntryFrom(0); }
+    /// ARENA: `entryRef`: entry of this map. Return: the one after it, or null.
+    const _HashMapEntry<K, V> *_getFollowing(const _HashMapEntry<K, V> *entryRef) const;
 };
 }
 

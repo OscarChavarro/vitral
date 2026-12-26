@@ -25,7 +25,7 @@ unsigned int bitsOf(char c)
 }
 
 String
-Base64::encodeToString(const unsigned char *bytesRef, int length)
+Base64::Encoder::encodeToString(const unsigned char *bytesRef, int length) const
 {
     StringBuilder text;
     for ( int i = 0; i < length; i += 3 ) {
@@ -43,7 +43,7 @@ Base64::encodeToString(const unsigned char *bytesRef, int length)
 }
 
 ArrayList<unsigned char>
-Base64::decode(const String &text)
+Base64::Decoder::decode(const String &text) const
 {
     ArrayList<unsigned char> bytes;
     int length = text.length();

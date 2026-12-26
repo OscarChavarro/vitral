@@ -17,9 +17,6 @@ Files::readString(const Path &path)
 {
     const String name = path.toString();
     FileInputStream input(name.c_str());
-    if ( !input.getFD().valid() ) {
-        throw IOException(name);
-    }
     StringBuilder text;
     char buffer[4096];
     int count;
@@ -35,9 +32,6 @@ Files::readAllBytes(const Path &path, int *lengthRef)
 {
     const String name = systemName(path);
     FileInputStream input(name.c_str());
-    if ( !input.getFD().valid() ) {
-        throw IOException(name + ": " + std::strerror(errno));
-    }
     ByteArrayOutputStream content;
     unsigned char buffer[4096];
     int count;
@@ -59,9 +53,6 @@ Files::write(const Path &path, const unsigned char *bytesRef, int length)
 {
     const String name = systemName(path);
     FileOutputStream output(name.c_str());
-    if ( !output.getFD().valid() ) {
-        throw IOException(name + ": " + std::strerror(errno));
-    }
     output.write(bytesRef, 0, length);
     output.close();
     return path;
@@ -73,24 +64,15 @@ Files::copy(const Path &source, const Path &target)
     const String sourceName = systemName(source);
     const String targetName = systemName(target);
     FileInputStream input(sourceName.c_str());
-    if ( !input.getFD().valid() ) {
-        throw IOException(sourceName + ": " + std::strerror(errno));
-    }
     if ( sourceName.equals(targetName) ) {
         // As in Java, a file copied over itself does not change
         return target;
-    }
-    if ( File(sourceName).isDirectory() ) {
-        throw IOException(sourceName + ": Is a directory");
     }
     if ( File(targetName).exists() ) {
         // Java's FileAlreadyExistsException
         throw IOException(targetName);
     }
     FileOutputStream output(targetName.c_str());
-    if ( !output.getFD().valid() ) {
-        throw IOException(targetName + ": " + std::strerror(errno));
-    }
     try {
         unsigned char buffer[4096];
         int count;

@@ -1,6 +1,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "java/io/File.h"
 #include "java/io/FileInputStream.h"
 #include "java/util/ArrayList.txx"
 #include "io/MarkerGroupPersistence.hpp"
@@ -15,6 +16,8 @@ Quaterniond MarkerGroupPersistence::eulerDegToQuaternion(double yawDeg, double p
 bool MarkerGroupPersistence::readFromJsonFile(const java::String& filePath, MarkerGroup* outGroup) const {
     if (outGroup == nullptr) return false;
 
+    const java::File file(filePath);
+    if (file.isDirectory() || !file.canRead()) return false;
     java::FileInputStream fis(filePath.c_str());
 
     char buffer[65536];

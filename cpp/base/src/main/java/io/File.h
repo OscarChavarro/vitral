@@ -15,14 +15,6 @@ class File {
     static bool
     isValidPath(const char *rawPathRef);
 
-    /// BORROW: `rawPathRef`, `modeRef`, `errorCodeRef`: valid during the call; never deleted here.
-    static bool
-    canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef = nullptr);
-
-    /// BORROW: `rawPathRef`: valid during the call; never deleted here.
-    static bool
-    isDirectoryByReadProbe(const char *rawPathRef);
-
   public:
     /// BORROW: `pathRef`: valid during the call; never deleted here.
     explicit File(const char *pathRef);

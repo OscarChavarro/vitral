@@ -51,6 +51,22 @@ class Comparator {
 };
 
 /**
+Result of a Java comparator (`int`, negative when the first argument goes
+before the second one) or of a C++ ordering predicate (`bool`, "is less").
+*/
+inline bool
+_goesBefore(int comparison)
+{
+    return comparison < 0;
+}
+
+inline bool
+_goesBefore(bool isLess)
+{
+    return isLess;
+}
+
+/**
 The order given to a sort (internal to the collections): a `Comparator`
 (its `compare`) or a lambda / C++ ordering predicate (called).
 */

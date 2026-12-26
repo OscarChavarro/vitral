@@ -35,8 +35,7 @@ class Pattern {
 
     /**
     @param regex regular expression
-    @throws java::IllegalArgumentException if the expression is not valid
-    (Java throws PatternSyntaxException)
+    @throws PatternSyntaxException if the expression is not valid
     */
     static Pattern
     compile(const java::String &regex);

@@ -59,7 +59,7 @@ McpToolResult::addPngImage(const unsigned char *bytesRef, int length)
 {
     JsonNode item = JsonNode::newObject();
     item.put("type", JsonNode::newString("image"));
-    item.put("data", JsonNode::newString(java::Base64::encodeToString(bytesRef, length)));
+    item.put("data", JsonNode::newString(java::Base64::getEncoder().encodeToString(bytesRef, length)));
     item.put("mimeType", JsonNode::newString("image/png"));
     content.add(item);
     return *this;

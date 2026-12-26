@@ -2,9 +2,21 @@
 
 #include "java/io/IOException.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/nio/channels/ClosedChannelException.h"
 #include "java/nio/channels/FileChannel.h"
+#include "java/nio/channels/_FileLockHold.h"
 
 namespace java {
+
+FileChannel::~FileChannel() {
+    _dropLockHold();
+}
+
+void
+FileChannel::_dropLockHold() {
+    delete lockHold;
+    lockHold = nullptr;
+}
 
 bool
 FileChannel::isOpen() const {
@@ -14,7 +26,7 @@ FileChannel::isOpen() const {
 long
 FileChannel::position() {
     if ( streamRef == nullptr ) {
-        throw IOException("Stream Closed");
+        throw ClosedChannelException();
     }
     const long here = std::ftell(streamRef);
     if ( here < 0 ) {
@@ -25,11 +37,11 @@ FileChannel::position() {
 
 FileChannel *
 FileChannel::position(long newPosition) {
+    if ( streamRef == nullptr ) {
+        throw ClosedChannelException();
+    }
     if ( newPosition < 0 ) {
         throw IllegalArgumentException("Negative position");
-    }
-    if ( streamRef == nullptr ) {
-        throw IOException("Stream Closed");
     }
     if ( std::fseek(streamRef, newPosition, SEEK_SET) != 0 ) {
         throw IOException("Illegal seek");

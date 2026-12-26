@@ -14,7 +14,7 @@ TreeMap<K, V>::TreeMap()
 }
 
 template <class K, class V>
-TreeMap<K, V>::TreeMap(const TreeMap<K, V> &other) : Object()
+TreeMap<K, V>::TreeMap(const TreeMap<K, V> &other) : Map<K, V>()
 {
     copyFrom(other);
 }
@@ -147,13 +147,14 @@ TreeMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const
 }
 
 template <class K, class V>
-bool
+Optional<V>
 TreeMap<K, V>::put(const K &key, const V &value)
 {
     long index = lowerBound(key);
     if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
+        Optional<V> previous = Optional<V>::ofNullable(&entries.get(index)->getValue());
         entries.get(index)->setValue(value);
-        return false;
+        return previous;
     }
     /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
@@ -163,7 +164,7 @@ TreeMap<K, V>::put(const K &key, const V &value)
     else {
         entries.add(index, entry);
     }
-    return true;
+    return Optional<V>();
 }
 
 template <class K, class V>
@@ -192,16 +193,17 @@ TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
 }
 
 template <class K, class V>
-bool
+Optional<V>
 TreeMap<K, V>::remove(const K &key)
 {
     long index = indexOf(key);
     if ( index < 0 ) {
-        return false;
+        return Optional<V>();
     }
+    Optional<V> previous = Optional<V>::ofNullable(&entries.get(index)->getValue());
     delete entries.get(index);
     entries.remove(index);
-    return true;
+    return previous;
 }
 
 template <class K, class V>

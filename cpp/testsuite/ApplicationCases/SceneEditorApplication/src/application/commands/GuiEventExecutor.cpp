@@ -1,3 +1,4 @@
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileReader.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
@@ -215,25 +216,26 @@ bool GuiEventExecutor::importObjects(const java::File& file,
 bool GuiEventExecutor::exportObjects(const java::File& file,
                                      ExportFormat format)
 {
-    java::FileOutputStream fos(file.getPath().c_str());
-    if ( !file.canWrite() ) {
+    try {
+        java::FileOutputStream fos(file.getPath().c_str());
+        switch ( format ) {
+          case ExportFormat::OBJ:
+            EnvironmentPersistence::exportEnvironmentObj(fos, scene()->scene);
+            break;
+          case ExportFormat::GTS:
+            EnvironmentPersistence::exportEnvironmentGts(fos, scene()->scene);
+            break;
+          default:
+            EnvironmentPersistence::exportEnvironmentVtk(fos, scene()->scene);
+            break;
+        }
+
+        fos.close();
+        return true;
+    }
+    catch ( const java::FileNotFoundException& ) {
         return false;
     }
-
-    switch ( format ) {
-      case ExportFormat::OBJ:
-        EnvironmentPersistence::exportEnvironmentObj(fos, scene()->scene);
-        break;
-      case ExportFormat::GTS:
-        EnvironmentPersistence::exportEnvironmentGts(fos, scene()->scene);
-        break;
-      default:
-        EnvironmentPersistence::exportEnvironmentVtk(fos, scene()->scene);
-        break;
-    }
-
-    fos.close();
-    return true;
 }
 
 bool GuiEventExecutor::loadPalette(const java::File& file)

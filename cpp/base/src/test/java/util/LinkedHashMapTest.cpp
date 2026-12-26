@@ -43,7 +43,7 @@ TEST(LinkedHashMapTest, IteratesInTheOrderOfInsertion)
 {
     java::LinkedHashMap<int, int> map;
     for ( int i = 0; i < 1000; i++ ) {
-        EXPECT_TRUE(map.put((i * 7919) % 100003, i));
+        EXPECT_FALSE(map.put((i * 7919) % 100003, i).isPresent());
     }
     EXPECT_EQ(map.size(), 1000);
     int expected = 0;
@@ -60,9 +60,9 @@ TEST(LinkedHashMapTest, IteratesInTheOrderOfInsertion)
 TEST(LinkedHashMapTest, PutOfAPresentKeyChangesTheValueAndKeepsThePlace)
 {
     java::LinkedHashMap<java::String, int> map;
-    EXPECT_TRUE(map.put("a", 1));
-    EXPECT_TRUE(map.put("b", 2));
-    EXPECT_FALSE(map.put("a", 3));
+    EXPECT_FALSE(map.put("a", 1).isPresent());
+    EXPECT_FALSE(map.put("b", 2).isPresent());
+    EXPECT_EQ(1, map.put("a", 3).get());
     EXPECT_EQ(map.size(), 2);
     EXPECT_EQ(*map.get("a"), 3);
     EXPECT_STREQ(map.keySet().iterator().next().c_str(), "a");
@@ -156,8 +156,8 @@ TEST(LinkedHashMapTest, RemovedKeyGoesToTheEndWhenItIsPutAgain)
     map.put(1, 1);
     map.put(2, 2);
     map.put(3, 3);
-    EXPECT_TRUE(map.remove(1));
-    EXPECT_FALSE(map.remove(1));
+    EXPECT_TRUE(map.remove(1).isPresent());
+    EXPECT_FALSE(map.remove(1).isPresent());
     map.put(1, 4);
     auto iterator = map.keySet().iterator();
     EXPECT_EQ(iterator.next(), 2);
@@ -185,7 +185,7 @@ TEST(LinkedHashMapTest, KeysOfTheSameBucket)
         map.put(CollidingKey(i), i);
     }
     for ( int i = 0; i < 50; i += 2 ) {
-        EXPECT_TRUE(map.remove(CollidingKey(i)));
+        EXPECT_TRUE(map.remove(CollidingKey(i)).isPresent());
     }
     EXPECT_EQ(map.size(), 25);
     for ( int i = 0; i < 50; i++ ) {
@@ -288,9 +288,9 @@ TEST(LinkedHashMapTest, NumbersAreComparedAsTheirBoxes)
     const double nan = java::Double::NaN;
     java::LinkedHashMap<double, int> map;
     map.put(0.0, 1);
-    EXPECT_TRUE(map.put(-0.0, 2));
-    EXPECT_TRUE(map.put(nan, 3));
-    EXPECT_FALSE(map.put(nan, 4));
+    EXPECT_FALSE(map.put(-0.0, 2).isPresent());
+    EXPECT_FALSE(map.put(nan, 3).isPresent());
+    EXPECT_EQ(3, map.put(nan, 4).get());
     EXPECT_EQ(map.size(), 3);
     EXPECT_EQ(*map.get(nan), 4);
 }

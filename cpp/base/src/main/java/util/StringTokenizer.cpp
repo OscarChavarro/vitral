@@ -1,5 +1,6 @@
 #include <cstring>
 
+#include "java/util/NoSuchElementException.h"
 #include "java/util/StringTokenizer.h"
 namespace java {
 
@@ -84,7 +85,7 @@ java::String
 StringTokenizer::nextToken() {
     const int tokenStart = findTokenStart(cursor);
     if ( tokenStart < 0 ) {
-        return java::String();
+        throw NoSuchElementException();
     }
     const int tokenEnd = findTokenEnd(tokenStart);
     const int sourceLength = static_cast<int>(std::strlen(text));

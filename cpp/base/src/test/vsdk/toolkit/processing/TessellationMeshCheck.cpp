@@ -19,7 +19,7 @@ bool TessellationMeshCheck::isClosedAndOriented(const TriangleMesh& mesh)
             const long int a = t.get(i + k), b = t.get(i + (k + 1)%3);
             if (a == b) return false;
             // A repeated directed edge is a fold or a third sheet on the edge.
-            if (!directed.put(a*n + b, 1)) return false;
+            if (directed.put(a*n + b, 1).isPresent()) return false;
         }
     }
     const java::TreeSet<long int> directedEdges = directed.keySet();

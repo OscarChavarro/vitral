@@ -10,7 +10,7 @@ namespace {
 
 java::String encode(const char *text)
 {
-    return java::Base64::encodeToString(reinterpret_cast<const unsigned char *>(text),
+    return java::Base64::getEncoder().encodeToString(reinterpret_cast<const unsigned char *>(text),
         static_cast<int>(std::strlen(text)));
 }
 
@@ -36,7 +36,7 @@ TEST(Base64Test, given_allTheBytes_when_encodedAndDecoded_then_theyAreTheSame)
 
     // Action
     const java::ArrayList<unsigned char> decoded =
-        java::Base64::decode(java::Base64::encodeToString(bytes, 256));
+        java::Base64::getDecoder().decode(java::Base64::getEncoder().encodeToString(bytes, 256));
 
     // Assert
     ASSERT_EQ(256, decoded.size());
@@ -47,8 +47,8 @@ TEST(Base64Test, given_allTheBytes_when_encodedAndDecoded_then_theyAreTheSame)
 
 TEST(Base64Test, given_wrongTexts_when_decoded_then_anExceptionIsThrown)
 {
-    EXPECT_THROW(java::Base64::decode("Zg="), java::IllegalArgumentException);
-    EXPECT_THROW(java::Base64::decode("Z"), java::IllegalArgumentException);
-    EXPECT_THROW(java::Base64::decode("Zm9*"), java::IllegalArgumentException);
-    EXPECT_THROW(java::Base64::decode("Zg==Zg=="), java::IllegalArgumentException);
+    EXPECT_THROW(java::Base64::getDecoder().decode("Zg="), java::IllegalArgumentException);
+    EXPECT_THROW(java::Base64::getDecoder().decode("Z"), java::IllegalArgumentException);
+    EXPECT_THROW(java::Base64::getDecoder().decode("Zm9*"), java::IllegalArgumentException);
+    EXPECT_THROW(java::Base64::getDecoder().decode("Zg==Zg=="), java::IllegalArgumentException);
 }

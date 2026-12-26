@@ -3,6 +3,7 @@
 
 #include "java/io/File.h"
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
 
@@ -219,9 +220,15 @@ VulkanSession::savePipelineCache(const java::String &path) const
     char suffix[32];
     snprintf(suffix, sizeof(suffix), ".%lld", static_cast<long long>(java::System::nanoTime()));
     const java::String temporaryPath = path + suffix;
-    java::FileOutputStream output(temporaryPath.c_str());
-    output.write(&content.get(0), 0, static_cast<int>(size));
-    output.close();
+    try {
+        java::FileOutputStream output(temporaryPath.c_str());
+        output.write(&content.get(0), 0, static_cast<int>(size));
+        output.close();
+    }
+    catch (const java::IOException &) {
+        // The programs work without the saved cache
+        return false;
+    }
     const java::File written(temporaryPath);
     return written.exists() && written.renameTo(java::File(path));
 }

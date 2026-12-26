@@ -22,7 +22,8 @@ static int findText(const java::String& text, const char* needleRef, int fromInd
 }
 
 WebSocketClient::WebSocketClient(java::net::Socket* socket)
-    : socket(socket), open(socket != 0 && socket->isConnected())
+    : socket(socket), open(socket != 0 && socket->isConnected()),
+      closeStatusCode(1006), closeReason()
 {
 }
 
@@ -111,6 +112,18 @@ bool WebSocketClient::readText(java::String* outPayloadRef)
         }
 
         if ( opcode == 8 ) {
+            // The code and the reason are optional, and at most 125 bytes
+            closeStatusCode = 1005;
+            unsigned char closing[126];
+            if ( payloadLen >= 2 && payloadLen <= 125 && readExact(socket, closing, (int)payloadLen) ) {
+                unsigned long long j;
+                for ( j = 0; j < payloadLen; j++ ) {
+                    closing[j] = (unsigned char)(closing[j] ^ mask[j % 4]);
+                }
+                closing[payloadLen] = '\0';
+                closeStatusCode = closing[0] * 256 + closing[1];
+                closeReason = java::String((const char*)(closing + 2));
+            }
             open = false;
             return false;
         }
@@ -179,6 +192,61 @@ bool WebSocketClient::sendClose(int statusCode, const java::String& reason)
         sent = false;
     }
     return sent;
+}
+
+bool WebSocketClient::sendMessage(bool isText, const unsigned char* bytesRef, int length)
+{
+    if ( socket == 0 || !open || length < 0 ) {
+        return false;
+    }
+
+    // With a zero mask, as in `sendClose`
+    unsigned char header[14];
+    int size = 2;
+    header[0] = isText ? 0x81 : 0x82;
+    if ( length < 126 ) {
+        header[1] = (unsigned char)(0x80 | length);
+    }
+    else if ( length < 65536 ) {
+        header[1] = 0x80 | 126;
+        header[2] = (unsigned char)(length >> 8);
+        header[3] = (unsigned char)(length & 0xFF);
+        size = 4;
+    }
+    else {
+        header[1] = 0x80 | 127;
+        int i;
+        for ( i = 0; i < 8; i++ ) {
+            header[2 + i] = i < 4 ? 0 : (unsigned char)((static_cast<unsigned long>(length) >> (56 - 8 * i)) & 0xFF);
+        }
+        size = 10;
+    }
+    std::memset(header + size, 0, 4);
+    size += 4;
+
+    bool sent = false;
+    try {
+        /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
+        java::OutputStream* outputRef = socket->getOutputStream();
+        outputRef->write(header, 0, size);
+        outputRef->write(bytesRef, 0, length);
+        outputRef->flush();
+        sent = true;
+    }
+    catch ( ... ) {
+        sent = false;
+    }
+    return sent;
+}
+
+int WebSocketClient::getCloseStatusCode() const
+{
+    return closeStatusCode;
+}
+
+const java::String& WebSocketClient::getCloseReason() const
+{
+    return closeReason;
 }
 
 void WebSocketClient::close()

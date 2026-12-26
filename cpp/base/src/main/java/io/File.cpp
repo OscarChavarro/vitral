@@ -15,62 +15,6 @@ File::isValidPath(const char *rawPathRef) {
     return rawPathRef != nullptr && rawPathRef[0] != '\0';
 }
 
-bool
-File::canOpenWithMode(const char *rawPathRef, const char *modeRef, int *errorCodeRef) {
-    errno = 0;
-    /// BORROW: result of `fopen`; valid in this function; never deleted here.
-    FILE *probeRef = std::fopen(rawPathRef, modeRef);
-    if ( probeRef == nullptr ) {
-        if ( errorCodeRef != nullptr ) {
-            *errorCodeRef = errno;
-        }
-        return false;
-    }
-    std::fclose(probeRef);
-    if ( errorCodeRef != nullptr ) {
-        *errorCodeRef = 0;
-    }
-    return true;
-}
-
-bool
-File::isDirectoryByReadProbe(const char *rawPathRef) {
-    int openError = 0;
-    if ( canOpenWithMode(rawPathRef, "rb", &openError) ) {
-        errno = 0;
-        /// BORROW: result of `fopen`; valid in this function; never deleted here.
-        FILE *probeRef = std::fopen(rawPathRef, "rb");
-        if ( probeRef == nullptr ) {
-            return false;
-        }
-        unsigned char byteProbe = 0;
-        errno = 0;
-        const std::size_t readCount = std::fread(&byteProbe, 1, 1, probeRef);
-        const bool isDirectory = (readCount == 0) && (std::ferror(probeRef) != 0) && (errno == EISDIR);
-        std::fclose(probeRef);
-        return isDirectory;
-    }
-
-    if ( openError == EISDIR ) {
-        return true;
-    }
-
-    const std::size_t pathLength = std::strlen(rawPathRef);
-    /// OWN: deleted in this function.
-    char *slashPath = new char[pathLength + 2];
-    std::memcpy(slashPath, rawPathRef, pathLength);
-    slashPath[pathLength] = '/';
-    slashPath[pathLength + 1] = '\0';
-
-    int slashError = 0;
-    const bool slashOpenOk = canOpenWithMode(slashPath, "rb", &slashError);
-    delete[] slashPath;
-    if ( slashOpenOk ) {
-        return true;
-    }
-    return slashError == EISDIR || slashError == EACCES || slashError == EPERM;
-}
-
 File::File(const char *pathRef):
     path(pathRef)
 {
@@ -138,14 +82,8 @@ File::exists() const {
         return false;
     }
 
-    int readError = 0;
-    if ( canOpenWithMode(rawPathRef, "rb", &readError) ) {
-        return true;
-    }
-    if ( readError == EACCES || readError == EPERM || readError == EISDIR ) {
-        return true;
-    }
-    return isDirectoryByReadProbe(rawPathRef);
+    struct stat status;
+    return stat(rawPathRef, &status) == 0;
 }
 
 bool
@@ -156,7 +94,8 @@ File::isDirectory() const {
         return false;
     }
 
-    return isDirectoryByReadProbe(rawPathRef);
+    struct stat status;
+    return stat(rawPathRef, &status) == 0 && S_ISDIR(status.st_mode);
 }
 
 bool
@@ -198,7 +137,7 @@ File::mkdirs() const {
         return false;
     }
 
-    if ( isDirectoryByReadProbe(rawPathRef) ) {
+    if ( isDirectory() ) {
         return true;
     }
 
@@ -219,7 +158,7 @@ File::mkdirs() const {
     const bool created = (mkdir(tmp, 0775) == 0);
     delete[] tmp;
 
-    return created || isDirectoryByReadProbe(rawPathRef);
+    return created || isDirectory();
 }
 
 bool

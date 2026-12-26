@@ -5,6 +5,7 @@
 
 #include "java/io/IOException.h"
 #include "java/io/RandomAccessFile.h"
+#include "java/io/_FileOpener.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 namespace java {
@@ -13,23 +14,16 @@ RandomAccessFile::RandomAccessFile(const String &name, const String &mode):
     stream(nullptr), writable(false), lastOperation(0)
 {
     if ( mode.equals("r") ) {
-        if ( !name.isEmpty() ) {
-            stream = std::fopen(name.c_str(), "rb");
-        }
+        stream = _FileOpener::open(name, "rb");
     }
     else if ( mode.equals("rw") ) {
         writable = true;
-        if ( !name.isEmpty() ) {
-            stream = std::fopen(name.c_str(), "r+b");
-            if ( stream == nullptr ) {
-                stream = std::fopen(name.c_str(), "w+b");
-            }
-        }
+        stream = _FileOpener::open(name, "r+b", "w+b");
     }
     else {
         throw IllegalArgumentException("Illegal mode \"" + mode + "\" must be one of \"r\" or \"rw\"");
     }
-    fd.setValid(stream != nullptr);
+    fd.setValid(true);
     channel.setStream(stream);
 }
 

@@ -76,7 +76,7 @@ private:
                         "Face " + java::String::valueOf(f) +
                         " has an invalid edge");
                 }
-                if ( !faceOfDirectedEdge.put(key(from, to), f) ) {
+                if ( faceOfDirectedEdge.put(key(from, to), f).isPresent() ) {
                     throw java::IllegalArgumentException(
                         "Edge " + java::String::valueOf(from) + "-" +
                         java::String::valueOf(to) +

@@ -3,6 +3,7 @@
 #include "java/lang/Double.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/StringBuilder.h"
+#include "java/lang/StringIndexOutOfBoundsException.h"
 namespace java {
 
 void
@@ -48,6 +49,7 @@ StringBuilder::StringBuilder():
 
 StringBuilder::StringBuilder(const StringBuilder &other):
     Appendable(),
+    CharSequence(),
     value(nullptr),
     lengthValue(0),
     capacity(0)
@@ -96,6 +98,22 @@ StringBuilder::charAt(int index) const {
         return '\0';
     }
     return value[index];
+}
+
+String
+StringBuilder::subSequence(int start, int end) const {
+    if ( start < 0 || start > end || end > lengthValue ) {
+        String message("start ");
+        message += String::valueOf(start);
+        message += ", end ";
+        message += String::valueOf(end);
+        message += ", length ";
+        message += String::valueOf(lengthValue);
+        throw StringIndexOutOfBoundsException(message);
+    }
+    StringBuilder part;
+    part.append(value, start, end - start);
+    return part.toString();
 }
 
 void

@@ -9,6 +9,7 @@ HashMap<K, V>::HashMap():
     buckets(nullptr),
     bucketCount(0),
     elementCount(0),
+    modificationCount(0),
     threshold(0),
     loadFactor(0.75F)
 {
@@ -19,6 +20,7 @@ HashMap<K, V>::HashMap(long initialCapacity):
     buckets(nullptr),
     bucketCount(0),
     elementCount(0),
+    modificationCount(0),
     threshold(0),
     loadFactor(0.75F)
 {
@@ -31,10 +33,11 @@ HashMap<K, V>::HashMap(long initialCapacity):
 
 template <class K, class V>
 HashMap<K, V>::HashMap(const HashMap &other):
-    Object(),
+    Map<K, V>(),
     buckets(nullptr),
     bucketCount(0),
     elementCount(0),
+    modificationCount(0),
     threshold(0),
     loadFactor(0.75F)
 {
@@ -213,6 +216,7 @@ HashMap<K, V>::clear() {
         buckets[i] = nullptr;
     }
     elementCount = 0;
+    modificationCount++;
 }
 
 template <class K, class V>
@@ -279,7 +283,7 @@ HashMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const {
 }
 
 template <class K, class V>
-bool
+Optional<V>
 HashMap<K, V>::put(const K &key, const V &value) {
     if ( buckets == nullptr ) {
         resize();
@@ -306,8 +310,9 @@ HashMap<K, V>::put(const K &key, const V &value) {
         }
     }
     if ( foundRef != nullptr ) {
+        Optional<V> previous = Optional<V>::ofNullable(&foundRef->getValue());
         foundRef->setValue(value);
-        return true;
+        return previous;
     }
 
     /// OWN: handed to its bucket in `buckets`; deleted in `HashMap::clear` or `HashMap::remove`.
@@ -331,20 +336,21 @@ HashMap<K, V>::put(const K &key, const V &value) {
             }
         }
     }
+    modificationCount++;
     elementCount++;
     if ( elementCount > threshold ) {
         resize();
     }
-    return true;
+    return Optional<V>();
 }
 
 template <class K, class V>
-bool
+Optional<V>
 HashMap<K, V>::remove(const K &key) {
     /// OWN: taken from its bucket and deleted in this function.
     Entry *entry = findEntry(key);
     if ( entry == nullptr ) {
-        return false;
+        return Optional<V>();
     }
     /// ARENA: bucket of the key; valid in this function.
     Entry *&bucketRef = buckets[static_cast<long>(entry->getHash()) & (bucketCount - 1)];
@@ -362,9 +368,27 @@ HashMap<K, V>::remove(const K &key) {
         }
         previousRef->setNext(entry->getNext());
     }
+    Optional<V> previous = Optional<V>::ofNullable(&entry->getValue());
     delete entry;
+    modificationCount++;
     elementCount--;
-    return true;
+    return previous;
+}
+
+template <class K, class V>
+const _HashMapEntry<K, V> *
+HashMap<K, V>::firstEntryFrom(long index) const {
+    while ( index < bucketCount && buckets[index] == nullptr ) {
+        index++;
+    }
+    return index < bucketCount ? buckets[index] : nullptr;
+}
+
+template <class K, class V>
+const _HashMapEntry<K, V> *
+HashMap<K, V>::_getFollowing(const _HashMapEntry<K, V> *entryRef) const {
+    return entryRef->getNext() != nullptr ? entryRef->getNext() :
+        firstEntryFrom((static_cast<long>(entryRef->getHash()) & (bucketCount - 1)) + 1);
 }
 
 template <class K, class V>

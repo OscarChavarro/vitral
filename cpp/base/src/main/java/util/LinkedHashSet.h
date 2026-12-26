@@ -1,8 +1,9 @@
 #ifndef __JAVA_LINKED_HASH_SET__
 #define __JAVA_LINKED_HASH_SET__
 
-#include "java/lang/Object.h"
+#include "java/util/ArrayList.txx"
 #include "java/util/Objects.h"
+#include "java/util/Set.h"
 #include "java/util/_LinkedHashTable.h"
 #include "java/util/_LinkedHashView.h"
 
@@ -15,7 +16,7 @@ does not change its place. The class of an element must have `equals` and
 `hashCode`, as in `HashMap`. An element does not move while it is in the set.
 */
 template <class E>
-class LinkedHashSet final: public Object {
+class LinkedHashSet final: public Set<E> {
   private:
     _LinkedHashTable<E, bool> table;
 
@@ -30,11 +31,11 @@ class LinkedHashSet final: public Object {
     /**
     As Java, the table keeps its capacity.
     */
-    void clear() { table.clear(); }
-    long size() const { return table.size(); }
-    bool isEmpty() const { return table.size() == 0; }
+    void clear() override { table.clear(); }
+    long size() const override { return table.size(); }
+    bool isEmpty() const override { return table.size() == 0; }
 
-    bool contains(const E &element) const { return table.find(element) != nullptr; }
+    bool contains(const E &element) const override { return table.find(element) != nullptr; }
 
     /**
     @param collection any collection with an `iterator()`
@@ -57,7 +58,7 @@ class LinkedHashSet final: public Object {
     @return true if the element was not present before
     */
     bool
-    add(const E &element)
+    add(const E &element) override
     {
         bool isNew = false;
         table.findOrAdd(element, false, isNew);
@@ -83,7 +84,7 @@ class LinkedHashSet final: public Object {
     /**
     @return true if the element was present
     */
-    bool remove(const E &element) { return table.remove(element); }
+    bool remove(const E &element) override { return table.remove(element); }
 
     /**
     As Java `LinkedHashSet.iterator`: the elements in the order of insertion.
@@ -92,6 +93,17 @@ class LinkedHashSet final: public Object {
     iterator() const
     {
         return _LinkedHashIterator<E, bool, _LinkedHashKeyOf<E, bool>>(table);
+    }
+
+    ArrayList<E>
+    toArray() const override
+    {
+        ArrayList<E> elements(size());
+        auto element = iterator();
+        while ( element.hasNext() ) {
+            elements.add(element.next());
+        }
+        return elements;
     }
 
     /**

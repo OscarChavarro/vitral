@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
@@ -134,8 +135,13 @@ Vulkan14Main::runCapture(SketchpadApplication &application, ScopeWindow &scope, 
         }
         /// OWN: deleted below.
         RGBImageUncompressed *image = renderer.readShownFrame();
-        java::FileOutputStream stream(options.getCaptureFile().c_str());
-        written = image != nullptr && ImagePersistence::exportPNG(stream, image);
+        try {
+            java::FileOutputStream stream(options.getCaptureFile().c_str());
+            written = image != nullptr && ImagePersistence::exportPNG(stream, image);
+        }
+        catch ( const java::IOException & ) {
+            // Reported below
+        }
         delete image;
     }
     renderer.destroy();

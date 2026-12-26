@@ -1,8 +1,9 @@
 #ifndef __JAVA_TREE_MAP__
 #define __JAVA_TREE_MAP__
 
-#include "java/lang/Object.h"
+#include "java/util/Optional.h"
 #include "java/util/ArrayList.h"
+#include "java/util/Map.h"
 #include "java/util/TreeSet.h"
 #include "java/util/_TreeMapEntry.h"
 
@@ -16,7 +17,7 @@ returned by `get` and `putIfAbsent` stay valid while their key is not removed.
 A value that is a null pointer is the null of Java.
 */
 template <class K, class V>
-class TreeMap : public Object {
+class TreeMap final: public Map<K, V> {
   private:
     /// OWN: elements deleted in `clear`, called by the destructor, and in `remove`.
     ArrayList<_TreeMapEntry<K, V> *> entries;
@@ -47,27 +48,27 @@ class TreeMap : public Object {
 
     TreeMap &operator=(const TreeMap &other);
 
-    void clear();
-    long size() const;
-    bool isEmpty() const;
+    void clear() override;
+    long size() const override;
+    bool isEmpty() const override;
 
-    bool containsKey(const K &key) const;
+    bool containsKey(const K &key) const override;
 
     /**
     @return the value of the key, or nullptr when the key is not present
     */
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed;
     /// never deleted by the caller.
-    V *get(const K &key);
+    V *get(const K &key) override;
     /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed;
     /// never deleted by the caller.
-    const V *get(const K &key) const;
+    const V *get(const K &key) const override;
     V getOrDefault(const K &key, const V &defaultValue) const;
 
     /**
-    @return true if the key was not present before
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool put(const K &key, const V &value);
+    Optional<V> put(const K &key, const V &value) override;
 
     /**
     As Java `TreeMap.putIfAbsent`: when the key is not present, or its value
@@ -79,9 +80,9 @@ class TreeMap : public Object {
     V *putIfAbsent(const K &key, const V &value);
 
     /**
-    @return true if the key was present
+    @return the previous value of the key, empty when it had none (Java: null)
     */
-    bool remove(const K &key);
+    Optional<V> remove(const K &key) override;
 
     /**
     As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy

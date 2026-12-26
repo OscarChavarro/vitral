@@ -11,7 +11,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `OWN` | 366 | value or `Box` |
 | `ARENA` | 185 | typed index |
 | `SHARED` | 5 | `Arc` |
-| `BORROW` | 441 | `&` / `&mut` |
+| `BORROW` | 442 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -146,6 +146,12 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `streamRef` | BORROW | `&` / `&mut` | C stream of the file stream that holds this channel; null once that one is closed; never closed here. |
+
+### `FileLock` (FileLock.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `streamRef` | BORROW | `&` / `&mut` | C stream of the file stream that has the lock; must be open while the lock is valid; null once released; never closed here. |
 
 ## java/util
 

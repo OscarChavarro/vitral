@@ -135,6 +135,9 @@ int
 PaletteSet::loadFile(const char *name, int *pal) {
     char path[192];
     snprintf(path, sizeof(path), "%s/%s", PALETTE_DIR, name);
+    if (!java::File(path).canRead()) {
+        return 0;
+    }
     java::FileReader reader(path);
     RGBColorPalette *palette = RGBColorPalettePersistence::importGimpPalette(reader);
     reader.close();

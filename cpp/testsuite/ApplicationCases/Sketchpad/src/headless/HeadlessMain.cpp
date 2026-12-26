@@ -1,6 +1,7 @@
 #include <cstdio>
 
 #include "java/io/FileOutputStream.h"
+#include "java/io/IOException.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
@@ -64,8 +65,15 @@ HeadlessMain::writeResults(SketchpadApplication &application, const HeadlessOpti
 {
     const SketchpadDisplayFile &file = application.getWorkspace().getVisibleSession().getDisplayFile();
     if ( options.hasCapture() ) {
-        java::FileOutputStream stream(options.getCaptureFile().c_str());
-        if ( !SketchpadCaptureImage::writePng(file, options.getCaptureSize(), stream) ) {
+        bool written = false;
+        try {
+            java::FileOutputStream stream(options.getCaptureFile().c_str());
+            written = SketchpadCaptureImage::writePng(file, options.getCaptureSize(), stream);
+        }
+        catch ( const java::IOException & ) {
+            // Reported below
+        }
+        if ( !written ) {
             fprintf(stderr, "Cannot write %s\n", options.getCaptureFile().c_str());
             return false;
         }

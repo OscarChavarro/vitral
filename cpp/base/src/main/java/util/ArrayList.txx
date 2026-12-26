@@ -7,23 +7,8 @@
 #include "java/util/ArrayList.h"
 #include "java/util/Comparator.h"
 #include "java/util/Objects.h"
+#include "java/util/TimSort.h"
 namespace java {
-
-/**
-Result of a Java comparator (`int`, negative when the first argument goes
-before the second one) or of a C++ ordering predicate (`bool`, "is less").
-*/
-inline bool
-_goesBefore(int comparison)
-{
-    return comparison < 0;
-}
-
-inline bool
-_goesBefore(bool isLess)
-{
-    return isLess;
-}
 
 template <class T>
 ArrayList<T>::ArrayList() {
@@ -306,43 +291,6 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
 }
 
 template <class T>
-template <class C>
-void
-ArrayList<T>::mergeSort(T *bufferRef, long int from, long int to, const C &comparator)
-{
-    if ( to - from < 2 ) {
-        return;
-    }
-    long int middle = from + (to - from) / 2;
-    mergeSort(bufferRef, from, middle, comparator);
-    mergeSort(bufferRef, middle, to, comparator);
-    // Only "goes before" questions are asked (as the C++ ordering
-    // predicates do), so both kinds of comparators give the same result
-    if ( !_goesBefore(_compareWith(comparator, Data[middle], Data[middle - 1])) ) {
-        return;
-    }
-    long int i;
-    for ( i = from; i < middle; i++ ) {
-        bufferRef[i] = Data[i];
-    }
-    long int left = from;
-    long int right = middle;
-    long int target = from;
-    while ( left < middle && right < to ) {
-        // Takes the right element only when strictly smaller: stable
-        if ( _goesBefore(_compareWith(comparator, Data[right], bufferRef[left])) ) {
-            Data[target++] = Data[right++];
-        }
-        else {
-            Data[target++] = bufferRef[left++];
-        }
-    }
-    while ( left < middle ) {
-        Data[target++] = bufferRef[left++];
-    }
-}
-
-template <class T>
 void
 ArrayList<T>::sort(decltype(nullptr)) {
     sort(_NaturalOrderComparator<T>());
@@ -352,20 +300,7 @@ template <class T>
 template <class C>
 void
 ArrayList<T>::sort(const C &comparator) {
-    if ( currentSize < 2 ) {
-        return;
-    }
-    /// OWN: workspace of the merges; deleted at the end of this function.
-    T *buffer = new T[currentSize];
-    try {
-        mergeSort(buffer, 0, currentSize, comparator);
-    }
-    catch ( ... ) {
-        // The comparator can throw
-        delete[] buffer;
-        throw;
-    }
-    delete[] buffer;
+    TimSort<T, C>::sort(Data, 0, currentSize, comparator);
 }
 
 template <class T>

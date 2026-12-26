@@ -103,39 +103,39 @@ TEST(HashMapTest, PutGetReplaceAndRemove)
     java::HashMap<java::String, int> map;
 
     // Action
-    const bool previousValue1 = map.put(java::String("one"), 1);
+    const java::Optional<int> previousValue1 = map.put(java::String("one"), 1);
 
     // Assert
-    EXPECT_TRUE(previousValue1);
+    EXPECT_TRUE(previousValue1.isEmpty());
 
     // Action
-    const bool previousValue2 = map.put(java::String("two"), 2);
+    const java::Optional<int> previousValue2 = map.put(java::String("two"), 2);
 
     // Assert
-    EXPECT_TRUE(previousValue2);
+    EXPECT_TRUE(previousValue2.isEmpty());
     EXPECT_EQ(2, map.size());
     ASSERT_NE(nullptr, map.get(java::String("one")));
     EXPECT_EQ(1, *map.get(java::String("one")));
 
     // Action
-    const bool previousValue3 = map.put(java::String("one"), 11);
+    const java::Optional<int> previousValue3 = map.put(java::String("one"), 11);
 
     // Assert
-    EXPECT_TRUE(previousValue3);
+    EXPECT_EQ(1, previousValue3.get());
     EXPECT_EQ(2, map.size());
     EXPECT_EQ(11, *map.get(java::String("one")));
 
     // Action
-    const bool removed1 = map.remove(java::String("one"));
+    const java::Optional<int> removed1 = map.remove(java::String("one"));
 
     // Assert
-    EXPECT_TRUE(removed1);
+    EXPECT_EQ(11, removed1.get());
 
     // Action
-    const bool removed2 = map.remove(java::String("one"));
+    const java::Optional<int> removed2 = map.remove(java::String("one"));
 
     // Assert
-    EXPECT_FALSE(removed2);
+    EXPECT_TRUE(removed2.isEmpty());
     EXPECT_EQ(1, map.size());
     EXPECT_EQ(nullptr, map.get(java::String("one")));
     EXPECT_EQ(2, *map.get(java::String("two")));
@@ -183,7 +183,7 @@ TEST(HashMapTest, ManyKeysSurviveRehashing)
 
     // Action / Assert
     for ( int i = 0; i < 5000; i++ ) {
-        ASSERT_TRUE(map.put(keyFor(i), i));
+        ASSERT_FALSE(map.put(keyFor(i), i).isPresent());
     }
 
     // Assert
@@ -196,7 +196,7 @@ TEST(HashMapTest, ManyKeysSurviveRehashing)
 
     // Action / Assert
     for ( int i = 0; i < 5000; i += 2 ) {
-        EXPECT_TRUE(map.remove(keyFor(i)));
+        EXPECT_TRUE(map.remove(keyFor(i)).isPresent());
     }
 
     // Assert
@@ -219,10 +219,10 @@ TEST(HashMapTest, ClearKeepsTheMapUsable)
     EXPECT_EQ(nullptr, map.get(java::String("a")));
 
     // Action
-    const bool previousValue = map.put(java::String("b"), 2);
+    const java::Optional<int> previousValue = map.put(java::String("b"), 2);
 
     // Assert
-    EXPECT_TRUE(previousValue);
+    EXPECT_TRUE(previousValue.isEmpty());
     EXPECT_EQ(2, *map.get(java::String("b")));
 }
 
@@ -389,7 +389,7 @@ TEST(HashMapTest, CollidingKeysMakeATreeAndGoBackToAList)
 
     // Action
     for ( int i = 0; i < 12; i += 5 ) {
-        EXPECT_TRUE(map.remove(collidingKeyFor(i)));
+        EXPECT_TRUE(map.remove(collidingKeyFor(i)).isPresent());
     }
 
     // Assert
@@ -397,7 +397,7 @@ TEST(HashMapTest, CollidingKeysMakeATreeAndGoBackToAList)
 
     // Action
     for ( int i = 0; i < 5; i++ ) {
-        EXPECT_TRUE(map.remove(collidingKeyFor(removedLast[i])));
+        EXPECT_TRUE(map.remove(collidingKeyFor(removedLast[i])).isPresent());
     }
 
     // Assert

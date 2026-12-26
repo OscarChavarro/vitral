@@ -9,6 +9,8 @@ class Double {
   public:
     static constexpr double MIN_VALUE = 4.9406564584124654e-324;
     static constexpr double MAX_VALUE = 1.7976931348623157e+308;
+    /// Smallest positive normal value (2^-1022)
+    static constexpr double MIN_NORMAL = 2.2250738585072014e-308;
     static constexpr double POSITIVE_INFINITY = __builtin_huge_val();
     static constexpr double NEGATIVE_INFINITY = -__builtin_huge_val();
 
@@ -26,8 +28,8 @@ class Double {
     static double parseDouble(const java::String& text);
 
     /**
-    Emulation of `Double.toString`: the shortest decimal text that reads
-    back as the same number, with at least one decimal digit ("10.0"), in
+    Emulation of `Double.toString`: the decimal text of the JDK 17, that
+    reads back as the same number, with at least one decimal digit ("10.0"), in
     computerized scientific notation ("1.0E7") for magnitudes out of
     [1e-3, 1e7).
     @param value number to write
@@ -44,6 +46,24 @@ class Double {
     greater than `d2`
     */
     static int compare(double d1, double d2);
+
+    /**
+    Emulation of `Double.doubleToRawLongBits`: the bits of the number in
+    the IEEE 754 format, with the payload of a NaN as it is.
+    */
+    static long long doubleToRawLongBits(double value);
+
+    /**
+    Emulation of `Double.doubleToLongBits`: the bits of the number in the
+    IEEE 754 format; 0x7ff8000000000000 for any NaN.
+    */
+    static long long doubleToLongBits(double value);
+
+    /**
+    Emulation of `Double.longBitsToDouble`.
+    @param bits a number in the IEEE 754 format
+    */
+    static double longBitsToDouble(long long bits);
 };
 
 }

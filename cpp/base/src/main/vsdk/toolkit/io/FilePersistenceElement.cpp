@@ -5,6 +5,7 @@
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/FileInputStream.h"
+#include "java/io/FileNotFoundException.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/lang/System.h"
@@ -1566,25 +1567,22 @@ FilePersistenceElement::open(const char *fileNameRef, OpenMode mode)
     }
     /// OWN: returned to the caller.
     FilePersistenceElement *element = nullptr;
-    if ( mode == OPEN_WRITE ) {
-        /// OWN: deleted in this function, handed to `ownedOutput`.
-        java::FileOutputStream *stream = new java::FileOutputStream(fileNameRef);
-        if ( !stream->getFD().valid() ) {
-            delete stream;
-            return nullptr;
+    try {
+        if ( mode == OPEN_WRITE ) {
+            /// OWN: handed to `ownedOutput`.
+            java::FileOutputStream *stream = new java::FileOutputStream(fileNameRef);
+            element = new FilePersistenceElement(stream);
+            element->ownedOutput = stream;
         }
-        element = new FilePersistenceElement(stream);
-        element->ownedOutput = stream;
+        else {
+            /// OWN: handed to `ownedInput`.
+            java::FileInputStream *stream = new java::FileInputStream(fileNameRef);
+            element = new FilePersistenceElement(stream);
+            element->ownedInput = stream;
+        }
     }
-    else {
-        /// OWN: deleted in this function, handed to `ownedInput`.
-        java::FileInputStream *stream = new java::FileInputStream(fileNameRef);
-        if ( !stream->getFD().valid() ) {
-            delete stream;
-            return nullptr;
-        }
-        element = new FilePersistenceElement(stream);
-        element->ownedInput = stream;
+    catch ( const java::FileNotFoundException & ) {
+        return nullptr;
     }
     return element;
 }

@@ -267,6 +267,9 @@ ImagePersistenceGif::open(const java::File& srcFile)
 {
     /// BORROW: string constant; valid in this function; never deleted here.
     static const char* const IO_ERROR = "I/O Error while reading the image";
+    if ( srcFile.isDirectory() || !srcFile.canRead() ) {
+        return IO_ERROR;
+    }
     java::FileInputStream input(srcFile.getPath().c_str());
     java::BufferedInputStream dis(&input);
 

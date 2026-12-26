@@ -2,10 +2,11 @@
 #define __STRING_BUILDER__
 
 #include "java/lang/Appendable.h"
+#include "java/lang/CharSequence.h"
 #include "java/lang/String.h"
 namespace java {
 
-class StringBuilder : public Appendable {
+class StringBuilder : public Appendable, public CharSequence {
   private:
     /// OWN: deleted in `StringBuilder::dispose`, `StringBuilder::ensureCapacity`.
     char *value;
@@ -32,10 +33,16 @@ class StringBuilder : public Appendable {
     operator=(const StringBuilder &other);
 
     int
-    length() const;
+    length() const override;
 
     char
-    charAt(int index) const;
+    charAt(int index) const override;
+
+    /**
+    @throws StringIndexOutOfBoundsException when the range is not in the text
+    */
+    String
+    subSequence(int start, int end) const override;
 
     /**
     As Java `StringBuilder.setLength`: truncates the text, or extends it
@@ -90,7 +97,7 @@ class StringBuilder : public Appendable {
     append(bool value);
 
     String
-    toString() const;
+    toString() const override;
 };
 
 }

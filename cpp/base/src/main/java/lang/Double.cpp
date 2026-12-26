@@ -8,6 +8,7 @@
 #include "java/lang/Integer.h"
 #include "java/lang/Long.h"
 #include "java/lang/NumberFormatException.h"
+#include "java/lang/_FloatingDecimal.h"
 
 namespace java {
 
@@ -52,81 +53,8 @@ double Double::parseDouble(const java::String& text)
 
 java::String Double::toString(double value)
 {
-    if ( std::isnan(value) ) {
-        return "NaN";
-    }
-    if ( std::isinf(value) ) {
-        return value > 0 ? "Infinity" : "-Infinity";
-    }
-    if ( value == 0.0 ) {
-        return std::signbit(value) ? "-0.0" : "0.0";
-    }
-
-    // Shortest mantissa that reads back as the same number
-    char buffer[64];
-    int precision;
-    for ( precision = 1; precision <= 17; precision++ ) {
-        std::snprintf(buffer, sizeof(buffer), "%.*e", precision - 1, value);
-        if ( std::strtod(buffer, nullptr) == value ) {
-            break;
-        }
-    }
-
-    // buffer is "[-]d.ddde[+-]xx": split digits and exponent
-    bool negative = buffer[0] == '-';
-    /// BORROW: array `buffer`; valid in this function; never deleted here.
-    const char* pRef = negative ? buffer + 1 : buffer;
-    char digits[32];
-    int digitCount = 0;
-    while ( *pRef != 'e' && *pRef != '\0' ) {
-        if ( *pRef != '.' ) {
-            digits[digitCount++] = *pRef;
-        }
-        pRef++;
-    }
-    digits[digitCount] = '\0';
-    int exponent = (*pRef == 'e') ? std::atoi(pRef + 1) : 0;
-    while ( digitCount > 1 && digits[digitCount - 1] == '0' ) {
-        digits[--digitCount] = '\0';
-    }
-
-    java::String out = negative ? "-" : "";
-    char one[2] = {'\0', '\0'};
-    double magnitude = std::fabs(value);
-
-    if ( magnitude >= 1e-3 && magnitude < 1e7 ) {
-        if ( exponent >= 0 ) {
-            int i;
-            for ( i = 0; i <= exponent; i++ ) {
-                one[0] = i < digitCount ? digits[i] : '0';
-                out += one;
-            }
-            out += ".";
-            if ( exponent + 1 >= digitCount ) {
-                out += "0";
-            }
-            else {
-                out += digits + exponent + 1;
-            }
-        }
-        else {
-            out += "0.";
-            int i;
-            for ( i = 0; i < -exponent - 1; i++ ) {
-                out += "0";
-            }
-            out += digits;
-        }
-        return out;
-    }
-
-    one[0] = digits[0];
-    out += one;
-    out += ".";
-    out += digitCount > 1 ? java::String(digits + 1) : java::String("0");
-    out += "E";
-    out += java::String::valueOf(exponent);
-    return out;
+    return _FloatingDecimal::toString(value, _FloatingDecimal::DOUBLE_PRECISION,
+        _FloatingDecimal::DOUBLE_MIN_EXPONENT);
 }
 
 int Integer::parseInt(const java::String& text)
@@ -227,4 +155,23 @@ bool java::Double::isNaN(double value)
 bool java::Double::isFinite(double value)
 {
     return value >= -MAX_VALUE && value <= MAX_VALUE;
+}
+
+long long java::Double::doubleToRawLongBits(double value)
+{
+    long long bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+long long java::Double::doubleToLongBits(double value)
+{
+    return isNaN(value) ? 0x7ff8000000000000LL : doubleToRawLongBits(value);
+}
+
+double java::Double::longBitsToDouble(long long bits)
+{
+    double value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
 }
