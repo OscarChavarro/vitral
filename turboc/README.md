@@ -563,7 +563,8 @@ rules:
   pointer, so a forward declaration of the element type is not enough, and
   a type cannot hold containers of itself (hold pointers instead).
 - No identifier `PI` without an `#undef PI` first (libc 5 defines it as a
-  macro in `<math.h>`), no `getaddrinfo` (use `gethostbyname`), no
+  macro in `<math.h>`), no `getaddrinfo` nor `getnameinfo` (use
+  `gethostbyname` and `gethostbyaddr`), no
   `uint16_t` and similar `<stdint.h>` types, no C99 `INFINITY` / `NAN`
   (use `HUGE_VAL`).
 - `NULL` may be `((void *)0)`: cast it when its type matters, as in

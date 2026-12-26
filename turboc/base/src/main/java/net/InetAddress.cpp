@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <netdb.h>
+#include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -14,6 +15,11 @@ InetAddress::InetAddress(int a, int b, int c, int d)
     address[1] = (unsigned char)b;
     address[2] = (unsigned char)c;
     address[3] = (unsigned char)d;
+}
+
+InetAddress::InetAddress(const unsigned char *addressRef, const String &hostName) : hostName(hostName)
+{
+    memcpy(address, addressRef, sizeof(address));
 }
 
 InetAddress InetAddress::getByAddress(const unsigned char *addressRef, int length)
@@ -58,6 +64,29 @@ static BOOLEAN parseDottedQuad(const char *textRef, unsigned char outRef[4])
     }
 }
 
+/// @return TRUE for an address in numbers ("127.0.0.1"), that is not a name
+static BOOLEAN isNumeric(const String &host)
+{
+    return strspn(host.c_str(), "0123456789.") == strlen(host.c_str());
+}
+
+/// @return the first address of a host, that keeps the name
+InetAddress InetAddress::findByName(const String &host)
+{
+    // C++ port note: gethostbyname instead of getaddrinfo, as in Socket
+    /// BORROW: result of `gethostbyname`; valid in this function; never deleted here.
+    struct hostent *hostEntryRef = gethostbyname(host.c_str());
+    if ( hostEntryRef == NULL || hostEntryRef->h_addrtype != AF_INET || hostEntryRef->h_addr_list[0] == NULL ) {
+        throw UnknownHostException(host + ": Name or service not known");
+    }
+    unsigned char found[4];
+    memcpy(found, hostEntryRef->h_addr_list[0], sizeof(found));
+    if ( isNumeric(host) ) {
+        return getByAddress(found, 4);
+    }
+    return InetAddress(found, host);
+}
+
 InetAddress InetAddress::getByName(const String &host)
 {
     if ( host.isEmpty() ) {
@@ -71,20 +100,58 @@ InetAddress InetAddress::getByName(const String &host)
         return getByAddress(literal, 4);
     }
 
-    // C++ port note: gethostbyname instead of getaddrinfo, as in Socket
-    /// BORROW: result of `gethostbyname`; valid in this function; never deleted here.
-    struct hostent *hostEntryRef = gethostbyname(host.c_str());
-    if ( hostEntryRef == NULL || hostEntryRef->h_addrtype != AF_INET || hostEntryRef->h_addr_list[0] == NULL ) {
-        throw UnknownHostException(host + ": Name or service not known");
+    return findByName(host);
+}
+
+InetAddress InetAddress::getLocalHost()
+{
+    char name[1025];
+    memset(name, 0, sizeof(name));
+    if ( gethostname(name, sizeof(name) - 1) != 0 || strcmp(name, "localhost") == 0 ) {
+        return getLoopbackAddress();
     }
-    unsigned char found[4];
-    memcpy(found, hostEntryRef->h_addr_list[0], sizeof(found));
-    return getByAddress(found, 4);
+
+    const String local(name);
+    try {
+        return findByName(local);
+    }
+    catch ( const UnknownHostException &e ) {
+        throw UnknownHostException(local + ": " + e.getMessage());
+    }
 }
 
 InetAddress InetAddress::getLoopbackAddress()
 {
-    return InetAddress(127, 0, 0, 1);
+    const unsigned char loopback[4] = {127, 0, 0, 1};
+    return InetAddress(loopback, String("localhost"));
+}
+
+String InetAddress::getHostName() const
+{
+    return hostName.isEmpty() ? findHostName() : hostName;
+}
+
+String InetAddress::findHostName() const
+{
+    // C++ port note: gethostbyaddr instead of getnameinfo, as in getByName
+    /// BORROW: result of `gethostbyaddr`; valid until the next search; never deleted here.
+    struct hostent *hostEntryRef = gethostbyaddr((const char *)address, sizeof(address), AF_INET);
+    if ( hostEntryRef == NULL || hostEntryRef->h_name == NULL ) {
+        return getHostAddress();
+    }
+
+    // As Java: who manages the names of an address may give the name of the
+    // host of another one, so the name has to have this address
+    const String name(hostEntryRef->h_name);
+    hostEntryRef = gethostbyname(name.c_str());
+    if ( hostEntryRef != NULL && hostEntryRef->h_addrtype == AF_INET ) {
+        for ( int i = 0; hostEntryRef->h_addr_list[i] != NULL; i++ ) {
+            if ( memcmp(hostEntryRef->h_addr_list[i], address, sizeof(address)) == 0 ) {
+                return name;
+            }
+        }
+    }
+    return getHostAddress();
 }
 
 String InetAddress::getHostAddress() const

@@ -7,15 +7,22 @@
 Emulation of `java.net.InetAddress`: the IP address of a host.  As `String`,
 it is immutable and it is used by value.
 
-Deviation from Java: only IPv4 addresses (`java.net.Inet4Address`), and the
-name of the host is not kept.
+Deviation from Java: only IPv4 addresses (`java.net.Inet4Address`), and what
+the name service answers is not kept: `getLocalHost` asks every time, and
+`getHostName` too when the address was not made with a name.
 */
 class InetAddress {
   private:
     // In network byte order
     unsigned char address[4];
+    // The name that the address was made with; empty if there was none
+    String hostName;
 
     InetAddress(int a, int b, int c, int d);
+    InetAddress(const unsigned char *addressRef, const String &hostName);
+
+    static InetAddress findByName(const String &host);
+    String findHostName() const;
 
   public:
     /**
@@ -34,7 +41,13 @@ class InetAddress {
     */
     static InetAddress getByName(const String &host);
 
-    /// @return 127.0.0.1
+    /**
+    @return the address of this machine: the one of its name in the system
+    @throws UnknownHostException if that name has no address
+    */
+    static InetAddress getLocalHost();
+
+    /// @return localhost, 127.0.0.1
     static InetAddress getLoopbackAddress();
 
     /**
@@ -43,6 +56,14 @@ class InetAddress {
     */
     /// BORROW (return): array `address`; never deleted by the caller.
     const unsigned char *getAddress() const { return address; }
+
+    /**
+    @return the name that this address was made with (`getByName`,
+    `getLocalHost`, `getLoopbackAddress`).  Without one, the name service is
+    asked for it, which may take time; if it does not know, or the name it
+    gives does not have this address, the address as text
+    */
+    String getHostName() const;
 
     /// @return the address as text, "127.0.0.1"
     String getHostAddress() const;

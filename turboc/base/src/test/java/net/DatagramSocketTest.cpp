@@ -1,6 +1,9 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include <string.h>
+#include <unistd.h>
+
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Thread.h"
 #include "java/net/BindException.h"
@@ -32,6 +35,56 @@ TEST(DatagramSocketTest, addresses)
 
     // Action / Assert
     EXPECT_THROW(InetAddress::getByName("no.such.host.invalid"), UnknownHostException);
+}
+
+// The values of Java
+TEST(DatagramSocketTest, nameThatAnAddressWasMadeWith)
+{
+    // Action
+    const InetAddress named = InetAddress::getByName("LocalHost");
+    const InetAddress empty = InetAddress::getByName("");
+
+    // Assert
+    EXPECT_STREQ("localhost", InetAddress::getLoopbackAddress().getHostName().c_str());
+    EXPECT_STREQ("localhost", empty.getHostName().c_str());
+    EXPECT_STREQ("LocalHost", named.getHostName().c_str());
+    EXPECT_TRUE(named.equals(InetAddress::getByName("127.0.0.1")));
+}
+
+TEST(DatagramSocketTest, nameOfAnAddressMadeWithoutIt)
+{
+    // 1. Arrange
+    const unsigned char loopback[] = {127, 0, 0, 1};
+
+    // Action
+    const String name = InetAddress::getByName("127.0.0.1").getHostName();
+    const String nameOfBytes = InetAddress::getByAddress(loopback, 4).getHostName();
+    const String nameOfAny = InetAddress::getByName("0.0.0.0").getHostName();
+
+    // Assert: it is a name that has the address, or the address itself
+    EXPECT_TRUE(InetAddress::getByName(name).equals(InetAddress::getLoopbackAddress()));
+    EXPECT_STREQ(name.c_str(), nameOfBytes.c_str());
+    EXPECT_STREQ("0.0.0.0", nameOfAny.c_str());
+}
+
+TEST(DatagramSocketTest, localHost)
+{
+    // 1. Arrange
+    char name[256];
+    memset(name, 0, sizeof(name));
+    EXPECT_EQ(0, gethostname(name, sizeof(name) - 1));
+
+    // Action / Assert
+    try {
+        const InetAddress local = InetAddress::getLocalHost();
+        EXPECT_STREQ(name, local.getHostName().c_str());
+        EXPECT_TRUE(local.equals(InetAddress::getByName(name)));
+    }
+    catch ( const UnknownHostException &e ) {
+        // The name of this machine has no address
+        const String start = String(name) + ": " + name + ": ";
+        EXPECT_TRUE(e.getMessage().startsWith(start.c_str()));
+    }
 }
 
 TEST(DatagramSocketTest, addressesOfPrivateNetworks)
