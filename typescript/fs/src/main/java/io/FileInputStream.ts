@@ -7,7 +7,7 @@ workers on a 72-core host).
 import * as fs from "node:fs";
 import { InputStream } from "@vitral/base/java/io/InputStream";
 import { IndexOutOfBoundsException } from "@vitral/base/java/lang/IndexOutOfBoundsException";
-import type { FileDescriptor } from "@vitral/base/java/io/FileDescriptor";
+import { FileDescriptor } from "@vitral/base/java/io/FileDescriptor";
 import { FileNotFoundException } from "@vitral/base/java/io/FileNotFoundException";
 import { IOException } from "@vitral/base/java/io/IOException";
 import type { FileChannel } from "@vitral/base/java/nio/channels/FileChannel";
@@ -17,11 +17,26 @@ import { _FileDescriptorImpl } from "./_FileDescriptorImpl.js";
 
 /** Node-only synchronous local-file input stream. */
 export class FileInputStream extends InputStream {
-    private readonly fd = new _FileDescriptorImpl();
-    private readonly channel = new _FileChannelImpl(this.fd);
+    private readonly fd: _FileDescriptorImpl;
+    private readonly channel: _FileChannelImpl;
 
-    public constructor(file: string | File) {
+    public constructor(file: string | File);
+    /**
+    Reads a file that is already open, sharing its position with the stream
+    that opened it. As in Java, `close` closes it for both.
+    @param openFile what `getFD` of a file stream gives
+    */
+    public constructor(openFile: FileDescriptor);
+    public constructor(file: string | File | FileDescriptor) {
         super();
+        if (file instanceof FileDescriptor) {
+            // The only descriptors are the ones of the file streams
+            this.fd = file as _FileDescriptorImpl;
+            this.channel = new _FileChannelImpl(this.fd);
+            return;
+        }
+        this.fd = new _FileDescriptorImpl();
+        this.channel = new _FileChannelImpl(this.fd);
         const path = typeof file === "string" ? file : file.getPath().toString();
         let descriptor: number;
         try {

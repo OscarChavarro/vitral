@@ -1,6 +1,8 @@
+import { _ConsoleInputStream } from "../io/_ConsoleInputStream.js";
 import { _ConsoleOutputStream } from "../io/_ConsoleOutputStream.js";
+import type { InputStream } from "../io/InputStream.js";
 import { PrintStream } from "../io/PrintStream.js";
-import { platformErrorPrint, platformPrint } from "./_PlatformConsole.js";
+import { platformErrorPrint, platformPrint, platformRead } from "./_PlatformConsole.js";
 import { platformGetProperty, platformSetProperty } from "./_PlatformProperties.js";
 import { UnsupportedOperationException } from "./UnsupportedOperationException.js";
 
@@ -9,6 +11,8 @@ type HostProcess = { exit?(status: number): void };
 export class System {
     public static readonly out = new PrintStream(new _ConsoleOutputStream(platformPrint), true);
     public static readonly err = new PrintStream(new _ConsoleOutputStream(platformErrorPrint), true);
+    /** The standard input, whose reads wait for its bytes. In a browser, which has none, it is always at its end. */
+    public static readonly in: InputStream = new _ConsoleInputStream(platformRead);
 
     /** Ends the process. A browser has none to end. */
     public static exit(status: number): void {

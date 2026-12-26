@@ -33,6 +33,23 @@ export class SharedCondition {
         this.lockRef.lock();
     }
 
+    /**
+    As `await`, for a limited time (Java's `Condition.awaitNanos`)
+    @param nanosTimeout longest wait, in nanoseconds
+    @return an estimate of the time left, or a value <= 0 if it ended
+    */
+    public awaitNanos(nanosTimeout: number): number {
+        if (nanosTimeout <= 0) {
+            return 0;
+        }
+        const start: number = performance.now();
+        const sequence: number = Atomics.load(this.words, this.index);
+        this.lockRef.unlock();
+        Atomics.wait(this.words, this.index, sequence, Math.min(nanosTimeout / 1_000_000, this.waitMilliseconds));
+        this.lockRef.lock();
+        return nanosTimeout - (performance.now() - start) * 1_000_000;
+    }
+
     /** Wakes one waiting thread */
     public signal(): void {
         Atomics.add(this.words, this.index, 1);

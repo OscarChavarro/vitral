@@ -14,6 +14,8 @@ export { StandardCopyOption } from "./java/nio/file/StandardCopyOption.js";
 export { Process } from "./java/lang/Process.js";
 export { ProcessBuilder } from "./java/lang/ProcessBuilder.js";
 export { DatagramSocket } from "./java/net/DatagramSocket.js";
+export { ServerSocket } from "./java/net/ServerSocket.js";
+export { Socket } from "./java/net/Socket.js";
 export { NodeWorkerExecutor } from "./java/concurrent/NodeWorkerExecutor.js";
 export { installNodeWorkerRuntime } from "./java/concurrent/NodeWorkerRuntime.js";
 export { MicrofacetCsvLoader } from "./vsdk/toolkit/environment/material/MicrofacetCsvLoader.js";

@@ -60,3 +60,35 @@ export function platformErrorPrintln(text: string): void {
     }
     console.error(text);
 }
+
+type FileReader = { readSync(descriptor: number, bytes: Uint8Array): number };
+type HostProcess = { getBuiltinModule?(name: string): FileReader | undefined };
+
+/**
+`System.in.read(bytes)`: waits until the standard input has some bytes. A
+browser has no standard input, so there it is always at its end.
+@return the number of bytes, 0 at the end of the input
+*/
+export function platformRead(bytes: Uint8Array): number {
+    const host = (globalThis as { process?: HostProcess }).process;
+    const files = host?.getBuiltinModule?.("node:fs");
+    if (files === undefined) {
+        return 0;
+    }
+    for (;;) {
+        try {
+            return files.readSync(0, bytes);
+        } catch (error) {
+            const code = (error as { code?: string }).code;
+            if (code === "EOF") {
+                // Windows, at the end of a pipe
+                return 0;
+            }
+            if (code !== "EAGAIN") {
+                throw error;
+            }
+            // The input does not block: other code of Node uses it
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+        }
+    }
+}

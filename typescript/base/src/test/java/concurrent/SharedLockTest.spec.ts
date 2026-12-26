@@ -41,4 +41,22 @@ describe("SharedLockTest", () => {
         expect(isLocked).toBe(false);
         expect(words[1]).toBe(2);
     });
+
+    it("given_aConditionWithoutSignal_when_awaitedForATime_then_theTimeEnds", () => {
+        // 1. Arrange
+        const words: Int32Array = SharedMemorySupport.newWords(2);
+        const lock: SharedLock = new SharedLock(words, 0, 5);
+        const condition: SharedCondition = new SharedCondition(words, 1, lock, 1000);
+        let left = 20_000_000;
+
+        // Action
+        lock.lock();
+        while (left > 0) {
+            left = condition.awaitNanos(left);
+        }
+        lock.unlock();
+
+        // Assert
+        expect(left).toBeLessThanOrEqual(0);
+    });
 });
