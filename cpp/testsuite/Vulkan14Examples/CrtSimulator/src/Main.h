@@ -3,12 +3,12 @@
 
 #include "gui/WindowInteraction.h"
 #include "model/PolyhedralScene.h"
-#include "render/CrtFrame.h"
-#include "render/VulkanCrtRenderer.h"
 #include "simulation/CrtSimulation.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/media/crt/CrtFrame.h"
 #include "vsdk/toolkit/render/vulkan14/context/VulkanContext.h"
 #include "vsdk/toolkit/render/vulkan14/context/VulkanPortabilitySubset.h"
+#include "vsdk/toolkit/render/vulkan14/crt/VulkanCrtRenderer.h"
 
 struct GLFWwindow;
 class CameraController;
@@ -18,9 +18,10 @@ class WindowSystemOptions;
 /**
 Calligraphic CRT simulator: a scene of `PolyhedralBoundedSolid` bodies,
 built in memory, drawn with Appel's hidden line algorithm as a display file
-(`Calligraphic2DBuffer` lines with beam timestamps) and shown through a
-Vulkan 1.4 model of a vector display tube: beam spot, phosphor decay,
-refresh or storage, burn-in and face plate optics. The vitral camera
+(`Calligraphic2DBuffer` lines with beam timestamps) and shown on the
+simulated vector display of Vitral (`CrtDisplay`, `VulkanCrtRenderer`): beam
+spot, phosphor decay, refresh or storage, burn-in and face plate optics. The
+vitral camera
 controller moves the camera, as in vitral's WireframeSwingExample.
 
 Only core Vulkan 1.4 (dynamic rendering, push descriptors) and the swap
@@ -37,6 +38,9 @@ class Main {
     void configureCamera();
     bool initContext();
     int interactiveExecution(const CrtSimulatorOptions &options,
+        const WindowSystemOptions &windowOptions);
+    /** Without a window and with a fixed clock: equal runs give equal images */
+    int captureExecution(const CrtSimulatorOptions &options,
         const WindowSystemOptions &windowOptions);
 
     VulkanContext context;

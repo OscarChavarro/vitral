@@ -1,10 +1,10 @@
 #include <GLFW/glfw3.h>
 
 #include "gui/WindowInteraction.h"
-#include "render/VulkanCrtRenderer.h"
 #include "simulation/CrtSimulation.h"
 #include "vsdk/toolkit/gui/CameraController.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
+#include "vsdk/toolkit/render/vulkan14/crt/VulkanCrtRenderer.h"
 
 WindowInteraction::WindowInteraction()
     : window(nullptr), simulation(nullptr), renderer(nullptr),
@@ -49,15 +49,15 @@ WindowInteraction::onSimulatorKey(int key)
         return true;
     case GLFW_KEY_1:
     case GLFW_KEY_KP_1:
-        simulation->toggleSlowMotion();
+        simulation->getDisplay().toggleSlowMotion();
         return true;
     case GLFW_KEY_EQUAL:
     case GLFW_KEY_KP_ADD:
-        simulation->changeSlowMotionFactor(2.0);
+        simulation->getDisplay().changeSlowMotionFactor(2.0);
         return true;
     case GLFW_KEY_MINUS:
     case GLFW_KEY_KP_SUBTRACT:
-        simulation->changeSlowMotionFactor(0.5);
+        simulation->getDisplay().changeSlowMotionFactor(0.5);
         return true;
     case GLFW_KEY_ENTER:
     case GLFW_KEY_KP_ENTER:
@@ -67,7 +67,7 @@ WindowInteraction::onSimulatorKey(int key)
         simulation->toggleDisplayModel();
         return true;
     case GLFW_KEY_C:
-        simulation->nextPhosphor();
+        simulation->getDisplay().nextPhosphor();
         return true;
     case GLFW_KEY_H:
         simulation->toggleHiddenLines();

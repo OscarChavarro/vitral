@@ -271,6 +271,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/nio/channels/DatagramChannel.cpp
     src/main/java/nio/channels/FileChannel.cpp
     src/main/java/security/MessageDigest.cpp
+    src/main/java/security/SecureRandom.cpp
     src/main/java/security/_Sha1MessageDigest.cpp
     src/main/java/io/ByteArrayInputStream.cpp
     src/main/java/io/ByteArrayOutputStream.cpp
@@ -294,6 +295,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/_SocketOutputStream.cpp
     src/main/java/net/Socket.cpp
     src/main/java/net/StandardSocketOptions.cpp
+    src/main/java/util/Base64.cpp
     src/main/java/util/Formatter.cpp
     src/main/java/util/Arrays.cpp
     src/main/java/util/Objects.cpp
@@ -630,6 +632,22 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/SocketGuiViewerCommandReceiver.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
     src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
+    src/main/vsdk/toolkit/io/json/JsonWriter.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpDispatcher.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpConnection.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpEndpoint.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpRequest.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpRequestReader.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpResponse.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpHttpServer.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpProtocol.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpRequestQueue.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpSchemaValidator.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpSessionTable.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpStdioServer.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpTool.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpToolRegistry.cpp
+    src/main/vsdk/toolkit/io/network/mcp/McpToolResult.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp
@@ -765,6 +783,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/image/NormalMap.cpp
     src/main/vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.cpp
     src/main/vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.cpp
+    src/main/vsdk/toolkit/media/crt/BeamDisplayFile.cpp
+    src/main/vsdk/toolkit/media/crt/BeamScheduler.cpp
+    src/main/vsdk/toolkit/media/crt/CrtDisplay.cpp
+    src/main/vsdk/toolkit/media/crt/CrtFace.cpp
+    src/main/vsdk/toolkit/media/crt/CrtSettings.cpp
+    src/main/vsdk/toolkit/media/crt/DisplayProcessor.cpp
+    src/main/vsdk/toolkit/media/crt/PhosphorModel.cpp
     src/main/vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.cpp
     src/main/vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptor.cpp
     src/main/vsdk/toolkit/media/shapeDescriptor/GeometryMetadata.cpp
@@ -878,6 +903,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
     src/main/vsdk/toolkit/media/font/VgaFont.cpp
+    src/main/vsdk/toolkit/media/font/VectorFont.cpp
     src/main/vsdk/toolkit/io/image/VgaFontPersistence.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
     src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp
@@ -889,6 +915,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/stereo/StereoAnaglyphModel.cpp
     src/main/vsdk/toolkit/render/stereo/StereoChannel.cpp
     src/main/vsdk/toolkit/render/stereo/StereoWiggleSchedule.cpp
+    src/main/vsdk/toolkit/render/tektronix4014/Tektronix4014Encoder.cpp
+    src/main/vsdk/toolkit/render/tektronix4014/Tektronix4014GraphicInputDecoder.cpp
+    src/main/vsdk/toolkit/render/tektronix4014/Tektronix4014ScopeMapping.cpp
+    src/main/vsdk/toolkit/render/tektronix4014/Tektronix4014StreamParser.cpp
     src/main/vsdk/toolkit/render/ParametricCurvePainter.cpp
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidShading.cpp
     src/main/vsdk/toolkit/gui/framebuffer/FramebufferMenuBar.cpp
@@ -957,6 +987,60 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadCommandInterpreter.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadMcpTool.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadPenStep.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadSpaceInterpreter.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadConstraintCatalog.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadConstraintEvaluator.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadTransform3D.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/demo/SketchpadDemoPlayer.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadCalligraphicExporter.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadCaptureImage.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayChange.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayFile.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayGenerator.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadPicker.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadStrokeBuilder.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadStrokeRaster.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadDocument.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadPen.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadSession.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadEntity.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadEntityKind.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadModel.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/persistence/SketchpadPersistence.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/persistence/SketchpadSceneLibrary.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadAction.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadPanel.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadAppelBackend.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadAppelFrame.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadIntervalSet.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadPolyhedron.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadRobertsOracle.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidBuilder.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidCommands.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidConverter.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidDrawing.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidProjection.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidScene.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidValidator.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidVisibility.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadViewCamera.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadVisibilityComparison.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadVisibilityWorker.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solver/SketchpadLeastSquares.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/solver/SketchpadSolver.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadBounds3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadCommands3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadDisplayGenerator3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadPen3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadRotation3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadView3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadViewPersistence3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadViewSet3.cpp
+    src/main/vsdk/toolkit/environment/sketchpad/topology/SketchpadTopologyEditor.cpp
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
@@ -1266,6 +1350,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/nio/file/FilesTest.cpp
     src/test/java/security/MessageDigestTest.cpp
     src/test/java/util/ArrayListTest.cpp
+    src/test/java/util/Base64Test.cpp
     src/test/java/util/FormatterTest.cpp
     src/test/java/lang/RuntimeTest.cpp
     src/test/java/util/ArraysTest.cpp
@@ -1669,6 +1754,13 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
     src/test/vsdk/toolkit/io/network/WebSocketClientTest.cpp
+    src/test/vsdk/toolkit/io/json/JsonWriterTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpDispatcherTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpHttpServerTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpRequestQueueTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpStdioServerTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpToolRegistryTest.cpp
+    src/test/vsdk/toolkit/io/network/mcp/McpToolResultTest.cpp
     src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp
     src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp
     src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp
@@ -1776,6 +1868,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/stereo/StereoAnaglyphModelTest.cpp
     src/test/vsdk/toolkit/render/stereo/StereoChannelTest.cpp
     src/test/vsdk/toolkit/render/stereo/StereoWiggleScheduleTest.cpp
+    src/test/vsdk/toolkit/render/tektronix4014/Tektronix4014EncoderTest.cpp
+    src/test/vsdk/toolkit/render/tektronix4014/Tektronix4014GraphicInputDecoderTest.cpp
+    src/test/vsdk/toolkit/render/tektronix4014/Tektronix4014ScopeMappingTest.cpp
+    src/test/vsdk/toolkit/render/tektronix4014/Tektronix4014StreamParserTest.cpp
     src/test/vsdk/toolkit/render/ParametricCurvePainterTest.cpp
     src/test/vsdk/toolkit/render/PolyhedralBoundedSolidShadingTest.cpp
     src/test/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest.cpp
@@ -1851,6 +1947,20 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadAutomationTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadCrtTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadHiddenLinesTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadHistoricalTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadJohnsonTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSessionTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadShellTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSolidTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSolverTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpaceConstraintTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpacePenTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpaceViewTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadTopologyTest.cpp
+    src/test/vsdk/toolkit/environment/sketchpad/SketchpadVisibilityTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomMapWallPickerTest.cpp
     src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
     src/test/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormatTest.cpp
@@ -1917,7 +2027,12 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/sound/SoundMixerTest.cpp
     src/test/vsdk/toolkit/media/calligraphic/Calligraphic2DBufferTest.cpp
     src/test/vsdk/toolkit/media/calligraphic/Calligraphic3DBufferTest.cpp
+    src/test/vsdk/toolkit/media/crt/BeamSchedulerTest.cpp
+    src/test/vsdk/toolkit/media/crt/CrtDisplayTest.cpp
+    src/test/vsdk/toolkit/media/crt/CrtFaceTest.cpp
+    src/test/vsdk/toolkit/media/crt/DisplayProcessorTest.cpp
     src/test/vsdk/toolkit/media/font/VgaFontTest.cpp
+    src/test/vsdk/toolkit/media/font/VectorFontTest.cpp
     src/test/vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptorTest.cpp
     src/test/vsdk/toolkit/media/shapeDescriptor/GeometryMetadataTest.cpp
     src/test/vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptorTest.cpp
@@ -1933,6 +2048,8 @@ if(VITRAL_BUILD_TESTS)
     ${VITRAL_BASE_TEST_SUPPORT_SOURCES}
   )
   target_link_libraries(vitral_base_tests PRIVATE vitral_base GTest::gtest_main)
+  target_compile_definitions(vitral_base_tests PRIVATE
+      VITRAL_TEST_DATA_DIR="${CMAKE_CURRENT_LIST_DIR}/../../etc")
   # The test tree mirrors src/main; its support headers are included by their
   # path from src/test
   target_include_directories(vitral_base_tests PRIVATE src/test)

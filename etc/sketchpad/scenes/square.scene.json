@@ -1,0 +1,23 @@
+{
+  "title": "Square",
+  "description": "A careless quadrilateral becomes a square: equal sides and a right angle. The drawing changes as little as possible.",
+  "drawing": {"format": "vitral-sketchpad", "version": 1, "ledger": 1, "mode": "vitral", "model": {"nextId": 17, "pictures": [{"id": 1, "name": "1", "naturalSize": 0.0, "attachers": [], "entities": [{"id": 1, "kind": "point", "dependents": [3, 9, 10, 12, 13, 16], "values": [-0.5058487954936013, 0.6882371349503491]}, {"id": 2, "kind": "point", "dependents": [3, 5, 10, 10, 11, 13, 13, 16], "values": [1.4029570347780247, 0.09119416972837384]}, {"id": 3, "kind": "line", "references": [1, 2]}, {"id": 4, "kind": "point", "dependents": [5, 7, 10, 11, 11, 12, 13], "values": [2.0, 2.0]}, {"id": 5, "kind": "line", "references": [2, 4]}, {"id": 6, "kind": "point", "dependents": [7, 9, 11, 12, 12], "values": [0.0911941697283738, 2.597042965221975]}, {"id": 7, "kind": "line", "references": [4, 6]}, {"id": 9, "kind": "line", "references": [6, 1]}, {"id": 10, "kind": "constraint", "references": [1, 2, 2, 4], "type": "length_ratio", "variation": 2, "referenceOnly": 0, "snapshot": 0.0}, {"id": 11, "kind": "constraint", "references": [2, 4, 4, 6], "type": "length_ratio", "variation": 2, "referenceOnly": 0, "snapshot": 0.0}, {"id": 12, "kind": "constraint", "references": [4, 6, 6, 1], "type": "length_ratio", "variation": 2, "referenceOnly": 0, "snapshot": 0.0}, {"id": 13, "kind": "constraint", "references": [1, 2, 2, 4], "type": "parallel_or_perpendicular", "variation": 1, "referenceOnly": 0, "snapshot": 0.0}, {"id": 14, "kind": "scalar", "dependents": [15, 16], "values": [2.0], "fixed": true}, {"id": 15, "kind": "digits", "references": [14], "values": [0.2, 0.0, 0.0, 0.0]}, {"id": 16, "kind": "constraint", "references": [14, 1, 2], "type": "scalar_distance", "variation": 0, "referenceOnly": 0, "snapshot": 0.0}]}]}, "view": {"picture": 1, "solving": true, "showConstraints": true, "showConstruction": true, "expandInstances": true, "windows": [{"picture": 1, "x": 0.0, "y": 0.0, "halfSize": 3.5}]}},
+  "start": {"format": "vitral-sketchpad", "version": 1, "ledger": 1, "mode": "vitral", "model": {"nextId": 1, "pictures": [{"id": 1, "name": "1", "naturalSize": 0.0, "attachers": [], "entities": []}]}, "view": {"picture": 1, "solving": true, "showConstraints": false, "showConstruction": true, "expandInstances": true, "windows": [{"picture": 1, "x": 0.0, "y": 0.0, "halfSize": 3.5}]}},
+  "script": [
+    {"page": [-1.2, -1.0], "button": "draw", "ms": 350, "caption": "FOUR LINES, WITHOUT CARE"},
+    {"page": [1.1, -1.3], "button": "draw", "ms": 350},
+    {"page": [1.4, 0.9], "button": "draw", "ms": 350},
+    {"page": [-0.9, 1.3], "button": "draw", "ms": 350},
+    {"page": [-1.2, -1.0], "button": "stop", "ms": 350},
+    {"command": "display_options_set", "arguments": {"constraints": true}, "ms": 350},
+    {"command": "constraint_create", "arguments": {"type": "M", "variables": [1, 2, 2, 4]}, "ms": 900, "caption": "EQUAL SIDES"},
+    {"command": "constraint_create", "arguments": {"type": "M", "variables": [2, 4, 4, 6]}, "ms": 900},
+    {"command": "constraint_create", "arguments": {"type": "M", "variables": [4, 6, 6, 1]}, "ms": 900},
+    {"command": "constraint_create", "arguments": {"type": "P", "variables": [1, 2, 2, 4]}, "ms": 1200, "caption": "A RIGHT ANGLE"},
+    {"command": "number_create", "arguments": {"value": 2, "x": 0, "y": 0, "size": 0.2}, "ms": 350, "caption": "THE SIDE MEASURES 2 INCHES"},
+    {"command": "entity_fix", "arguments": {"id": 14}, "ms": 100},
+    {"command": "constraint_create", "arguments": {"type": "D", "variables": [14, 1, 2]}, "ms": 1200},
+    {"page": [1.3554, 0.6121], "button": "move", "ms": 350, "caption": "A CORNER MOVES, AND IT IS STILL A SQUARE"},
+    {"page": [2.0, 2.0], "button": "stop", "ms": 2500}
+  ]
+}

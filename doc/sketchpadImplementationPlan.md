@@ -633,7 +633,7 @@ pointer input maps to the same state machine:
   converted to scope units and clamped for modern displays;
 - moving parts are excluded from picking so the pen does not snap to what
   it drags;
-- a fast flick, release outside the drawing area, `Stop`, or Escape ends
+- a fast flick, release outside the drawing area, `Stop`, or Cancel ends
   the current moving state; `Hold` suppresses one flick termination;
 - loss of tracking shows the tracking cross at last known position and,
   optionally in historical presentation, the brief `INK` acquisition label
@@ -647,7 +647,7 @@ complete at two input levels:
 - **Point and click:** only positions given on request, each with a key or
   button (the graphic input mode of the 4014). A drag becomes two
   positions: pick, then place. Flick and `INK` do not exist here; `Stop`
-  and Escape end the moving state.
+  and Cancel end the moving state.
 
 Every command must be reachable at the second level, and a script recorded
 at that level must give the same model on any output.
@@ -750,8 +750,9 @@ Reuse the existing `CrtSimulator` architecture where practical:
 
 Historical presentation defaults:
 
-- P7-like phosphor: blue initial flash with yellow afterglow, because the
-  light pen was sensitive to the initial flash;
+- P7-like phosphor: blue initial flash, because the light pen was sensitive
+  to it, with a gray afterglow of a third of the time of P7 (`P7-GRAY`, asked
+  by the user); the yellow one of P7 can be chosen;
 - tracking cross redrawn at about 100 Hz in simulation time;
 - maximum spot rate parameter default 100,000 spots/second;
 - refresh rate derived from display-file length and beam schedule, capped
@@ -832,11 +833,17 @@ Input:
   is not a valid report. The terminal modes are restored on exit and on
   signals.
 
-To verify in Phase 0 with the installed xterm (version 372, built with the
-Tek window), before depending on them: the codes that the mouse buttons
-send, whether the position can be polled while GIN is active, and whether
-the write-through mode of the 4014 shows moving parts without storing
-them. The design above needs none of the last two.
+Verified with xterm 372 (built with the Tek window):
+
+- 12-bit addresses, the line types and the text of the terminal work, but
+  not the characters of size `LARGE`.
+- In GIN, a mouse button sends its code plus 128 and four bytes of position,
+  without terminator. The arrow keys send no position.
+- `ESC ENQ` during GIN answers the position, but ends GIN. Drawing and
+  erasing end it too, so it is started again after each change.
+- Lines in write-through mode are stored: moving parts cannot be shown.
+- The page has to be erased after entering the Tek window, and the program
+  leaves that mode at the end, or the terminal remains in it.
 
 ### 9.6 Stand-alone Vulkan output
 
@@ -878,6 +885,14 @@ State of the outputs when this plan was written:
 | OpenGL (JOGL 2) | Java | `Jogl2Calligraphic2DBufferRenderer` | to connect |
 | Web canvas | TypeScript | `HtmlCalligraphic2DBufferRenderer` | to connect |
 | DOS BGI | Turbo C++ | `BgiFramebuffer` and `BgiPointer`; no renderer of buffers | renderer to write |
+
+Outputs of the first release, in `cpp/testsuite/ApplicationCases/Sketchpad`:
+
+| Output | Port | State |
+|---|---|---|
+| Stroke list (headless, PNG and SVG) | C++ | tested |
+| Tektronix 4014 | C++ | checks 1 and 2 pass, and it was used in xterm; the user's review is pending |
+| Vulkan CRT | C++ | check 1 passes; its input goes through the same shell as the 4014, and was tried with the mouse in a window; the user's review is pending |
 
 This table is the record of what is supported: an output changes to
 “tested” only with the checks of section 15.1. The outputs of Java,
@@ -1187,7 +1202,7 @@ Demo mode:
   scene, speed, stop.
 - Plays on a separate session. When it stops, the drawing and the view that
   the user had before come back unchanged.
-- User input pauses the demo; Escape stops it. The status line says that a
+- User input pauses the demo; Cancel (backspace) stops it, and Escape ends the program. The status line says that a
   demo is running, which scene it is, and who started it.
 - While a demo runs, the tools that modify the model answer with an error;
   queries, `view_capture` and the demo tools continue to work.
@@ -1467,6 +1482,9 @@ the contract is wrong: correct the contract and record it in the ledger.
 
 ## 17. Reconstruction defaults and open decisions
 
+The decisions taken during the C++ port, with their reasons, are in
+[sketchpadDecisionsLedger.md](sketchpadDecisionsLedger.md).
+
 These defaults are binding unless Javier changes them. Record any change
 in the decisions ledger with date and reason.
 
@@ -1489,7 +1507,7 @@ in the decisions ledger with date and reason.
 | Moving parts on a storage tube | Shown only at the end of the movement, with one erase and redraw |
 | MCP server | Off by default, local connections only, same commands and limits as the user |
 | Scene | Model, view and metadata, with an optional script |
-| User input during a demo | Pauses the demo; Escape stops it and restores the previous drawing |
+| User input during a demo | Pauses the demo; Cancel stops it and restores the previous drawing; Escape ends the program |
 | Undo | Modern extension only; disabled in historical mode |
 | Reflection | Modern extension only; disabled in historical/synthesis modes |
 

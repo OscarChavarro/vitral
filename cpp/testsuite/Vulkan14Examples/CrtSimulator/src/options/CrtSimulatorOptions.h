@@ -6,9 +6,10 @@
 #include "vsdk/toolkit/common/commandLineOptions/DoubleOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/FlagOption.h"
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
+#include "vsdk/toolkit/common/commandLineOptions/StringOption.h"
 
 class CommandLineParser;
-class CrtSettings;
+class CrtSimulation;
 
 /** The options of the CRT simulator, besides those of its window */
 class CrtSimulatorOptions : public CommandLineOptionGroup {
@@ -16,6 +17,7 @@ class CrtSimulatorOptions : public CommandLineOptionGroup {
     static const int DEFAULT_SLOW_FACTOR = 1000;
     static const int DEFAULT_WRITE_SPEED = 3000;
     static const int DEFAULT_REFRESH = 60;
+    static const int DEFAULT_CAPTURE_FRAMES = 60;
     static const CommandLineChoice PHOSPHORS[];
     static const int PHOSPHOR_COUNT = 4;
 
@@ -28,6 +30,8 @@ class CrtSimulatorOptions : public CommandLineOptionGroup {
     DoubleOption refresh;
     IntegerOption appelThreads;
     FlagOption vsync;
+    StringOption capture;
+    IntegerOption frames;
 
   public:
     CrtSimulatorOptions();
@@ -38,9 +42,13 @@ class CrtSimulatorOptions : public CommandLineOptionGroup {
     */
     void configure(CommandLineParser &parser);
 
-    /** Writes the values to the settings of the simulation */
-    void applyTo(CrtSettings &settings) const;
+    /** Writes the values to the simulation and to the settings of its display */
+    void applyTo(CrtSimulation &simulation) const;
     bool useVsync() const;
+    /** Draw a fixed number of frames without a window, to a file */
+    bool isCapture() const;
+    const java::String &getCaptureFile() const;
+    int getCaptureFrames() const;
 };
 
 #endif

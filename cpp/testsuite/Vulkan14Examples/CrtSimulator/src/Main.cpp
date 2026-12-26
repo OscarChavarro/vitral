@@ -4,6 +4,7 @@
 #endif
 #include <GLFW/glfw3.h>
 
+#include "java/io/File.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 
@@ -15,12 +16,18 @@
 #include "vsdk/toolkit/gui/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
+#include "vsdk/toolkit/io/image/ImagePersistence.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 
 static const int EXIT_CODE_VULKAN_ERROR = 1;
 static const int DEFAULT_WIDTH = 1024;
 static const int DEFAULT_HEIGHT = 768;
 /** Real seconds between window title updates */
 static const double TITLE_PERIOD = 0.25;
+static const double CAPTURE_FRAME_TIME = 1.0 / 60.0;
+/** Compiled shaders of the library, from the folder of the program */
+static const char *SHADER_FOLDER = "../../../vulkan14/build/etc/spir-v";
 
 Main::Main() : cameraController(nullptr), window(nullptr)
 {
@@ -74,11 +81,9 @@ Main::initContext()
     }
     portabilitySubset.printUnsupportedFeatures(context);
 
-    java::ArrayList<java::String> searchPaths;
-    searchPaths.add(".");
     renderer.init(context.vkDevice, context.vkPhysicalDevice,
         context.contextQueueGraphicsComputeTransfer.queue,
-        context.contextQueueGraphicsComputeTransfer.familyIndex, searchPaths);
+        context.contextQueueGraphicsComputeTransfer.familyIndex);
     return true;
 }
 
@@ -135,7 +140,8 @@ Main::interactiveExecution(const CrtSimulatorOptions &options,
             }
             if (renderer.takeResizedFlag()) {
                 const VkExtent2D extent = renderer.getExtent();
-                simulation.onTubeResized(extent.width, extent.height);
+                simulation.onTubeResized(
+                    static_cast<int>(extent.width), static_cast<int>(extent.height));
             }
             const double now = glfwGetTime();
             const double elapsed = now - previous;
@@ -165,6 +171,42 @@ Main::interactiveExecution(const CrtSimulatorOptions &options,
 }
 
 int
+Main::captureExecution(const CrtSimulatorOptions &options,
+    const WindowSystemOptions &windowOptions)
+{
+    VulkanSession session;
+    if (!session.init(false)) {
+        fprintf(stderr, "No Vulkan 1.4 device\n");
+        return EXIT_CODE_VULKAN_ERROR;
+    }
+    renderer.init(session.getDevice(), session.getPhysicalDevice(),
+        session.getQueue(), session.getQueueFamilyIndex());
+    const int width = windowOptions.getWindowWidth();
+    const int height = windowOptions.getWindowHeight();
+    bool written = false;
+    if (renderer.attachOffscreen(
+            static_cast<uint32_t>(width), static_cast<uint32_t>(height))) {
+        simulation.onTubeResized(width, height);
+        for (int i = 0; i < options.getCaptureFrames(); i++) {
+            simulation.update(CAPTURE_FRAME_TIME, false, frame);
+            renderer.drawFrame(frame);
+        }
+        RGBImageUncompressed *image = renderer.readShownFrame();
+        written = image != nullptr &&
+            ImagePersistence::exportPPM(java::File(options.getCaptureFile()), image);
+        delete image;
+        char description[256];
+        simulation.describe(description, sizeof(description));
+        printf("%s\n", description);
+    }
+    if (!written) {
+        fprintf(stderr, "Cannot write the image %s\n", options.getCaptureFile().c_str());
+    }
+    renderer.destroy();
+    return written ? 0 : EXIT_CODE_VULKAN_ERROR;
+}
+
+int
 Main::run(int argc, char **argv)
 {
     CrtSimulatorOptions options;
@@ -177,13 +219,15 @@ Main::run(int argc, char **argv)
     if (CommandLineParser::reportOutcome(parser, result, &exitCode)) {
         return exitCode;
     }
-    options.applyTo(simulation.getSettings());
+    options.applyTo(simulation);
+    renderer.getSpirvReader().addSearchPath(SHADER_FOLDER);
     configureCamera();
     printf("Building the scene (PolyhedralBoundedSolid only)...\n");
     scene.createDefaultScene();
     printf("Scene: %ld solids\n", scene.getBodies().size());
     simulation.init(&scene, &camera);
-    return interactiveExecution(options, windowOptions);
+    return options.isCapture() ? captureExecution(options, windowOptions)
+                               : interactiveExecution(options, windowOptions);
 }
 
 int

@@ -6,8 +6,11 @@
 #include "java/io/OutputStream.h"
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
+#include "java/lang/RuntimeException.h"
+#include "java/net/InetAddress.h"
 #include "java/net/ServerSocket.h"
 #include "java/net/Socket.h"
+#include "java/net/SocketTimeoutException.h"
 
 // Connections of this computer with itself, at a free port.
 
@@ -84,4 +87,77 @@ TEST(SocketTest, withoutServerThereIsNoConnection)
     EXPECT_TRUE(socket.isClosed());
     EXPECT_FALSE(socket.isConnected());
     EXPECT_TRUE(withoutHost.isClosed());
+}
+
+TEST(SocketTest, given_theLoopbackAddress_when_itIsBound_then_onlyItAcceptsClients)
+{
+    // 1. Arrange
+    java::net::ServerSocket server(0, 4, java::net::InetAddress::getLoopbackAddress());
+    ASSERT_TRUE(server.isBound());
+
+    // Action
+    const java::net::Socket client("127.0.0.1", server.getLocalPort());
+    // Another address of this computer: a server on all of them accepts it
+    const java::net::Socket other("127.0.0.2", server.getLocalPort());
+
+    // Assert
+    EXPECT_TRUE(client.isConnected());
+    EXPECT_FALSE(other.isConnected());
+}
+
+TEST(SocketTest, given_aTimeLimit_when_nothingArrives_then_theWaitEndsAndTheSocketsWork)
+{
+    // 1. Arrange
+    java::net::ServerSocket server(0);
+    server.setSoTimeout(20);
+
+    // Action, Assert
+    EXPECT_THROW(delete server.accept(), java::net::SocketTimeoutException);
+    java::net::Socket client("127.0.0.1", server.getLocalPort());
+    const std::unique_ptr<java::net::Socket> accepted(server.accept());
+    ASSERT_NE(nullptr, accepted);
+    client.setSoTimeout(20);
+    EXPECT_THROW(client.getInputStream()->read(), java::net::SocketTimeoutException);
+    accepted->getOutputStream()->write('a');
+    client.setSoTimeout(0);
+    EXPECT_EQ('a', client.getInputStream()->read());
+}
+
+TEST(SocketTest, given_aClosedOutput_when_theOtherSideReads_then_itFindsTheEndAndCanAnswer)
+{
+    // 1. Arrange
+    java::net::ServerSocket server(0);
+    java::net::Socket client("127.0.0.1", server.getLocalPort());
+    const std::unique_ptr<java::net::Socket> accepted(server.accept());
+    ASSERT_NE(nullptr, accepted);
+
+    // Action
+    client.shutdownOutput();
+
+    // Assert
+    EXPECT_EQ(-1, accepted->getInputStream()->read());
+    accepted->getOutputStream()->write('b');
+    EXPECT_EQ('b', client.getInputStream()->read());
+    client.shutdownInput();
+    EXPECT_EQ(-1, client.getInputStream()->read());
+}
+
+/// It would end the program with a SIGPIPE
+TEST(SocketTest, given_aClientThatIsGone_when_theServerWrites_then_anExceptionIsThrown)
+{
+    // 1. Arrange
+    java::net::ServerSocket server(0);
+    std::unique_ptr<java::net::Socket> client(
+        new java::net::Socket("127.0.0.1", server.getLocalPort()));
+    const std::unique_ptr<java::net::Socket> accepted(server.accept());
+    ASSERT_NE(nullptr, accepted);
+    client.reset();
+
+    // Action, Assert
+    EXPECT_THROW({
+        for ( int i = 0; i < 1000; i++ ) {
+            accepted->getOutputStream()->write('c');
+            java::Thread::sleep(1);
+        }
+    }, java::RuntimeException);
 }

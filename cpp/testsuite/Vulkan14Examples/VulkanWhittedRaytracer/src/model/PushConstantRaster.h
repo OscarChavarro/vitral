@@ -10,13 +10,10 @@ class PushConstantRaster {
     PushConstantRaster()
         : modelMatrix(16)
     {
-        for (long int i = 0; i < modelMatrix.size(); i++) {
-            modelMatrix.set(i, 0.0f);
+        // Identity
+        for (int i = 0; i < 16; i++) {
+            modelMatrix.add(i % 5 == 0 ? 1.0f : 0.0f);
         }
-        modelMatrix.set(0, 1.0f);
-        modelMatrix.set(5, 1.0f);
-        modelMatrix.set(10, 1.0f);
-        modelMatrix.set(15, 1.0f);
     }
 
     java::ArrayList<float> modelMatrix;

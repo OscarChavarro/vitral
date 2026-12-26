@@ -61,6 +61,7 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 | `preparedScene` | The scene of the CPU as flat tables: placed geometries, constructive solids and hierarchies, with a packer for each class of geometry (its GLSL module is in `etc/vulkanShaders/geometry`) | `VulkanPreparedScene`, `VulkanGeometryPackers`, `VulkanSceneBuffers`, `VulkanSceneAccelerationStructure` |
 | `solidTexture` | Tables of noise, sine, color maps, palettes and images of the solid textures, for `etc/vulkanShaders/solidTexture` | `VulkanSolidTextureTables` |
 | `simpleRaytracer` | `SimpleRaytracer` on the GPU, with hardware ray tracing or compute shaders | `VulkanSimpleRaytracer`, `VulkanShadingTables` |
+| `crt` | Simulated calligraphic CRT: phosphor decay, beam deposit and tube optics for the frames of `CrtDisplay` (`cpp/base`, `vsdk/toolkit/media/crt`), in a window or without one; its shaders are in `etc/vulkanShaders/crt` | `VulkanCrtRenderer` |
 | `common` | Alignment and unsigned integer helpers | `VulkanAlignmentUtils`, `VulkanUnsignedMath` |
 
 The ray tracing packages (`bottomLevelAccelerationStructure`,

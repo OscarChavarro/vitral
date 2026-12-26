@@ -15,3 +15,4 @@ if(APPLE AND
 else()
     add_subdirectory(SceneEditorApplication)
 endif()
+add_subdirectory(Sketchpad)

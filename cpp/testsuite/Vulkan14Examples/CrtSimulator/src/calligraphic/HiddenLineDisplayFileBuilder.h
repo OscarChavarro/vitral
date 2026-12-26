@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.h"
 
-#include "model/BeamLine.h"
+#include "vsdk/toolkit/media/crt/BeamLine.h"
 
 class Calligraphic2DBuffer;
 class Camera;

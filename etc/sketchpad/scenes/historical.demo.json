@@ -1,0 +1,74 @@
+{
+  "title": "Historical examples",
+  "description": "The drawings of the theses of Sutherland (1963) and Johnson (1963), and the solids of Roberts (1963), made step by step.",
+  "scenes": [
+    {
+      "scene": "square",
+      "seconds": 4
+    },
+    {
+      "scene": "flange",
+      "seconds": 4
+    },
+    {
+      "scene": "hexagons",
+      "seconds": 4
+    },
+    {
+      "scene": "peaucellier",
+      "seconds": 4
+    },
+    {
+      "scene": "linkages",
+      "seconds": 4
+    },
+    {
+      "scene": "dimensions",
+      "seconds": 4
+    },
+    {
+      "scene": "truss",
+      "seconds": 4
+    },
+    {
+      "scene": "arch",
+      "seconds": 4
+    },
+    {
+      "scene": "cantilever",
+      "seconds": 4
+    },
+    {
+      "scene": "clock",
+      "seconds": 4
+    },
+    {
+      "scene": "delay-line",
+      "seconds": 4
+    },
+    {
+      "scene": "circuit",
+      "seconds": 4
+    },
+    {
+      "scene": "faces",
+      "seconds": 4
+    },
+    {
+      "scene": "johnson-chair",
+      "seconds": 4
+    },
+    {
+      "scene": "johnson-house",
+      "seconds": 4
+    },
+    {
+      "scene": "roberts-blocks",
+      "seconds": 4
+    },
+    {
+      "scene": "edge-cases",
+      "seconds": 4
+    }
+  ]
+}

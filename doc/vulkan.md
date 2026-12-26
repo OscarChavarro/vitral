@@ -27,6 +27,11 @@ SimpleSceneSnapshot                         etc/vulkanShaders/
   -> VulkanSimpleRaytracer                      softwareQueries.glsl, hardwareQueries.glsl
 ```
 
+The simulated CRT of `CrtSimulator` and of `Sketchpad` is apart: the package
+`crt` draws the frames of `CrtDisplay` (`cpp/base`, `vsdk/toolkit/media/crt`), and
+`VulkanCrtRenderer::setSurround` puts an image, such as a panel, around the
+tube.
+
 - **Geometry modules know nothing about illumination.** Each one answers
   closest hit, any hit, all crossings and point classification in the
   coordinates of its class, over the records that the comment at its top

@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 344 | value or `Box` |
+| `OWN` | 366 | value or `Box` |
 | `ARENA` | 185 | typed index |
 | `SHARED` | 5 | `Arc` |
-| `BORROW` | 414 | `&` / `&mut` |
+| `BORROW` | 441 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -53,7 +53,8 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `stream` | OWN | value or `Box` | C stream opened by this object; closed with `fclose` in `close`, called by the destructor. |
+| `ownedStream` | OWN | value or `Box` | C stream opened by the constructor with a file name, null for a wrapped stream (see `FileInputStream(FILE*)`); closed with `fclose` in `close`, called by the destructor. |
+| `streamRef` | BORROW | `&` / `&mut` | C stream in use: `ownedStream` or the one of the caller, null when it is not open; never closed through this pointer. |
 
 ### `FileOutputStream` (FileOutputStream.h)
 
@@ -1331,6 +1332,138 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `operands` | BORROW | list of `&` / `&mut` | operands of the captured CSG expression, which must outlive this stamp; never deleted here. |
 | `path` | BORROW | list of `&` / `&mut` | expressions being visited; valid during `capture`; never deleted here. |
 
+## vsdk/toolkit/environment/sketchpad/automation
+
+### `SketchpadCommand` (SketchpadCommand.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `nameRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `propertiesRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `requiredRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+
+### `SketchpadCommandInterpreter` (SketchpadCommandInterpreter.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `sessionRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is; never deleted here. |
+| `workspaceRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is, or null in the script of a scene; never deleted here. |
+
+## vsdk/toolkit/environment/sketchpad/constraints
+
+### `SketchpadConstraintDescriptor` (SketchpadConstraintDescriptor.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `nameRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `rolesRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `variationsRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+
+## vsdk/toolkit/environment/sketchpad/demo
+
+### `SketchpadDemoPlayer` (SketchpadDemoPlayer.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `session` | OWN | value or `Box` | made in `start`, deleted in `stop` and in the destructor; null while stopped. |
+| `visibilityRef` | BORROW | `&` / `&mut` | given to each session; of the caller, that keeps it while this object is; may be null. |
+
+## vsdk/toolkit/environment/sketchpad/display
+
+### `SketchpadPicker` (SketchpadPicker.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `fileRef` | BORROW | `&` / `&mut` | display file of the last `build`, that must stay alive and unchanged; never deleted here. |
+
+### `SketchpadStrokeBuilder` (SketchpadStrokeBuilder.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `fileRef` | BORROW | `&` / `&mut` | display file of the caller, valid while this object is; never deleted here. |
+
+## vsdk/toolkit/environment/sketchpad/interaction
+
+### `SketchpadDocument` (SketchpadDocument.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `undoModels` | OWN | list of value or `Box` | deleted in the destructor and when they are discarded; the last is the newest. |
+| `redoModels` | OWN | list of value or `Box` | deleted in the destructor and when they are discarded; the last is the newest. |
+| `beforeCommand` | OWN | value or `Box` | state before the command in course, or null; deleted in `endCommand`. |
+
+### `SketchpadPen` (SketchpadPen.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `documentRef` | BORROW | `&` / `&mut` | owned by the session, that also owns this object; never deleted here. |
+
+### `SketchpadSession` (SketchpadSession.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `visibilityRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is or until other is set, or null; never deleted here. |
+
+## vsdk/toolkit/environment/sketchpad/model
+
+### `SketchpadModel` (SketchpadModel.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `entities` | OWN | list of value or `Box` | deleted in `clear` and `remove`; indexed by id, null for the ids without entity. |
+| `pictures` | OWN | list of value or `Box` | deleted in `clear`; indexed by id, null for the ids without picture. |
+
+## vsdk/toolkit/environment/sketchpad/solids
+
+### `Bodies` (SketchpadAppelBackend.cpp)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `bodies` | OWN | list of value or `Box` | deleted in the destructor. |
+
+### `SketchpadAppelBackend` (SketchpadAppelBackend.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `parallelRenderer` | OWN | value or `Box` | deleted in the destructor and in `setNumberOfThreads`; null for the serial renderer. |
+
+### `SketchpadSolidVisibility` (SketchpadSolidVisibility.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `workers` | OWN | value or `Box` | made when they are needed, deleted in the destructor. |
+
+### `SketchpadVisibilityWorker` (SketchpadVisibilityWorker.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `changed` | OWN | value or `Box` | deleted in the destructor. |
+| `thread` | OWN | value or `Box` | started by the first request; ended and deleted in the destructor. |
+
+## vsdk/toolkit/environment/sketchpad/solver
+
+### `SketchpadSolver` (SketchpadSolver.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `cachedModelRef` | BORROW | `&` / `&mut` | only compared, to know if the cache is of the same model; never used nor deleted. |
+
+## vsdk/toolkit/environment/sketchpad/threeD
+
+### `SketchpadDisplayGenerator3` (SketchpadDisplayGenerator3.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `visibilityRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is, or null; never deleted here. |
+
+### `SketchpadPen3` (SketchpadPen3.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `documentRef` | BORROW | `&` / `&mut` | owned by the session, that also owns this object; never deleted here. |
+
 ## vsdk/toolkit/gui
 
 ### `CameraControllerAquynza` (CameraControllerAquynza.h)
@@ -2308,6 +2441,56 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `socket` | OWN | value or `Box` | deleted in `WebSocketClient::~WebSocketClient`. |
 
+## vsdk/toolkit/io/network/mcp
+
+### `McpDispatcher` (McpDispatcher.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `queueRef` | BORROW | `&` / `&mut` | queue of the application; must outlive this dispatcher; null to run the tools in the thread of the message; never deleted here. |
+
+### `McpHttpConnection` (McpHttpConnection.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `socket` | OWN | value or `Box` | deleted in the destructor. |
+
+### `McpHttpServer` (McpHttpServer.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `listener` | OWN | value or `Box` | made in `start`, deleted in `stop`. |
+| `thread` | OWN | value or `Box` | made in `start`, deleted in `stop`. |
+| `connections` | OWN | list of value or `Box` | the elements are deleted in `stop` and, when they end, in `deleteFinished`. Only the thread of the server uses it while it runs. |
+
+### `McpPendingCall` (McpPendingCall.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `toolRef` | BORROW | `&` / `&mut` | tool of the registry; must outlive this call; never deleted here. |
+
+### `McpRequestQueue` (McpRequestQueue.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `changed` | OWN | value or `Box` | deleted in the destructor. |
+| `waiting` | OWN | list of value or `Box` | each call is deleted by the thread that waits for it, in `call`, or by `processPending` when it is abandoned. |
+| `runningRef` | BORROW | `&` / `&mut` | call that runs, or null; also valid in `processPending`; never deleted through it. |
+| `wakeUpRef` | BORROW | `&` / `&mut` | task of the application; must outlive this queue; never deleted here. |
+
+### `McpStdioServer` (McpStdioServer.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this server; never deleted here. |
+| `outputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this server; never deleted here. |
+
+### `McpToolRegistry` (McpToolRegistry.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `tools` | OWN | list of value or `Box` | the elements are deleted in the destructor. |
+
 ## vsdk/toolkit/io/wrapper
 
 ### `PipeInputStream` (PipeInputStream.h)
@@ -2321,6 +2504,23 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `process` | OWN | value or `Box` | deleted in `close`, called by the destructor. |
+
+## vsdk/toolkit/media/crt
+
+### `BeamDraw` (BeamDraw.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `fileRef` | BORROW | `&` / `&mut` | file of the display processor, valid until its next `execute`; never deleted here. |
+
+### `DisplayProcessor` (DisplayProcessor.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `activeFile` | OWN | value or `Box` | deleted in `execute` (after it is retired) and in the destructor. |
+| `pending` | OWN | value or `Box` | deleted in `execute` (after it is retired) and in the destructor. |
+| `appended` | OWN | list of value or `Box` | elements: storage tube, files to write after the active one; deleted in `execute` (after they are retired) and in the destructor. |
+| `retired` | OWN | list of value or `Box` | elements: deleted in `execute` and in the destructor. |
 
 ## vsdk/toolkit/media/doom
 
@@ -3281,3 +3481,11 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `sceneRef` | BORROW | `&` / `&mut` | tables of the snapshot or of the `execute` call; valid during the pass; never deleted here. |
 | `lightsRef` | BORROW | list of `&` / `&mut` | of the scene snapshot; valid during the pass; never deleted here. |
 | `backgroundRef` | BORROW | `&` / `&mut` | of the scene snapshot; valid during the pass; never deleted here. |
+
+## vsdk/toolkit/render/tektronix4014
+
+### `Tektronix4014Encoder` (Tektronix4014Encoder.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `outputRef` | BORROW | `&` / `&mut` | stream given in the constructor; must outlive this object; never deleted here. |

@@ -14,6 +14,7 @@ VulkanSession::VulkanSession()
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR},
       rayTracingPipelineFeatures{
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR},
+      rayQueryFeatures{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR},
       pipelineCache(VK_NULL_HANDLE), initialized(false), rayTracingEnabled(false)
 {
 }
@@ -54,6 +55,7 @@ VulkanSession::init(bool isRayTracingWanted)
     rayTracingInfo.addDeviceExtension(
         VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME, false, &rayTracingPipelineFeatures);
     rayTracingInfo.addDeviceExtension(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+    rayTracingInfo.addDeviceExtension(VK_KHR_RAY_QUERY_EXTENSION_NAME, true, &rayQueryFeatures);
     VulkanContextCreateInfo computeInfo;
     portabilitySubset.requestOptional(computeInfo);
 
@@ -108,6 +110,13 @@ bool
 VulkanSession::isRayTracingEnabled() const
 {
     return rayTracingEnabled;
+}
+
+bool
+VulkanSession::isRayQueryEnabled() const
+{
+    return rayTracingEnabled && context.isDeviceExtensionEnabled(VK_KHR_RAY_QUERY_EXTENSION_NAME) &&
+        rayQueryFeatures.rayQuery == VK_TRUE;
 }
 
 const java::String &

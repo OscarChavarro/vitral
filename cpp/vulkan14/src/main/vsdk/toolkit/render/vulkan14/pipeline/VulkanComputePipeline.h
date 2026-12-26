@@ -10,8 +10,9 @@
 class VulkanSpirvReader;
 
 /**
-A compute shader with its layout: storage buffers in one push descriptor set,
-one block of push constants and 32 bit specialization constants.
+A compute shader with its layout: storage buffers (and, for ray queries, an
+acceleration structure) in one push descriptor set, one block of push
+constants and 32 bit specialization constants.
 */
 class VulkanComputePipeline {
   private:
@@ -40,6 +41,13 @@ class VulkanComputePipeline {
         const java::String &shaderFile, uint32_t inPushConstantSize);
     /** @param buffers one for each binding, in their order */
     void cmdBind(VkCommandBuffer cmd, const java::ArrayList<VkDescriptorBufferInfo> &buffers) const;
+    /**
+    @param buffers one for each of the first bindings, in their order
+    @param accelerationStructure for the binding that follows those of the
+    buffers, of type VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR
+    */
+    void cmdBind(VkCommandBuffer cmd, const java::ArrayList<VkDescriptorBufferInfo> &buffers,
+        VkAccelerationStructureKHR accelerationStructure) const;
     void cmdPushConstants(VkCommandBuffer cmd, const void *values) const;
     void destroy();
     /** `destroy`, and forgets the bindings and the constants */

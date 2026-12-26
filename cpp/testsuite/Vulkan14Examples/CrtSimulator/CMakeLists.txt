@@ -13,7 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/build")
 
 find_package(glfw3 REQUIRED)
-find_package(Vulkan REQUIRED COMPONENTS glslc)
+find_package(Vulkan REQUIRED)
 
 # The libraries of the shared tree cpp/build: never a copy of them
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
@@ -21,13 +21,6 @@ vitral_use_shared_libraries(base glfw vulkan14)
 
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/src/*.cpp")
 add_executable(CrtSimulator ${SOURCES})
-
-# The shaders of this program only; those of the library are in vulkan14/build
-include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vulkanShaders.cmake")
-vitral_compile_vulkan_shaders(CrtSimulator_shaders
-    SRC "${CMAKE_CURRENT_LIST_DIR}/etc/vulkanShaders"
-    DST "${CMAKE_CURRENT_LIST_DIR}/build/etc/spir-v")
-add_dependencies(CrtSimulator CrtSimulator_shaders)
 
 target_include_directories(CrtSimulator PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/src"

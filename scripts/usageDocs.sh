@@ -19,6 +19,9 @@ TESTSUITE="$ROOT_DIR/cpp/testsuite"
 # README (relative to cpp/testsuite) | program (relative to the README's folder)
 PROGRAMS=(
     "ApplicationCases/SceneEditorApplication/README.md|build/xaw_opengl1/SceneEditorApplication"
+    "ApplicationCases/Sketchpad/src/vulkan14/README.md|../../build/SketchpadVulkan14"
+    "ApplicationCases/Sketchpad/src/tek4014/README.md|../../build/SketchpadTek4014"
+    "ApplicationCases/Sketchpad/src/headless/README.md|../../build/SketchpadHeadless"
     "OfflineExamples/AlgebraicExpressionExample/README.md|build/AlgebraicExpressionExample"
     "OfflineExamples/ImageOfflineExample/README.md|build/ImageOfflineExample"
     "OfflineExamples/PolygonTriangulation/README.md|build/triangulatePolygon2D"
@@ -112,7 +115,7 @@ for entry in "${PROGRAMS[@]}"; do
     folder="$(dirname "$readme")"
     program="$folder/${entry#*|}"
     # The programs of Vulkan are only built where its SDK is
-    if [ ! -x "$program" ] && [[ "$entry" == Vulkan14Examples/* ]]; then
+    if [ ! -x "$program" ] && [[ "$entry" == *ulkan14* ]]; then
         echo "usageDocs: ${program#$ROOT_DIR/} is not built (no Vulkan 1.4 SDK?), skipped" >&2
         continue
     fi

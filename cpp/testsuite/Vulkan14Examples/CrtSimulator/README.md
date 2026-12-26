@@ -145,14 +145,15 @@ phosphor constants are plausible, not calibrated.
 
 ### Build and run
 
-`cpp/scripts/compile.sh` builds it where there is a Vulkan 1.4 SDK; SPIR-V
-goes to `build/etc/spir-v` here. Then:
+`cpp/scripts/compile.sh` builds it where there is a Vulkan 1.4 SDK. The
+shaders are those of the library, in `cpp/vulkan14/build/etc/spir-v`. Then:
 
 ```bash
 cd cpp/testsuite/Vulkan14Examples/CrtSimulator
 ./run.sh                 # refresh vector CRT, P4 white phosphor
 ./run.sh --storage       # direct view storage tube, P1 green
 ./run.sh --slow --hidden # slow motion, dashed hidden lines
+./run.sh --capture out.ppm --frames 60   # no window, fixed clock
 ./run.sh --help
 ```
 
@@ -162,7 +163,7 @@ then erased, so a ghost stays; `1` slow motion (simulated time 1/1000 of the
 real one by default: the beam spot traces the display file while the older
 strokes fade, then the next pass refreshes them); `+` / `-` slow motion
 factor; `ENTER` send the picture again (after an erase); `T` refresh / storage
-tube; `C` phosphor (P4, P31, P7, P1); `H` hidden lines; mouse, arrows and the
+tube; `C` phosphor (P4, P31, P7, P1, P7-GRAY); `H` hidden lines; mouse, arrows and the
 other letters drive the vitral camera controller. The window title shows the
 display file statistics (strokes, blanked jumps, pass time and refresh rate,
 Appel time).
@@ -214,6 +215,12 @@ Simulator options:
         Minimum: 0.
   --[no-]vsync
       Wait for the display to present a frame. Default: on.
+  --capture FILE
+      Without a window: draw --frames frames of 1/60 of a second each, write
+      the last one to FILE (PPM) and exit. The size is that of -geometry.
+  --frames N
+      Frames of --capture. Default: 60.
+        Minimum: 1.
 
 Window system options:
   -display NAME
@@ -234,14 +241,21 @@ Window system options:
 
 | Directory | Contents |
 |---|---|
-| `src/model` | `PolyhedralScene` (only `PolyhedralBoundedSolid`), `BeamLine`, `BeamSegment` (device layout of a stroke), `DisplayFile`, `PhosphorModel` presets, `CrtSettings`, `DisplayModel` |
-| `src/calligraphic` | `HiddenLineDisplayFileBuilder` (Appel to beam lines), `BeamScheduler` (order and timestamps), `DisplayProcessor` (refresh / storage execution over simulated time), `BeamDraw` |
-| `src/simulation` | `CrtSimulation`: simulated clock, host redraws, erase / burn-in, per frame parameters (`CrtFrame`) |
-| `src/render` | `VulkanCrtRenderer` (frame orchestration), `VulkanPhosphorDecayPass` (compute), `VulkanBeamDepositPass` (raster, two additive attachments), `VulkanDisplayFileBuffers` (host visible vertex buffers retired after the frames in flight), push constant layouts |
+| `src/model` | `PolyhedralScene` (only `PolyhedralBoundedSolid`) |
+| `src/calligraphic` | `HiddenLineDisplayFileBuilder` (Appel to beam lines) |
+| `src/simulation` | `CrtSimulation`: the host, which draws the scene again when the camera moves and submits the lines |
 | `src/gui` | `WindowInteraction`: GLFW events to the simulator and the vitral camera controller |
-| `etc/vulkanShaders` | `phosphor.glsl` (image layout and slow luminance), `beam.glsl`, the four shaders above |
+| `src/options` | `CrtSimulatorOptions` |
 
-From the vitral side it uses, unchanged, `vitral_vulkan14` (context, memory,
+The simulated display is in the libraries, for any program with lines to show:
+
+| Directory | Contents |
+|---|---|
+| `cpp/base`, `vsdk/toolkit/media/crt` | No graphics library. `CrtDisplay` (what a program uses: submits, simulated clock, erase and burn-in, parameters of each `CrtFrame`), `CrtSettings`, `CrtFace` (place of the face and map of the pointer), `BeamLine`, `BeamSegment` (device layout of a stroke), `BeamDisplayFile`, `BeamOrder` and `BeamScheduler` (order and timestamps), `DisplayProcessor` (refresh / storage execution over simulated time), `BeamDraw`, `PhosphorModel` presets, `DisplayModel` |
+| `cpp/vulkan14`, `vsdk/toolkit/render/vulkan14/crt` | `VulkanCrtRenderer` (frame orchestration, read back), `VulkanPhosphorDecayPass` (compute), `VulkanBeamDepositPass` (raster, two additive attachments), `VulkanBeamDisplayFileBuffers` (host visible vertex buffers retired after the frames in flight) |
+| `etc/vulkanShaders/crt` | `phosphor.glsl` (image layout and slow luminance), `beam.glsl`, and the shaders above |
+
+The program uses `vitral_vulkan14` (context, memory,
 offscreen targets, swap chain frames, graphics pipeline generator, push
 descriptors, fullscreen pass), `vitral_glfw` and `vitral_base`
 (`HiddenLineRenderer`, `Calligraphic2DBuffer`, `PolyhedralBoundedSolid` and

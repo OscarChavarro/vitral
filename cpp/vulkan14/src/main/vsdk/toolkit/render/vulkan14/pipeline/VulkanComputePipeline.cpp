@@ -94,6 +94,24 @@ VulkanComputePipeline::cmdBind(
 }
 
 void
+VulkanComputePipeline::cmdBind(VkCommandBuffer cmd, const java::ArrayList<VkDescriptorBufferInfo> &buffers,
+    VkAccelerationStructureKHR accelerationStructure) const
+{
+    java::ArrayList<VkWriteDescriptorSet> writes(buffers.size() + 1);
+    for (long int i = 0; i < buffers.size(); i++) {
+        writes.add(bindings.makeWrite(VK_NULL_HANDLE, bindings.data()[i].binding, &buffers.get(i)));
+    }
+    VkWriteDescriptorSetAccelerationStructureKHR structures{
+        VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR};
+    structures.accelerationStructureCount = 1;
+    structures.pAccelerationStructures = &accelerationStructure;
+    writes.add(bindings.makeWrite(VK_NULL_HANDLE, bindings.data()[buffers.size()].binding, &structures));
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
+    vkCmdPushDescriptorSet(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout, 0,
+        static_cast<uint32_t>(writes.size()), ArrayListStorage::data(writes));
+}
+
+void
 VulkanComputePipeline::cmdPushConstants(VkCommandBuffer cmd, const void *values) const
 {
     vkCmdPushConstants(

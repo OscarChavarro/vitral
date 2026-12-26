@@ -16,9 +16,9 @@ class GlobalUniforms {
     GlobalUniforms()
         : viewProj(MatrixElements), viewInverse(MatrixElements), projInverse(MatrixElements)
     {
-        setIdentity(viewProj);
-        setIdentity(viewInverse);
-        setIdentity(projInverse);
+        addIdentity(viewProj);
+        addIdentity(viewInverse);
+        addIdentity(projInverse);
     }
 
     java::ArrayList<float> viewProj;
@@ -26,15 +26,11 @@ class GlobalUniforms {
     java::ArrayList<float> projInverse;
 
   private:
-    static void setIdentity(java::ArrayList<float> &m)
+    static void addIdentity(java::ArrayList<float> &m)
     {
         for (long int i = 0; i < MatrixElements; i++) {
-            m.set(i, 0.0f);
+            m.add(i % 5 == 0 ? 1.0f : 0.0f);
         }
-        m.set(0, 1.0f);
-        m.set(5, 1.0f);
-        m.set(10, 1.0f);
-        m.set(15, 1.0f);
     }
 };
 

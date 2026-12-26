@@ -23,6 +23,7 @@ class VulkanSession {
     VulkanPortabilitySubset portabilitySubset;
     VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructureFeatures;
     VkPhysicalDeviceRayTracingPipelineFeaturesKHR rayTracingPipelineFeatures;
+    VkPhysicalDeviceRayQueryFeaturesKHR rayQueryFeatures;
     VulkanResourceAllocatorDma allocator;
     VulkanCommandPool commandPool;
     VulkanSpirvReader spirvReader;
@@ -48,6 +49,12 @@ class VulkanSession {
 
     bool isInitialized() const;
     bool isRayTracingEnabled() const;
+    /**
+    True when ray tracing is enabled and the device also has ray queries
+    (`GL_EXT_ray_query`): a compute shader can then trace rays through an
+    acceleration structure
+    */
+    bool isRayQueryEnabled() const;
     const java::String &getDeviceName() const;
     VkDevice getDevice() const;
     VkPhysicalDevice getPhysicalDevice() const;

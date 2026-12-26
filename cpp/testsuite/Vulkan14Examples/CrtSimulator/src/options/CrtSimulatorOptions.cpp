@@ -1,7 +1,8 @@
-#include "model/CrtSettings.h"
-#include "model/PhosphorModel.h"
 #include "options/CrtSimulatorOptions.h"
+#include "simulation/CrtSimulation.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
+#include "vsdk/toolkit/media/crt/CrtSettings.h"
+#include "vsdk/toolkit/media/crt/PhosphorModel.h"
 
 // In the order of the presets of PhosphorModel
 const CommandLineChoice CrtSimulatorOptions::PHOSPHORS[] = {
@@ -25,12 +26,16 @@ CrtSimulatorOptions::CrtSimulatorOptions():
     refresh("refresh", "HZ", "Fastest refresh rate of the display file.", DEFAULT_REFRESH),
     appelThreads("appel-threads", "N", "Threads of Appel's hidden line algorithm (0: one per "
         "processor, 1: serial).", 0),
-    vsync("vsync", "Wait for the display to present a frame.", true, true)
+    vsync("vsync", "Wait for the display to present a frame.", true, true),
+    capture("capture", "FILE", "Without a window: draw --frames frames of 1/60 of a second each, write "
+        "the last one to FILE (PPM) and exit. The size is that of -geometry.", nullptr),
+    frames("frames", "N", "Frames of --capture.", DEFAULT_CAPTURE_FRAMES)
 {
     slowFactor.setMinimum(1.0);
     writeSpeed.setMinimum(1e-3);
     refresh.setMinimum(1e-3);
     appelThreads.setMinimum(0);
+    frames.setMinimum(1);
     addOption(storage);
     addOption(slow);
     addOption(slowFactor);
@@ -40,6 +45,8 @@ CrtSimulatorOptions::CrtSimulatorOptions():
     addOption(refresh);
     addOption(appelThreads);
     addOption(vsync);
+    addOption(capture);
+    addOption(frames);
 }
 
 void
@@ -52,25 +59,44 @@ CrtSimulatorOptions::configure(CommandLineParser &parser)
 }
 
 void
-CrtSimulatorOptions::applyTo(CrtSettings &settings) const
+CrtSimulatorOptions::applyTo(CrtSimulation &simulation) const
 {
+    CrtSettings &settings = simulation.getDisplay().getSettings();
     if (storage.getValue()) {
-        settings.displayModel = DisplayModel::STORAGE;
-        settings.phosphorIndex = PhosphorModel::STORAGE_TUBE_PRESET;
+        settings.setDisplayModel(DisplayModel::STORAGE);
+        settings.setPhosphorIndex(PhosphorModel::STORAGE_TUBE_PRESET);
     }
     if (phosphor.isGiven() || !storage.getValue()) {
-        settings.phosphorIndex = phosphor.getValue();
+        settings.setPhosphorIndex(phosphor.getValue());
     }
-    settings.slowMotion = slow.getValue();
-    settings.slowMotionFactor = 1.0 / slowFactor.getValue();
-    settings.showHiddenLines = hidden.getValue();
-    settings.refreshWriteSpeed = writeSpeed.getValue();
-    settings.maxRefreshRate = refresh.getValue();
-    settings.appelThreads = appelThreads.getValue();
+    settings.setSlowMotion(slow.getValue());
+    settings.setSlowMotionFactor(1.0 / slowFactor.getValue());
+    settings.setRefreshWriteSpeed(writeSpeed.getValue());
+    settings.setMaxRefreshRate(refresh.getValue());
+    simulation.setHiddenLinesShown(hidden.getValue());
+    simulation.setAppelThreads(appelThreads.getValue());
 }
 
 bool
 CrtSimulatorOptions::useVsync() const
 {
     return vsync.getValue();
+}
+
+bool
+CrtSimulatorOptions::isCapture() const
+{
+    return capture.hasValue();
+}
+
+const java::String &
+CrtSimulatorOptions::getCaptureFile() const
+{
+    return capture.getValue();
+}
+
+int
+CrtSimulatorOptions::getCaptureFrames() const
+{
+    return frames.getValue();
 }

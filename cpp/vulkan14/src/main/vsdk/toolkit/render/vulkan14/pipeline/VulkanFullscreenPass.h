@@ -42,6 +42,9 @@ class VulkanFullscreenPass {
 
     void cmdDraw(VkCommandBuffer cmd, const VkExtent2D &extent,
         const void *pushConstants = nullptr) const;
+    /** The same over a part of the image: the triangle covers only `area` */
+    void cmdDraw(VkCommandBuffer cmd, const VkRect2D &area,
+        const void *pushConstants = nullptr) const;
 
     VkPipeline getPipeline() const;
 

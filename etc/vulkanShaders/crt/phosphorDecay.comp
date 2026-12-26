@@ -1,0 +1,74 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+// First pass of every frame: the phosphor state of the previous frame is
+// aged by the frame duration (exponential decay of each component), the
+// fast emission of that interval reaches the eye (persistence of vision
+// filter), and erase / burn-in requests are applied. The beam deposit pass
+// adds the new energy afterwards. Layout of the images: phosphor.glsl.
+
+#include "crt/phosphor.glsl"
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(set = 0, binding = 0, rgba16f) uniform image2D storedImage;
+layout(set = 0, binding = 1, rgba16f) uniform image2D frameImage;
+
+// Mirrors CrtDecayParameters.h (vsdk/toolkit/media/crt)
+layout(push_constant) uniform DecayPushConstants
+{
+    ivec2 extent;
+    uint flags;
+    float fastDecay;           // exp(-dt / tauFast), simulated dt
+    float slowDecay;           // exp(-dt / tauSlow), 1 on a storage tube
+    float eyeKeep;             // exp(-dt / tauEye), real dt
+    float eyeGain;             // (1 - eyeKeep) / simulated dt
+    float historyKeep;         // exp(-dt / tauHistory), real dt
+    float slowLuminanceScale;  // see slowLuminance
+    float burnDose;            // burn-in of a long exposure (key 0)
+    float storeLevel;
+    float padding;
+} pc;
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= pc.extent.x || p.y >= pc.extent.y) {
+        return;
+    }
+    vec4 stored = imageLoad(storedImage, p);
+    vec4 frame = imageLoad(frameImage, p);
+    bool storageMode = (pc.flags & PHOSPHOR_STORAGE_MODE) != 0u;
+
+    float shown = frame.r + slowLuminance(frame.g, storageMode,
+        pc.slowLuminanceScale, pc.storeLevel);
+    float history = stored.a * pc.historyKeep + shown * (1.0 - pc.historyKeep);
+    float burn = stored.b;
+    if ((pc.flags & PHOSPHOR_APPLY_BURN_DOSE) != 0u) {
+        burn = 1.0 - (1.0 - burn) * exp(-history * pc.burnDose);
+    }
+
+    float emitted = stored.r * (1.0 - pc.fastDecay);
+    float fast = stored.r * pc.fastDecay;
+    float slow = stored.g * pc.slowDecay;
+    float eye = frame.r * pc.eyeKeep + emitted * pc.eyeGain;
+
+    if ((pc.flags & PHOSPHOR_ERASE) != 0u) {
+        fast = 0.0;
+        slow = 0.0;
+        eye = 0.0;
+    }
+    if ((pc.flags & PHOSPHOR_ERASE_BURN) != 0u) {
+        burn = 0.0;
+    }
+    if ((pc.flags & PHOSPHOR_ERASE_HISTORY) != 0u) {
+        history = 0.0;
+    }
+    // Images are created with undefined contents: the first frame erases
+    // everything, and this keeps a NaN from surviving anywhere.
+    if (isnan(history) || isinf(history)) {
+        history = 0.0;
+    }
+    imageStore(storedImage, p, vec4(fast, slow, burn, history));
+    imageStore(frameImage, p, vec4(eye, slow, burn, 0.0));
+}

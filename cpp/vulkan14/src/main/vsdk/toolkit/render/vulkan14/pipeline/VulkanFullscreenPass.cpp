@@ -59,20 +59,27 @@ void
 VulkanFullscreenPass::cmdDraw(VkCommandBuffer cmd, const VkExtent2D &extent,
     const void *pushConstants) const
 {
+    VkRect2D area;
+    area.offset.x = 0;
+    area.offset.y = 0;
+    area.extent = extent;
+    cmdDraw(cmd, area, pushConstants);
+}
+
+void
+VulkanFullscreenPass::cmdDraw(VkCommandBuffer cmd, const VkRect2D &area,
+    const void *pushConstants) const
+{
     VkViewport viewport;
-    viewport.x = 0.0f;
-    viewport.y = 0.0f;
-    viewport.width = static_cast<float>(extent.width);
-    viewport.height = static_cast<float>(extent.height);
+    viewport.x = static_cast<float>(area.offset.x);
+    viewport.y = static_cast<float>(area.offset.y);
+    viewport.width = static_cast<float>(area.extent.width);
+    viewport.height = static_cast<float>(area.extent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
     vkCmdSetViewport(cmd, 0, 1, &viewport);
 
-    VkRect2D scissor;
-    scissor.offset.x = 0;
-    scissor.offset.y = 0;
-    scissor.extent = extent;
-    vkCmdSetScissor(cmd, 0, 1, &scissor);
+    vkCmdSetScissor(cmd, 0, 1, &area);
 
     if (pushConstantSize > 0 && pushConstants != nullptr) {
         vkCmdPushConstants(cmd, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0,

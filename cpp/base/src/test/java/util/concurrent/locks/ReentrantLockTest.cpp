@@ -1,3 +1,5 @@
+#include <memory>
+
 #include <gtest/gtest.h>
 #include "java/util/concurrent/locks/Condition.h"
 #include "java/util/concurrent/locks/ReentrantLock.h"
@@ -17,4 +19,22 @@ TEST(ReentrantLockTest, NewConditionSignalsUnderTheLock)
 
     // Assert
     SUCCEED();
+}
+
+TEST(ReentrantLockTest, given_aConditionWithoutSignal_when_awaitedForATime_then_theTimeEnds)
+{
+    // 1. Arrange
+    java::ReentrantLock lock;
+    const std::unique_ptr<java::Condition> condition(lock.newCondition());
+    long long left = 20000000LL;
+
+    // Action
+    lock.lock();
+    while ( left > 0 ) {
+        left = condition->awaitNanos(left);
+    }
+    lock.unlock();
+
+    // Assert
+    EXPECT_LE(left, 0);
 }
