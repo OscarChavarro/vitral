@@ -427,3 +427,7 @@ const char *
 gai_strerror(int) { return "not supported"; }
 hostent *
 gethostbyname(const char *) { return nullptr; }
+int
+getnameinfo(const sockaddr *, socklen_t, char *, socklen_t, char *, socklen_t, int) { return -1; }
+int
+gethostname(char *, size_t) { return unsupported(); }

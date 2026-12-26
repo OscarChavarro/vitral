@@ -3,6 +3,7 @@
 #include <netinet/in.h>
 #define AI_PASSIVE 1
 #define NI_MAXHOST 1025
+#define NI_NAMEREQD 8
 struct addrinfo {
     int ai_flags;
     int ai_family;
@@ -29,5 +30,8 @@ const char *
 gai_strerror(int code);
 hostent *
 gethostbyname(const char *name);
+int
+getnameinfo(const sockaddr *address, socklen_t length, char *host, socklen_t hostLength, char *service,
+    socklen_t serviceLength, int flags);
 
 #endif

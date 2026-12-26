@@ -44,6 +44,8 @@ char *
 getcwd(char *buffer, size_t size);
 int
 chdir(const char *path);
+int
+gethostname(char *name, size_t length);
 long
 sysconf(int name);
 #define _SC_NPROCESSORS_ONLN 84

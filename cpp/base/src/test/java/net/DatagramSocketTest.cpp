@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Thread.h"
@@ -22,6 +23,48 @@ TEST(DatagramSocketTest, AddressesOfPrivateNetworks)
     EXPECT_TRUE(InetAddress::getByName("192.168.4.5").isSiteLocalAddress());
     EXPECT_FALSE(InetAddress::getByName("127.0.0.1").isSiteLocalAddress());
     EXPECT_FALSE(InetAddress::getByName("8.8.8.8").isSiteLocalAddress());
+}
+
+// The values of Java
+TEST(DatagramSocketTest, NameThatAnAddressWasMadeWith)
+{
+    // Action / Assert
+    EXPECT_STREQ("localhost", InetAddress::getLoopbackAddress().getHostName().c_str());
+    EXPECT_STREQ("localhost", InetAddress::getByName("").getHostName().c_str());
+    EXPECT_STREQ("LocalHost", InetAddress::getByName("LocalHost").getHostName().c_str());
+    EXPECT_TRUE(InetAddress::getByName("LocalHost").equals(InetAddress::getByName("127.0.0.1")));
+}
+
+TEST(DatagramSocketTest, NameOfAnAddressMadeWithoutIt)
+{
+    // Arrange
+    const unsigned char loopback[] = {127, 0, 0, 1};
+
+    // Action
+    const java::String name = InetAddress::getByName("127.0.0.1").getHostName();
+
+    // Assert: it is a name that has the address, or the address itself
+    EXPECT_TRUE(InetAddress::getByName(name).equals(InetAddress::getLoopbackAddress()));
+    EXPECT_STREQ(name.c_str(), InetAddress::getByAddress(loopback, 4).getHostName().c_str());
+    EXPECT_STREQ("0.0.0.0", InetAddress::getByName("0.0.0.0").getHostName().c_str());
+}
+
+TEST(DatagramSocketTest, LocalHost)
+{
+    // Arrange
+    char name[256] = "";
+    ASSERT_EQ(0, gethostname(name, sizeof(name) - 1));
+
+    // Action / Assert
+    try {
+        const InetAddress local = InetAddress::getLocalHost();
+        EXPECT_STREQ(name, local.getHostName().c_str());
+        EXPECT_TRUE(local.equals(InetAddress::getByName(name)));
+    }
+    catch ( const java::net::UnknownHostException &e ) {
+        // The name of this machine has no address
+        EXPECT_TRUE(e.getMessage().startsWith((java::String(name) + ": " + name + ": ").c_str()));
+    }
 }
 
 TEST(DatagramSocketTest, addresses)
