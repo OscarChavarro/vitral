@@ -31,6 +31,8 @@ class Math {
     static double asin(double a);
     static float asin(float a);
     static double atan(double a);
+    /// Angle of the point (x, y): the first argument is `y`, as in Java.
+    static double atan2(double y, double x);
     static double exp(double a);
     static float exp(float a);
     static double pow(double a, double e);
@@ -191,6 +193,11 @@ Math::asin(double a) {
 inline double
 Math::atan(double a) {
     return ::atan(a);
+}
+
+inline double
+Math::atan2(double y, double x) {
+    return ::atan2(y, x);
 }
 
 inline float

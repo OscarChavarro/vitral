@@ -46,9 +46,22 @@ class FixedThreadPoolExecutor : public ExecutorService, public Runnable {
         for ( int i = 0; i < count; i++ ) {
             workers.add(threadFactoryRef->newThread(this));
         }
-        for ( long int j = 0; j < workers.size(); j++ ) {
-            workers.get(j)->start();
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+        try {
+#endif
+            for ( long int j = 0; j < workers.size(); j++ ) {
+                workers.get(j)->start();
+            }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
         }
+        catch ( ... ) {
+            // The destructor does not run: the threads that did start use
+            // this object, so they have to end here
+            shutdownNow();
+            delete workAvailable;
+            throw;
+        }
+#endif
 #else
         (void)numberOfThreads;
         (void)threadFactoryRef;

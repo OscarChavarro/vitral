@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/lang/Math.h"
 #include "java/lang/StringBuilder.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -39,6 +40,21 @@ TEST(JavaEmulationTest, MembersReturnTheValuesOfJava)
     EXPECT_STREQ("a", secondPrevious.c_str());
     EXPECT_STREQ("b", current.c_str());
     EXPECT_STREQ("cd", appended.c_str());
+}
+
+TEST(JavaEmulationTest, Atan2GivesTheAngleInTheFourQuadrants)
+{
+    // Action
+    const double up = Math::atan2(1.0, 0.0);
+    const double left = Math::atan2(0.0, -1.0);
+    const double down = Math::atan2(-1.0, 0.0);
+    const double origin = Math::atan2(0.0, 0.0);
+
+    // Assert
+    EXPECT_DOUBLE_EQ(Math::PI / 2, up);
+    EXPECT_DOUBLE_EQ(Math::PI, left);
+    EXPECT_DOUBLE_EQ(-Math::PI / 2, down);
+    EXPECT_EQ(0.0, origin);
 }
 
 VITRAL_TEST_MAIN()

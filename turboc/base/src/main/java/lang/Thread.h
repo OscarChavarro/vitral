@@ -52,7 +52,10 @@ class Thread {
     getName() const;
 
     /**
-    Starts the execution of `target->run()` in a new thread.
+    Starts the execution of `target->run()` in a new thread. Without POSIX
+    threads (VITRAL_WITHOUT_PTHREADS) it does nothing: there no thread ever
+    starts.
+    @throws OutOfMemoryError if the system can not make another thread
     */
     void
     start();
@@ -68,6 +71,16 @@ class Thread {
     */
     static void
     sleep(long long millis);
+
+    /**
+    @param millis time to wait, in milliseconds
+    @param nanos nanoseconds to add, from 0 to 999999. On DOS they are rounded
+    up to a millisecond, as JDK 17 does. It is a `long`, since an `int` has 16
+    bits on Turbo C++
+    @throws IllegalArgumentException if any of them is out of its range
+    */
+    static void
+    sleep(long long millis, long nanos);
 };
 
 

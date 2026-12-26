@@ -5,6 +5,8 @@
 #endif
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/OutOfMemoryError.h"
 #include "java/lang/Thread.h"
 
 
@@ -104,7 +106,12 @@ Thread::start()
         pthread_mutex_unlock(startup->getStarted());
         pthread_mutex_destroy(startup->getStarted());
         delete startup;
+#ifndef VITRAL_WITHOUT_PTHREADS
+        throw OutOfMemoryError(
+            "unable to create native thread: possibly out of memory or process/resource limits reached");
+#else
         return;
+#endif
     }
     thread = newThread;
     joinable = TRUE;
@@ -123,8 +130,26 @@ Thread::join()
 void
 Thread::sleep(long long millis)
 {
+    if ( millis <= 0 ) {
+        return;
+    }
+    sleep(millis, 0);
+}
+
+void
+Thread::sleep(long long millis, long nanos)
+{
+    if ( millis < 0 ) {
+        throw IllegalArgumentException("timeout value is negative");
+    }
+    if ( nanos < 0 || nanos > 999999L ) {
+        throw IllegalArgumentException("nanosecond timeout value out of range");
+    }
 #ifdef __TURBOC__
     // DOS has no nanosleep: delay waits at most 65535 milliseconds
+    if ( nanos > 0 ) {
+        millis++;
+    }
     while ( millis > 0 ) {
         unsigned step = millis > 60000 ? 60000 : (unsigned)millis;
         delay(step);
@@ -133,7 +158,7 @@ Thread::sleep(long long millis)
 #else
     struct timespec duration;
     duration.tv_sec = (time_t)(millis / 1000);
-    duration.tv_nsec = (long)((millis % 1000) * 1000000);
+    duration.tv_nsec = (long)((millis % 1000) * 1000000 + nanos);
     while ( nanosleep(&duration, &duration) != 0 ) {
     }
 #endif

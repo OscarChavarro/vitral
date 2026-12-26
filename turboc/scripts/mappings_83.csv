@@ -4103,3 +4103,6 @@ base/src/main/java/util/Base64.h,BASE/SRC/MAIN/JAVA/UTIL/BASE64.H,Base64.h,BASE6
 base/src/main/java/util/concurrent/locks/ReentrantLock.cpp,BASE/SRC/MAIN/JAVA/UTIL/CONCURRE/LOCKS/REENLOCK.CPP,ReentrantLock.cpp,REENLOCK.CPP
 base/src/test/java/net/SocketTest.cpp,BASE/SRC/TEST/JAVA/NET/SOCKETTE.CPP,SocketTest.cpp,SOCKETTE.CPP
 base/src/test/java/util/Base64Test.cpp,BASE/SRC/TEST/JAVA/UTIL/BASE64TE.CPP,Base64Test.cpp,BASE64TE.CPP
+base/src/main/java/lang/Error.h,BASE/SRC/MAIN/JAVA/LANG/ERROR.H,Error.h,ERROR.H
+base/src/main/java/lang/OutOfMemoryError.h,BASE/SRC/MAIN/JAVA/LANG/OUOFMEER.H,OutOfMemoryError.h,OUOFMEER.H
+base/src/main/java/lang/VirtualMachineError.h,BASE/SRC/MAIN/JAVA/LANG/VIRMACER.H,VirtualMachineError.h,VIRMACER.H
