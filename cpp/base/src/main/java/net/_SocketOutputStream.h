@@ -12,7 +12,7 @@ The output stream of a `Socket` (internal to `Socket`, as the package-private
 class _SocketOutputStream : public java::OutputStream {
     int fd_;
 public:
-    explicit _SocketOutputStream(int fd) : fd_(fd) {}
+    explicit _SocketOutputStream(int fd);
     void write(int value) override;
     /// BORROW: `bufferRef`: valid during the call; never deleted here.
     void write(const unsigned char* bufferRef, int offset, int length) override;

@@ -10,6 +10,7 @@ namespace java {
 // The C standard streams, shared with `printf` and `fprintf(stderr, ...)`
 // (opening "/dev/stdout" again would give a second file position that
 // overwrites the output redirected to a regular file); autoflush as Java's
+java::FileInputStream System::in(stdin);
 java::FileOutputStream System::standardOutput(stdout);
 java::FileOutputStream System::standardError(stderr);
 java::PrintStream System::out(&System::standardOutput, true);

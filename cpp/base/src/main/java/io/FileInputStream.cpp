@@ -5,13 +5,23 @@
 namespace java {
 
 FileInputStream::FileInputStream(const char *fileNameRef):
-    stream(nullptr)
+    ownedStream(nullptr),
+    streamRef(nullptr)
 {
     if ( fileNameRef != nullptr && fileNameRef[0] != '\0' ) {
-        stream = std::fopen(fileNameRef, "rb");
+        ownedStream = std::fopen(fileNameRef, "rb");
+        streamRef = ownedStream;
     }
-    fd.setValid(stream != nullptr);
-    channel.setStream(stream);
+    fd.setValid(streamRef != nullptr);
+    channel.setStream(streamRef);
+}
+
+FileInputStream::FileInputStream(FILE *openStreamRef):
+    ownedStream(nullptr),
+    streamRef(openStreamRef)
+{
+    fd.setValid(streamRef != nullptr);
+    channel.setStream(streamRef);
 }
 
 FileInputStream::~FileInputStream() {
@@ -20,8 +30,8 @@ FileInputStream::~FileInputStream() {
 
 int
 FileInputStream::read() {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == nullptr ) {
         return -1;
     }
@@ -35,8 +45,8 @@ FileInputStream::read() {
 
 int
 FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
+    /// BORROW: `streamRef`; valid in this function; never deleted here.
+    FILE *fileHandleRef = streamRef;
     if ( fileHandleRef == nullptr ) {
         return -1;
     }
@@ -59,15 +69,18 @@ FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
 
 void
 FileInputStream::close() {
-    /// BORROW: `stream`; valid in this function; never deleted here.
-    FILE *fileHandleRef = stream;
-    if ( fileHandleRef == nullptr ) {
+    if ( streamRef == nullptr ) {
         return;
     }
-    stream = nullptr;
+    streamRef = nullptr;
     channel.setStream(nullptr);
     fd.setValid(false);
-    std::fclose(fileHandleRef);
+    if ( ownedStream != nullptr ) {
+        /// OWN: closed in this function.
+        FILE *closing = ownedStream;
+        ownedStream = nullptr;
+        std::fclose(closing);
+    }
 }
 
 void
@@ -77,7 +90,7 @@ FileInputStream::dispose() {
 
 long
 FileInputStream::skip(long count) {
-    if ( stream == nullptr ) {
+    if ( streamRef == nullptr ) {
         return 0;
     }
     const long here = channel.position();
@@ -90,7 +103,7 @@ FileInputStream::skip(long count) {
 
 int
 FileInputStream::available() {
-    if ( stream == nullptr ) {
+    if ( streamRef == nullptr ) {
         return 0;
     }
     const long here = channel.position();

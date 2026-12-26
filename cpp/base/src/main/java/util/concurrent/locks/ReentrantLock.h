@@ -3,6 +3,8 @@
 
 #include <pthread.h>
 
+#include <ctime>
+
 #include "java/util/concurrent/locks/Condition.h"
 
 namespace java {
@@ -36,6 +38,29 @@ class ReentrantLock {
         await() override
         {
             pthread_cond_wait(&condition, &lock.mutex);
+        }
+
+        long long
+        awaitNanos(long long nanosTimeout) override
+        {
+            if ( nanosTimeout <= 0 ) {
+                return 0;
+            }
+            const long long NANOS_PER_SECOND = 1000000000LL;
+            struct timespec start;
+            clock_gettime(CLOCK_MONOTONIC, &start);
+            struct timespec deadline;
+            clock_gettime(CLOCK_REALTIME, &deadline);
+            const long long nanos = deadline.tv_nsec + nanosTimeout % NANOS_PER_SECOND;
+            deadline.tv_sec += static_cast<time_t>(nanosTimeout / NANOS_PER_SECOND +
+                nanos / NANOS_PER_SECOND);
+            deadline.tv_nsec = static_cast<long>(nanos % NANOS_PER_SECOND);
+            pthread_cond_timedwait(&condition, &lock.mutex, &deadline);
+            struct timespec end;
+            clock_gettime(CLOCK_MONOTONIC, &end);
+            return nanosTimeout -
+                (static_cast<long long>(end.tv_sec) - start.tv_sec) * NANOS_PER_SECOND -
+                (static_cast<long long>(end.tv_nsec) - start.tv_nsec);
         }
 
         void

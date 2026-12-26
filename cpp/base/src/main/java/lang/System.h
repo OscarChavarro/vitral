@@ -1,6 +1,7 @@
 #ifndef __SYSTEM__
 #define __SYSTEM__
 
+#include "java/io/FileInputStream.h"
 #include "java/io/FileOutputStream.h"
 #include "java/io/PrintStream.h"
 #include "java/lang/String.h"
@@ -8,6 +9,9 @@ namespace java {
 
 class System {
   public:
+    /// The standard input. `read(buffer, ...)` waits until the buffer is full
+    /// or the input ends; `read()` gives each byte as soon as it arrives
+    static java::FileInputStream in;
     static java::PrintStream out;
     static java::PrintStream err;
     [[noreturn]] static void exit(int status);

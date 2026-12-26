@@ -3,6 +3,7 @@
 #include <cstring>
 #include <netdb.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 namespace java {
 namespace net {
@@ -50,6 +51,25 @@ void Socket::close() {
         ::shutdown(fd_, SHUT_RDWR);
         ::close(fd_);
         fd_ = -1;
+    }
+}
+
+void Socket::setSoTimeout(int timeout) {
+    struct timeval limit;
+    limit.tv_sec = timeout / 1000;
+    limit.tv_usec = (timeout % 1000) * 1000;
+    ::setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+}
+
+void Socket::shutdownInput() {
+    if (fd_ >= 0) {
+        ::shutdown(fd_, SHUT_RD);
+    }
+}
+
+void Socket::shutdownOutput() {
+    if (fd_ >= 0) {
+        ::shutdown(fd_, SHUT_WR);
     }
 }
 

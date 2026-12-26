@@ -3,6 +3,8 @@
 #include <cstring>
 
 #include "java/net/ServerSocket.h"
+#include "java/net/SocketTimeoutException.h"
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -10,7 +12,28 @@
 namespace java {
 namespace net {
 
-ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
+namespace {
+
+const int DEFAULT_BACKLOG = 8;
+
+InetAddress anyLocalAddress()
+{
+    const unsigned char bytes[4] = {0, 0, 0, 0};
+    return InetAddress::getByAddress(bytes, 4);
+}
+
+}
+
+ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port), timeout_(0) {
+    bindAndListen(anyLocalAddress(), DEFAULT_BACKLOG);
+}
+
+ServerSocket::ServerSocket(int port, int backlog, const InetAddress& bindAddr)
+    : listenFd_(-1), port_(port), timeout_(0) {
+    bindAndListen(bindAddr, backlog > 0 ? backlog : DEFAULT_BACKLOG);
+}
+
+void ServerSocket::bindAndListen(const InetAddress& address, int backlog) {
     listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
     if (listenFd_ < 0) { std::perror("ServerSocket: socket"); return; }
 
@@ -20,8 +43,8 @@ ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
     struct sockaddr_in addr;
     std::memset(&addr, 0, sizeof(addr));
     addr.sin_family      = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port        = htons(static_cast<uint16_t>(port));
+    std::memcpy(&addr.sin_addr, address.getAddress(), 4);
+    addr.sin_port        = htons(static_cast<uint16_t>(port_));
 
     if (::bind(listenFd_, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) < 0) {
         std::perror("ServerSocket: bind");
@@ -32,7 +55,7 @@ ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port) {
     if (::getsockname(listenFd_, reinterpret_cast<struct sockaddr*>(&addr), &length) == 0) {
         port_ = ntohs(addr.sin_port);
     }
-    if (::listen(listenFd_, 8) < 0) {
+    if (::listen(listenFd_, backlog) < 0) {
         std::perror("ServerSocket: listen");
         ::close(listenFd_); listenFd_ = -1;
     }
@@ -49,6 +72,19 @@ public:
 }
 
 Socket* ServerSocket::accept() {
+    if (timeout_ > 0 && listenFd_ >= 0) {
+        struct pollfd waiting;
+        waiting.fd = listenFd_;
+        waiting.events = POLLIN;
+        waiting.revents = 0;
+        const int ready = ::poll(&waiting, 1, timeout_);
+        if (ready == 0) {
+            throw SocketTimeoutException("Accept timed out");
+        }
+        if (ready < 0) {
+            return NULL;
+        }
+    }
     int clientFd = ::accept(listenFd_, NULL, NULL);
     if (clientFd < 0) {
         if (errno != EINTR && errno != EBADF && errno != EINVAL && errno != ECONNABORTED) {
