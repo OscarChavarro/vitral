@@ -2,8 +2,7 @@
 #define __VULKAN_GEOMETRY_QUERIES__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/render/vulkan14/pipeline/VulkanComputePipeline.h"
-#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneBuffers.h"
+#include "support/VulkanShaderQueries.h"
 
 class VulkanPreparedScene;
 class VulkanSession;
@@ -21,25 +20,17 @@ class VulkanGeometryQueries {
     static const int ANSWER_SIZE = 200;
 
   private:
-    VulkanSession &session;
-    bool isDoublePrecision;
-    VulkanSceneBuffers sceneBuffers;
-    VulkanComputePipeline pipeline;
-
-    template <class T>
-    bool runAs(int kind, int target, const java::ArrayList<double> &queries,
-        java::ArrayList<double> &outAnswers);
+    VulkanShaderQueries queries;
 
   public:
     VulkanGeometryQueries(VulkanSession &inSession, bool inIsDoublePrecision);
-    ~VulkanGeometryQueries();
 
     bool load(const VulkanPreparedScene &scene);
     /**
-    @param queries QUERY_SIZE values per query: origin, direction, tMin, tMax
+    @param inQueries QUERY_SIZE values per query: origin, direction, tMin, tMax
     @param outAnswers receives ANSWER_SIZE values per query
     */
-    bool run(int kind, int target, const java::ArrayList<double> &queries,
+    bool run(int kind, int target, const java::ArrayList<double> &inQueries,
         java::ArrayList<double> &outAnswers);
     /** The device of all the tests, or null where there is none */
     static VulkanSession *getSharedSession();

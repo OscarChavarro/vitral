@@ -219,3 +219,25 @@ TEST(PlanarFaceTableTest, given_noAcceptedFace_when_aRayIsTraced_then_theHitIsNo
     EXPECT_EQ(100, distance);
     EXPECT_EQ(-7, hit.getDistance());
 }
+
+TEST(PlanarFaceTableTest, given_aClosedTable_when_itIsRead_then_theRowsAreTheOnesOfTheFaces) {
+    // 1. Arrange
+    const Vector3Dd triangle[3] = {Vector3Dd(5, 0, 0), Vector3Dd(5, 1, 0), Vector3Dd(5, 0, 2)};
+    PlanarFaceTable table;
+    table.addFace(square(3));
+    table.addFace(PlanarFace(3, triangle));
+
+    // Action
+    table.close();
+
+    // Assert
+    const double rows[2][PlanarFaceTable::STRIDE] = {
+        {0, 0, 1, -3, 0, 0, 1, 0, 1, 1, 0, 1}, {1, 0, 0, -5, 0, 0, 1, 0, 0, 2, 0, 0}};
+    for ( int face = 0; face < 2; face++ ) {
+        for ( int i = 0; i < PlanarFaceTable::STRIDE; i++ ) {
+            EXPECT_EQ(rows[face][i], table.getValue(face, i)) << face << " " << i;
+        }
+    }
+    EXPECT_EQ(5, table.getKind(0));
+    EXPECT_EQ(0, table.getKind(1));
+}

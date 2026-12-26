@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 
 #include "support/GeometryDifference.h"
@@ -90,5 +91,96 @@ TEST(VulkanCsgTest, LeavesWithCommonFaces)
             body->addLeaf(0, leaf);
         }
         GeometryDifference::checkBody("CSG with common faces", body, 0, 0.02);
+    }
+}
+
+/** @param kind 0: spheres in union, 1: a sphere cut by half spaces, 2: a box
+minus spheres */
+static CsgBody *
+createLargeBody(int kind, int leafCount, CsgBodyEvaluator evaluator)
+{
+    CsgBody *body = createBody(OPERATIONS[kind], evaluator);
+    if (kind == 1) {
+        body->addLeaf(0, createLeaf(new Sphere(1.3), 0.0, 0.0, 0.0));
+    }
+    if (kind == 2) {
+        body->addLeaf(0, createLeaf(new Box(2.0, 2.0, 2.0), 0.0, 0.0, 0.0));
+    }
+    // Points of a spiral on the sphere of radius 1
+    for (int i = static_cast<int>(body->getLeafCount()); i < leafCount; i++) {
+        const double z = 1.0 - 2.0 * (i + 0.5) / leafCount;
+        const double radius = java::Math::sqrt(1.0 - z * z);
+        const double x = radius * java::Math::cos(2.399963 * i);
+        const double y = radius * java::Math::sin(2.399963 * i);
+        body->addLeaf(0, kind == 1 ? createLeaf(new PlanarHalfSpace(x, y, z, -1.0), 0.0, 0.0, 0.0) :
+            createLeaf(new Sphere(0.9 / java::Math::sqrt(static_cast<double>(leafCount))), x, y, z));
+    }
+    return body;
+}
+
+static void
+checkLargeBodies(int leafCount, int rays)
+{
+    for (int e = 0; e < 2; e++) {
+        for (int kind = 0; kind < 3; kind++) {
+            GeometryDifference::checkBody(
+                "CSG of any size", createLargeBody(kind, leafCount, EVALUATORS[e]), 0, 0.02, rays);
+        }
+    }
+}
+
+TEST(VulkanCsgTest, OneLeafOverTheUsualSize)
+{
+    checkLargeBodies(33, 1000);
+}
+
+TEST(VulkanCsgTest, LargeBodies)
+{
+    checkLargeBodies(128, 400);
+}
+
+TEST(VulkanCsgTest, VeryLargeBodies)
+{
+    checkLargeBodies(430, 100);
+}
+
+TEST(VulkanCsgTest, LargeNestedBodies)
+{
+    // (box minus 20 spheres) <o> (union of 20 spheres) <o> half space
+    for (int e = 0; e < 2; e++) {
+        for (int o = 0; o < 3; o++) {
+            CsgBody *body = createBody(OPERATIONS[o], EVALUATORS[e]);
+            const long int nodes[2] = {
+                body->addNode(0, CsgOperation::DIFFERENCE), body->addNode(0, CsgOperation::UNION)};
+            body->addLeaf(nodes[0], createLeaf(new Box(1.6, 1.6, 1.6), 0.0, 0.0, 0.0));
+            for (int i = 0; i < 40; i++) {
+                const double angle = 0.31 * i;
+                body->addLeaf(nodes[i % 2], createLeaf(new Sphere(0.25), java::Math::cos(angle),
+                    java::Math::sin(angle), 0.04 * i - 0.8));
+            }
+            body->addLeaf(0, createLeaf(new PlanarHalfSpace(0.3, 0.4, 0.8, -0.3), 0.0, 0.0, 0.0));
+            GeometryDifference::checkBody("Large nested CSG", body, 0, 0.02, 600);
+        }
+    }
+}
+
+TEST(VulkanCsgTest, LargeBodiesWithCommonFaces)
+{
+    // A row of 40 boxes, each one touching the next one or, in every fourth
+    // place, ending where a larger one ends
+    for (int o = 0; o < 3; o += 2) {
+        CsgBody *body = new CsgBody(OPERATIONS[o], CsgBodyEvaluator::ROTH);
+        if (o == 2) {
+            SimpleBody *leaf = new SimpleBody();
+            leaf->setGeometry(new Box(Vector3Dd(0.0, -1.0, -1.0), Vector3Dd(10.0, 1.0, 1.0)));
+            body->addLeaf(0, leaf);
+        }
+        for (int i = 0; i < 40; i++) {
+            SimpleBody *leaf = new SimpleBody();
+            leaf->setGeometry(new Box(Vector3Dd(0.25 * i, i % 4 == 0 ? -1.0 : -0.5, -0.5),
+                Vector3Dd(0.25 * (i + 1), 0.5, i % 3 == 0 ? 1.0 : 0.5)));
+            body->addLeaf(0, leaf);
+        }
+        GeometryDifference::checkBody("Large CSG with common faces", body, 0, 0.02, 2000);
     }
 }

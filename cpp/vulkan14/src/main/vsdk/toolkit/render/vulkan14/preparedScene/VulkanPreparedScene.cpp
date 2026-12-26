@@ -269,7 +269,7 @@ VulkanPreparedScene::addCsgBody(
     int numbered = 0;
     Matrix4x4d forward;
     Matrix4x4d inverse;
-    if (leafCount == 0 || leafCount > MAXIMUM_CSG_LEAVES || countLeaves(expression) != leafCount ||
+    if (leafCount == 0 || countLeaves(expression) != leafCount ||
         !compile(expression, 0, numbered, code) ||
         body.queryAffinePlacement(forward, inverse) != AffinePlacementStatus::Valid) {
         return false;
@@ -396,6 +396,12 @@ int
 VulkanPreparedScene::getMaximumCsgLeaves() const
 {
     return maximumCsgLeaves;
+}
+
+int
+VulkanPreparedScene::getCsgBodies() const
+{
+    return maximumCsgLeaves == 0 ? 0 : maximumCsgLeaves <= USUAL_CSG_LEAVES ? 1 : 2;
 }
 
 const java::ArrayList<java::String> &

@@ -26,9 +26,9 @@ class GeometryDifference {
     static const int WITHOUT_TANGENT = 2;
     // The class has no interior: no crossings nor point classification
     static const int SURFACE = 4;
+    static const int RAYS = 6000;
 
   private:
-    static const int RAYS = 6000;
 
     const char *name;
     int flags;
@@ -46,14 +46,14 @@ class GeometryDifference {
     double uniform(double minimum, double maximum);
     Vector3Dd randomDirection();
     void addQuery(const Vector3Dd &origin, const Vector3Dd &direction, double tMin, double tMax);
-    void createRays(const Vector3Dd &center, double radius);
+    void createRays(const Vector3Dd &center, double radius, int count);
     bool differs(double a, double b, double scale) const;
     void report(const char *what, long int different, long int total) const;
 
     void compareHits(java::ArrayList<SimpleBody *> &bodies, VulkanGeometryQueries &device);
     void compareSolid(const Geometry &geometry, int record, VulkanGeometryQueries &device);
     static void runBothPrecisions(const char *name, java::ArrayList<SimpleBody *> &bodies,
-        const Geometry *geometry, int flags, double allowedFraction);
+        const Geometry *geometry, int flags, double allowedFraction, int rays);
 
   public:
     /**
@@ -64,9 +64,12 @@ class GeometryDifference {
     */
     static void check(const char *name, Geometry *geometry, int flags,
         double allowedFraction = 0.01);
-    /** The hits of a body of any kind; it is deleted at the end */
+    /**
+    The hits of a body of any kind; it is deleted at the end
+    @param rays fewer ones for the bodies that take the CPU milliseconds a ray
+    */
     static void checkBody(const char *name, SimpleBody *body, int flags,
-        double allowedFraction = 0.01);
+        double allowedFraction = 0.01, int rays = RAYS);
 };
 
 #endif

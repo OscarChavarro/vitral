@@ -1596,6 +1596,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/AffinePlacementTest.cpp
     src/test/vsdk/toolkit/environment/scene/AffineToleranceMapTest.cpp
     src/test/vsdk/toolkit/environment/scene/SimpleBodyGroupTest.cpp
+    src/test/vsdk/toolkit/environment/scene/FiniteBodyBoundsTest.cpp
     src/test/vsdk/toolkit/environment/scene/PreparedSimpleSceneTest.cpp
     src/test/vsdk/toolkit/environment/scene/SceneRayQueryTest.cpp
     src/test/vsdk/toolkit/environment/scene/SceneSolidTest.cpp

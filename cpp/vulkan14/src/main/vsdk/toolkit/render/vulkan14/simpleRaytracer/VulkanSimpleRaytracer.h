@@ -56,7 +56,7 @@ class VulkanSimpleRaytracer : private VulkanRowRecorder {
     bool pipelineCreated;
     bool pipelineWithHardware;
     bool pipelineWithDoubles;
-    bool pipelineWithCsg;
+    int pipelineCsgBodies;
     uint32_t pipelineGeometryTypes;
     bool ready;
     double preparationTime;

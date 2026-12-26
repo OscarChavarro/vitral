@@ -15,6 +15,7 @@
 #include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferEncoder.h"
+#include "vsdk/toolkit/render/vulkan14/session/VulkanComputeDevice.h"
 #include "vsdk/toolkit/render/vulkan14/session/VulkanRowSubmitter.h"
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanSimpleRaytracer.h"
@@ -25,7 +26,7 @@ static const int FRAME_SIZE = 18;
 VulkanSimpleRaytracer::VulkanSimpleRaytracer(VulkanSession &inSession)
     : session(inSession), doublePrecision(false), hardwareRayTracing(false),
       outputWidth(0), outputHeight(0), accelerationStructure(inSession), pipelineCreated(false),
-      pipelineWithHardware(false), pipelineWithDoubles(false), pipelineWithCsg(false),
+      pipelineWithHardware(false), pipelineWithDoubles(false), pipelineCsgBodies(0),
       pipelineGeometryTypes(0), ready(false), preparationTime(0.0), uploadTime(0.0), traceTime(0.0)
 {
     sceneBuffers.init(session.getAllocator());
@@ -85,7 +86,7 @@ VulkanSimpleRaytracer::configurePipeline(T &target, VkShaderStageFlags stages)
         target.getBindings().addBinding(i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, stages);
     }
     target.addSpecializationConstant(0, preparedScene.getTables().getGeometryTypes());
-    target.addSpecializationConstant(1, preparedScene.getMaximumCsgLeaves() > 0 ? 1 : 0);
+    target.addSpecializationConstant(1, static_cast<uint32_t>(preparedScene.getCsgBodies()));
 }
 
 /** The compiler of the device takes seconds: a pipeline is kept while the
@@ -94,15 +95,15 @@ bool
 VulkanSimpleRaytracer::ensurePipeline()
 {
     const uint32_t geometryTypes = preparedScene.getTables().getGeometryTypes();
-    const bool withCsg = preparedScene.getMaximumCsgLeaves() > 0;
+    const int csgBodies = preparedScene.getCsgBodies();
     if (pipelineCreated && pipelineWithHardware == isHardwareUsed() &&
-        pipelineWithDoubles == doublePrecision && pipelineWithCsg == withCsg &&
+        pipelineWithDoubles == doublePrecision && pipelineCsgBodies == csgBodies &&
         pipelineGeometryTypes == geometryTypes) {
         return true;
     }
     pipelineWithHardware = isHardwareUsed();
     pipelineWithDoubles = doublePrecision;
-    pipelineWithCsg = withCsg;
+    pipelineCsgBodies = csgBodies;
     pipelineGeometryTypes = geometryTypes;
     pipelineCreated = createPipeline();
     return pipelineCreated;
@@ -130,7 +131,7 @@ VulkanSimpleRaytracer::createPipeline()
     configurePipeline(pipeline, VK_SHADER_STAGE_COMPUTE_BIT);
     return pipeline.create(session.getDevice(), session.getPipelineCache(),
         session.getSpirvReader(),
-        doublePrecision ? "simpleRaytracer.comp.double.spv" : "simpleRaytracer.comp.spv",
+        VulkanComputeDevice::getShaderFile("simpleRaytracer.comp", doublePrecision, false),
         PUSH_CONSTANT_SIZE);
 }
 

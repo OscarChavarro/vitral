@@ -10,6 +10,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h"
@@ -423,6 +424,16 @@ contains the whole patch by the convex hull property.
 @return a new 6 valued double array containing the coordinates of a min-max
 bounding box for current geometry.
 */
+void ParametricBiCubicPatch::getBounds(GeometryBounds& result) const
+{
+    /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never
+    /// deleted here.
+    const _ParametricBiCubicPatchIntersector* intersectorRef =
+        getRayIntersector();
+    if (intersectorRef == nullptr) { result.setEmpty(); return; }
+    intersectorRef->getBounds(result);
+}
+
 double* ParametricBiCubicPatch::getMinMax() const
 {
     /// BORROW: result of `ParametricBiCubicPatch::getRayIntersector`; valid in this function; never

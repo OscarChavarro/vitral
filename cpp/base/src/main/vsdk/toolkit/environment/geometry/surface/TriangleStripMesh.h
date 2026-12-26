@@ -33,6 +33,7 @@ private:
 public:
     TriangleStripMesh();
 
+    virtual void getBounds(GeometryBounds& result) const;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 

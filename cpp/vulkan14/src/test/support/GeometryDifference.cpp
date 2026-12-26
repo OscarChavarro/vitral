@@ -58,10 +58,10 @@ GeometryDifference::addQuery(
 }
 
 void
-GeometryDifference::createRays(const Vector3Dd &center, double radius)
+GeometryDifference::createRays(const Vector3Dd &center, double radius, int count)
 {
     queries.clear();
-    for (int i = 0; i < RAYS; i++) {
+    for (int i = 0; i < count; i++) {
         const Vector3Dd inside =
             center.add(randomDirection().multiply(radius * uniform(0.0, 1.0)));
         const Vector3Dd outside = center.add(randomDirection().multiply(radius * uniform(1.5, 4.0)));
@@ -252,7 +252,7 @@ GeometryDifference::compareSolid(
 
 void
 GeometryDifference::runBothPrecisions(const char *name, java::ArrayList<SimpleBody *> &bodies,
-    const Geometry *geometry, int flags, double allowedFraction)
+    const Geometry *geometry, int flags, double allowedFraction, int rays)
 {
     VulkanSession *session = VulkanGeometryQueries::getSharedSession();
     if (session == nullptr) {
@@ -282,7 +282,7 @@ GeometryDifference::runBothPrecisions(const char *name, java::ArrayList<SimpleBo
             center = bounds.getMinimum().add(bounds.getMaximum()).multiply(0.5);
             radius = 0.55 * bounds.getMaximum().subtract(bounds.getMinimum()).length();
         }
-        difference.createRays(center, radius);
+        difference.createRays(center, radius, rays);
         if (geometry != nullptr && (flags & SURFACE) == 0) {
             difference.compareSolid(*geometry, prepared.getGeometryRecord(*geometry), device);
         }
@@ -304,14 +304,15 @@ GeometryDifference::check(const char *name, Geometry *geometry, int flags, doubl
     java::ArrayList<SimpleBody *> bodies;
     bodies.add(&original);
     bodies.add(&placed);
-    runBothPrecisions(name, bodies, geometry, flags, allowedFraction);
+    runBothPrecisions(name, bodies, geometry, flags, allowedFraction, RAYS);
 }
 
 void
-GeometryDifference::checkBody(const char *name, SimpleBody *body, int flags, double allowedFraction)
+GeometryDifference::checkBody(
+    const char *name, SimpleBody *body, int flags, double allowedFraction, int rays)
 {
     java::ArrayList<SimpleBody *> bodies;
     bodies.add(body);
-    runBothPrecisions(name, bodies, nullptr, flags, allowedFraction);
+    runBothPrecisions(name, bodies, nullptr, flags, allowedFraction, rays);
     delete body;
 }

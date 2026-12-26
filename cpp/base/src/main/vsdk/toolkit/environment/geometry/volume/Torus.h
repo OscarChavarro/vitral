@@ -87,6 +87,7 @@ public:
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const override;
+    virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
 

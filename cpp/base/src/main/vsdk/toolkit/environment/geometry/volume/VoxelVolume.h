@@ -115,6 +115,7 @@ public:
     void putVoxelAtPosition(double x, double y, double z, char val);
     void putVoxelAtPosition(const Vector3Dd& p, char val);
 
+    virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     // The other overloads of the base (the one with the workspace) stay visible

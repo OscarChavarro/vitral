@@ -58,6 +58,7 @@ public:
     void addMesh(const TriangleMesh& mesh);
     TriangleMesh& getMeshAt(int index);
 
+    virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     void calculateMinMaxPositions() const;

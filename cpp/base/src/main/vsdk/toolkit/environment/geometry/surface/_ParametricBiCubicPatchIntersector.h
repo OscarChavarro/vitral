@@ -10,6 +10,7 @@
 
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+class GeometryBounds;
 class Matrix4x4d;
 class Ray;
 
@@ -100,6 +101,12 @@ public:
     @return the Bezier control point (i, j) equivalent to current patch
     */
     Vector3Dd getBezierControlPoint(int i, int j) const;
+
+    /**
+    The box of the Bezier control net, which contains the whole patch.
+    @param result Indeterminate if a control point is not finite
+    */
+    void getBounds(GeometryBounds& result) const;
 
     /**
     Bounding box of the Bezier control net. By the convex hull property it

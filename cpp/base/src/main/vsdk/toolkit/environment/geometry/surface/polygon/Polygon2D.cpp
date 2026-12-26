@@ -1,6 +1,10 @@
+#include "java/lang/Double.h"
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/BinaryTreeNode.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex2D.h"
@@ -55,6 +59,29 @@ void Polygon2D::invert()
             auto _tmp = verts.get(_i); verts.get(_i) = verts.get(_n - 1 - _i); verts.get(_n - 1 - _i) = _tmp;
         }
     }
+}
+
+void Polygon2D::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    bool first = true;
+    for (long int i = 0; i < loops.size(); i++) {
+        for (long int j = 0; j < loops.get(i)->getVertices().size(); j++) {
+            const Vertex2D& v = loops.get(i)->getVertices().get(j);
+            const double x = v.getX(), y = v.getY(), z = 0;
+            if (!java::Double::isFinite(x) || !java::Double::isFinite(y) || !java::Double::isFinite(z)) {
+                result.setIndeterminate(); return;
+            }
+            if (first) {
+                minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+                first = false;
+            }
+            minX = java::Math::min(minX, x); minY = java::Math::min(minY, y); minZ = java::Math::min(minZ, z);
+            maxX = java::Math::max(maxX, x); maxY = java::Math::max(maxY, y); maxZ = java::Math::max(maxZ, z);
+        }
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 double* Polygon2D::getMinMax() const

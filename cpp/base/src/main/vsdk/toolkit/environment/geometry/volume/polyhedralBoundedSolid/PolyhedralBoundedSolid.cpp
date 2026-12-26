@@ -1,3 +1,4 @@
+#include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include <cfloat>
@@ -12,6 +13,7 @@
 #include "vsdk/toolkit/processing/ComputationalGeometry.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicates.h"
@@ -406,6 +408,31 @@ void PolyhedralBoundedSolid::doExtraInformation(
         return;
     }
     doIntersectionFirstHit(inRay.withT(inT), outDataRef);
+}
+
+void PolyhedralBoundedSolid::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    bool first = true;
+    for (long int i = 0; i < verticesList.size(); i++) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        const _PolyhedralBoundedSolidVertex* vertexRef = verticesList.get(i);
+        if (vertexRef == 0) continue;
+        const double x = vertexRef->getPosition().x();
+        const double y = vertexRef->getPosition().y();
+        const double z = vertexRef->getPosition().z();
+        if (!java::Double::isFinite(x) || !java::Double::isFinite(y) || !java::Double::isFinite(z)) {
+            result.setIndeterminate(); return;
+        }
+        if (first) {
+            minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+            first = false;
+        }
+        minX = java::Math::min(minX, x); minY = java::Math::min(minY, y); minZ = java::Math::min(minZ, z);
+        maxX = java::Math::max(maxX, x); maxY = java::Math::max(maxY, y); maxZ = java::Math::max(maxZ, z);
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 double* PolyhedralBoundedSolid::getMinMax() const

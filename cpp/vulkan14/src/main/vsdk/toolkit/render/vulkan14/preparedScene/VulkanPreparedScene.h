@@ -34,7 +34,7 @@ class VulkanPreparedScene {
     static const int CSG_INTERSECTION = -2;
     static const int CSG_DIFFERENCE = -3;
     // Limits of `body.glsl`
-    static const int MAXIMUM_CSG_LEAVES = 32;
+    static const int USUAL_CSG_LEAVES = 32;
     static const int MAXIMUM_CSG_DEPTH = 32;
 
     VulkanGeometryTables tables;
@@ -87,6 +87,8 @@ class VulkanPreparedScene {
     int getNumberOfBodies() const;
     /** @return the leaves of the largest CSG body, or 0 without them */
     int getMaximumCsgLeaves() const;
+    /** Value of the constant CSG_BODIES of `body.glsl` that the scene needs */
+    int getCsgBodies() const;
     /** One line for each body that is not in the tables */
     const java::ArrayList<java::String> &getUnsupportedBodies() const;
     /** One line for each body traced as polygons because no module traces it,

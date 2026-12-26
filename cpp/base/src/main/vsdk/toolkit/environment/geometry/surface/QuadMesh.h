@@ -57,6 +57,7 @@ public:
 
     void calculateNormals();
 
+    virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 

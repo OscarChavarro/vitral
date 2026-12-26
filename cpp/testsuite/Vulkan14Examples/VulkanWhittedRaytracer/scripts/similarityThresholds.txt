@@ -1,127 +1,130 @@
-# mode scene, and the most pixels, in %, that may differ from the CPU by more
+# Limits of checkSimilarity.sh, in the format of scripts/imageSimilarity.py:
+# mode/scene, and the most pixels, in %, that may differ from the CPU by more
+# than 1/255 and than 8/255. Written with --freeze: twice what was measured,
+# plus 0.002 % (some isolated pixels change with the driver)
 # than 1/255 and than 8/255. Written by checkSimilarity.sh --freeze: twice what
 # was measured, plus 0.002 % (some isolated pixels change with the driver)
-double balls 0.0020 0.0020
-double balls_cowobj 0.0020 0.0020
-double balls_featured_object 0.0020 0.0020
-double balls_torus 0.0020 0.0020
-double bezier_patches 0.0020 0.0020
-double blob_molecule 0.0020 0.0020
-double box_offsets 0.0020 0.0020
-double bumpMapping 0.0020 0.0020
-double cow 0.0020 0.0020
-double csg_lens 0.0020 0.0020
-double csg_sculpture 0.0020 0.0020
-double csg_sculpture_pov 0.0020 0.0020
-double csg_union_pov 0.0020 0.0020
-double cubemap 0.0020 0.0020
-double glass_lens 0.0020 0.0020
-double halfspace_sloped 0.0020 0.0020
-double heightfield_terrain 0.1004 0.1004
-double object 0.0020 0.0020
-double performanceTest 0.0020 0.0020
-double poly_surfaces 0.0020 0.0020
-double prism_csg 0.0020 0.0020
-double quadmesh_test 0.0020 0.0020
-double quadric_cylinder 0.0020 0.0020
-double quadric_ellipsoid 0.0020 0.0020
-double quadric_hyperboloid 0.0020 0.0020
-double quadric_pair 0.0020 0.0020
-double quadric_paraboloid 0.0020 0.0020
-double quadric_rotated_ellipsoid 0.0020 0.0020
-double quadric_saddle 0.0020 0.0020
-double sboard 0.0020 0.0020
-double test 0.0020 0.0020
-gpu-compute balls 0.0046 0.0036
-gpu-compute balls_cowobj 0.0170 0.0102
-gpu-compute balls_featured_object 0.0264 0.0198
-gpu-compute balls_torus 0.0062 0.0044
-gpu-compute bezier_patches 0.0066 0.0034
-gpu-compute blob_molecule 0.0098 0.0020
-gpu-compute box_offsets 0.0034 0.0020
-gpu-compute bumpMapping 0.0020 0.0020
-gpu-compute cow 0.0742 0.0020
-gpu-compute csg_lens 0.0040 0.0026
-gpu-compute csg_sculpture 0.0020 0.0020
-gpu-compute csg_sculpture_pov 0.0020 0.0020
-gpu-compute csg_union_pov 0.0020 0.0020
-gpu-compute cubemap 0.0034 0.0034
-gpu-compute glass_lens 0.0040 0.0020
-gpu-compute halfspace_sloped 0.0020 0.0020
-gpu-compute heightfield_terrain 1.2480 1.2480
-gpu-compute object 0.0092 0.0046
-gpu-compute performanceTest 0.0020 0.0020
-gpu-compute poly_surfaces 0.0066 0.0034
-gpu-compute prism_csg 0.0026 0.0026
-gpu-compute quadmesh_test 0.0832 0.0024
-gpu-compute quadric_cylinder 0.0040 0.0026
-gpu-compute quadric_ellipsoid 0.0040 0.0026
-gpu-compute quadric_hyperboloid 0.0046 0.0034
-gpu-compute quadric_pair 0.0040 0.0026
-gpu-compute quadric_paraboloid 0.0040 0.0026
-gpu-compute quadric_rotated_ellipsoid 0.0040 0.0026
-gpu-compute quadric_saddle 0.0112 0.0112
-gpu-compute sboard 0.0020 0.0020
-gpu-compute test 0.0020 0.0020
-polygonal balls 100.0000 100.0000
-polygonal balls_cowobj 100.0000 100.0000
-polygonal balls_featured_object 100.0000 100.0000
-polygonal balls_torus 100.0000 100.0000
-polygonal bezier_patches 100.0000 100.0000
-polygonal blob_molecule 100.0000 100.0000
-polygonal box_offsets 0.0040 0.0026
-polygonal bumpMapping 80.6778 75.5990
-polygonal cow 0.0742 0.0020
-polygonal csg_lens 0.0040 0.0026
-polygonal csg_sculpture 0.0020 0.0020
-polygonal csg_sculpture_pov 0.0020 0.0020
-polygonal csg_union_pov 0.0020 0.0020
-polygonal cubemap 37.8028 34.4330
-polygonal glass_lens 29.3574 18.0456
-polygonal halfspace_sloped 0.0020 0.0020
-polygonal heightfield_terrain 1.2630 1.2534
-polygonal object 100.0000 100.0000
-polygonal performanceTest 0.1004 0.0566
-polygonal poly_surfaces 100.0000 100.0000
-polygonal prism_csg 0.0032 0.0032
-polygonal quadmesh_test 100.0000 100.0000
-polygonal quadric_cylinder 100.0000 100.0000
-polygonal quadric_ellipsoid 100.0000 100.0000
-polygonal quadric_hyperboloid 100.0000 100.0000
-polygonal quadric_pair 100.0000 100.0000
-polygonal quadric_paraboloid 100.0000 100.0000
-polygonal quadric_rotated_ellipsoid 100.0000 100.0000
-polygonal quadric_saddle 24.4480 24.4480
-polygonal sboard 66.4454 28.1466
-polygonal test 7.3770 5.4336
-rtx balls 0.0048 0.0036
-rtx balls_cowobj 0.0158 0.0098
-rtx balls_featured_object 0.0254 0.0194
-rtx balls_torus 0.0056 0.0042
-rtx bezier_patches 0.0078 0.0034
-rtx blob_molecule 0.0124 0.0020
-rtx box_offsets 0.0034 0.0020
-rtx bumpMapping 0.0020 0.0020
-rtx cow 0.0802 0.0020
-rtx csg_lens 0.0026 0.0026
-rtx csg_sculpture 0.0020 0.0020
-rtx csg_sculpture_pov 0.0020 0.0020
-rtx csg_union_pov 0.0020 0.0020
-rtx cubemap 0.0034 0.0034
-rtx glass_lens 0.0040 0.0020
-rtx halfspace_sloped 0.0020 0.0020
-rtx heightfield_terrain 1.2298 1.2298
-rtx object 0.0092 0.0046
-rtx performanceTest 0.0020 0.0020
-rtx poly_surfaces 0.0060 0.0034
-rtx prism_csg 0.0026 0.0026
-rtx quadmesh_test 0.0928 0.0024
-rtx quadric_cylinder 0.0040 0.0026
-rtx quadric_ellipsoid 0.0040 0.0026
-rtx quadric_hyperboloid 0.0034 0.0020
-rtx quadric_pair 0.0040 0.0026
-rtx quadric_paraboloid 0.0034 0.0026
-rtx quadric_rotated_ellipsoid 0.0040 0.0026
-rtx quadric_saddle 0.0118 0.0118
-rtx sboard 0.0020 0.0020
-rtx test 0.0020 0.0020
+double/balls over1<=0.0020 over8<=0.0020
+double/balls_cowobj over1<=0.0020 over8<=0.0020
+double/balls_featured_object over1<=0.0020 over8<=0.0020
+double/balls_torus over1<=0.0020 over8<=0.0020
+double/bezier_patches over1<=0.0020 over8<=0.0020
+double/blob_molecule over1<=0.0020 over8<=0.0020
+double/box_offsets over1<=0.0020 over8<=0.0020
+double/bumpMapping over1<=0.0020 over8<=0.0020
+double/cow over1<=0.0020 over8<=0.0020
+double/csg_lens over1<=0.0020 over8<=0.0020
+double/csg_sculpture over1<=0.0020 over8<=0.0020
+double/csg_sculpture_pov over1<=0.0020 over8<=0.0020
+double/csg_union_pov over1<=0.0020 over8<=0.0020
+double/cubemap over1<=0.0020 over8<=0.0020
+double/glass_lens over1<=0.0020 over8<=0.0020
+double/halfspace_sloped over1<=0.0020 over8<=0.0020
+double/heightfield_terrain over1<=0.1004 over8<=0.1004
+double/object over1<=0.0020 over8<=0.0020
+double/performanceTest over1<=0.0020 over8<=0.0020
+double/poly_surfaces over1<=0.0020 over8<=0.0020
+double/prism_csg over1<=0.0020 over8<=0.0020
+double/quadmesh_test over1<=0.0020 over8<=0.0020
+double/quadric_cylinder over1<=0.0020 over8<=0.0020
+double/quadric_ellipsoid over1<=0.0020 over8<=0.0020
+double/quadric_hyperboloid over1<=0.0020 over8<=0.0020
+double/quadric_pair over1<=0.0020 over8<=0.0020
+double/quadric_paraboloid over1<=0.0020 over8<=0.0020
+double/quadric_rotated_ellipsoid over1<=0.0020 over8<=0.0020
+double/quadric_saddle over1<=0.0020 over8<=0.0020
+double/sboard over1<=0.0020 over8<=0.0020
+double/test over1<=0.0020 over8<=0.0020
+gpu-compute/balls over1<=0.0046 over8<=0.0036
+gpu-compute/balls_cowobj over1<=0.0170 over8<=0.0102
+gpu-compute/balls_featured_object over1<=0.0264 over8<=0.0198
+gpu-compute/balls_torus over1<=0.0062 over8<=0.0044
+gpu-compute/bezier_patches over1<=0.0066 over8<=0.0034
+gpu-compute/blob_molecule over1<=0.0098 over8<=0.0020
+gpu-compute/box_offsets over1<=0.0034 over8<=0.0020
+gpu-compute/bumpMapping over1<=0.0020 over8<=0.0020
+gpu-compute/cow over1<=0.0742 over8<=0.0020
+gpu-compute/csg_lens over1<=0.0040 over8<=0.0026
+gpu-compute/csg_sculpture over1<=0.0020 over8<=0.0020
+gpu-compute/csg_sculpture_pov over1<=0.0020 over8<=0.0020
+gpu-compute/csg_union_pov over1<=0.0020 over8<=0.0020
+gpu-compute/cubemap over1<=0.0034 over8<=0.0034
+gpu-compute/glass_lens over1<=0.0040 over8<=0.0020
+gpu-compute/halfspace_sloped over1<=0.0020 over8<=0.0020
+gpu-compute/heightfield_terrain over1<=1.2480 over8<=1.2480
+gpu-compute/object over1<=0.0092 over8<=0.0046
+gpu-compute/performanceTest over1<=0.0020 over8<=0.0020
+gpu-compute/poly_surfaces over1<=0.0066 over8<=0.0034
+gpu-compute/prism_csg over1<=0.0026 over8<=0.0026
+gpu-compute/quadmesh_test over1<=0.0832 over8<=0.0024
+gpu-compute/quadric_cylinder over1<=0.0040 over8<=0.0026
+gpu-compute/quadric_ellipsoid over1<=0.0040 over8<=0.0026
+gpu-compute/quadric_hyperboloid over1<=0.0046 over8<=0.0034
+gpu-compute/quadric_pair over1<=0.0040 over8<=0.0026
+gpu-compute/quadric_paraboloid over1<=0.0040 over8<=0.0026
+gpu-compute/quadric_rotated_ellipsoid over1<=0.0040 over8<=0.0026
+gpu-compute/quadric_saddle over1<=0.0112 over8<=0.0112
+gpu-compute/sboard over1<=0.0020 over8<=0.0020
+gpu-compute/test over1<=0.0020 over8<=0.0020
+polygonal/balls over1<=100.0000 over8<=100.0000
+polygonal/balls_cowobj over1<=100.0000 over8<=100.0000
+polygonal/balls_featured_object over1<=100.0000 over8<=100.0000
+polygonal/balls_torus over1<=100.0000 over8<=100.0000
+polygonal/bezier_patches over1<=100.0000 over8<=100.0000
+polygonal/blob_molecule over1<=100.0000 over8<=100.0000
+polygonal/box_offsets over1<=0.0040 over8<=0.0026
+polygonal/bumpMapping over1<=80.6778 over8<=75.5990
+polygonal/cow over1<=0.0742 over8<=0.0020
+polygonal/csg_lens over1<=0.0040 over8<=0.0026
+polygonal/csg_sculpture over1<=0.0020 over8<=0.0020
+polygonal/csg_sculpture_pov over1<=0.0020 over8<=0.0020
+polygonal/csg_union_pov over1<=0.0020 over8<=0.0020
+polygonal/cubemap over1<=37.8028 over8<=34.4330
+polygonal/glass_lens over1<=29.3574 over8<=18.0456
+polygonal/halfspace_sloped over1<=0.0020 over8<=0.0020
+polygonal/heightfield_terrain over1<=1.2630 over8<=1.2534
+polygonal/object over1<=100.0000 over8<=100.0000
+polygonal/performanceTest over1<=0.1004 over8<=0.0566
+polygonal/poly_surfaces over1<=100.0000 over8<=100.0000
+polygonal/prism_csg over1<=0.0032 over8<=0.0032
+polygonal/quadmesh_test over1<=100.0000 over8<=100.0000
+polygonal/quadric_cylinder over1<=100.0000 over8<=100.0000
+polygonal/quadric_ellipsoid over1<=100.0000 over8<=100.0000
+polygonal/quadric_hyperboloid over1<=100.0000 over8<=100.0000
+polygonal/quadric_pair over1<=100.0000 over8<=100.0000
+polygonal/quadric_paraboloid over1<=100.0000 over8<=100.0000
+polygonal/quadric_rotated_ellipsoid over1<=100.0000 over8<=100.0000
+polygonal/quadric_saddle over1<=24.4480 over8<=24.4480
+polygonal/sboard over1<=66.4454 over8<=28.1466
+polygonal/test over1<=7.3770 over8<=5.4336
+rtx/balls over1<=0.0048 over8<=0.0036
+rtx/balls_cowobj over1<=0.0158 over8<=0.0098
+rtx/balls_featured_object over1<=0.0254 over8<=0.0194
+rtx/balls_torus over1<=0.0056 over8<=0.0042
+rtx/bezier_patches over1<=0.0078 over8<=0.0034
+rtx/blob_molecule over1<=0.0124 over8<=0.0020
+rtx/box_offsets over1<=0.0034 over8<=0.0020
+rtx/bumpMapping over1<=0.0020 over8<=0.0020
+rtx/cow over1<=0.0802 over8<=0.0020
+rtx/csg_lens over1<=0.0026 over8<=0.0026
+rtx/csg_sculpture over1<=0.0020 over8<=0.0020
+rtx/csg_sculpture_pov over1<=0.0020 over8<=0.0020
+rtx/csg_union_pov over1<=0.0020 over8<=0.0020
+rtx/cubemap over1<=0.0034 over8<=0.0034
+rtx/glass_lens over1<=0.0040 over8<=0.0020
+rtx/halfspace_sloped over1<=0.0020 over8<=0.0020
+rtx/heightfield_terrain over1<=1.2298 over8<=1.2298
+rtx/object over1<=0.0092 over8<=0.0046
+rtx/performanceTest over1<=0.0020 over8<=0.0020
+rtx/poly_surfaces over1<=0.0060 over8<=0.0034
+rtx/prism_csg over1<=0.0026 over8<=0.0026
+rtx/quadmesh_test over1<=0.0928 over8<=0.0024
+rtx/quadric_cylinder over1<=0.0040 over8<=0.0026
+rtx/quadric_ellipsoid over1<=0.0040 over8<=0.0026
+rtx/quadric_hyperboloid over1<=0.0034 over8<=0.0020
+rtx/quadric_pair over1<=0.0040 over8<=0.0026
+rtx/quadric_paraboloid over1<=0.0034 over8<=0.0026
+rtx/quadric_rotated_ellipsoid over1<=0.0040 over8<=0.0026
+rtx/quadric_saddle over1<=0.0118 over8<=0.0118
+rtx/sboard over1<=0.0020 over8<=0.0020
+rtx/test over1<=0.0020 over8<=0.0020

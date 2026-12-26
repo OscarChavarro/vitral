@@ -59,9 +59,36 @@ tube.
 - **Only what the scene has is compiled**: a pipeline is specialized with the
   geometry types of the scene. The first time that a combination is seen the
   driver compiles it, which took up to 76 s; later runs take it from its cache.
-  A program can keep its own with `VulkanSession::savePipelineCache`.
+  A program can keep its own: `VulkanComputeDevice` does it.
 - **Short submissions.** The image is traced in tiles of about 30 ms, because
   the same GPU draws the desktop.
+
+## Modules for other integrators
+
+povCpp and rpkCpp have their own integrators over these parts, which know
+nothing about their scenes. Shaders are of `etc/vulkanShaders`; a comment at
+the top of each one says what the program defines before including it.
+
+| Shader | Answers as | CPU side |
+|---|---|---|
+| `geometry/planarFaces.glsl` | `PlanarFaceTable` and the parameters of the hit | `VulkanPlanarFacePacker` |
+| `geometry/planarFaceHierarchy.glsl` | any and closest hit over a `BinnedSahHierarchy` [WALD2007], with excluded faces | `VulkanPlanarFacePacker` |
+| `geometry/planarFaceRayQueries.glsl` | the same with the ray tracing hardware | `VulkanPlanarFaceAccelerationStructure` |
+| `numericalAnalysis/rand48.glsl` | the sequence of `erand48` of POSIX, with jumps ahead | |
+| `numericalAnalysis/splitMix64.glsl` | `SplitMix64Sequence` [STEE2014], `StratifiedSampling2D` | |
+| `material/scatteringArithmetic.glsl`, `material/phongScattering.glsl` | the scattering of `PhongMaterial` without transmission [LAFO1994] | `VulkanPhongMaterialPacker` |
+| `camera/cameraRays.glsl` | `CameraRaySampler` | `VulkanCameraRayPacker` |
+| `globalIllumination/galerkinBasis.glsl` | `BasisQuadGalerkin`, `BasisTriGalerkin` | written by `cpp/vulkan14/scripts/galerkinBasis.py` (`--check`) |
+
+They repeat the operations of the CPU in its order (`precise`), so that in
+double precision an integrator can give the image of the CPU bit for bit.
+
+`VulkanComputeDevice` opens the session of such a program: it checks what the
+chosen precision and method need, picks the variant of each shader and keeps
+the compiled ones in the cache of the user. A program that can be built without
+this module declares an interface of its own with two implementations, one of
+them for builds without Vulkan that only says so (`DeviceRaytracerAbsent` of
+povCpp, `DeviceRaytracingAbsent` of rpkCpp); CMake picks one.
 
 ## Geometries
 
@@ -73,7 +100,7 @@ tube.
 | `ParametricBiCubicPatch`, `SubdividedBezierPatch` | the grids of the CPU |
 | `TriangleMesh`, `QuadMesh`, `TriangleStripMesh`, `ElevationGridSurface`, `FunctionalExplicitSurface` | triangles, as in the CPU |
 | `PolygonMesh`, `ExtrusionSurface`, `Polygon2D`, `PolyhedralBoundedSolid` | planar polygons |
-| `CsgBody` | crossings of its leaves and their membership code, with both evaluators; at most 32 leaves and 64 crossings per ray |
+| `CsgBody` | crossings of its leaves and their membership code, with both evaluators; at most 64 crossings per ray, or 64 per leaf in solids of more than 32 leaves, which keep nothing for each leaf |
 
 `Md2Mesh`, `Triangle` and `PlanarFace` are not `Geometry` classes, and
 `ImplicitSolid` and `HalfSpace` are abstract: a subclass with its own field in
@@ -107,6 +134,11 @@ do not have the mode.
 - `cpp/vulkan14/src/test`: each geometry against the CPU over sets of rays
   (random, grazing, tangent, from inside and from the surface, in constructive
   solids), and images and depth buffers.
+- `VulkanPlanarFaceTest`, `VulkanTransportTest`: the modules for other
+  integrators against the CPU. `VulkanComputeDeviceTest`: variants and cache.
+- `scripts/imageSimilarity.py`: the metrics and the rule with which
+  `checkSimilarity.sh` and the `testVulkan.py` of povCpp and rpkCpp accept an
+  image. Each program keeps its own limits, with their reasons.
 - `VulkanWhittedRaytracer/scripts/checkSimilarity.sh`: the 31 scenes of
   `etc/geometry/mitscenes`, in four modes, against the CPU, with frozen limits
   per scene. The images of the CPU are the golden ones of
@@ -184,6 +216,12 @@ of 4 to 76 s.
   Graphics", ACM Transactions on Graphics 1(1), 1982.
 - [HORM2006] Hormann, K., Floater, M. "Mean Value Coordinates for Arbitrary
   Planar Polygons", ACM Transactions on Graphics 25(4), 2006.
+- [LAFO1994] Lafortune, E., Willems, Y. "Using the Modified Phong Reflectance
+  Model for Physically Based Rendering", Report CW 197, K.U. Leuven, 1994.
+- [STEE2014] Steele, G., Lea, D., Flood, C. "Fast Splittable Pseudorandom
+  Number Generators", ACM SIGPLAN Notices 49(10), 2014.
+- [WALD2007] Wald, I. "On fast Construction of SAH-based Bounding Volume
+  Hierarchies", IEEE Symposium on Interactive Ray Tracing, 2007.
 - [YUKS2022] Yuksel, C. "High-Performance Polynomial Root Finding for
   Graphics", Proceedings of the ACM on Computer Graphics and Interactive
   Techniques 5(3), 2022.

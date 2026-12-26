@@ -1,10 +1,13 @@
 #include "java/lang/Math.h"
+#include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include <cfloat>
 #include <cmath>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/surface/_ParametricBiCubicPatchIntersector.h"
 
@@ -123,6 +126,28 @@ Vector3Dd _ParametricBiCubicPatchIntersector::getBezierControlPoint(
     int index = 3 * (4 * i + j);
     return Vector3Dd(bezierNet[index], bezierNet[index + 1],
         bezierNet[index + 2]);
+}
+
+void _ParametricBiCubicPatchIntersector::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    bool first = true;
+    for (int k = 0; k < 16; k++) {
+        const double x = bezierNet[3*k];
+        const double y = bezierNet[3*k+1];
+        const double z = bezierNet[3*k+2];
+        if (!java::Double::isFinite(x) || !java::Double::isFinite(y) || !java::Double::isFinite(z)) {
+            result.setIndeterminate(); return;
+        }
+        if (first) {
+            minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+            first = false;
+        }
+        minX = java::Math::min(minX, x); minY = java::Math::min(minY, y); minZ = java::Math::min(minZ, z);
+        maxX = java::Math::max(maxX, x); maxY = java::Math::max(maxY, y); maxZ = java::Math::max(maxZ, z);
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 void _ParametricBiCubicPatchIntersector::getMinMax(double minMaxRef[6]) const

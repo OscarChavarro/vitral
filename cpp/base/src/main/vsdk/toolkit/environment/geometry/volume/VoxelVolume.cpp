@@ -16,6 +16,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
@@ -156,6 +158,11 @@ void VoxelVolume::putVoxelAtPosition(double x, double y, double z, char val) {
 
 void VoxelVolume::putVoxelAtPosition(const Vector3Dd& p, char val) {
     putVoxelAtPosition(p.x(), p.y(), p.z(), val);
+}
+
+void VoxelVolume::getBounds(GeometryBounds& result) const
+{
+    result.setFinite(Vector3Dd(-1, -1, -1), Vector3Dd(1, 1, 1));
 }
 
 double* VoxelVolume::getMinMax() const {

@@ -1,7 +1,11 @@
 #include <cmath>
 
+#include "java/lang/Double.h"
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
@@ -30,6 +34,33 @@ double* TriangleStripMesh::calculateMinMaxPositions() const
     minMax[0]=minX; minMax[1]=minY; minMax[2]=minZ;
     minMax[3]=maxX; minMax[4]=maxY; minMax[5]=maxZ;
     return minMax;
+}
+
+void TriangleStripMesh::getBounds(GeometryBounds& result) const
+{
+    double minX = 0, minY = 0, minZ = 0, maxX = 0, maxY = 0, maxZ = 0;
+    bool first = true;
+    for (long int i = 0; i < strips.size(); i++) {
+        const java::ArrayList<int>& strip = strips.get(i);
+        for (long int j = 0; strip.size() > 2 && j < strip.size(); j++) {
+            const int index = strip.get(j);
+            // The indexes out of range are skipped, as in the intersections
+            if (index < 0 || index >= vertexes.size()) continue;
+            const Vector3Dd p = vertexes.get(index).getPosition();
+            const double x = p.x(), y = p.y(), z = p.z();
+            if (!java::Double::isFinite(x) || !java::Double::isFinite(y) || !java::Double::isFinite(z)) {
+                result.setIndeterminate(); return;
+            }
+            if (first) {
+                minX = maxX = x; minY = maxY = y; minZ = maxZ = z;
+                first = false;
+            }
+            minX = java::Math::min(minX, x); minY = java::Math::min(minY, y); minZ = java::Math::min(minZ, z);
+            maxX = java::Math::max(maxX, x); maxY = java::Math::max(maxY, y); maxZ = java::Math::max(maxZ, z);
+        }
+    }
+    if (first) result.setEmpty();
+    else result.setFinite(Vector3Dd(minX, minY, minZ), Vector3Dd(maxX, maxY, maxZ));
 }
 
 double* TriangleStripMesh::getMinMax() const { return calculateMinMaxPositions(); }

@@ -49,6 +49,7 @@ public:
 
     static signed char isPointInsideContour(const Vertex2D& point, const java::ArrayList<Vertex2D>& contour);
 
+    virtual void getBounds(GeometryBounds& result) const;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
