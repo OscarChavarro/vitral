@@ -1,4 +1,5 @@
 import { _CFormatter } from "../util/_CFormatter.js";
+import type { _FormatArguments } from "../util/_FormatArguments.js";
 import { stringHashCode } from "./_StringHashCode.js";
 
 export class String {
@@ -191,8 +192,14 @@ export class String {
         return lower.length === 1 ? lower : unit;
     }
 
-    /** Emulation of `String.format`, with the conversions of C `printf`. */
-    public static format(formatText: string | null, ...args: unknown[]): String {
+    /**
+    Emulation of `String.format`, with the conversions of C `printf`. The
+    compiler compares them with the arguments.
+    */
+    public static format<F extends string | null>(
+        formatText: F,
+        ...args: F extends string ? _FormatArguments<F> : unknown[]
+    ): String {
         if (formatText === null) {
             return new String();
         }

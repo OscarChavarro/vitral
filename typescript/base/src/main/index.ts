@@ -6,6 +6,9 @@
 export { Object as JavaObject } from "./java/lang/Object.js";
 export { Throwable } from "./java/lang/Throwable.js";
 export { identityHashCode } from "./java/lang/_IdentityHashCode.js";
+export { Error as JavaError } from "./java/lang/Error.js";
+export { VirtualMachineError } from "./java/lang/VirtualMachineError.js";
+export { OutOfMemoryError } from "./java/lang/OutOfMemoryError.js";
 export { Exception } from "./java/lang/Exception.js";
 export { RuntimeException } from "./java/lang/RuntimeException.js";
 export { IllegalArgumentException } from "./java/lang/IllegalArgumentException.js";

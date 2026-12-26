@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Math as JavaMath } from "java/lang/Math.js";
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { System } from "java/lang/System.js";
 import { ArrayList } from "java/util/ArrayList.js";
@@ -36,5 +37,21 @@ describe("JavaEmulationTest", () => {
         expect(secondPreviousProperty).toBe("a");
         expect(System.getProperty("vitral.test.previous")).toBe("b");
         expect(builder.toString()).toBe("cd");
+    });
+
+    it("Atan2GivesTheAngleInTheFourQuadrants", () => {
+        // Action
+        const up = JavaMath.atan2(1.0, 0.0);
+        const left = JavaMath.atan2(0.0, -1.0);
+        const leftFromBelow = JavaMath.atan2(-0.0, -1.0);
+        const down = JavaMath.atan2(-1.0, 0.0);
+        const origin = JavaMath.atan2(0.0, 0.0);
+
+        // Assert
+        expect(up).toBe(JavaMath.PI / 2);
+        expect(left).toBe(JavaMath.PI);
+        expect(leftFromBelow).toBe(-JavaMath.PI);
+        expect(down).toBe(-JavaMath.PI / 2);
+        expect(origin).toBe(0.0);
     });
 });

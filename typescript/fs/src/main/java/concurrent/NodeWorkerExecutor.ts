@@ -13,6 +13,7 @@ import {
     type WorkerResponse,
     type WorkerTransferValue,
 } from "@vitral/base/java/concurrent/WorkerProtocol";
+import { OutOfMemoryError } from "@vitral/base/java/lang/OutOfMemoryError";
 
 /**
 Node counterpart of `BrowserWorkerExecutor`: a one-request-at-a-time executor
@@ -45,12 +46,27 @@ export class NodeWorkerExecutor<
 
     /**
     @param moduleUrl the worker entry module, as a `file:` URL or absolute path.
+    @throws OutOfMemoryError if the system can not make another thread, as
+    `Thread.start` in Java
     */
     public constructor(moduleUrl: string | URL) {
-        this.worker = new Worker(moduleUrl);
+        this.worker = NodeWorkerExecutor.createWorker(moduleUrl);
         this.worker.on("message", this.onMessage);
         this.worker.on("error", this.onError);
         this.worker.on("messageerror", this.onMessageError);
+    }
+
+    private static createWorker(moduleUrl: string | URL): Worker {
+        try {
+            return new Worker(moduleUrl);
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === "ERR_WORKER_INIT_FAILED") {
+                throw new OutOfMemoryError(
+                    "unable to create native thread: possibly out of memory or process/resource limits reached",
+                );
+            }
+            throw error;
+        }
     }
 
     public execute(input: TInput, options?: WorkerExecutionOptions): Promise<TResult> {

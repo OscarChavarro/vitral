@@ -153,6 +153,11 @@ export class Math {
         return globalThis.Math.atan(a);
     }
 
+    /** Angle of the point (x, y): the first argument is `y`, as in Java. */
+    public static atan2(y: number, x: number): number {
+        return globalThis.Math.atan2(y, x);
+    }
+
     public static exp(a: number): number {
         return globalThis.Math.exp(a);
     }

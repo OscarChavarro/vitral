@@ -1,5 +1,6 @@
 import type { ConcurrentLinkedQueue } from "../../../../../java/util/concurrent/ConcurrentLinkedQueue.js";
 import type { Runnable } from "../../../../../java/lang/Runnable.js";
+import { Thread } from "../../../../../java/lang/Thread.js";
 
 import { ProgressMonitorConsoleLongFormat } from "../ProgressMonitorConsoleLongFormat.js";
 import { ParallelProgressMonitorCommand } from "./ParallelProgressMonitorCommand.js";
@@ -12,7 +13,7 @@ the resulting bar on the console, as the Java class does.
 Runtime boundary: Java runs this loop on a dedicated `Thread` and blocks it
 with `Thread.sleep(50)` whenever the queue runs dry. JavaScript has a single
 event loop per runtime and no blocking sleep, so `run()` is `async` and awaits
-a 50 ms timer instead. The waiting behavior, the event ordering and the
+the `Thread.sleep` of this port instead. The waiting behavior, the event ordering and the
 console output are the same; what differs is that the caller must `await` the
 returned promise where Java would `join()` the consumer thread.
 */
@@ -39,7 +40,7 @@ export class ParallelProgressMonitorConsumer implements Runnable {
             const nextEvent: ParallelProgressMonitorEvent | undefined = this.sharedEventQueueRef.poll();
 
             if (nextEvent === undefined) {
-                await ParallelProgressMonitorConsumer.sleep(50);
+                await Thread.sleep(50);
                 continue;
             }
 
@@ -63,9 +64,5 @@ export class ParallelProgressMonitorConsumer implements Runnable {
             }
         }
         this.concreteProgressMonitor.end();
-    }
-
-    private static sleep(milliseconds: number): Promise<void> {
-        return new Promise<void>((resolve) => globalThis.setTimeout(resolve, milliseconds));
     }
 }
