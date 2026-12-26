@@ -81,16 +81,23 @@ void
 _ConstrainedTriangulationPlus2::
 addMultiplicity(VertexHandle vaRef, VertexHandle vbRef, long count)
 {
-  multiplicities.putIfAbsent(Subconstraint(vaRef->point(), vbRef->point()), (long)0) += count;
+  const Subconstraint subconstraint(vaRef->point(), vbRef->point());
+  /// BORROW: value inside `multiplicities`, or null; valid in this function; never deleted here.
+  long* multiplicityRef = multiplicities.putIfAbsent(subconstraint, count);
+  if(multiplicityRef != NULL) {
+    *multiplicityRef += count;
+  }
 }
 
 void
 _ConstrainedTriangulationPlus2::
 addSegment(VertexHandle vaRef, VertexHandle vbRef, int segment)
 {
-  int& lowest = lowestSegments.putIfAbsent(Subconstraint(vaRef->point(), vbRef->point()), segment);
-  if(segment < lowest) {
-    lowest = segment;
+  /// BORROW: value inside `lowestSegments`, or null; valid in this function; never deleted here.
+  int* lowestRef =
+      lowestSegments.putIfAbsent(Subconstraint(vaRef->point(), vbRef->point()), segment);
+  if(lowestRef != NULL && segment < *lowestRef) {
+    *lowestRef = segment;
   }
 }
 

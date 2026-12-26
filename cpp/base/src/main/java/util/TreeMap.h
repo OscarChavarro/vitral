@@ -11,9 +11,9 @@ namespace java {
 /**
 Emulation of `java.util.TreeMap`: the entries are kept sorted by key, using
 the natural order of the keys (`compareTo`, or `operator<` for the
-primitive types); `keySet()` and `values()` give them in that order. Each entry is allocated on its own, so the value pointers and
-references returned by `get` and `putIfAbsent` stay valid while their key
-is not removed.
+primitive types); `keySet()` and `values()` give them in that order. Each entry is allocated on its own, so the value pointers
+returned by `get` and `putIfAbsent` stay valid while their key is not removed.
+A value that is a null pointer is the null of Java.
 */
 template <class K, class V>
 class TreeMap : public Object {
@@ -24,6 +24,21 @@ class TreeMap : public Object {
     long lowerBound(const K &key) const;
     long indexOf(const K &key) const;
     void copyFrom(const TreeMap &other);
+
+    template <class T>
+    static bool
+    isNull(const T &)
+    {
+        return false;
+    }
+
+    /// BORROW: `valueRef`: only its address is used; never deleted here.
+    template <class T>
+    static bool
+    isNull(T *const &valueRef)
+    {
+        return valueRef == nullptr;
+    }
 
   public:
     TreeMap();
@@ -55,10 +70,13 @@ class TreeMap : public Object {
     bool put(const K &key, const V &value);
 
     /**
-    Inserts the key with the given value only when it is not present.
-    @return the value stored for the key
+    As Java `TreeMap.putIfAbsent`: when the key is not present, or its value
+    is a null pointer, puts the given value.
+    @return the value that the key had, or null when the given value was put
     */
-    V &putIfAbsent(const K &key, const V &value);
+    /// BORROW (return): value inside an entry of this map, or null; valid until its key is removed;
+    /// never deleted by the caller.
+    V *putIfAbsent(const K &key, const V &value);
 
     /**
     @return true if the key was present

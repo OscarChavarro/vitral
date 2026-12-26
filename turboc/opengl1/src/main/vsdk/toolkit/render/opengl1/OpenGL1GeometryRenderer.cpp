@@ -216,9 +216,9 @@ static OpenGL1MeshRenderer::Mesh* buildPolyhedralBoundedSolid(
             _PolyhedralBoundedSolidHalfEdge* he = start;
             do {
                 if ( he->getStartingVertex() != NULL ) {
-                    incident.putIfAbsent(
-                        vertexKey(he->getStartingVertex()->getPosition()),
-                        ArrayList<Vector3Dd>()).add(faceNormals.get(f));
+                    const String key = vertexKey(he->getStartingVertex()->getPosition());
+                    incident.putIfAbsent(key, ArrayList<Vector3Dd>());
+                    incident.get(key)->add(faceNormals.get(f));
                 }
                 he = he->next();
             } while ( he != NULL && he != start );

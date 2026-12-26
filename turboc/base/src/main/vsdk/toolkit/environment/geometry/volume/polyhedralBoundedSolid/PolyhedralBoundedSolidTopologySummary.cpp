@@ -187,8 +187,8 @@ PolyhedralBoundedSolidTopologySummary::PolyhedralBoundedSolidTopologySummary(
     for ( i = 0; i < faceCount; i++ ) {
         int root = components.find(i);
         componentFaces.putIfAbsent(root,
-            ArrayList<_PolyhedralBoundedSolidFace*>()).add(
-                solidRef->getPolygonsList().get(i));
+            ArrayList<_PolyhedralBoundedSolidFace*>());
+        componentFaces.get(root)->add(solidRef->getPolygonsList().get(i));
         reachedFaces++;
     }
     int componentFaceTotal = 0;

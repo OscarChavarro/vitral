@@ -93,8 +93,8 @@ void
 FramebufferDialogForm::flatten(const java::String &binding, const DialogTreeNode &node, int depth) {
     /// BORROW: result of `FramebufferDialogForm::tree`; valid in this function; never deleted here.
     FramebufferList *listRef = tree(binding);
-    java::ArrayList<const DialogTreeNode *> &bindingRows =
-        rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>());
+    rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>());
+    java::ArrayList<const DialogTreeNode *> &bindingRows = *rows.get(binding);
     for ( long childIndex = 0; childIndex < node.getChildren().size(); childIndex++ ) {
         const DialogTreeNode &child = node.getChildren().get(childIndex);
         bindingRows.add(&child);
@@ -111,7 +111,7 @@ FramebufferDialogForm::setTree(const java::String &binding, const DialogTreeNode
         return;
     }
     listRef->clear();
-    rows.putIfAbsent(binding, java::ArrayList<const DialogTreeNode *>()).clear();
+    rows.put(binding, java::ArrayList<const DialogTreeNode *>());
     flatten(binding, root, 0);
 }
 

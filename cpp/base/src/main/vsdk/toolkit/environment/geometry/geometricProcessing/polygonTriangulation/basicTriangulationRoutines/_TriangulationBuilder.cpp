@@ -140,11 +140,13 @@ int
 _TriangulationBuilder::indexOf(const Vector2Dd& position)
 {
     const int nextIndex = static_cast<int>(result.getVertexCount());
-    const int index = indices.putIfAbsent(_PlanarPointKey{position.x(), position.y()}, nextIndex);
-    if (index == nextIndex) {
-        result.addVertex(position);
+    /// BORROW: value inside `indices`, or null; valid in this function; never deleted here.
+    const int* knownIndexRef = indices.putIfAbsent(_PlanarPointKey{position.x(), position.y()}, nextIndex);
+    if (knownIndexRef != nullptr) {
+        return *knownIndexRef;
     }
-    return index;
+    result.addVertex(position);
+    return nextIndex;
 }
 
 void

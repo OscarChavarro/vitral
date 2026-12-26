@@ -29,9 +29,13 @@ PolygonTriangulation _ConstrainedMeshTriangulator::exportInterior(const Polygon2
         for (int j = 0; j < 3; ++j) {
             const Vector2Dd& point = faceRef->vertex(j)->point();
             const int nextIndex = (int)result.getVertexCount();
-            triangle[j] = indices.putIfAbsent(_PlanarPointKey(point.x(), point.y()), nextIndex);
-            if (triangle[j] == nextIndex) {
+            /// BORROW: value inside `indices`, or null; valid in this loop; never deleted here.
+            const int* knownIndexRef = indices.putIfAbsent(_PlanarPointKey(point.x(), point.y()), nextIndex);
+            if (knownIndexRef == NULL) {
+                triangle[j] = nextIndex;
                 result.addVertex(point);
+            } else {
+                triangle[j] = *knownIndexRef;
             }
         }
         result.addTriangle(triangle[0], triangle[1], triangle[2]);

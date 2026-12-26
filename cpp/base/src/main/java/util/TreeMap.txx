@@ -167,12 +167,18 @@ TreeMap<K, V>::put(const K &key, const V &value)
 }
 
 template <class K, class V>
-V &
+V *
 TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
 {
     long index = lowerBound(key);
     if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
-        return entries.get(index)->getValue();
+        /// ARENA: entry of this map; valid in this function.
+        _TreeMapEntry<K, V> *present = entries.get(index);
+        if ( isNull(present->getValue()) ) {
+            present->setValue(value);
+            return nullptr;
+        }
+        return &present->getValue();
     }
     /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
@@ -182,7 +188,7 @@ TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
     else {
         entries.add(index, entry);
     }
-    return entry->getValue();
+    return nullptr;
 }
 
 template <class K, class V>

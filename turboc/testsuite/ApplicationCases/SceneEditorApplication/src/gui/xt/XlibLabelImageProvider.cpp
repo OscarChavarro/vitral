@@ -28,8 +28,9 @@ RGBAImageUncompressed* XlibLabelImageProvider::createLabelImage(
     Key key(text, fontSize, rgb);
     RGBAImageUncompressed** known = cache.get(key);
     if ( known == NULL ) {
-        known = &cache.putIfAbsent(key,
+        cache.put(key,
             XtSystem::calculateLabelImage(display, text, color, fontSize));
+        known = cache.get(key);
     }
     // The renderers own the images they ask for
     const RGBAImageUncompressed* prototype = (*known);

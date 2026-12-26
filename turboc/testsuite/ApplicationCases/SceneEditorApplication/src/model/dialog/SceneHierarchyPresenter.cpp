@@ -133,8 +133,9 @@ void SceneHierarchyPresenter::addEntries(DialogTreeNode& parent, Kind kind,
             String type = geometry != NULL ?
                 geometry->getClassSimpleName().c_str() :
                 element->getClassSimpleName().c_str();
-            int* count = &unnamed.putIfAbsent(type, 0);
-            label = (type + " " + Cpp98Support::toString(++(*count))).c_str();
+            const int count = unnamed.getOrDefault(type, 0) + 1;
+            unnamed.put(type, count);
+            label = (type + " " + Cpp98Support::toString(count)).c_str();
         }
         if ( kind == BODY && scene->isHidden(((SimpleBody*)(element))) ) {
             label = label + " (" + text("IDM_SELECTOR_HIDDEN", "hidden") + ")";

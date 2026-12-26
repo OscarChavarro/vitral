@@ -58,6 +58,15 @@ static void addVertexIfNeeded(java::ArrayList<GridPoint >& loop, long x, long y)
     }
 }
 
+static void addEdge(
+    java::TreeMap<GridPoint, java::ArrayList<GridPoint > >& adjacency, const GridPoint& a, const GridPoint& b)
+{
+    adjacency.putIfAbsent(a, java::ArrayList<GridPoint >());
+    adjacency.get(a)->add(b);
+    adjacency.putIfAbsent(b, java::ArrayList<GridPoint >());
+    adjacency.get(b)->add(a);
+}
+
 static java::ArrayList<GridPoint > traceLoop(
     java::TreeMap<GridPoint, java::ArrayList<GridPoint > >& adjacency)
 {
@@ -81,7 +90,8 @@ static java::ArrayList<GridPoint > traceLoop(
     addVertexIfNeeded(loop, current.x, current.y);
 
     for (long guard = 0; guard < 1000000; ++guard) {
-        java::ArrayList<GridPoint >& nexts = adjacency.putIfAbsent(current, java::ArrayList<GridPoint >());
+        adjacency.putIfAbsent(current, java::ArrayList<GridPoint >());
+        java::ArrayList<GridPoint >& nexts = *adjacency.get(current);
         if (nexts.isEmpty()) break;
 
         GridPoint next = nexts.get(nexts.size() - 1);
@@ -99,7 +109,8 @@ static java::ArrayList<GridPoint > traceLoop(
         }
         if (!removed) break;
 
-        java::ArrayList<GridPoint >& backList = adjacency.putIfAbsent(next, java::ArrayList<GridPoint >());
+        adjacency.putIfAbsent(next, java::ArrayList<GridPoint >());
+        java::ArrayList<GridPoint >& backList = *adjacency.get(next);
         for (long i = 0; i < (long)backList.size(); ++i) {
             if (backList.get(i) == current) {
                 backList.remove(i);
@@ -178,26 +189,22 @@ void ConstructivePolygonGeometryProcessor::execute(java::ArrayList<Polygon2D*>* 
             if (iy == 0 || !filled.get(ix).get(iy - 1)) {
                 GridPoint a = GridPoint(ix, iy);
                 GridPoint b = GridPoint(ix + 1, iy);
-                adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
-                adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
+                addEdge(adjacency, a, b);
             }
             if (ix == nx - 2 || !filled.get(ix + 1).get(iy)) {
                 GridPoint a = GridPoint(ix + 1, iy);
                 GridPoint b = GridPoint(ix + 1, iy + 1);
-                adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
-                adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
+                addEdge(adjacency, a, b);
             }
             if (iy == ny - 2 || !filled.get(ix).get(iy + 1)) {
                 GridPoint a = GridPoint(ix + 1, iy + 1);
                 GridPoint b = GridPoint(ix, iy + 1);
-                adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
-                adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
+                addEdge(adjacency, a, b);
             }
             if (ix == 0 || !filled.get(ix - 1).get(iy)) {
                 GridPoint a = GridPoint(ix, iy + 1);
                 GridPoint b = GridPoint(ix, iy);
-                adjacency.putIfAbsent(a, java::ArrayList<GridPoint >()).add(b);
-                adjacency.putIfAbsent(b, java::ArrayList<GridPoint >()).add(a);
+                addEdge(adjacency, a, b);
             }
         }
     }
