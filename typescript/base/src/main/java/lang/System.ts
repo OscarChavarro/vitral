@@ -4,9 +4,10 @@ import type { InputStream } from "../io/InputStream.js";
 import { PrintStream } from "../io/PrintStream.js";
 import { platformErrorPrint, platformPrint, platformRead } from "./_PlatformConsole.js";
 import { platformGetProperty, platformSetProperty } from "./_PlatformProperties.js";
+import { NullPointerException } from "./NullPointerException.js";
 import { UnsupportedOperationException } from "./UnsupportedOperationException.js";
 
-type HostProcess = { exit?(status: number): void };
+type HostProcess = { env?: Record<string, string | undefined>; exit?(status: number): void };
 
 export class System {
     public static readonly out = new PrintStream(new _ConsoleOutputStream(platformPrint), true);
@@ -40,6 +41,21 @@ export class System {
     */
     public static setProperty(name: string, value: string): string | null {
         return platformSetProperty(name, value);
+    }
+
+    /**
+    `System.getenv(String)`. A browser has no environment: no variable is set.
+    @return the value of the variable, or null when it is not set
+    */
+    public static getenv(name: string): string | null {
+        if (name === null || name === undefined) {
+            throw new NullPointerException();
+        }
+        /// BORROW: environment of the process; valid in this function
+        const environmentRef = (globalThis as { process?: HostProcess }).process?.env;
+        return environmentRef !== undefined && Object.hasOwn(environmentRef, name)
+            ? (environmentRef[name] ?? null)
+            : null;
     }
 
     /** A monotonic clock, in nanoseconds. */

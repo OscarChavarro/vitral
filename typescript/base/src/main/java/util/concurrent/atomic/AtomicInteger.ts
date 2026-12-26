@@ -1,7 +1,9 @@
 /**
 Emulation of `java.util.concurrent.atomic.AtomicInteger`, for worker-isolated
 state as `AtomicLong`: a function runs to its end, so nothing else changes the
-value meanwhile. The number wraps as a Java `int`.
+value meanwhile, and the methods with a mode of access (`getAcquire`,
+`weakCompareAndSetPlain`...) do the same as the ones without it. The number
+wraps as a Java `int`.
 */
 export class AtomicInteger {
     private value: number;
@@ -19,6 +21,30 @@ export class AtomicInteger {
     }
 
     public lazySet(value: number): void {
+        this.set(value);
+    }
+
+    public getPlain(): number {
+        return this.get();
+    }
+
+    public getOpaque(): number {
+        return this.get();
+    }
+
+    public getAcquire(): number {
+        return this.get();
+    }
+
+    public setPlain(value: number): void {
+        this.set(value);
+    }
+
+    public setOpaque(value: number): void {
+        this.set(value);
+    }
+
+    public setRelease(value: number): void {
         this.set(value);
     }
 
@@ -40,6 +66,30 @@ export class AtomicInteger {
             this.set(update);
         }
         return previous;
+    }
+
+    public weakCompareAndSetPlain(expected: number, update: number): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetVolatile(expected: number, update: number): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetAcquire(expected: number, update: number): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetRelease(expected: number, update: number): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public compareAndExchangeAcquire(expected: number, update: number): number {
+        return this.compareAndExchange(expected, update);
+    }
+
+    public compareAndExchangeRelease(expected: number, update: number): number {
+        return this.compareAndExchange(expected, update);
     }
 
     public getAndIncrement(): number {

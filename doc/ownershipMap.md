@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 366 | value or `Box` |
-| `ARENA` | 185 | typed index |
-| `SHARED` | 5 | `Arc` |
-| `BORROW` | 442 | `&` / `&mut` |
+| `OWN` | 373 | value or `Box` |
+| `ARENA` | 191 | typed index |
+| `SHARED` | 9 | `Arc` |
+| `BORROW` | 456 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -49,6 +49,18 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `inRef` | BORROW | `&` / `&mut` | reader of the caller; must outlive this one, which closes it but never deletes it. |
 
+### `DataInputStream` (DataInputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
+
+### `DataOutputStream` (DataOutputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `outputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
+
 ### `FileInputStream` (FileInputStream.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -63,6 +75,18 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `ownedStream` | OWN | value or `Box` | C stream opened by the constructor with a file name, null for a wrapped stream (see `FileOutputStream(FILE*)`); closed with `fclose` in `close`. |
 | `streamRef` | BORROW | `&` / `&mut` | C stream in use: `ownedStream` or the one of the caller, null when it is not open; never closed through this pointer. |
 
+### `ObjectInputStream` (ObjectInputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
+
+### `ObjectOutputStream` (ObjectOutputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `outputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
+
 ### `PrintStream` (PrintStream.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -75,6 +99,12 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `outRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this writer; never closed nor deleted here. |
 
+### `PushbackInputStream` (PushbackInputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller, null once closed; must outlive this one; never deleted here. |
+
 ### `RandomAccessFile` (RandomAccessFile.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -82,6 +112,18 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `stream` | OWN | value or `Box` | C stream opened by this object; closed with `fclose` in `close` or in the destructor. |
 
 ## java/lang
+
+### `Class` (Class.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `superclassRef` | BORROW | `&` / `&mut` | description of the superclass, or null; must outlive this one; never deleted here. |
+
+### `ClassLoader` (ClassLoader.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `registry` | BORROW | list of `&` / `&mut` | values: descriptions of the caller; must outlive this object; never deleted here. |
 
 ### `ProcessInputStream` (ProcessBuilder.cpp)
 
@@ -119,6 +161,20 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `targetRef` | BORROW | `&` / `&mut` | task of the caller; must live until its `run` ends; never deleted here. |
 
+### `ThreadLocal.Holder` (ThreadLocal.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `ownerRef` | BORROW | `&` / `&mut` | variable of this value; it deletes this object before it ends; never deleted here. |
+| `previousRef` | ARENA | typed index | neighbors in the list of the variable, or null; owned by the variable. |
+| `nextRef` | ARENA | typed index | as `previousRef`. |
+
+### `ThreadLocal` (ThreadLocal.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `first` | OWN | value or `Box` | first value of the list; all deleted in the destructor, or each one when its thread ends or in `remove`. |
+
 ## java/net
 
 ### `DatagramSocket` (DatagramSocket.h)
@@ -133,6 +189,22 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `textRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
 
+## java/net/http
+
+### `AsyncRequest` (HttpClient.cpp)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `stateRef` | SHARED | list of `Arc` | counted by its references: the one of this task is released in its destructor. |
+
+### `WebSocket` (WebSocket.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `listenerRef` | BORROW | `&` / `&mut` | listener of the caller, or null; must outlive this object; never deleted here. |
+| `client` | OWN | value or `Box` | null until there is a connection; deleted in the destructor. |
+| `thread` | OWN | value or `Box` | joined and deleted in the destructor. |
+
 ## java/nio/channels
 
 ### `DatagramChannel` (DatagramChannel.h)
@@ -146,12 +218,21 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `streamRef` | BORROW | `&` / `&mut` | C stream of the file stream that holds this channel; null once that one is closed; never closed here. |
+| `lockHold` | OWN | value or `Box` | place in the locks of this program, null without the lock of the file; deleted in `_dropLockHold`, called when the lock is released, the channel is closed or destroyed. |
+
+### `FileLockTableEntry` (FileLock.cpp)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `nextRef` | ARENA | typed index | next entry of the list, or null; each one is deleted by its channel. |
+| `firstRef` | ARENA | typed index | first entry of the list, or null. |
 
 ### `FileLock` (FileLock.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `streamRef` | BORROW | `&` / `&mut` | C stream of the file stream that has the lock; must be open while the lock is valid; null once released; never closed here. |
+| `channelRef` | BORROW | `&` / `&mut` | channel of the file stream that has the lock; must outlive this lock; never deleted here. |
+| `streamRef` | BORROW | `&` / `&mut` | C stream of the file stream that has the lock; only used while the channel is open; null once released; never closed here. |
 
 ## java/util
 
@@ -206,6 +287,13 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `text` | OWN | value or `Box` | deleted in `StringTokenizer::dispose`. |
 | `delimiters` | OWN | value or `Box` | deleted in `StringTokenizer::dispose`. |
 
+### `TimSort` (TimSort.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `aRef` | BORROW | `&` / `&mut` | elements to sort, of the caller; valid during the sort; never deleted here. |
+| `tmp` | OWN | value or `Box` | workspace of the merges, or null; deleted in `ensureCapacity` and in the destructor. |
+
 ### `TreeMap` (TreeMap.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -227,6 +315,14 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `leftRef` | ARENA | list of typed index | as `parentRef`. |
 | `rightRef` | ARENA | list of typed index | as `parentRef`. |
 | `previousRef` | ARENA | list of typed index | as `parentRef`; the entry whose next one is this entry. |
+
+### `_HashSetIterator` (_HashSetIterator.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `mapRef` | BORROW | list of `&` / `&mut` | map of the set; must outlive this iterator; never deleted here. |
+| `followingRef` | ARENA | typed index | entry that `next` gives, or null; owned by the map. |
+| `currentRef` | ARENA | typed index | entry that `next` gave, or null once removed; owned by the map. |
 
 ### `_LinkedHashIterator` (_LinkedHashIterator.h)
 
@@ -268,6 +364,25 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `tableRef` | BORROW | list of `&` / `&mut` | table of the map; must outlive this view; never deleted here. |
 
 ## java/util/concurrent
+
+### `_CompletionState` (CompletionStage.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `futureRef` | SHARED | list of `Arc` | counted by its references: the one of this object is released in its destructor. |
+| `actions` | OWN | list of value or `Box` | elements deleted after they run in `finish`, or in the destructor. |
+
+### `CompletionStage` (CompletionStage.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `stateRef` | SHARED | list of `Arc` | counted by its references: the one of this stage is released in its destructor. |
+
+### `CompletionStage.Dependent` (CompletionStage.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `nextRef` | SHARED | list of `Arc` | counted by its references: the one of this action is released in its destructor. |
 
 ### `ExecutorService.TaskImpl` (ExecutorService.h)
 
@@ -328,6 +443,21 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `expressionRef` | SHARED | `Arc` | counted by its references: the one of this pattern is released in its destructor; the last one deletes it. |
+
+## java/util/zip
+
+### `GZIPInputStream` (GZIPInputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller, null once closed; must outlive this one; never deleted here. |
+| `inflater` | OWN | value or `Box` | deleted in the destructor, or in the constructor when it throws. |
+
+### `_GzipInflater` (_GzipInflater.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this object; never deleted here. |
 
 ## javax/xml/transform
 

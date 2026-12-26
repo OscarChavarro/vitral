@@ -122,4 +122,39 @@ describe("ArrayListTest", () => {
         expect(list.get(2).equals("first")).toBe(true);
         expect(list.get(3).equals("second")).toBe(true);
     });
+
+    it("AddAllAtAnIndexInsertsInOrderAndCopiesItself", () => {
+        // 1. Arrange
+        const list = new ArrayList<number>([0, 1, 2]);
+        const other = new ArrayList<number>([8, 9]);
+        const itself = new ArrayList<number>([0, 1, 2]);
+
+        // Action
+        const changedInside = list.addAll(1, other);
+        const changedAtStart = list.addAll(0, other);
+        const changedAtEnd = list.addAll(list.size(), other);
+        const changedByEmpty = list.addAll(2, new ArrayList<number>());
+        const changedByItself = itself.addAll(1, itself);
+
+        // Assert: the results of JDK 17
+        expect([changedInside, changedAtStart, changedAtEnd, changedByEmpty, changedByItself]).toEqual([
+            true,
+            true,
+            true,
+            false,
+            true,
+        ]);
+        expect(list.toArray()).toEqual([8, 9, 0, 8, 9, 1, 2, 8, 9]);
+        expect(itself.toArray()).toEqual([0, 0, 1, 2, 1, 2]);
+    });
+
+    it("AddAllOutOfRangeThrowsAndLeavesTheListUnchanged", () => {
+        // 1. Arrange
+        const list = new ArrayList<number>([0, 1, 2]);
+
+        // Action and assert
+        expect(() => list.addAll(-1, list)).toThrow("Index: -1, Size: 3");
+        expect(() => list.addAll(4, new ArrayList<number>())).toThrow("Index: 4, Size: 3");
+        expect(list.size()).toBe(3);
+    });
 });

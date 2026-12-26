@@ -1,4 +1,8 @@
-/** Atomic-long API for worker-isolated state. Values use bigint to retain Java long precision. */
+/**
+Atomic-long API for worker-isolated state. Values use bigint to retain Java
+long precision. Nothing else changes the value meanwhile, so the methods with
+a mode of access (`getAcquire`, `setRelease`...) do the same as `get` and `set`.
+*/
 export class AtomicLong {
     private value: bigint;
     public constructor(initialValue = 0n) {
@@ -11,6 +15,24 @@ export class AtomicLong {
         this.value = BigInt.asIntN(64, value);
     }
     public lazySet(value: bigint): void {
+        this.set(value);
+    }
+    public getPlain(): bigint {
+        return this.get();
+    }
+    public getOpaque(): bigint {
+        return this.get();
+    }
+    public getAcquire(): bigint {
+        return this.get();
+    }
+    public setPlain(value: bigint): void {
+        this.set(value);
+    }
+    public setOpaque(value: bigint): void {
+        this.set(value);
+    }
+    public setRelease(value: bigint): void {
         this.set(value);
     }
     public getAndSet(value: bigint): bigint {

@@ -18,6 +18,30 @@ export class AtomicBoolean {
         this.set(value);
     }
 
+    public getPlain(): boolean {
+        return this.get();
+    }
+
+    public getOpaque(): boolean {
+        return this.get();
+    }
+
+    public getAcquire(): boolean {
+        return this.get();
+    }
+
+    public setPlain(value: boolean): void {
+        this.set(value);
+    }
+
+    public setOpaque(value: boolean): void {
+        this.set(value);
+    }
+
+    public setRelease(value: boolean): void {
+        this.set(value);
+    }
+
     public getAndSet(value: boolean): boolean {
         const previous = this.value;
         this.value = value;
@@ -36,6 +60,30 @@ export class AtomicBoolean {
             this.value = update;
         }
         return previous;
+    }
+
+    public weakCompareAndSetPlain(expected: boolean, update: boolean): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetVolatile(expected: boolean, update: boolean): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetAcquire(expected: boolean, update: boolean): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public weakCompareAndSetRelease(expected: boolean, update: boolean): boolean {
+        return this.compareAndSet(expected, update);
+    }
+
+    public compareAndExchangeAcquire(expected: boolean, update: boolean): boolean {
+        return this.compareAndExchange(expected, update);
+    }
+
+    public compareAndExchangeRelease(expected: boolean, update: boolean): boolean {
+        return this.compareAndExchange(expected, update);
     }
 
     public toString(): string {

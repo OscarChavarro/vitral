@@ -54,4 +54,16 @@ describe("JavaEmulationTest", () => {
         expect(down).toBe(-JavaMath.PI / 2);
         expect(origin).toBe(0.0);
     });
+
+    it("SystemGetenvReturnsTheValueOfTheVariable", () => {
+        // 1. Arrange
+        process.env.VITRAL_TEST_GETENV = "blue";
+        process.env.VITRAL_TEST_GETENV_EMPTY = "";
+
+        // Action and assert
+        expect(System.getenv("VITRAL_TEST_GETENV")).toBe("blue");
+        expect(System.getenv("VITRAL_TEST_GETENV_EMPTY")).toBe("");
+        expect(System.getenv("VITRAL_TEST_GETENV_MISSING")).toBeNull();
+        expect(System.getenv("toString")).toBeNull();
+    });
 });
