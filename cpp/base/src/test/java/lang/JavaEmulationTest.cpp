@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <gtest/gtest.h>
 #include "java/lang/Math.h"
 #include "java/lang/StringBuilder.h"
@@ -47,6 +48,21 @@ TEST(JavaEmulationTest, SystemSetPropertyReturnsThePreviousValue)
     EXPECT_STREQ("", beforeFirst.c_str());
     EXPECT_STREQ("a", beforeSecond.c_str());
     EXPECT_STREQ("b", java::System::getProperty("vitral.test.previous").c_str());
+}
+
+TEST(JavaEmulationTest, SystemGetenvReturnsTheValueOfTheVariable)
+{
+    // 1. Arrange
+    static char definition[] = "VITRAL_TEST_GETENV=blue";
+    putenv(definition);
+
+    // Action
+    const java::String value = java::System::getenv("VITRAL_TEST_GETENV");
+    const java::String missing = java::System::getenv("VITRAL_TEST_GETENV_MISSING");
+
+    // Assert
+    EXPECT_STREQ("blue", value.c_str());
+    EXPECT_STREQ("", missing.c_str());
 }
 
 TEST(JavaEmulationTest, StringBuilderAppendsAPartOfTheCharacters)

@@ -278,6 +278,31 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
 }
 
 template <class T> bool
+ArrayList<T>::addAll(long int pos, const ArrayList<T> &other) {
+    if ( pos < 0 || pos > currentSize ) {
+        throw IndexOutOfBoundsException(
+            String("Index: ") + String::valueOf(pos) + ", Size: " + String::valueOf(currentSize));
+    }
+    if ( &other == this ) {
+        const ArrayList<T> copy(other);
+        return addAll(pos, copy);
+    }
+    const long int count = other.currentSize;
+    if ( count == 0 ) {
+        return false;
+    }
+    ensureCapacity(currentSize + count);
+    for ( long int i = currentSize - 1; i >= pos; i-- ) {
+        Data[i + count] = Data[i];
+    }
+    for ( long int j = 0; j < count; j++ ) {
+        Data[pos + j] = other.Data[j];
+    }
+    currentSize += count;
+    return true;
+}
+
+template <class T> bool
 ArrayList<T>::equals(const ArrayList<T> &other) const {
     if ( currentSize != other.currentSize ) {
         return false;

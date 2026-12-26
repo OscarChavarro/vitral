@@ -35,6 +35,13 @@ System::currentTimeMillis() {
     return static_cast<long long>(now.tv_sec) * 1000LL + now.tv_nsec / 1000000;
 }
 
+java::String
+System::getenv(const java::String& name) {
+    /// BORROW: the environment of the process; valid in this function; never deleted here.
+    const char *valueRef = std::getenv(name.c_str());
+    return java::String(valueRef == nullptr ? "" : valueRef);
+}
+
 namespace {
 
 java::TreeMap<java::String, java::String>& properties()

@@ -4,6 +4,7 @@
 #include "java/lang/Thread.h"
 #include "java/util/concurrent/atomic/AtomicBoolean.h"
 #include "java/util/concurrent/atomic/AtomicInteger.h"
+#include "java/util/concurrent/atomic/AtomicLong.h"
 #include "java/util/concurrent/atomic/AtomicReference.h"
 
 TEST(AtomicIntegerTest, ReturnsTheValueBeforeOrAfterAsTheNameSays)
@@ -57,6 +58,20 @@ TEST(AtomicBooleanTest, StartsFalseAndExchanges)
     EXPECT_TRUE(flag.compareAndSet(true, false));
     flag.setRelease(true);
     EXPECT_TRUE(flag.getAcquire());
+}
+
+TEST(AtomicLongTest, ReadsWhatIsWrittenWithEachModeOfAccess)
+{
+    const long long big = 1LL << 40;
+    java::AtomicLong number(5);
+    EXPECT_EQ(number.getPlain(), 5);
+    number.setPlain(big);
+    EXPECT_EQ(number.getPlain(), big);
+    number.setOpaque(-2);
+    EXPECT_EQ(number.getOpaque(), -2);
+    number.setRelease(7);
+    EXPECT_EQ(number.getAcquire(), 7);
+    EXPECT_EQ(number.get(), 7);
 }
 
 TEST(AtomicReferenceTest, StartsNullAndComparesIdentity)

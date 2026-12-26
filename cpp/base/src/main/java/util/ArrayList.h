@@ -134,6 +134,16 @@ namespace java {
         bool addAll(const ArrayList &other);
 
         /**
+        As Java `ArrayList.addAll(int, Collection)`: inserts the elements of
+        `other` in their order before the element `pos`; `pos == size()`
+        appends them, and `list.addAll(pos, list)` inserts a copy of the list.
+        @throws IndexOutOfBoundsException when `pos < 0` or `pos > size()`; the
+        list is left unchanged
+        @return true if this list changed
+        */
+        bool addAll(long int pos, const ArrayList &other);
+
+        /**
         @return true if both lists have equal (`Objects.equals`) elements in the same
         order (Java `List.equals`)
         */

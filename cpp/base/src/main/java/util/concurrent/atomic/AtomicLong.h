@@ -5,7 +5,8 @@ namespace java {
 
 /**
 Emulation of `java.util.concurrent.atomic.AtomicLong`, over the atomic
-builtins of the compiler (sequentially consistent, as Java volatile).
+builtins of the compiler: the methods without a mode in their name are
+sequentially consistent, as the volatile variables of Java.
 */
 class AtomicLong {
 private:
@@ -26,6 +27,13 @@ public:
     long long addAndGet(long long delta) { return __atomic_add_fetch(&value_, delta, __ATOMIC_SEQ_CST); }
     long long getAndAdd(long long delta) { return __atomic_fetch_add(&value_, delta, __ATOMIC_SEQ_CST); }
     long long getAndSet(long long value) { return __atomic_exchange_n(&value_, value, __ATOMIC_SEQ_CST); }
+
+    long long getPlain() const { return __atomic_load_n(&value_, __ATOMIC_RELAXED); }
+    long long getOpaque() const { return __atomic_load_n(&value_, __ATOMIC_RELAXED); }
+    long long getAcquire() const { return __atomic_load_n(&value_, __ATOMIC_ACQUIRE); }
+    void setPlain(long long value) { __atomic_store_n(&value_, value, __ATOMIC_RELAXED); }
+    void setOpaque(long long value) { __atomic_store_n(&value_, value, __ATOMIC_RELAXED); }
+    void setRelease(long long value) { __atomic_store_n(&value_, value, __ATOMIC_RELEASE); }
 
     bool compareAndSet(long long expectedValue, long long newValue)
     {

@@ -34,6 +34,13 @@ class System {
                                     const java::String& defaultValue);
 
     /**
+    @param name name of a variable of the environment
+    @return its value, or an empty string if it is not set (Java returns
+    null)
+    */
+    static java::String getenv(const java::String& name);
+
+    /**
     Sets a system property (as `-Dkey=value` does in Java).
     @param key name of the property
     @param value value of the property
