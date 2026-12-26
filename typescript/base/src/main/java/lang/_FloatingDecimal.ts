@@ -7,8 +7,8 @@ once (`jdk.internal.math.FloatingDecimal`).
 The literal has already been validated and trimmed by `Double.parseDouble`;
 the optional `f`/`F`/`d`/`D` suffix may still be present.
 
-It also writes the text of `Double.toString` and `Float.toString` from the
-significant digits of a finite, nonzero value.
+It also writes the texts of `Double.toString` and `Float.toString`, digit by
+digit the ones of the JDK 17.
 */
 
 const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?[fFdD]?$/;
@@ -83,103 +83,186 @@ export function roundToBinary32(negative: boolean, numerator: bigint, denominato
     return sign * (magnitude > 3.4028234663852886e38 ? Infinity : magnitude);
 }
 
+const LOG10_OF_2 = 0.301029995663981;
+
+/** Largest exponent of an integer that fits in a `long`. */
+const MAX_INTEGER_EXPONENT = 62;
+
+/** A binary format: the bits of its mantissa and the exponent of its smallest normal number. */
+export interface BinaryFormat {
+    readonly precision: number;
+    readonly minExponent: number;
+}
+
+export const BINARY64: BinaryFormat = { precision: 53, minExponent: -1022 };
+export const BINARY32: BinaryFormat = { precision: 24, minExponent: -126 };
+
 /**
-The text that Java's `Double.toString` and `Float.toString` give for a
-finite, nonzero value: plain notation from 10^-3 (inclusive) to 10^7
-(exclusive), computerized scientific notation ("1.0E10") outside it, and
-always at least one digit after the point.
-@param negative true for a negative value
-@param digits the significant digits, without leading or trailing zeros
-except for a single "0"
-@param exponent the decimal exponent of the first digit
-@param magnitude the absolute value, to choose the notation
+@return bits of 5^power, as the table of the JDK: exact up to 26, and an
+upper bound for the larger ones
 */
-export function javaDecimalText(negative: boolean, digits: string, exponent: number, magnitude: number): string {
-    const sign = negative ? "-" : "";
-    if (magnitude >= 1e-3 && magnitude < 1e7) {
-        if (exponent >= 0) {
-            const integerPart = digits.slice(0, exponent + 1).padEnd(exponent + 1, "0");
-            const fractionPart = digits.slice(exponent + 1);
-            return `${sign}${integerPart}.${fractionPart === "" ? "0" : fractionPart}`;
-        }
-        return `${sign}0.${"0".repeat(-exponent - 1)}${digits}`;
+function bitsOfPowerOf5(power: number): number {
+    if (power === 0) return 0;
+    return power <= 26 ? Math.floor(power * 2.321928094887362) + 1 : power * 3;
+}
+
+/** The last digit plus one, with its carry. */
+function roundUp(digits: string, exponent: number): { digits: string; exponent: number } {
+    const kept = digits.replace(/9+$/, "");
+    const zeros = "0".repeat(digits.length - kept.length);
+    if (kept === "") {
+        return { digits: "1" + zeros.slice(1), exponent: exponent + 1 };
     }
-    const fractionPart = digits.slice(1);
-    return `${sign}${digits.charAt(0)}.${fractionPart === "" ? "0" : fractionPart}E${exponent}`;
+    return { digits: kept.slice(0, -1) + String(Number(kept.slice(-1)) + 1) + zeros, exponent };
 }
 
 /**
-The significant digits that Java's `toString` (JDK 19 and later) writes for
-a finite, positive value: among the decimals that round to it, those of
-minimal length, or of length 1 or 2 when the minimal length is 1, the
-closest to the value.
-@param magnitude the value
-@param maximumDigits the digits that always identify a value of its format
-(17 for binary64, 9 for binary32)
-@param identifies true if the decimal text reads back as the value
-@return the digits, without the decimal point, and the decimal exponent of
-the first one
+The digits of an integer, without the ones that its format does not tell
+apart.
 */
-export function shortestDigits(
-    magnitude: number,
-    maximumDigits: number,
-    identifies: (text: string) => boolean,
-): { digits: string; exponent: number } {
-    for (let precision = 2; precision < maximumDigits; precision++) {
-        for (const text of closestDecimals(magnitude, precision)) {
-            if (identifies(text)) {
-                return splitExponential(text);
-            }
-        }
-    }
-    return splitExponential(magnitude.toExponential(maximumDigits - 1));
+function integerDigits(integer: bigint, insignificantDigits: number): { digits: string; exponent: number } {
+    const step = 10n ** BigInt(insignificantDigits);
+    const text = String((integer + step / 2n) / step);
+    return { digits: text.replace(/(?<=.)0+$/, ""), exponent: text.length + insignificantDigits };
 }
 
 /**
-The decimals of the given number of significant digits closest to a value,
-as `toExponential` texts: one, or two when the value is halfway between
-them, the one with an even last digit first (`toExponential` gives the
-larger one).
+The significant digits that the JDK 17 writes for a finite, positive value,
+0.ddd * 10^exponent. They are not always the shortest ones: 2.0E23 is written
+as 1.9999999999999998E23 (the JDK 19 changed it).
 */
-function closestDecimals(magnitude: number, precision: number): string[] {
-    const rounded = magnitude.toExponential(precision - 1);
-    const longer = magnitude.toExponential(precision);
-    const [longerMantissa] = longer.split("e");
-    if (!longerMantissa!.endsWith("5") || !isExactly(magnitude, longer)) {
-        return [rounded];
-    }
-    const [mantissa, exponentText] = rounded.split("e");
-    const lastDigit = Number(mantissa!.charAt(mantissa!.length - 1));
-    if (lastDigit % 2 === 0) {
-        return [rounded];
-    }
-    // The last digit is odd, so the smaller decimal only changes it
-    const smaller = mantissa!.slice(0, -1) + String(lastDigit - 1) + "e" + exponentText;
-    return [smaller, rounded];
-}
-
-/**
-@return true if the `toExponential` text is exactly the value
-*/
-function isExactly(magnitude: number, text: string): boolean {
-    const [mantissa, exponentText] = text.split("e");
-    const fraction = mantissa!.split(".")[1] ?? "";
-    const decimalDigits = BigInt(mantissa!.replace(".", ""));
-    const decimalExponent = Number(exponentText) - fraction.length;
-
+function decimalDigits(magnitude: number, format: BinaryFormat): { digits: string; exponent: number } {
+    // magnitude = mantissa * 2^scale, with an odd mantissa
     const view = new DataView(new ArrayBuffer(8));
     view.setFloat64(0, magnitude);
     const bits = view.getBigUint64(0);
     const biasedExponent = Number((bits >> 52n) & 0x7ffn);
-    const fractionBits = bits & 0xfffffffffffffn;
-    const binaryDigits = biasedExponent === 0 ? fractionBits : fractionBits | (1n << 52n);
-    const binaryExponent = (biasedExponent === 0 ? 1 : biasedExponent) - 1075;
+    const fractionBits52 = bits & 0xfffffffffffffn;
+    let mantissa = biasedExponent === 0 ? fractionBits52 : fractionBits52 | (1n << 52n);
+    let scale = (biasedExponent === 0 ? 1 : biasedExponent) - 1075;
+    while ((mantissa & 1n) === 0n) {
+        mantissa >>= 1n;
+        scale++;
+    }
+    const mantissaBits = bitLength(mantissa);
+    const binaryExponent = scale + mantissaBits - 1;
+    const significantBits =
+        binaryExponent < format.minExponent
+            ? format.precision - (format.minExponent - binaryExponent)
+            : format.precision;
 
-    const left =
-        binaryDigits * 2n ** BigInt(Math.max(binaryExponent, 0)) * 10n ** BigInt(Math.max(-decimalExponent, 0));
-    const right =
-        decimalDigits * 10n ** BigInt(Math.max(decimalExponent, 0)) * 2n ** BigInt(Math.max(-binaryExponent, 0));
-    return left === right;
+    const fractionBits = Math.max(0, -scale);
+    if (fractionBits === 0 && binaryExponent <= MAX_INTEGER_EXPONENT) {
+        const unknownBits = binaryExponent - significantBits - 1;
+        return integerDigits(mantissa << BigInt(scale), unknownBits > 1 ? Math.floor(unknownBits * LOG10_OF_2) : 0);
+    }
+
+    // The value is numerator / denominator * 10^decimalExponent, and
+    // halfStep / denominator is half of the distance to the next number of
+    // the format
+    const fraction = Number(mantissa) / 2 ** (mantissaBits - 1);
+    let decimalExponent = Math.floor((fraction - 1.5) * 0.289529654 + 0.176091259 + binaryExponent * LOG10_OF_2);
+    const numeratorPower5 = Math.max(0, -decimalExponent);
+    const denominatorPower5 = Math.max(0, decimalExponent);
+    let numeratorPower2 = numeratorPower5 + fractionBits + binaryExponent;
+    let denominatorPower2 = denominatorPower5 + fractionBits;
+    let halfStepPower2 = numeratorPower2 - significantBits;
+    numeratorPower2 -= mantissaBits - 1;
+    const commonPower2 = Math.min(numeratorPower2, denominatorPower2);
+    numeratorPower2 -= commonPower2;
+    denominatorPower2 -= commonPower2;
+    halfStepPower2 -= commonPower2;
+    if (mantissaBits === 1) {
+        // The number before a power of 2 is at half of the distance
+        halfStepPower2--;
+    }
+    if (halfStepPower2 < 0) {
+        numeratorPower2 -= halfStepPower2;
+        denominatorPower2 -= halfStepPower2;
+        halfStepPower2 = 0;
+    }
+
+    // The JDK uses `int` or `long` for the numbers that fit in them, but the
+    // half step and the sum may overflow in the last digit, and then this
+    // gives the digit of the JDK too
+    const usedBits = Math.max(
+        mantissaBits + numeratorPower2 + bitsOfPowerOf5(numeratorPower5),
+        denominatorPower2 + 1 + bitsOfPowerOf5(denominatorPower5 + 1),
+    );
+    const integerBits = usedBits < 32 ? 32 : usedBits < 64 ? 64 : 0;
+
+    let numerator = (mantissa * 5n ** BigInt(numeratorPower5)) << BigInt(numeratorPower2);
+    const denominator = (5n ** BigInt(denominatorPower5)) << BigInt(denominatorPower2);
+    let halfStep = (5n ** BigInt(numeratorPower5)) << BigInt(halfStepPower2);
+    const tenDenominators = denominator * 10n;
+
+    let digits = "";
+    let isLow = false;
+    let isHigh = false;
+    let isFirst = true;
+    while (isFirst || (!isLow && !isHigh)) {
+        const digit = numerator / denominator;
+        numerator = (numerator - digit * denominator) * 10n;
+        halfStep *= 10n;
+        if (integerBits !== 0) {
+            halfStep = BigInt.asIntN(integerBits, halfStep);
+        }
+        if (halfStep <= 0n) {
+            isLow = true;
+            isHigh = true;
+        } else {
+            isLow = numerator < halfStep;
+            const upper = numerator + halfStep;
+            isHigh = integerBits === 0 ? upper >= tenDenominators : BigInt.asIntN(integerBits, upper) > tenDenominators;
+        }
+        if (isFirst && digit === 0n && !isHigh) {
+            decimalExponent--;
+        } else {
+            digits += String(digit);
+        }
+        if (isFirst && (decimalExponent < -3 || decimalExponent >= 8)) {
+            // At least two digits in the scientific notation
+            isLow = false;
+            isHigh = false;
+        }
+        isFirst = false;
+    }
+
+    const exponent = decimalExponent + 1;
+    if (isHigh) {
+        const twice = numerator * 2n;
+        const isLastOdd = Number(digits.slice(-1)) % 2 === 1;
+        if (!isLow || twice > tenDenominators || (twice === tenDenominators && isLastOdd)) {
+            return roundUp(digits, exponent);
+        }
+    }
+    return { digits, exponent };
+}
+
+/**
+The text that `Double.toString` and `Float.toString` give in the JDK 17:
+plain notation from 10^-3 (inclusive) to 10^7 (exclusive), computerized
+scientific notation ("1.0E10") outside it, and always at least one digit
+after the point.
+@param value a number of the format
+*/
+export function javaDecimalText(value: number, format: BinaryFormat): string {
+    if (Number.isNaN(value)) return "NaN";
+    const sign = value < 0 || Object.is(value, -0) ? "-" : "";
+    const magnitude = Math.abs(value);
+    if (magnitude === 0) return `${sign}0.0`;
+    if (magnitude === Infinity) return `${sign}Infinity`;
+
+    const { digits, exponent } = decimalDigits(magnitude, format);
+    if (exponent > 0 && exponent < 8) {
+        const fractionPart = digits.slice(exponent);
+        return `${sign}${digits.slice(0, exponent).padEnd(exponent, "0")}.${fractionPart === "" ? "0" : fractionPart}`;
+    }
+    if (exponent <= 0 && exponent > -3) {
+        return `${sign}0.${"0".repeat(-exponent)}${digits}`;
+    }
+    const fractionPart = digits.slice(1);
+    return `${sign}${digits.charAt(0)}.${fractionPart === "" ? "0" : fractionPart}E${exponent - 1}`;
 }
 
 /**

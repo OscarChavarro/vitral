@@ -1,6 +1,15 @@
 import { OutputStream } from "./OutputStream.js";
-export class DataOutputStream {
-    public constructor(private readonly output: OutputStream) {}
+/** `java.io.DataOutputStream`: writes primitive values to a stream, big endian. */
+export class DataOutputStream extends OutputStream {
+    public constructor(private readonly output: OutputStream) {
+        super();
+    }
+    public override write(value: number): void {
+        this.output.write(value);
+    }
+    public override writeBytes(buffer: Uint8Array, offset = 0, length = buffer.length - offset): void {
+        this.output.writeBytes(buffer, offset, length);
+    }
     public writeByte(value: number): void {
         this.output.write(value);
     }
@@ -14,10 +23,11 @@ export class DataOutputStream {
         const unsigned = BigInt.asUintN(64, value);
         for (let shift = 56n; shift >= 0n; shift -= 8n) this.writeByte(Number((unsigned >> shift) & 0xffn));
     }
-    public flush(): void {
+    public override flush(): void {
         this.output.flush();
     }
-    public close(): void {
+    public override close(): void {
+        this.output.flush();
         this.output.close();
     }
 }

@@ -1,5 +1,5 @@
 import { NumberFormatException } from "./NumberFormatException.js";
-import { javaDecimalText, splitExponential } from "./_FloatingDecimal.js";
+import { BINARY64, javaDecimalText } from "./_FloatingDecimal.js";
 
 /** Java double helpers, including lossless IEEE-754 bit conversions. */
 export class Double {
@@ -91,28 +91,11 @@ export class Double {
         return Number((bits ^ (bits >> 32n)) & 0xffff_ffffn) | 0;
     }
     /**
-     * Java's `Double.toString` layout: a plain decimal with at least one
-     * fraction digit when the magnitude is in [1e-3, 1e7), and the
-     * `<digit>.<digits>E<exponent>` computerized scientific form otherwise.
-     * JavaScript instead drops the trailing `.0`, writes `1e-7` in lower case,
-     * and keeps plain notation up to 1e21.
-     *
-     * The significant digits are the shortest ones that round-trip, which is
-     * what both runtimes compute; the pre-19 Java implementation emits one
-     * extra digit for a small set of values, and that residual difference is
-     * not reproduced here.
-     */
+    Java's `Double.toString`, with the digits of the JDK 17: a plain decimal
+    with at least one fraction digit when the magnitude is in [1e-3, 1e7), and
+    the `<digit>.<digits>E<exponent>` computerized scientific form otherwise.
+    */
     public static toString(value: number): string {
-        if (Number.isNaN(value)) return "NaN";
-        if (value === Infinity) return "Infinity";
-        if (value === -Infinity) return "-Infinity";
-        if (value === 0) return Object.is(value, -0) ? "-0.0" : "0.0";
-
-        const magnitude = Math.abs(value);
-        const shortest = splitExponential(magnitude.toExponential());
-        // One significant digit: Java picks the closest of length 1 or 2
-        const { digits, exponent } =
-            shortest.digits.length === 1 ? splitExponential(magnitude.toExponential(1)) : shortest;
-        return javaDecimalText(value < 0, digits, exponent, magnitude);
+        return javaDecimalText(value, BINARY64);
     }
 }

@@ -1,3 +1,4 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { Objects } from "../util/Objects.js";
 import { IOException } from "./IOException.js";
 import { Reader } from "./Reader.js";
@@ -22,13 +23,20 @@ export class StringReader extends Reader {
         for (let i = 0; i < count; i++) destination[offset + i] = this.text.charAt(this.offset++);
         return count;
     }
+    /**
+    @param count characters to skip; a negative one goes back
+    @return the characters skipped, negative when it went back; 0 at the end of the text, as in Java
+    */
     public skip(count: number): number {
         this.requireOpen();
-        const moved = globalThis.Math.max(0, globalThis.Math.min(count, this.text.length - this.offset));
+        if (this.offset >= this.text.length) return 0;
+        const moved = globalThis.Math.max(-this.offset, globalThis.Math.min(count, this.text.length - this.offset));
         this.offset += moved;
         return moved;
     }
-    public mark(): void {
+    /** @param readAheadLimit only checked: the whole text is in memory */
+    public mark(readAheadLimit = 0): void {
+        if (readAheadLimit < 0) throw new IllegalArgumentException("Read-ahead limit < 0");
         this.requireOpen();
         this.markOffset = this.offset;
     }

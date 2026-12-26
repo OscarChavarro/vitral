@@ -27,7 +27,7 @@ export class Date {
         return other instanceof Date && this.timeValue === other.timeValue;
     }
     public hashCode(): number {
-        return (this.timeValue ^ (this.timeValue / 0x1_0000_0000)) | 0;
+        return (this.timeValue ^ globalThis.Math.floor(this.timeValue / 0x1_0000_0000)) | 0;
     }
     public clone(): Date {
         return new Date(this.timeValue);

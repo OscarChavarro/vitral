@@ -11,7 +11,8 @@ export class PatternSyntaxException extends IllegalArgumentException {
         if (index >= 0) message += " near index " + index;
         message += "\n" + regex;
         if (index >= 0 && regex !== null && index < regex.length) {
-            message += "\n" + " ".repeat(index) + "^";
+            // As the JDK 17, it keeps the tabs, so that the mark is under its character
+            message += "\n" + regex.substring(0, index).replace(/[^\t]/g, " ") + "^";
         }
         super(message);
         this.name = "PatternSyntaxException";

@@ -21,6 +21,12 @@ export class StackTraceElement {
         return this.lineNumber === -2;
     }
     public toString(): string {
-        return `${this.className}.${this.methodName}(${this.fileName === undefined ? "Unknown Source" : this.lineNumber < 0 ? this.fileName : `${this.fileName}:${this.lineNumber}`})`;
+        let place = "Unknown Source";
+        if (this.isNativeMethod()) {
+            place = "Native Method";
+        } else if (this.fileName !== undefined) {
+            place = this.lineNumber < 0 ? this.fileName : `${this.fileName}:${this.lineNumber}`;
+        }
+        return `${this.className}.${this.methodName}(${place})`;
     }
 }

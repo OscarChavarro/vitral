@@ -34,11 +34,11 @@ describe("DoubleTest", () => {
         }
     });
 
-    it("writes the shortest digits, two when one would do", () => {
+    it("writes two digits when one would do", () => {
         // Action
         const texts = [0.1, 2, 1e-5, 1e23, 1234567.5, -0.0, Number.MIN_VALUE].map((value) => Double.toString(value));
 
         // Assert
-        expect(texts).toEqual(["0.1", "2.0", "1.0E-5", "1.0E23", "1234567.5", "-0.0", "4.9E-324"]);
+        expect(texts).toEqual(["0.1", "2.0", "1.0E-5", "9.999999999999999E22", "1234567.5", "-0.0", "4.9E-324"]);
     });
 });

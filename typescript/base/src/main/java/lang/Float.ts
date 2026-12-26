@@ -1,5 +1,5 @@
 import { Double } from "./Double.js";
-import { exactLiteralValue, javaDecimalText, roundToBinary32, shortestDigits } from "./_FloatingDecimal.js";
+import { BINARY32, exactLiteralValue, javaDecimalText, roundToBinary32 } from "./_FloatingDecimal.js";
 
 /** Java float helpers. Every returned float value is rounded to IEEE-754 binary32. */
 export class Float {
@@ -83,21 +83,12 @@ export class Float {
         return Float.floatToIntBits(value);
     }
     /**
-    The shortest decimal text that `parseFloat` reads back as the same float,
-    as Java's `Float.toString` writes it ("0.1" for `0.1f`, not the digits of
-    the binary64 value of the float). As `Double.toString`, it follows the
-    JDK 19 specification; the earlier JDKs write one more digit for some
-    values.
+    Java's `Float.toString`, with the digits of the JDK 17: a decimal text that
+    `parseFloat` reads back as the same float ("0.1" for `0.1f`, not the digits
+    of the binary64 value of the float).
     @param value the value, rounded to binary32 first
     */
     public static toString(value: number): string {
-        if (Number.isNaN(value)) return "NaN";
-        if (value === Infinity) return "Infinity";
-        if (value === -Infinity) return "-Infinity";
-        const rounded = Math.fround(value);
-        if (rounded === 0) return Object.is(rounded, -0) ? "-0.0" : "0.0";
-        const magnitude = Math.abs(rounded);
-        const { digits, exponent } = shortestDigits(magnitude, 9, (text) => Math.fround(Number(text)) === magnitude);
-        return javaDecimalText(rounded < 0, digits, exponent, magnitude);
+        return javaDecimalText(Math.fround(value), BINARY32);
     }
 }
