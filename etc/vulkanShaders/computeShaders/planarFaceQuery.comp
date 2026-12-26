@@ -1,0 +1,74 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+//
+// Answers a list of rays with planarFaceHierarchy.glsl alone, for the
+// differential test against PlanarFaceTable (`VulkanPlanarFaceTest`). The
+// table of faces does not begin at zero, as in a program with other data.
+
+#define PLANAR_FACE_NUMBERS 5
+#define PLANAR_FACE_INTEGERS 3
+#include "geometry/planarFaceHierarchy.glsl"
+
+layout(local_size_x = 32) in;
+
+// Origin, direction, tMin, tMax, whether each side is accepted (front, back)
+// and three excluded faces
+layout(std430, set = 0, binding = 5) readonly buffer QueryTable {
+    real queries[];
+};
+layout(std430, set = 0, binding = 6) writeonly buffer AnswerTable {
+    real answers[];
+};
+
+layout(push_constant) uniform QueryConstants {
+    int kind;
+    int count;
+    int target; // Not used
+} query;
+
+const int QUERY_SIZE = 13;
+const int ANSWER_SIZE = 8;
+
+const int CLOSEST_HIT = 0;
+
+rvec3 readQuery3(int i)
+{
+    return rvec3(queries[i], queries[i + 1], queries[i + 2]);
+}
+
+void main()
+{
+    int index = int(gl_GlobalInvocationID.x);
+    if ( index >= query.count ) return;
+    int first = QUERY_SIZE * index;
+    int answer = ANSWER_SIZE * index;
+    rvec3 o = readQuery3(first);
+    rvec3 d = readQuery3(first + 3);
+    real tMin = queries[first + 6];
+    real tMax = queries[first + 7];
+    bool front = queries[first + 8] != real(0);
+    bool back = queries[first + 9] != real(0);
+    ivec3 excluded = ivec3(int(queries[first + 10]), int(queries[first + 11]), int(queries[first + 12]));
+    if ( query.kind != CLOSEST_HIT ) {
+        answers[answer] = real(faceHierarchyAnyHitExcluding(o, d, front, back, tMin, tMax, excluded) ? 1 : 0);
+        return;
+    }
+    FaceHit hit;
+    bool found = faceHierarchyClosestHitExcluding(o, d, front, back, tMin, tMax, excluded, hit);
+    answers[answer] = real(found ? hit.face : -1);
+    if ( !found ) return;
+    answers[answer + 1] = real(hit.side);
+    answers[answer + 2] = hit.t;
+    answers[answer + 3] = hit.point.x;
+    answers[answer + 4] = hit.point.y;
+    answers[answer + 5] = hit.point.z;
+    answers[answer + 6] = hit.u;
+    answers[answer + 7] = hit.v;
+}

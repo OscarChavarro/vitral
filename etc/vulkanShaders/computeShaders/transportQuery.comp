@@ -1,0 +1,106 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+//
+// Answers a list of queries with the modules of light transport alone, for
+// their differential tests against the CPU (`VulkanTransportTest`): sampling,
+// camera rays, Phong scattering and Galerkin bases.
+
+// The camera and the materials do not begin at zero, as in a program with
+// other data before them
+#define CAMERA_RAY_NUMBERS 2
+#include "camera/cameraRays.glsl"
+#define PHONG_NUMBER(i) numbers[i]
+#include "material/phongScattering.glsl"
+#include "numericalAnalysis/rand48.glsl"
+#include "numericalAnalysis/splitMix64.glsl"
+#include "globalIllumination/galerkinBasis.glsl"
+
+layout(local_size_x = 32) in;
+
+layout(std430, set = 0, binding = 5) readonly buffer QueryTable {
+    real queries[];
+};
+layout(std430, set = 0, binding = 6) writeonly buffer AnswerTable {
+    real answers[];
+};
+
+layout(push_constant) uniform QueryConstants {
+    int kind;
+    int count;
+    int target; // The first number of the material
+} query;
+
+const int QUERY_SIZE = 12;
+const int ANSWER_SIZE = 16;
+
+const int RAND48 = 0;          // Three words of the state, steps to skip
+const int STRATIFIED = 1;      // Sequence, divisions
+const int CAMERA_RAY = 2;      // Viewport position
+const int PHONG = 3;           // Normal, incoming, outgoing, two variates, roulette
+const int GALERKIN_BASIS = 4;  // Function, u, v
+
+void writeVector(int first, rvec3 v)
+{
+    answers[first] = v.x;
+    answers[first + 1] = v.y;
+    answers[first + 2] = v.z;
+}
+
+rvec3 readQuery3(int i)
+{
+    return rvec3(queries[i], queries[i + 1], queries[i + 2]);
+}
+
+void main()
+{
+    int index = int(gl_GlobalInvocationID.x);
+    if ( index >= query.count ) return;
+    int q = QUERY_SIZE * index;
+    int answer = ANSWER_SIZE * index;
+    switch ( query.kind ) {
+      case RAND48: {
+        uint64_t state = rand48State(uint(queries[q]), uint(queries[q + 1]), uint(queries[q + 2]));
+        state = rand48Skip(state, uint64_t(uint(queries[q + 3])));
+        for ( int i = 0; i < 4; i++ ) answers[answer + i] = rand48Next(state);
+        break;
+      }
+      case STRATIFIED: {
+        // The strata of the object, and one sample more
+        splitMixStart(uint(queries[q]));
+        ivec2 divisions = ivec2(int(queries[q + 1]), int(queries[q + 2]));
+        int samples = min(divisions.x * divisions.y + 1, ANSWER_SIZE / 2);
+        for ( int i = 0; i < samples; i++ ) {
+            rvec2 x = stratifiedSample(i, divisions);
+            answers[answer + 2 * i] = x.x;
+            answers[answer + 2 * i + 1] = x.y;
+        }
+        break;
+      }
+      case CAMERA_RAY:
+        writeVector(answer, cameraEye());
+        writeVector(answer + 3, cameraRawDirection(queries[q], queries[q + 1]));
+        writeVector(answer + 6, cameraDirection(queries[q], queries[q + 1]));
+        break;
+      case PHONG: {
+        rvec3 normal = readQuery3(q);
+        rvec3 incoming = readQuery3(q + 3);
+        rvec3 outgoing = readQuery3(q + 6);
+        real density;
+        writeVector(answer, phongScatteringSample(query.target, normal, incoming, queries[q + 11] != real(0),
+            queries[q + 9], queries[q + 10], density));
+        answers[answer + 3] = density;
+        real survival;
+        answers[answer + 4] = phongScatteringDensity(query.target, normal, incoming, outgoing, survival);
+        answers[answer + 5] = survival;
+        writeVector(answer + 6, phongScatteringEvaluate(query.target, normal, incoming, outgoing));
+        writeVector(answer + 9, phongEmissionEvaluate(query.target, normal, outgoing));
+        break;
+      }
+      case GALERKIN_BASIS:
+        answers[answer] = galerkinQuadrilateralBasis(int(queries[q]), queries[q + 1], queries[q + 2]);
+        answers[answer + 1] = galerkinTriangleBasis(int(queries[q]), queries[q + 1], queries[q + 2]);
+        break;
+    }
+}

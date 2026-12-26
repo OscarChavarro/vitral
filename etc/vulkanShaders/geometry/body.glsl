@@ -20,6 +20,9 @@ const int CSG_CROSSING_MEMBERSHIP = 1;
 const int CSG_HEADER_SIZE = 5;
 const int CSG_LEAF_SIZE = 3;
 const int CSG_CONDITION_SIZE = 3;
+// The evaluators that keep the crossings of all the leaves, and a bit for each
+// one, serve up to this size; the ones of larger solids keep only the
+// crossings of one leaf
 const int CSG_MAXIMUM_LEAVES = 32;
 const int CSG_MUST_CONTAIN = 1;
 const int CSG_SINGLE_LEAF = 2;
@@ -27,7 +30,11 @@ const int CSG_UNION = -1;
 const int CSG_INTERSECTION = -2;
 const int CSG_DIFFERENCE = -3;
 
-layout(constant_id = 1) const bool HAS_CSG_BODIES = true;
+// Constructive solids of the scene: 0 none, 1 all with at most
+// CSG_MAXIMUM_LEAVES, 2 of any size
+layout(constant_id = 1) const int CSG_BODIES = 2;
+const bool HAS_CSG_BODIES = CSG_BODIES > 0;
+const bool HAS_LARGE_CSG_BODIES = CSG_BODIES > 1;
 
 struct BodyHit {
     GeometryHit hit; // t along the world ray
@@ -236,10 +243,153 @@ bool intersectCrossingMembership(int csg, rvec3 o, rvec3 d, real tMin, real tMax
     return found;
 }
 
+// Constructive solids of any size --------------------------------------------
+//
+// Nothing is stored for each leaf: every crossing that may be the nearest hit
+// asks where its point is, against the leaves that can change the answer.
+
+// Half of the distance between the two points that see both sides of a
+// boundary, relative to the coordinates: more than the rounding of a crossing
+#ifdef DOUBLE_PRECISION
+const real CSG_SIDE_STEP = 1.0e-11LF;
+#else
+const real CSG_SIDE_STEP = 4.0e-6;
+#endif
+
+// Whether the next leaf of the code cannot change the value on the top of the
+// stack, `CsgMembershipRule::isDecided`
+bool isDecided(int code, int codeSize, int i, uint stack)
+{
+    if ( i == 0 || i + 1 >= codeSize ) return false;
+    int next = integers[code + i + 1];
+    if ( next >= 0 ) return false;
+    return ((stack & 1u) != 0u) == (next == CSG_UNION);
+}
+
+uint combineTop(uint stack, int operation)
+{
+    uint top = stack & 1u;
+    stack >>= 1;
+    if ( operation == CSG_UNION ) return stack | top;
+    if ( operation == CSG_INTERSECTION ) return stack & (~1u | top);
+    return stack & ~top;
+}
+
+// `evaluateMembership` at a point
+bool isInsideAt(int code, int codeSize, rvec3 p, out bool onBoundary)
+{
+    uint stack = 0u;
+    onBoundary = false;
+    for ( int i = 0; i < codeSize; i++ ) {
+        int operation = integers[code + i];
+        if ( operation < 0 ) {
+            stack = combineTop(stack, operation);
+            continue;
+        }
+        bool inside = false;
+        if ( !isDecided(code, codeSize, i, stack) ) {
+            int side = classifyLeaf(operation, p);
+            inside = side != CLASSIFY_OUTSIDE;
+            onBoundary = side == CLASSIFY_BOUNDARY;
+        }
+        else {
+            // The value that leaves the top as it is
+            inside = integers[code + i + 1] == CSG_INTERSECTION;
+        }
+        stack = (stack << 1) | (inside ? 1u : 0u);
+    }
+    return (stack & 1u) != 0u;
+}
+
+// `isKept` for solids of any size
+bool isKeptAt(int leafData, rvec3 p)
+{
+    int condition = integers[leafData + 1];
+    int end = condition + CSG_CONDITION_SIZE * integers[leafData + 2];
+    for ( ; condition < end; condition += CSG_CONDITION_SIZE ) {
+        int flags = integers[condition];
+        bool onBoundary;
+        bool inside = isInsideAt(integers[condition + 1], integers[condition + 2], p, onBoundary);
+        if ( onBoundary && (flags & CSG_SINGLE_LEAF) != 0 ) continue;
+        if ( inside != ((flags & CSG_MUST_CONTAIN) != 0) ) return false;
+    }
+    return true;
+}
+
+// Whether the solid begins or ends where `owner` changes between two points,
+// one at each side: the leaves with a boundary there change with it, as in
+// `CsgRothRayClassifier`
+bool isSolidBoundary(int code, int codeSize, int owner, bool entering, rvec3 before, rvec3 after)
+{
+    uint stackBefore = 0u;
+    uint stackAfter = 0u;
+    for ( int i = 0; i < codeSize; i++ ) {
+        int operation = integers[code + i];
+        if ( operation < 0 ) {
+            stackBefore = combineTop(stackBefore, operation);
+            stackAfter = combineTop(stackAfter, operation);
+            continue;
+        }
+        bool insideBefore = !entering;
+        bool insideAfter = entering;
+        if ( operation != owner ) {
+            bool neutral = i + 1 < codeSize && integers[code + i + 1] == CSG_INTERSECTION;
+            insideBefore = isDecided(code, codeSize, i, stackBefore) ? neutral :
+                classifyLeaf(operation, before) != CLASSIFY_OUTSIDE;
+            insideAfter = isDecided(code, codeSize, i, stackAfter) ? neutral :
+                classifyLeaf(operation, after) != CLASSIFY_OUTSIDE;
+        }
+        stackBefore = (stackBefore << 1) | (insideBefore ? 1u : 0u);
+        stackAfter = (stackAfter << 1) | (insideAfter ? 1u : 0u);
+    }
+    return ((stackBefore ^ stackAfter) & 1u) != 0u;
+}
+
+bool intersectLargeCsg(int csg, rvec3 o, rvec3 d, real tMin, real tMax, inout BodyHit hit)
+{
+    int code = integers[csg + 3];
+    int codeSize = integers[csg + 4];
+    bool isRoth = integers[csg] == CSG_ROTH;
+    real directionSize = length(d);
+    if ( !(directionSize > real(0)) ) return false;
+    real originSize = length(o) / directionSize;
+    real best = tMax;
+    bool found = false;
+    for ( int i = 0; i < csgLeafCount; i++ ) {
+        BodyRecord leaf = bodyRecords[csgFirstLeaf + i];
+        int leafData = csg + CSG_HEADER_SIZE + CSG_LEAF_SIZE * i;
+        rvec3 localOrigin;
+        rvec3 localDirection;
+        real size = toLocalRay(leaf.placement, o, d, localOrigin, localDirection);
+        if ( !(size > real(0)) ) continue;
+        clearCrossings();
+        geometryCollectCrossings(leaf.geometry, localOrigin, localDirection, real(0));
+        if ( crossingOverflow ) return false;
+        for ( int k = 0; k < crossingCount; k++ ) {
+            real t = crossingT[k] / size;
+            if ( !(t > tMin && t < best) ) continue;
+            if ( isRoth ) {
+                real side = CSG_SIDE_STEP * (originSize + t);
+                if ( !isSolidBoundary(code, codeSize, i, crossingEntering[k], o + (t - side) * d,
+                         o + (t + side) * d) ) continue;
+            }
+            else if ( !isKeptAt(leafData, o + t * d) ) continue;
+            best = t;
+            found = true;
+            acceptCsgHit(k, i, integers[leafData] != 0, hit);
+            hit.hit.t = t;
+        }
+    }
+    return found;
+}
+
 bool intersectCsg(int csg, rvec3 o, rvec3 d, real tMin, real tMax, inout BodyHit hit)
 {
     csgLeafCount = integers[csg + 1];
     csgFirstLeaf = integers[csg + 2];
+    if ( HAS_LARGE_CSG_BODIES && csgLeafCount > CSG_MAXIMUM_LEAVES ) {
+        return intersectLargeCsg(csg, o, d, tMin, tMax, hit);
+    }
     if ( integers[csg] == CSG_ROTH ) return intersectRoth(csg, o, d, tMin, tMax, hit);
     return intersectCrossingMembership(csg, o, d, tMin, tMax, hit);
 }
