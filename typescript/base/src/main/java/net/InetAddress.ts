@@ -1,24 +1,29 @@
+import type { _HostNameService } from "./_HostNameService.js";
 import { UnknownHostException } from "./UnknownHostException.js";
 
 /**
 Emulation of `java.net.InetAddress`: the IP address of a host. It is
 immutable.
 
-Deviation from Java: only IPv4 addresses (`java.net.Inet4Address`), and the
-name of the host is not kept. Finding the address of a name needs the name
-service of the system, which this platform-neutral package does not have:
+Deviation from Java: only IPv4 addresses (`java.net.Inet4Address`), and what
+the name service answers is not kept: `getLocalHost` asks every time, and
+`getHostName` too when the address was not made with a name. This
+platform-neutral package does not have the name service of the system:
 `@vitral/fs` installs it when it is loaded. Without it, only the numeric
-addresses and "localhost" are known.
+addresses and "localhost" are known, and this machine is "localhost".
 */
 export class InetAddress {
-    /** Gives the address of a host name as text, or throws UnknownHostException. */
-    private static hostNameResolver: ((host: string) => string) | null = null;
+    private static hostNameService: _HostNameService | null = null;
 
     /** In network byte order. */
     private readonly address: Uint8Array;
 
-    private constructor(a: number, b: number, c: number, d: number) {
-        this.address = Uint8Array.of(a, b, c, d);
+    /** The name that the address was made with, or null. */
+    private readonly hostName: string | null;
+
+    private constructor(address: ArrayLike<number>, hostName: string | null) {
+        this.address = Uint8Array.from(address);
+        this.hostName = hostName;
     }
 
     /**
@@ -30,7 +35,7 @@ export class InetAddress {
         if (addressRef.length !== 4) {
             throw new UnknownHostException("addr is of illegal length");
         }
-        return new InetAddress(addressRef[0]!, addressRef[1]!, addressRef[2]!, addressRef[3]!);
+        return new InetAddress(addressRef, null);
     }
 
     /**
@@ -47,13 +52,16 @@ export class InetAddress {
         if (numeric !== null) {
             return numeric;
         }
-        if (InetAddress.hostNameResolver !== null) {
-            const resolved: InetAddress | null = InetAddress.parseNumericAddress(InetAddress.hostNameResolver(host));
-            if (resolved !== null) {
-                return resolved;
+        if (InetAddress.hostNameService !== null) {
+            const found: InetAddress | null = InetAddress.parseNumericAddress(
+                InetAddress.hostNameService.findAddress(host),
+            );
+            if (found !== null) {
+                // An address in numbers ("127.1") is not a name
+                return /^[\d.]+$/u.test(host) ? found : new InetAddress(found.address, host);
             }
         } else if (host.toLowerCase() === "localhost") {
-            return InetAddress.getLoopbackAddress();
+            return new InetAddress(InetAddress.getLoopbackAddress().address, host);
         }
         throw new UnknownHostException(host + ": Name or service not known");
     }
@@ -62,13 +70,32 @@ export class InetAddress {
     Internal to the packages that have access to the name service of the
     system.
     */
-    public static _setHostNameResolver(resolver: ((host: string) => string) | null): void {
-        InetAddress.hostNameResolver = resolver;
+    public static _setHostNameService(service: _HostNameService | null): void {
+        InetAddress.hostNameService = service;
     }
 
-    /** @return 127.0.0.1 */
+    /**
+    @return the address of this machine: the one of its name in the system
+    @throws UnknownHostException if that name has no address
+    */
+    public static getLocalHost(): InetAddress {
+        const local: string = InetAddress.hostNameService?.getLocalHostName() ?? "localhost";
+        if (local === "localhost") {
+            return InetAddress.getLoopbackAddress();
+        }
+        try {
+            return InetAddress.getByName(local);
+        } catch (exception) {
+            if (exception instanceof UnknownHostException) {
+                throw new UnknownHostException(local + ": " + exception.message, exception);
+            }
+            throw exception;
+        }
+    }
+
+    /** @return localhost, 127.0.0.1 */
     public static getLoopbackAddress(): InetAddress {
-        return new InetAddress(127, 0, 0, 1);
+        return new InetAddress([127, 0, 0, 1], "localhost");
     }
 
     /** @return the address, or null if the text is not of the form a.b.c.d */
@@ -85,6 +112,22 @@ export class InetAddress {
     /// OWN (return): new copy of the address; the caller owns it
     public getAddress(): Uint8Array {
         return this.address.slice();
+    }
+
+    /**
+    @return the name that this address was made with (`getByName`,
+    `getLocalHost`, `getLoopbackAddress`). Without one, the name service is
+    asked for it, which may take time; if it does not know, or the name it
+    gives does not have this address, the address as text
+    */
+    public getHostName(): string {
+        if (this.hostName !== null) {
+            return this.hostName;
+        }
+        if (InetAddress.hostNameService === null) {
+            return this.equals(InetAddress.getLoopbackAddress()) ? "localhost" : this.getHostAddress();
+        }
+        return InetAddress.hostNameService.findName(this.getHostAddress()) ?? this.getHostAddress();
     }
 
     /** @return the address as text, "127.0.0.1" */

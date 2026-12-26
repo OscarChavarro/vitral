@@ -7,11 +7,11 @@ import { SocketException } from "@vitral/base/java/net/SocketException";
 
 import { _DatagramSocketHandle } from "./_DatagramSocketHandle.js";
 import { _DatagramSocketMemory } from "./_DatagramSocketMemory.js";
-import { _NodeHostNameResolver } from "./_NodeHostNameResolver.js";
+import { _NodeHostNameService } from "./_NodeHostNameService.js";
 
 const LAYOUT = _DatagramSocketMemory.LAYOUT;
 
-_NodeHostNameResolver.install();
+_NodeHostNameService.install();
 
 /**
 Emulation of `java.net.DatagramSocket`: sends and receives UDP datagrams

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { hostname } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { describe, expect, it } from "vitest";
@@ -64,6 +65,47 @@ class Receiver {
 }
 
 describe("DatagramSocketTest", () => {
+    // The values of Java
+    it("nameThatAnAddressWasMadeWith", () => {
+        // Action / Assert
+        expect(InetAddress.getLoopbackAddress().getHostName()).toBe("localhost");
+        expect(InetAddress.getByName("").getHostName()).toBe("localhost");
+        expect(InetAddress.getByName("LocalHost").getHostName()).toBe("LocalHost");
+        expect(InetAddress.getByName("LocalHost").equals(InetAddress.getByName("127.0.0.1"))).toBe(true);
+    });
+
+    it("nameOfAnAddressMadeWithoutIt", () => {
+        // Action
+        const name: string = InetAddress.getByName("127.0.0.1").getHostName();
+
+        // Assert: it is a name that has the address, or the address itself
+        expect(InetAddress.getByName(name).equals(InetAddress.getLoopbackAddress())).toBe(true);
+        expect(InetAddress.getByAddress([127, 0, 0, 1]).getHostName()).toBe(name);
+        expect(InetAddress.getByName("0.0.0.0").getHostName()).toBe("0.0.0.0");
+    });
+
+    it("localHost", () => {
+        // 1. Arrange
+        const name: string = hostname();
+        let local: InetAddress | null = null;
+        let message: string = "";
+
+        // Action
+        try {
+            local = InetAddress.getLocalHost();
+        } catch (exception) {
+            message = (exception as UnknownHostException).message;
+        }
+
+        // Assert: the name of this machine may have no address
+        if (local === null) {
+            expect(message.startsWith(name + ": " + name + ": ")).toBe(true);
+        } else {
+            expect(local.getHostName()).toBe(name);
+            expect(local.equals(InetAddress.getByName(name))).toBe(true);
+        }
+    });
+
     it("addressesOfPrivateNetworks", () => {
         // 1. Arrange
         const isPrivate = (host: string): boolean => InetAddress.getByName(host).isSiteLocalAddress();

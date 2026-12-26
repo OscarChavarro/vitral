@@ -6,14 +6,14 @@ import { ConnectException } from "@vitral/base/java/net/ConnectException";
 import { InetAddress } from "@vitral/base/java/net/InetAddress";
 import { SocketException } from "@vitral/base/java/net/SocketException";
 
-import { _NodeHostNameResolver } from "./_NodeHostNameResolver.js";
+import { _NodeHostNameService } from "./_NodeHostNameService.js";
 import { _SocketHandle } from "./_SocketHandle.js";
 import { _SocketInputStream } from "./_SocketInputStream.js";
 import { _SocketMemory } from "./_SocketMemory.js";
 import { _SocketOutputStream } from "./_SocketOutputStream.js";
 import { _SocketWorker } from "./_SocketWorker.js";
 
-_NodeHostNameResolver.install();
+_NodeHostNameService.install();
 
 /**
 Emulation of `java.net.Socket`: a TCP connection. As in Java, its operations
