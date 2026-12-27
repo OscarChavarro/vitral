@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/environment/sketchpad/interaction/SketchpadMode.h"
+#include "environment/interaction/SketchpadMode.h"
 
 #include "common/SketchpadApplicationOptions.h"
 

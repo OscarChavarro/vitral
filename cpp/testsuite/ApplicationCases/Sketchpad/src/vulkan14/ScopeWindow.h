@@ -1,7 +1,7 @@
 #ifndef __SCOPE_WINDOW__
 #define __SCOPE_WINDOW__
 
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadPanel.h"
+#include "environment/shell/SketchpadPanel.h"
 #include "vsdk/toolkit/media/crt/CrtDisplay.h"
 #include "vsdk/toolkit/media/crt/CrtFrame.h"
 #include "vsdk/toolkit/render/vulkan14/crt/VulkanCrtRenderer.h"

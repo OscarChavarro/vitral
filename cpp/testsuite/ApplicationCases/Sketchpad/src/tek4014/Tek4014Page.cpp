@@ -1,8 +1,8 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayChange.h"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayFile.h"
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.h"
+#include "environment/display/SketchpadDisplayChange.h"
+#include "environment/display/SketchpadDisplayFile.h"
+#include "environment/shell/SketchpadShell.h"
 #include "vsdk/toolkit/render/tektronix4014/Tektronix4014ScopeMapping.h"
 
 #include "tek4014/Tek4014Page.h"

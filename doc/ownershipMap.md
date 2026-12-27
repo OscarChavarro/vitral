@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 377 | value or `Box` |
+| `OWN` | 366 | value or `Box` |
 | `ARENA` | 189 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 472 | `&` / `&mut` |
+| `BORROW` | 454 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -1473,138 +1473,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `expressions` | BORROW | list of `&` / `&mut` | nodes of the captured CSG expression, which must outlive this stamp; never deleted here. |
 | `operands` | BORROW | list of `&` / `&mut` | operands of the captured CSG expression, which must outlive this stamp; never deleted here. |
 | `path` | BORROW | list of `&` / `&mut` | expressions being visited; valid during `capture`; never deleted here. |
-
-## vsdk/toolkit/environment/sketchpad/automation
-
-### `SketchpadCommand` (SketchpadCommand.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `nameRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `propertiesRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `requiredRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-
-### `SketchpadCommandInterpreter` (SketchpadCommandInterpreter.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `sessionRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is; never deleted here. |
-| `workspaceRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is, or null in the script of a scene; never deleted here. |
-
-## vsdk/toolkit/environment/sketchpad/constraints
-
-### `SketchpadConstraintDescriptor` (SketchpadConstraintDescriptor.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `nameRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `rolesRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `variationsRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-
-## vsdk/toolkit/environment/sketchpad/demo
-
-### `SketchpadDemoPlayer` (SketchpadDemoPlayer.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `session` | OWN | value or `Box` | made in `start`, deleted in `stop` and in the destructor; null while stopped. |
-| `visibilityRef` | BORROW | `&` / `&mut` | given to each session; of the caller, that keeps it while this object is; may be null. |
-
-## vsdk/toolkit/environment/sketchpad/display
-
-### `SketchpadPicker` (SketchpadPicker.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `fileRef` | BORROW | `&` / `&mut` | display file of the last `build`, that must stay alive and unchanged; never deleted here. |
-
-### `SketchpadStrokeBuilder` (SketchpadStrokeBuilder.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `fileRef` | BORROW | `&` / `&mut` | display file of the caller, valid while this object is; never deleted here. |
-
-## vsdk/toolkit/environment/sketchpad/interaction
-
-### `SketchpadDocument` (SketchpadDocument.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `undoModels` | OWN | list of value or `Box` | deleted in the destructor and when they are discarded; the last is the newest. |
-| `redoModels` | OWN | list of value or `Box` | deleted in the destructor and when they are discarded; the last is the newest. |
-| `beforeCommand` | OWN | value or `Box` | state before the command in course, or null; deleted in `endCommand`. |
-
-### `SketchpadPen` (SketchpadPen.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `documentRef` | BORROW | `&` / `&mut` | owned by the session, that also owns this object; never deleted here. |
-
-### `SketchpadSession` (SketchpadSession.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `visibilityRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is or until other is set, or null; never deleted here. |
-
-## vsdk/toolkit/environment/sketchpad/model
-
-### `SketchpadModel` (SketchpadModel.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `entities` | OWN | list of value or `Box` | deleted in `clear` and `remove`; indexed by id, null for the ids without entity. |
-| `pictures` | OWN | list of value or `Box` | deleted in `clear`; indexed by id, null for the ids without picture. |
-
-## vsdk/toolkit/environment/sketchpad/solids
-
-### `Bodies` (SketchpadAppelBackend.cpp)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `bodies` | OWN | list of value or `Box` | deleted in the destructor. |
-
-### `SketchpadAppelBackend` (SketchpadAppelBackend.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `parallelRenderer` | OWN | value or `Box` | deleted in the destructor and in `setNumberOfThreads`; null for the serial renderer. |
-
-### `SketchpadSolidVisibility` (SketchpadSolidVisibility.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `workers` | OWN | value or `Box` | made when they are needed, deleted in the destructor. |
-
-### `SketchpadVisibilityWorker` (SketchpadVisibilityWorker.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `changed` | OWN | value or `Box` | deleted in the destructor. |
-| `thread` | OWN | value or `Box` | started by the first request; ended and deleted in the destructor. |
-
-## vsdk/toolkit/environment/sketchpad/solver
-
-### `SketchpadSolver` (SketchpadSolver.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `cachedModelRef` | BORROW | `&` / `&mut` | only compared, to know if the cache is of the same model; never used nor deleted. |
-
-## vsdk/toolkit/environment/sketchpad/threeD
-
-### `SketchpadDisplayGenerator3` (SketchpadDisplayGenerator3.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `visibilityRef` | BORROW | `&` / `&mut` | of the caller, valid while this object is, or null; never deleted here. |
-
-### `SketchpadPen3` (SketchpadPen3.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `documentRef` | BORROW | `&` / `&mut` | owned by the session, that also owns this object; never deleted here. |
 
 ## vsdk/toolkit/gui
 

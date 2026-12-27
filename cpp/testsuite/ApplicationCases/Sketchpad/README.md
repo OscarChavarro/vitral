@@ -33,8 +33,8 @@ built; `SKETCHPAD_VARIANT` selects other.
 ```
 
 All of them share the commands, the drawings and the demos: only the output
-and the source of the pen change. The kernel is in the library
-(`vsdk/toolkit/environment/sketchpad`), and it knows nothing about windows.
+and the source of the pen change. The kernel is in `src/environment`, and it
+knows nothing about windows.
 
 ## Drawing
 
@@ -127,7 +127,7 @@ Add its folder in `src/`, a line in `CMakeLists.txt`, and its checks (section
 
 ## Tests
 
-The kernel is tested with the library (`Sketchpad*` in `vitral_base_tests`):
+The kernel is tested without an output (`sketchpad_environment_tests`):
 each scene is played and compared with
 [etc/sketchpad/expected](../../../../etc/sketchpad/expected).
 `SKETCHPAD_UPDATE_EXPECTED=1` writes those files again, after a change that is

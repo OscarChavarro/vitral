@@ -1,8 +1,8 @@
 #ifndef __SKETCHPAD_APPLICATION__
 #define __SKETCHPAD_APPLICATION__
 
-#include "vsdk/toolkit/environment/sketchpad/automation/SketchpadWorkspace.h"
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.h"
+#include "environment/automation/SketchpadWorkspace.h"
+#include "environment/shell/SketchpadShell.h"
 #include "vsdk/toolkit/io/network/mcp/McpDispatcher.h"
 #include "vsdk/toolkit/io/network/mcp/McpHttpServer.h"
 #include "vsdk/toolkit/io/network/mcp/McpRequestQueue.h"

@@ -3,7 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayOutput.h"
+#include "environment/display/SketchpadDisplayOutput.h"
 #include "vsdk/toolkit/render/tektronix4014/Tektronix4014Encoder.h"
 
 class SketchpadShell;

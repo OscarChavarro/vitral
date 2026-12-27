@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.h"
+#include "environment/shell/SketchpadShell.h"
 #include "vsdk/toolkit/render/tektronix4014/Tektronix4014ScopeMapping.h"
 
 #include "tek4014/Tek4014Session.h"

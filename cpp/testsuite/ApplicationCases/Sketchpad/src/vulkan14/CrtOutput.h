@@ -2,7 +2,7 @@
 #define __CRT_OUTPUT__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayOutput.h"
+#include "environment/display/SketchpadDisplayOutput.h"
 #include "vsdk/toolkit/media/crt/BeamLine.h"
 
 class CrtDisplay;

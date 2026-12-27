@@ -2,8 +2,8 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/automation/SketchpadCommandInterpreter.h"
-#include "vsdk/toolkit/environment/sketchpad/automation/SketchpadMcpTool.h"
+#include "environment/automation/SketchpadCommandInterpreter.h"
+#include "environment/automation/SketchpadMcpTool.h"
 
 #include "common/SketchpadApplication.h"
 #include "common/SketchpadApplicationOptions.h"

@@ -164,7 +164,7 @@ Exact package names may be adjusted to match the repository at
 implementation time, but responsibilities must remain separated.
 
 ```text
-cpp/base/src/main/vsdk/toolkit/environment/sketchpad/
+cpp/testsuite/ApplicationCases/Sketchpad/src/environment/
   model/          pictures, points, lines, arcs, instances, text, scalars
   topology/       adjacency, merge, delete, definition copying
   constraints/    atomic constraint descriptors and residuals
@@ -178,7 +178,7 @@ cpp/base/src/main/vsdk/toolkit/environment/sketchpad/
   demo/           scene scripts, demo list and player
   automation/     MCP tools over the commands; no sockets
 
-cpp/base/src/test/vsdk/toolkit/environment/sketchpad/
+cpp/testsuite/ApplicationCases/Sketchpad/src/test/
   unit and acceptance tests, golden model/display snapshots
 
 cpp/base/src/main/vsdk/toolkit/render/tektronix4014/
@@ -212,7 +212,7 @@ The same folder in the other ports:
 `Sketchpad` has 9 letters: DOS needs its row in
 `turboc/scripts/mappings_83.csv`.
 
-The transport of the MCP server is outside `sketchpad/`, in a package of
+The transport of the MCP server is outside `src/environment/`, in a package of
 the library that the Scene Editor can use too (section 13.1).
 
 The shells share the commands and the session of the kernel; a shell only

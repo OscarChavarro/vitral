@@ -3,7 +3,7 @@
 #include <GLFW/glfw3.h>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.h"
+#include "environment/shell/SketchpadShell.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 #include "vulkan14/ScopeWindow.h"

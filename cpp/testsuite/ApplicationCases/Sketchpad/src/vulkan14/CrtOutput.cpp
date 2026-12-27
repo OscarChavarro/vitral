@@ -1,6 +1,6 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadCalligraphicExporter.h"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayFile.h"
+#include "environment/display/SketchpadCalligraphicExporter.h"
+#include "environment/display/SketchpadDisplayFile.h"
 #include "vsdk/toolkit/media/crt/CrtDisplay.h"
 
 #include "vulkan14/CrtOutput.h"

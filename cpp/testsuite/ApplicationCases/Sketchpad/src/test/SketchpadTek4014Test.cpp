@@ -6,8 +6,8 @@
 
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/sketchpad/persistence/SketchpadPersistence.h"
-#include "vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.h"
+#include "environment/persistence/SketchpadPersistence.h"
+#include "environment/shell/SketchpadShell.h"
 #include "vsdk/toolkit/io/json/JsonWriter.h"
 #include "vsdk/toolkit/render/tektronix4014/Tektronix4014ScopeMapping.h"
 #include "vsdk/toolkit/render/tektronix4014/Tektronix4014StreamParser.h"

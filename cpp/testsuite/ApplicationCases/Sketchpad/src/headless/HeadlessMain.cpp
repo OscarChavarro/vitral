@@ -5,9 +5,9 @@
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/environment/sketchpad/automation/SketchpadCommandInterpreter.h"
-#include "vsdk/toolkit/environment/sketchpad/display/SketchpadCaptureImage.h"
-#include "vsdk/toolkit/environment/sketchpad/persistence/SketchpadPersistence.h"
+#include "environment/automation/SketchpadCommandInterpreter.h"
+#include "environment/display/SketchpadCaptureImage.h"
+#include "environment/persistence/SketchpadPersistence.h"
 #include "vsdk/toolkit/io/json/JsonWriter.h"
 
 #include "common/SketchpadApplication.h"

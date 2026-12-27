@@ -1024,60 +1024,6 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadCommandInterpreter.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadMcpTool.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadPenStep.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/automation/SketchpadSpaceInterpreter.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadConstraintCatalog.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadConstraintEvaluator.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/constraints/SketchpadTransform3D.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/demo/SketchpadDemoPlayer.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadCalligraphicExporter.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadCaptureImage.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayChange.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayFile.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadDisplayGenerator.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadPicker.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadStrokeBuilder.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/display/SketchpadStrokeRaster.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadDocument.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadPen.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/interaction/SketchpadSession.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadEntity.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadEntityKind.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/model/SketchpadModel.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/persistence/SketchpadPersistence.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/persistence/SketchpadSceneLibrary.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadAction.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadPanel.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/shell/SketchpadShell.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadAppelBackend.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadAppelFrame.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadIntervalSet.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadPolyhedron.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadRobertsOracle.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidBuilder.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidCommands.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidConverter.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidDrawing.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidProjection.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidScene.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidValidator.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadSolidVisibility.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadViewCamera.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadVisibilityComparison.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solids/SketchpadVisibilityWorker.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solver/SketchpadLeastSquares.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/solver/SketchpadSolver.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadBounds3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadCommands3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadDisplayGenerator3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadPen3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadRotation3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadView3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadViewPersistence3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/threeD/SketchpadViewSet3.cpp
-    src/main/vsdk/toolkit/environment/sketchpad/topology/SketchpadTopologyEditor.cpp
     src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
@@ -1999,20 +1945,6 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadAutomationTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadCrtTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadHiddenLinesTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadHistoricalTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadJohnsonTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSessionTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadShellTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSolidTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSolverTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpaceConstraintTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpacePenTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadSpaceViewTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadTopologyTest.cpp
-    src/test/vsdk/toolkit/environment/sketchpad/SketchpadVisibilityTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomMapWallPickerTest.cpp
     src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
     src/test/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormatTest.cpp
