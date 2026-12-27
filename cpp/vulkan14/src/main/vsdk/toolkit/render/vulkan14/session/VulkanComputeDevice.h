@@ -32,11 +32,16 @@ class VulkanComputeDevice {
     java::String getCacheDirectory() const;
     java::String getCachePath(const java::String &shaderFile,
         const java::ArrayList<uint32_t> &specializationValues) const;
+    static void addStorageBuffers(VulkanComputePipeline &pipeline, uint32_t count);
+    bool completePipeline(VulkanComputePipeline &pipeline, const java::String &shaderFile,
+        uint32_t pushConstantSize, const java::ArrayList<uint32_t> &specializationValues);
 
   public:
     VulkanComputeDevice();
 
     /**
+    The device to use and its memory limit are those of `getSession()`, given
+    before (`setDeviceSelector`, `setMemoryLimit`).
     @param isDoublePrecision use the `double` variant of the shaders
     @param isHardwareRays use the `rtx` variant of the shaders
     @param shaderDirectory the compiled shaders of the program
@@ -51,6 +56,7 @@ class VulkanComputeDevice {
     bool isDoublePrecision() const;
     bool isHardwareRays() const;
     VulkanSession &getSession();
+    const VulkanSession &getSession() const;
 
     /** @return the file of a variant of a stage, such as "x.comp.rtx.double.spv" */
     static java::String getShaderFile(
@@ -67,6 +73,11 @@ class VulkanComputeDevice {
     bool createPipeline(VulkanComputePipeline &pipeline, const java::String &stage,
         uint32_t storageBuffers, uint32_t structureBinding, uint32_t pushConstantSize,
         const java::ArrayList<uint32_t> &specializationValues);
+    /**
+    The same for a stage without rays nor constants, that has no `rtx` variants
+    */
+    bool createPipelineWithoutRays(VulkanComputePipeline &pipeline, const java::String &stage,
+        uint32_t storageBuffers, uint32_t pushConstantSize);
 };
 
 #endif

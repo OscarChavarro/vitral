@@ -27,6 +27,10 @@ class FileInputStream : public InputStream {
     _FileDescriptorImpl fd;
     _FileChannelImpl channel;
 
+    /// Bytes that can be read without waiting from a stream without positions
+    int
+    availableWithoutPosition() const;
+
   public:
     /**
     @throws NullPointerException when the name is null
@@ -70,6 +74,13 @@ class FileInputStream : public InputStream {
     long
     skip(long count) override;
 
+    /**
+    As Java: the bytes that can be read without waiting. In a file they are
+    the ones up to its end; in a terminal, a pipe or a socket, the ones that
+    have already arrived (0 at the end of the data too).
+    @throws IOException when the stream is closed, or when the system can not
+    tell it
+    */
     int
     available() override;
 

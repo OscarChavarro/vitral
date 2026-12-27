@@ -31,7 +31,11 @@ class VulkanSession {
     java::String deviceName;
     bool initialized;
     bool rayTracingEnabled;
+    java::String deviceSelector;
+    VkDeviceSize memoryLimit;
+    java::String problem;
 
+    bool isSelected(uint32_t device) const;
     bool findDevice(const VulkanContextCreateInfo &info, bool withRayTracing, uint32_t &outDevice);
 
   public:
@@ -39,13 +43,44 @@ class VulkanSession {
     ~VulkanSession();
 
     /**
-    Opens the best device that is not a software one.
+    The device that `init` opens: its index in the order of the Vulkan loader
+    (the one of `vulkaninfo --summary`) or a part of its name, in upper or
+    lower case. Empty, the default, takes the best one. A device that is
+    chosen this way can be a software one.
+    */
+    void setDeviceSelector(const java::String &selector);
+    /**
+    Most bytes of the device that `hasMemoryFor` accepts; 0, the default, is
+    what the device has free
+    */
+    void setMemoryLimit(VkDeviceSize bytes);
+
+    /**
+    Opens the best device that is not a software one, or the one of
+    `setDeviceSelector`.
     @param isRayTracingWanted enable the ray tracing extensions when a device
     has them; see `isRayTracingEnabled`
-    @return false when there is no usable device
+    @return false, with `getProblem`, when there is no usable device
     */
     bool init(bool isRayTracingWanted);
     void destroy();
+    /** Why `init` or `hasMemoryFor` returned false */
+    const java::String &getProblem() const;
+
+    /** The memory of the device that the resources of this session hold */
+    const VulkanDeviceMemoryUsage &getMemoryUsage() const;
+    /**
+    The memory of the device that this session may hold in all, what it holds
+    now included: the limit of `setMemoryLimit`, or less when the device has
+    less. Other processes change it, where the driver tells what they use
+    (VK_EXT_memory_budget); elsewhere it is the size of the device's memory.
+    */
+    VkDeviceSize getMemoryCapacity() const;
+    /**
+    Asked before creating resources of the device, with their size.
+    @return false, with `getProblem`, when they do not fit
+    */
+    bool hasMemoryFor(VkDeviceSize bytes);
 
     bool isInitialized() const;
     bool isRayTracingEnabled() const;

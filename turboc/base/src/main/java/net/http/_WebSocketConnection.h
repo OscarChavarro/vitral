@@ -1,15 +1,17 @@
-#ifndef __WEB_SOCKET_CLIENT__
-#define __WEB_SOCKET_CLIENT__
+#ifndef __WEB_SOCKET_CONNECTION__
+#define __WEB_SOCKET_CONNECTION__
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/net/Socket.h"
 
 /**
-Client side of a WebSocket connection (RFC 6455) over a `Socket`: connects to
-a `ws://` URL and reads the text messages.
+Client side of a WebSocket connection (RFC 6455) over a `java.net.Socket`:
+connects to a `ws://` URL, and reads and writes the messages (internal to
+`WebSocket`, as the package-private `jdk.internal.net.http.websocket.Transport`
+of the JDK).
 */
-class WebSocketClient {
+class _WebSocketConnection {
 private:
     struct ParsedUrl {
         String host;
@@ -17,16 +19,16 @@ private:
         String path;
     };
 
-    /// OWN: deleted in `WebSocketClient::~WebSocketClient`.
+    /// OWN: deleted in `_WebSocketConnection::~_WebSocketConnection`.
     Socket* socket;
     BOOLEAN open;
     int closeStatusCode;
     String closeReason;
 
-    /// OWN: `socket`: ownership passes to this client; deleted in the destructor.
-    explicit WebSocketClient(Socket* socket);
-    WebSocketClient(const WebSocketClient&);
-    WebSocketClient& operator=(const WebSocketClient&);
+    /// OWN: `socket`: ownership passes to this connection; deleted in the destructor.
+    explicit _WebSocketConnection(Socket* socket);
+    _WebSocketConnection(const _WebSocketConnection&);
+    _WebSocketConnection& operator=(const _WebSocketConnection&);
 
     /// BORROW: `outUrlRef`: valid during the call; never deleted here.
     static BOOLEAN parseUrl(const String& url, ParsedUrl* outUrlRef);
@@ -42,10 +44,10 @@ private:
     static BOOLEAN discard(Socket* socketRef, unsigned long long length);
 
 public:
-    ~WebSocketClient();
+    ~_WebSocketConnection();
 
     /// OWN (return): new object; the caller deletes it.
-    static WebSocketClient* connect(const String& serviceUrl);
+    static _WebSocketConnection* connect(const String& serviceUrl);
     /**
     Reads a text message, that may come in fragments.
     @return FALSE when the server closes the connection or it fails

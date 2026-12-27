@@ -13,8 +13,7 @@ FormFactorWorkspace::FormFactorWorkspace(RenderRayStatistics *inShadowStatistics
     kernel(),
     maximumKernelValue(0.0),
     visibilityCount(0),
-    shadowStatisticsRef(inShadowStatisticsRef),
-    deferredNodesTooCloseRef(nullptr)
+    shadowStatisticsRef(inShadowStatisticsRef)
 {
     for ( int i = 0; i < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; i++ ) {
         for ( int j = 0; j < FormFactorWorkspace::MAXIMUM_CUBATURE_NODES; j++ ) {

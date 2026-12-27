@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <sys/ioctl.h>
 
 #include "java/io/FileInputStream.h"
 #include "java/io/IOException.h"
@@ -44,6 +45,10 @@ FileInputStream::read() {
         std::clearerr(fileHandleRef);
         throw IOException("Read error");
     }
+    if ( c == EOF ) {
+        // As in Java, the end is not remembered: a terminal may give more
+        std::clearerr(fileHandleRef);
+    }
     return c;
 }
 
@@ -69,6 +74,7 @@ FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
         throw IOException("Read error");
     }
     if ( readCount == 0 && feof(fileHandleRef) ) {
+        std::clearerr(fileHandleRef);
         return -1;
     }
     return readCount;
@@ -109,9 +115,29 @@ FileInputStream::skip(long count) {
 }
 
 int
+FileInputStream::availableWithoutPosition() const {
+#if defined(FIONREAD)
+    int waiting = 0;
+    if ( ioctl(fileno(streamRef), FIONREAD, &waiting) == 0 ) {
+        // The C library may have read some of them already
+#if defined(__GLIBC__)
+        waiting += static_cast<int>(streamRef->_IO_read_end - streamRef->_IO_read_ptr);
+#elif defined(__APPLE__)
+        waiting += streamRef->_r > 0 ? streamRef->_r : 0;
+#endif
+        return waiting;
+    }
+#endif
+    throw IOException("Illegal seek");
+}
+
+int
 FileInputStream::available() {
     if ( streamRef == nullptr ) {
         throw IOException("Stream Closed");
+    }
+    if ( std::ftell(streamRef) < 0 ) {
+        return availableWithoutPosition();
     }
     const long here = channel.position();
     const long end = channel.size();

@@ -38,6 +38,8 @@ class VulkanSceneBuffers {
     */
     void upload(VkCommandBuffer cmd, const VulkanGeometryTables &tables, bool isDoublePrecision);
     void destroy();
+    /** @return the bytes of the device that `upload` takes */
+    static VkDeviceSize getRequiredBytes(const VulkanGeometryTables &tables, bool isDoublePrecision);
 
     static void addBindings(VulkanDescriptorSetBindings &bindings, VkShaderStageFlags stages);
     const VkDescriptorBufferInfo &getDescriptor(uint32_t binding) const;

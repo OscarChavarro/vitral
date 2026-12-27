@@ -1,7 +1,6 @@
 #ifndef __FORM_FACTOR_WORKSPACE__
 #define __FORM_FACTOR_WORKSPACE__
 
-#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
@@ -14,12 +13,8 @@ receiver element is the same as in the previous computation, so the cubature
 rules, nodes and kernel values of the last element pair are kept here and
 reused.
 
-Workspace: mutable, owned by the solver (the serial one) or by a parallel
-Jacobi worker, and passed explicitly to FormFactorStrategy.
-It also tells where the shadow rays are counted (the global statistics, or the
-counters of a worker, added to them afterwards) and whether the "nodes too
-close" warnings are reported at once or kept, as element pairs, for a later
-report in the serial order.
+Workspace: mutable, owned by the serial solver and passed explicitly to
+FormFactorStrategy. It also tells where the shadow rays are counted.
 */
 class FormFactorWorkspace {
   public:
@@ -43,11 +38,9 @@ class FormFactorWorkspace {
     double kernel[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES];
     double maximumKernelValue;
     unsigned visibilityCount; // Number of rays that "pass" occluders
-    /// BORROW: counters of the state or of a worker; must outlive this workspace; never deleted
+    /// BORROW: counters of the state; must outlive this workspace; never deleted
     /// here.
     RenderRayStatistics *shadowStatisticsRef; // Not owned
-    /// BORROW: list in the record of the worker, or null to report at once; never deleted here.
-    java::ArrayList<const GalerkinElement *> *deferredNodesTooCloseRef; // Not owned; nullptr to report at once
 
     // Not copyable: declared, not defined
     FormFactorWorkspace(const FormFactorWorkspace &);
@@ -91,12 +84,6 @@ class FormFactorWorkspace {
     inline void setVisibilityCount(unsigned value);
     /// BORROW (return): attribute `shadowStatisticsRef`; never deleted by the caller.
     inline RenderRayStatistics *getShadowStatistics() const;
-    /// BORROW: `pairsRef`: kept in attribute `deferredNodesTooCloseRef` (see its owner); never
-    /// deleted here.
-    inline void setDeferredNodesTooClose(java::ArrayList<const GalerkinElement *> *pairsRef);
-    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
-    /// deleted with its tree by the solver.
-    inline bool deferNodesTooClose(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef);
 };
 
 inline const GalerkinElement *
@@ -172,27 +159,6 @@ FormFactorWorkspace::setVisibilityCount(const unsigned value) {
 inline RenderRayStatistics *
 FormFactorWorkspace::getShadowStatistics() const {
     return shadowStatisticsRef;
-}
-
-/**
-@param pairsRef list receiving (receiver, source) pairs, or nullptr to report the warning at once
-*/
-inline void
-FormFactorWorkspace::setDeferredNodesTooClose(java::ArrayList<const GalerkinElement *> *pairsRef) {
-    deferredNodesTooCloseRef = pairsRef;
-}
-
-/**
-@return true when the warning was kept for a later report, false when it is to be reported now
-*/
-inline bool
-FormFactorWorkspace::deferNodesTooClose(const GalerkinElement *receiverRef, const GalerkinElement *sourceRef) {
-    if ( deferredNodesTooCloseRef == nullptr ) {
-        return false;
-    }
-    deferredNodesTooCloseRef->add(receiverRef);
-    deferredNodesTooCloseRef->add(sourceRef);
-    return true;
 }
 
 #endif

@@ -95,6 +95,8 @@ TypeScript. Part of them are covered by the language itself, such as
 | TypeScript | `HashMap` does not declare that it implements `Map`, nor `HashSet` that it implements `Set` |
 | All | `HttpClient` and `WebSocket` have an API of their own |
 | All | `SecureRandom` does not extend `Random` |
+| C++ | `ObjectOutputStream` and `ObjectInputStream` have the hierarchy, the methods, the exceptions and the binary protocol of Java, but the only objects are `String` and null: C++ can not list the fields of a class. `writeObject` of another object throws `NotSerializableException`, and `readObject` of one throws `ClassNotFoundException`. `readObject` returns a new `String` that the caller deletes. A caller that has another value converts it to a text (JSON, with `jackson`) or writes its primitive values |
+| TurboC, TypeScript | `ObjectOutputStream` and `ObjectInputStream` write and read lines of JSON instead of the binary format of Java. They do not extend `OutputStream` and `InputStream` nor have `writeInt`, `writeUTF` and the like. In TurboC they take a Jackson `JsonNode`, so this part of `java/io` depends on `jackson`. `DataOutputStream` and `DataInputStream` do not have all the methods of `DataOutput` and `DataInput`, that the C++ ones have |
 
 ### JDK classes used by Java and absent in every port
 

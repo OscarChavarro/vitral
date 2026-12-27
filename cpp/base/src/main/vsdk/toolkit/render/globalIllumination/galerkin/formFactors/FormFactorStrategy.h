@@ -20,32 +20,6 @@ class FormFactorStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes
     static constexpr double KERNEL_BOUND_START = 1e30;
 
-    /// BORROW: `rayRef`, `candidatesRef`, `visibilityWorkspaceRef`, `formFactorWorkspaceRef`,
-    /// `shadowCacheRef`, `galerkinStateRef`: valid during the call; never deleted here.
-    static int
-    shadowTestDiscretization(
-        Ray *rayRef,
-        const GalerkinCandidateList *candidatesRef,
-        GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
-        FormFactorWorkspace *formFactorWorkspaceRef,
-        ShadowCache *shadowCacheRef,
-        double minimumDistance,
-        bool isSceneGeometry,
-        bool isClusteredGeometry,
-        const GalerkinState *galerkinStateRef,
-        const GalerkinRayExclusions &exclusions,
-        double epsilon);
-
-    /// BORROW: `elementRef`, `galerkinStateRef`, `crRef`, `xRef`: valid during the call; never
-    /// deleted here.
-    static void
-    determineNodes(
-        const GalerkinElement *elementRef,
-        GalerkinRole role,
-        const GalerkinState *galerkinStateRef,
-        const CubatureRule **crRef,
-        Vector3Dd xRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
-
     /// BORROW: `shadowCacheRef`, `visibilityWorkspaceRef`, `formFactorWorkspaceRef`, `xRef`,
     /// `yRef`, `shadowGeometryListRef`, `galerkinStateRef`: valid during the call; never deleted
     /// here.
@@ -89,15 +63,6 @@ class FormFactorStrategy {
         double deltaRadianceRef[][3],
         Interaction *linkRef);
 
-    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`: valid during the call;
-    /// never deleted here.
-    static void
-    boundPointToAreaFormFactors(
-        const CubatureRule *receiverCubatureRuleRef,
-        const CubatureRule *sourceCubatureRuleRef,
-        double sourceArea,
-        double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
-
     /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`, `sourceElementRef`,
     /// `receiverElementRef`, `sourceBasisRef`, `receiverBasisRef`, `sourceRadianceRef`, `gMinRef`,
     /// `gMaxRef`, `deltaRadianceRef`, `twoPatchesInteractionRef`: valid during the call; never
@@ -118,6 +83,82 @@ class FormFactorStrategy {
         Interaction *twoPatchesInteractionRef);
 
   public:
+    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`: valid during the call;
+    /// never deleted here.
+    static void
+    boundPointToAreaFormFactors(
+        const CubatureRule *receiverCubatureRuleRef,
+        const CubatureRule *sourceCubatureRuleRef,
+        double sourceArea,
+        double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
+
+    /// BORROW: `rayRef`, `candidatesRef`, `visibilityWorkspaceRef`, `shadowStatisticsRef`,
+    /// `shadowCacheRef`, `galerkinStateRef`: valid during the call; never deleted here.
+    static int
+    shadowTestDiscretization(
+        Ray *rayRef,
+        const GalerkinCandidateList *candidatesRef,
+        GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
+        RenderRayStatistics *shadowStatisticsRef,
+        ShadowCache *shadowCacheRef,
+        double minimumDistance,
+        bool isSceneGeometry,
+        bool isClusteredGeometry,
+        const GalerkinState *galerkinStateRef,
+        const GalerkinRayExclusions &exclusions,
+        double epsilon);
+
+    /// BORROW: `elementRef`, `galerkinStateRef`, `crRef`, `xRef`: valid during the call; never
+    /// deleted here.
+    static void
+    determineNodes(
+        const GalerkinElement *elementRef,
+        GalerkinRole role,
+        const GalerkinState *galerkinStateRef,
+        const CubatureRule **crRef,
+        Vector3Dd xRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES]);
+
+    /// BORROW: `directionRef`: valid during the call; never deleted here.
+    static double
+    directionBetweenNodes(const Vector3Dd &x, const Vector3Dd &y, Vector3Dd *directionRef, double epsilon);
+
+    /// BORROW: `receiverElementRef`, `sourceElementRef`: valid during the call; never deleted here.
+    static double
+    unoccludedKernel(
+        const Vector3Dd &direction,
+        double distance,
+        const GalerkinElement *receiverElementRef,
+        const GalerkinElement *sourceElementRef);
+
+    /// BORROW: `receiverElementRef`, `sourceElementRef`: valid during the call; never deleted here.
+    static bool
+    isDegeneratePair(const GalerkinElement *receiverElementRef, const GalerkinElement *sourceElementRef);
+
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    static void
+    setDegenerateFormFactor(Interaction *linkRef);
+
+    /// BORROW: `receiverElementRef`, `sourceElementRef`, `galerkinStateRef`: valid during the call;
+    /// never deleted here.
+    static GalerkinRayExclusions
+    exclusionsOf(
+        const GalerkinElement *receiverElementRef,
+        const GalerkinElement *sourceElementRef,
+        const GalerkinState *galerkinStateRef);
+
+    /// BORROW: `linkRef`, `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`,
+    /// `galerkinStateRef`: valid during the call; never deleted here.
+    static void
+    completeFormFactor(
+        Interaction *linkRef,
+        const CubatureRule *receiverCubatureRuleRef,
+        const CubatureRule *sourceCubatureRuleRef,
+        double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
+        double maximumKernelValue,
+        unsigned visibilityCount,
+        bool occludersTested,
+        const GalerkinState *galerkinStateRef);
+
     /**
     Warns that two cubature nodes of an element pair are too close to interact
     */

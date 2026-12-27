@@ -74,6 +74,7 @@ class GalerkinLinkTable {
     Chunk *chunk(int row) const;
 
     void clearRow(int row);
+    int takeRow();
 
     const int coefficientsPerLink;
     /// BORROW: element table of the state; outlives this table; never deleted here.
@@ -117,6 +118,30 @@ class GalerkinLinkTable {
     /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
     /// `Interaction::release`.
     Interaction *allocate();
+
+    /**
+    Appends to the list the handles of new cleared rows, taking the lock once:
+    for a thread that creates many links.
+    */
+    /// ARENA: elements of `linksRef`: links of this table; their rows are given back with `release`.
+    /// BORROW: `linksRef`: valid during the call; never deleted here.
+    void allocate(int count, java::ArrayList<Interaction *> *linksRef);
+
+    /**
+    Creates the storage of the rows of a chunk that does not exist. `allocate`
+    does it when it needs one, under its lock: before many threads create
+    links it is faster to share the chunks from getFirstMissingChunk() to
+    getChunksFor(count) among them, one call for each. No other thread may be
+    allocating then
+    */
+    void createChunk(int chunkIndex);
+    int getFirstMissingChunk() const;
+    /** @return the number of chunks that the table has with `count` more links */
+    int getChunksFor(long int count) const;
+
+    /** Gives back the rows of the handles, taking the lock once */
+    /// BORROW: elements of `links`: valid during the call; never deleted here.
+    void release(const java::ArrayList<Interaction *> &links);
 
     /** Gives back the row of the handle */
     /// BORROW: `linkRef`: valid during the call; never deleted here.

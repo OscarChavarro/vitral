@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/render/vulkan14/memory/VulkanResourceAllocator.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanSceneBuffers.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanTableBuffers.h"
 
 VulkanSceneBuffers::VulkanSceneBuffers()
     : resourceAllocator(nullptr), buffers{}, descriptors{}, sizeInBytes(0)
@@ -86,4 +87,15 @@ VkDeviceSize
 VulkanSceneBuffers::getSizeInBytes() const
 {
     return sizeInBytes;
+}
+
+VkDeviceSize
+VulkanSceneBuffers::getRequiredBytes(const VulkanGeometryTables &tables, bool isDoublePrecision)
+{
+    return VulkanTableBuffers::getArrayBytes(
+               tables.getNumbers().size(), isDoublePrecision ? sizeof(double) : sizeof(float)) +
+        VulkanTableBuffers::getArrayBytes(tables.getIntegers().size(), sizeof(tables.getIntegers().get(0))) +
+        VulkanTableBuffers::getArrayBytes(tables.getGeometries().size(), sizeof(tables.getGeometries().get(0))) +
+        VulkanTableBuffers::getArrayBytes(tables.getNodes().size(), sizeof(tables.getNodes().get(0))) +
+        VulkanTableBuffers::getArrayBytes(tables.getBodies().size(), sizeof(tables.getBodies().get(0)));
 }

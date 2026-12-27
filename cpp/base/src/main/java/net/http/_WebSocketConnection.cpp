@@ -6,7 +6,11 @@
 #include "java/io/OutputStream.h"
 #include "java/net/Socket.h"
 #include "java/lang/StringBuilder.h"
-#include "vsdk/toolkit/io/network/WebSocketClient.h"
+#include "java/net/http/_WebSocketConnection.h"
+
+namespace java {
+namespace net {
+namespace http {
 
 /// BORROW: `needleRef`: valid during the call; never deleted here.
 static int findText(const java::String& text, const char* needleRef, int fromIndex = 0)
@@ -21,19 +25,19 @@ static int findText(const java::String& text, const char* needleRef, int fromInd
     return static_cast<int>(pRef - baseRef);
 }
 
-WebSocketClient::WebSocketClient(java::net::Socket* socket)
+_WebSocketConnection::_WebSocketConnection(java::net::Socket* socket)
     : socket(socket), open(socket != 0 && socket->isConnected()),
       closeStatusCode(1006), closeReason()
 {
 }
 
-WebSocketClient::~WebSocketClient()
+_WebSocketConnection::~_WebSocketConnection()
 {
     close();
     delete socket;
 }
 
-WebSocketClient* WebSocketClient::connect(const java::String& serviceUrl)
+_WebSocketConnection* _WebSocketConnection::connect(const java::String& serviceUrl)
 {
     ParsedUrl url;
     if ( !parseUrl(serviceUrl, &url) ) {
@@ -59,10 +63,10 @@ WebSocketClient* WebSocketClient::connect(const java::String& serviceUrl)
         return 0;
     }
 
-    return new WebSocketClient(socket);
+    return new _WebSocketConnection(socket);
 }
 
-bool WebSocketClient::readText(java::String* outPayloadRef)
+bool _WebSocketConnection::readText(java::String* outPayloadRef)
 {
     if ( socket == 0 || !open || outPayloadRef == 0 ) {
         return false;
@@ -160,7 +164,7 @@ bool WebSocketClient::readText(java::String* outPayloadRef)
     }
 }
 
-bool WebSocketClient::sendClose(int statusCode, const java::String& reason)
+bool _WebSocketConnection::sendClose(int statusCode, const java::String& reason)
 {
     if ( socket == 0 || !open ) {
         return false;
@@ -194,7 +198,7 @@ bool WebSocketClient::sendClose(int statusCode, const java::String& reason)
     return sent;
 }
 
-bool WebSocketClient::sendMessage(bool isText, const unsigned char* bytesRef, int length)
+bool _WebSocketConnection::sendMessage(bool isText, const unsigned char* bytesRef, int length)
 {
     if ( socket == 0 || !open || length < 0 ) {
         return false;
@@ -239,17 +243,17 @@ bool WebSocketClient::sendMessage(bool isText, const unsigned char* bytesRef, in
     return sent;
 }
 
-int WebSocketClient::getCloseStatusCode() const
+int _WebSocketConnection::getCloseStatusCode() const
 {
     return closeStatusCode;
 }
 
-const java::String& WebSocketClient::getCloseReason() const
+const java::String& _WebSocketConnection::getCloseReason() const
 {
     return closeReason;
 }
 
-void WebSocketClient::close()
+void _WebSocketConnection::close()
 {
     open = false;
     if ( socket != 0 ) {
@@ -257,12 +261,12 @@ void WebSocketClient::close()
     }
 }
 
-bool WebSocketClient::isOpen() const
+bool _WebSocketConnection::isOpen() const
 {
     return open;
 }
 
-bool WebSocketClient::parseUrl(const java::String& url, ParsedUrl* outUrlRef)
+bool _WebSocketConnection::parseUrl(const java::String& url, ParsedUrl* outUrlRef)
 {
     /// BORROW: string constant; valid in this function; never deleted here.
     const char* prefixRef = "ws://";
@@ -288,12 +292,12 @@ bool WebSocketClient::parseUrl(const java::String& url, ParsedUrl* outUrlRef)
     return !outUrlRef->host.isEmpty() && outUrlRef->port > 0;
 }
 
-bool WebSocketClient::extractStringPrefix(const java::String& text, const char* prefixRef)
+bool _WebSocketConnection::extractStringPrefix(const java::String& text, const char* prefixRef)
 {
     return findText(text, prefixRef) == 0;
 }
 
-bool WebSocketClient::readHttpHeader(java::net::Socket* socketRef, java::String* outHeaderRef)
+bool _WebSocketConnection::readHttpHeader(java::net::Socket* socketRef, java::String* outHeaderRef)
 {
     char buffer[8192];
     int n = 0;
@@ -315,7 +319,7 @@ bool WebSocketClient::readHttpHeader(java::net::Socket* socketRef, java::String*
     return true;
 }
 
-bool WebSocketClient::sendHandshake(java::net::Socket* socketRef, const ParsedUrl& url)
+bool _WebSocketConnection::sendHandshake(java::net::Socket* socketRef, const ParsedUrl& url)
 {
     java::String request = java::String("GET ") + url.path + " HTTP/1.1\r\n"
         + "Host: " + url.host + "\r\n"
@@ -333,7 +337,7 @@ bool WebSocketClient::sendHandshake(java::net::Socket* socketRef, const ParsedUr
     return readHttpHeader(socketRef, &response) && findText(response, "101") != -1;
 }
 
-bool WebSocketClient::readExact(java::net::Socket* socketRef, unsigned char* bufferRef, int length)
+bool _WebSocketConnection::readExact(java::net::Socket* socketRef, unsigned char* bufferRef, int length)
 {
     int done = 0;
     /// BORROW: result of `Socket::getInputStream`; valid in this function; never deleted here.
@@ -348,7 +352,7 @@ bool WebSocketClient::readExact(java::net::Socket* socketRef, unsigned char* buf
     return true;
 }
 
-bool WebSocketClient::discard(java::net::Socket* socketRef, unsigned long long length)
+bool _WebSocketConnection::discard(java::net::Socket* socketRef, unsigned long long length)
 {
     unsigned char buffer[512];
     while ( length > 0 ) {
@@ -361,3 +365,6 @@ bool WebSocketClient::discard(java::net::Socket* socketRef, unsigned long long l
     return true;
 }
 
+}
+}
+}

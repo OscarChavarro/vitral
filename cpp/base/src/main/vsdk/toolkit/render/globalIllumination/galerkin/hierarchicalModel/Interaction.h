@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinLinkTable.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementTable.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/InteractionCounts.h"
 
 class GalerkinElement;
 class GalerkinState;
@@ -13,25 +14,16 @@ class GalerkinState;
 A link between two Galerkin elements: the handle of one row of the
 GalerkinLinkTable of the solve, where its data lives (see that class). The
 handles belong to the table: links are created with `create`,
-`interactionDuplicate`, `uncountedDuplicate` or `createWork` and given
+`interactionDuplicate` or `createWork` and given
 back with `interactionDestroy` or `releaseWork`, never copied by value.
 */
 class Interaction {
   private:
-    static int numberOfInteractions;
-    static int numberOfClusterToClusterInteractions;
-    static int numberOfClusterToSurfaceInteractions;
-    static int numberOfSurfaceToClusterInteractions;
-    static int numberOfSurfaceToSurfaceInteractions;
+    static InteractionCounts counts;
 
     /// BORROW: link table that owns this handle; outlives it; never deleted here.
     GalerkinLinkTable *tableRef;
     int row;
-
-    /// BORROW: `interactionRef`: valid during the call; never deleted here.
-    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
-    /// `Interaction::release`.
-    static Interaction *allocateLike(const Interaction *interactionRef);
 
     // Not copyable: declared, not defined
     Interaction(const Interaction &);
@@ -125,12 +117,14 @@ class Interaction {
     /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
     /// `Interaction::release`.
     static Interaction *interactionDuplicate(const Interaction *interactionRef);
-    /// BORROW: `interactionRef`: valid during the call; never deleted here.
-    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
-    /// `Interaction::release`.
-    static Interaction *uncountedDuplicate(const Interaction *interactionRef);
-    /// BORROW: `interactionRef`: valid during the call; never deleted here.
-    static void countCreated(const Interaction *interactionRef);
+    /** Copies the data of a link to another row of its table */
+    /// BORROW: `fromRef`, `toRef`: valid during the call; never deleted here.
+    static void copy(const Interaction *fromRef, Interaction *toRef);
+    /** Adds the link to the counts, or removes it (change -1) */
+    /// BORROW: `interactionRef`, `countsRef`: valid during the call; never deleted here.
+    static void count(const Interaction *interactionRef, int change, InteractionCounts *countsRef);
+    /** Adds what a thread counted to the counters of the links */
+    static void addCounts(const InteractionCounts &changes);
 };
 
 inline void

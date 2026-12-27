@@ -1,11 +1,29 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/render/vulkan14/bottomLevelAccelerationStructure/VulkanAccelerationStructureBuildData.h"
 #include "vsdk/toolkit/render/vulkan14/bottomLevelAccelerationStructure/VulkanBlasInput.h"
 #include "vsdk/toolkit/render/vulkan14/topLevelAccelerationStructure/VulkanTlasInstance.h"
 #include "vsdk/toolkit/render/vulkan14/topLevelAccelerationStructure/VulkanTopLevelAccelerationStructureBuilder.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPlanarFaceAccelerationStructure.h"
 
 const double VulkanPlanarFaceAccelerationStructure::BOX_MARGIN = 1.0e-5;
+
+/** The structure over the boxes at an address, one for each face */
+static VulkanBlasInput
+createBoxInput(VkDeviceAddress address, long int numberOfBoxes)
+{
+    return VulkanBlasInput::fromAabbs(address, static_cast<uint32_t>(numberOfBoxes),
+        sizeof(VkAabbPositionsKHR), VK_GEOMETRY_OPAQUE_BIT_KHR | VK_GEOMETRY_NO_DUPLICATE_ANY_HIT_INVOCATION_BIT_KHR);
+}
+
+/** The bytes of a structure and of the scratch memory of its construction */
+static VkDeviceSize
+getBuildBytes(VkDevice device, VulkanAccelerationStructureBuildData &data)
+{
+    const VkAccelerationStructureBuildSizesInfoKHR sizes = data.finalizeGeometry(
+        device, VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR);
+    return sizes.accelerationStructureSize + sizes.buildScratchSize;
+}
 
 VulkanPlanarFaceAccelerationStructure::VulkanPlanarFaceAccelerationStructure(): builder(), boxBuffer(), built(false)
 {
@@ -56,8 +74,7 @@ VulkanPlanarFaceAccelerationStructure::build(VulkanSession &session, const java:
     session.submitAndWait(cmd);
 
     java::ArrayList<VulkanBlasInput> inputs;
-    inputs.add(VulkanBlasInput::fromAabbs(boxBuffer.address, static_cast<uint32_t>(boxes.size()),
-        sizeof(VkAabbPositionsKHR), VK_GEOMETRY_OPAQUE_BIT_KHR | VK_GEOMETRY_NO_DUPLICATE_ANY_HIT_INVOCATION_BIT_KHR));
+    inputs.add(createBoxInput(boxBuffer.address, boxes.size()));
     builder.setup(session.getDevice(), session.getAllocator(), session.getQueueFamilyIndex());
     builder.buildBlas(inputs);
     VulkanTlasInstance instance;
@@ -84,4 +101,20 @@ VulkanPlanarFaceAccelerationStructure::destroy(VulkanSession &session) {
 VkAccelerationStructureKHR
 VulkanPlanarFaceAccelerationStructure::getHandle() const {
     return built ? builder.getAccelerationStructure() : VK_NULL_HANDLE;
+}
+
+VkDeviceSize
+VulkanPlanarFaceAccelerationStructure::getRequiredBytes(VulkanSession &session, long int numberOfFaces) {
+    const long int numberOfBoxes = numberOfFaces > 0 ? numberOfFaces : 1;
+    const VulkanBlasInput input = createBoxInput(0, numberOfBoxes);
+    VulkanAccelerationStructureBuildData faces;
+    faces.vkAccelerationStructureTypeKHR = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
+    faces.addGeometry(input.vectorVkAccelerationStructureGeometryKHR.get(0),
+        input.vectorVkAccelerationStructureBuildRangeInfoKHR.get(0));
+    VulkanAccelerationStructureBuildData instance;
+    instance.vkAccelerationStructureTypeKHR = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR;
+    instance.addGeometry(instance.makeInstanceGeometry(1, 0));
+    return static_cast<VkDeviceSize>(numberOfBoxes) * sizeof(VkAabbPositionsKHR) +
+        sizeof(VkAccelerationStructureInstanceKHR) + getBuildBytes(session.getDevice(), faces) +
+        getBuildBytes(session.getDevice(), instance);
 }

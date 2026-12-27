@@ -37,6 +37,8 @@ class RenderRayStatistics {
 
     inline void recordRay();
     inline void recordShadowRay();
+    /** Many at once, as the ones of a device */
+    inline void recordShadowRays(long long count);
     inline void recordShadowCacheHit();
     inline void recordReflectedRay();
     inline void recordRefractedRay();
@@ -52,6 +54,7 @@ class RenderRayStatistics {
 
 inline void RenderRayStatistics::recordRay() { rays++; }
 inline void RenderRayStatistics::recordShadowRay() { shadowRays++; }
+inline void RenderRayStatistics::recordShadowRays(const long long count) { shadowRays += count; }
 inline void RenderRayStatistics::recordShadowCacheHit() { shadowCacheHits++; }
 inline void RenderRayStatistics::recordReflectedRay() { reflectedRays++; }
 inline void RenderRayStatistics::recordRefractedRay() { refractedRays++; }

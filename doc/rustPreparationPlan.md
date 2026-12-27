@@ -967,7 +967,7 @@ Exhaustive list from a static scan of the headers. The agent re-runs the scan at
 | 41 | `Vector3Dd v;` |
 | 42 | `Vector3Dd normal;` |
 
-### `ParsedUrl` (struct) — `cpp/base/src/main/vsdk/toolkit/io/network/WebSocketClient.h`
+### `ParsedUrl` (struct) — `cpp/base/src/main/java/net/http/_WebSocketConnection.h`
 
 | Line | Attribute |
 |---|---|

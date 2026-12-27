@@ -17,6 +17,9 @@ class VulkanResourceAllocatorDma : public VulkanResourceAllocator {
 
     void deinit();
 
+    /** The memory of the device that the resources hold */
+    const VulkanDeviceMemoryUsage &getUsage() const;
+
   protected:
     VulkanDeviceMemoryAllocator *deviceMemoryAllocator = nullptr;
 };

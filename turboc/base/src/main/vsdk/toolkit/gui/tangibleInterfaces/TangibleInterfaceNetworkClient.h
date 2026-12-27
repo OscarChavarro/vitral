@@ -9,7 +9,7 @@
 #include "java/util/function/Consumer.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 class TangibleInterfaceListener;
-class WebSocketClient;
+class _WebSocketConnection;
 
 class TangibleInterfaceNetworkClient {
 private:
@@ -22,7 +22,7 @@ private:
     BOOLEAN threadStarted;
     BOOLEAN stopRequested;
     /// OWN: deleted in `TangibleInterfaceNetworkClient::disconnect`.
-    WebSocketClient* webSocket;
+    _WebSocketConnection* webSocket;
     /// BORROW: listener of the caller of `run`, or null; used while `run` lasts; never deleted
     /// here.
     Consumer<BOOLEAN>* connectionListenerRef;

@@ -34,20 +34,12 @@ follows (checked 2026-11-29):
 - Serial refinement, linking (LinkingSimpleStrategy,
   LinkingClusteredStrategy, the lazy linking of the gathering and shooting
   strategies) and destruction run on one thread.
-- Parallel Jacobi, phase 1 (refinement workers): the item lists are
-  collected before the workers start (collectRefinementItems); a worker
-  never adds, sets or truncates a list. hierarchicRefinementStoreInteraction
-  returns after recording a RefinementEvent::newLink when the workspace has
-  a record, and interactionDestroy of refined links is left to the commit.
-  The only element changes of the workers, regular subdivisions under the
-  subdivisionLock, create elements whose lists are prepared empty (`prepare`,
-  under the lock of this table) and that no other thread reads until the
-  workers have joined.
-- Parallel Jacobi, phase 2 (commit: commitRefinementTask, which adds the
-  links of the records to their receivers, and the compaction of each
-  group's list with setInteraction / truncateInteractions) runs on the
-  calling thread after the workers have joined; the parallel light transport
-  that follows (applyLightTransports) does not touch the lists.
+- Parallel Jacobi, refinement (RefinementWaves): the workers only read the
+  lists. The elements are subdivided by the calling thread, between two waves.
+- Parallel Jacobi, commit (RefinementCommit): first each list is shortened by
+  the worker that follows the group of its element, and by no other. When
+  all have ended, each list grows in the worker that owns its element. When
+  all have ended, the light transport reads the lists.
 */
 class GalerkinLinkListTable {
   private:

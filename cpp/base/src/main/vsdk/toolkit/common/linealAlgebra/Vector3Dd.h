@@ -40,6 +40,12 @@ public:
     {
         return Vector3Dd(x_ * other.x_, y_ * other.y_, z_ * other.z_);
     }
+
+    /**
+    Divides each component by a. It is not the same as multiply(1 / a), which
+    rounds twice
+    */
+    inline Vector3Dd divide(double a) const { return Vector3Dd(x_ / a, y_ / a, z_ / a); }
     inline Vector3Dd midpoint(const Vector3Dd& other) const
     {
         return Vector3Dd(
@@ -147,6 +153,70 @@ public:
     */
     inline double component(int axis) const { return axis == 0 ? x_ : (axis == 1 ? y_ : z_); }
 
+    /**
+    This vector with another value in the component of the given axis: 0 for
+    x, 1 for y, 2 for z
+    */
+    inline Vector3Dd withComponent(int axis, double value) const
+    {
+        return axis == 0 ? withX(value) : (axis == 1 ? withY(value) : withZ(value));
+    }
+
+    /**
+    Angle between both vectors, in radians and in [0, PI]. It comes from the
+    arc cosine near the right angle and from the arc sine elsewhere, because
+    each one loses precision where the other keeps it. NaN when a vector has
+    no length
+    */
+    inline double angle(const Vector3Dd& other) const
+    {
+        const Vector3Dd a = normalizedFast();
+        const Vector3Dd b = other.normalizedFast();
+        return angleOfUnitVectors(a.dotProduct(b), a.crossProduct(b).length());
+    }
+
+    /**
+    Angle from this vector to other, in radians and in [-PI, PI]: positive
+    when crossProduct(other) points to the side of reference, or is
+    perpendicular to it. NaN when one of the three vectors has no length
+    */
+    inline double signedAngle(const Vector3Dd& other, const Vector3Dd& reference) const
+    {
+        const Vector3Dd a = normalizedFast();
+        const Vector3Dd b = other.normalizedFast();
+        const Vector3Dd normal = a.crossProduct(b);
+        const double angle = angleOfUnitVectors(a.dotProduct(b), normal.length());
+        return normal.dotProduct(reference.normalizedFast()) >= 0.0 ? angle : -angle;
+    }
+
+    /**
+    True when the angle to other is 0 or PI, within angleEpsilon radians:
+    opposite vectors are parallel. False when a vector has no length
+    */
+    inline bool isParallel(const Vector3Dd& other, double angleEpsilon) const
+    {
+        const double a = angle(other);
+        return a <= angleEpsilon || M_PI - a <= angleEpsilon;
+    }
+
+    /**
+    True when the angle to other is PI / 2, within angleEpsilon radians.
+    False when a vector has no length
+    */
+    inline bool isPerpendicular(const Vector3Dd& other, double angleEpsilon) const
+    {
+        return std::abs(M_PI_2 - angle(other)) <= angleEpsilon;
+    }
+
+    /**
+    True when the angle to other is PI, within angleEpsilon radians. False
+    when a vector has no length
+    */
+    inline bool isOpposite(const Vector3Dd& other, double angleEpsilon) const
+    {
+        return M_PI - angle(other) <= angleEpsilon;
+    }
+
     /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayVector() const;
     double obtainSphericalThetaAngle() const;
@@ -163,6 +233,21 @@ public:
     bool epsilonEquals(const Vector3Dd& other) const { return epsilonEquals(other, 1e-6); }
     bool epsilonEquals(const Vector3Dd& other, double epsilon) const;
 
+    /**
+    True when the lengths differ in at most lengthEpsilon and the directions
+    in at most angleEpsilon radians. The directions do not count when one of
+    the lengths is not over lengthEpsilon
+    */
+    inline bool epsilonEquals(const Vector3Dd& other, double lengthEpsilon, double angleEpsilon) const
+    {
+        const double a = length();
+        const double b = other.length();
+        if ( !(std::abs(a - b) <= lengthEpsilon) ) {
+            return false;
+        }
+        return a <= lengthEpsilon || b <= lengthEpsilon || angle(other) <= angleEpsilon;
+    }
+
     bool operator==(const Vector3Dd& other) const { return x_ == other.x_ && y_ == other.y_ && z_ == other.z_; }
     bool equals(const Vector3Dd& other) const { return (*this) == other; }
     int hashCode() const {
@@ -176,6 +261,14 @@ public:
 
 private:
     static inline double absolute(double a) { return a < 0.0 ? -a : a; }
+
+    static inline double angleOfUnitVectors(double cosine, double sine)
+    {
+        if ( cosine > -0.70710678118655 && cosine < 0.70710678118655 ) {
+            return std::acos(cosine);
+        }
+        return cosine < 0.0 ? M_PI - std::asin(sine) : std::asin(sine);
+    }
 };
 
 

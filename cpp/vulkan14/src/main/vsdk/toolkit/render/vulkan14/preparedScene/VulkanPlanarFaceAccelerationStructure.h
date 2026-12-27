@@ -42,6 +42,11 @@ class VulkanPlanarFaceAccelerationStructure final {
     */
     void build(VulkanSession &session, const java::ArrayList<double> &faceBounds);
     void destroy(VulkanSession &session);
+    /**
+    @return the bytes of the device that `build` takes while it runs: the
+    boxes, the structures and the scratch memory of their construction
+    */
+    static VkDeviceSize getRequiredBytes(VulkanSession &session, long int numberOfFaces);
     VkAccelerationStructureKHR getHandle() const;
 };
 

@@ -1,0 +1,24 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+
+// Puts new links in their rows of the table of VulkanLightTransport: one
+// invocation for each
+
+#include "globalIllumination/galerkinTransportTables.glsl"
+
+void main()
+{
+    int i = int(gl_GlobalInvocationID.x);
+    if ( i >= transport.count ) {
+        return;
+    }
+    int first = INTEGERS_PER_NEW_LINK * i;
+    int row = newLinkIntegers[first];
+    linkElements[2 * row] = newLinkIntegers[first + 1];
+    linkElements[2 * row + 1] = newLinkIntegers[first + 2];
+    for ( int k = 0; k < transport.linkStride; k++ ) {
+        linkNumbers[transport.linkStride * row + k] = newLinkNumbers[transport.linkStride * i + k];
+    }
+}

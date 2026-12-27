@@ -6,7 +6,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
-#include "vsdk/toolkit/io/network/WebSocketClient.h"
+#include "java/net/http/_WebSocketConnection.h"
 
 /// BORROW: `needleRef`: valid during the call; never deleted here.
 static int findText(const String& text, const char* needleRef, int fromIndex = 0)
@@ -171,7 +171,7 @@ void* TangibleInterfaceNetworkClient::threadEntry(void* argRef)
 
 void TangibleInterfaceNetworkClient::connectAndListen()
 {
-    webSocket = WebSocketClient::connect(serviceUrl);
+    webSocket = _WebSocketConnection::connect(serviceUrl);
     if ( webSocket == 0 ) {
         printf("Tangible interface server not found at %s\n", serviceUrl.c_str());
         if ( connectionListenerRef != NULL ) {

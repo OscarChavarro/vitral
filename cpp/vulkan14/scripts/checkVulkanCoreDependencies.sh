@@ -28,7 +28,7 @@ MODULE_DIR="${MODULE_HOME}/src/main/vsdk/toolkit/render/vulkan14"
 OBJECT_DIR="${BUILD_DIR}/vulkan14/CMakeFiles/vitral_vulkan14.dir/src/main/vsdk/toolkit/render/vulkan14"
 # The one libvitral_base.so of Vitral, in the build folder of its module
 BASE_LIBRARY="${MODULE_HOME}/../base/build/libvitral_base.so"
-RAY_TRACING_PACKAGES="rayTracing bottomLevelAccelerationStructure topLevelAccelerationStructure computeRayTracing session preparedScene simpleRaytracer"
+RAY_TRACING_PACKAGES="rayTracing bottomLevelAccelerationStructure topLevelAccelerationStructure computeRayTracing session preparedScene simpleRaytracer galerkin"
 
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "${WORK_DIR}"' EXIT

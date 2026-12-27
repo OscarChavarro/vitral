@@ -37,6 +37,12 @@ CommandLineParser::setOperandCount(int minimum, int maximum) {
 }
 
 void
+CommandLineParser::addRenamedOption(const char *oldSpellingRef, const char *newSpellingRef) {
+    renamedOptions.add(java::String(oldSpellingRef));
+    renamedOptions.add(java::String(newSpellingRef));
+}
+
+void
 CommandLineParser::setUnknownOptionPolicy(UnknownOptionPolicy policy) {
     unknownOptionPolicy = policy;
 }
@@ -317,8 +323,16 @@ CommandLineParser::keepOrReject(const java::String &argument, int argumentIndex,
         name = argument.substring(0, equals);
     }
     java::String message = java::String("unknown option '") + name + "'";
-    const java::String suggestion = nearestSpelling(name);
-    if ( !suggestion.isEmpty() ) {
+    java::String replacement;
+    for ( long int i = 0; i + 1 < renamedOptions.size(); i += 2 ) {
+        if ( renamedOptions.get(i).equals(name) ) {
+            replacement = renamedOptions.get(i + 1);
+        }
+    }
+    const java::String suggestion = replacement.isEmpty() ? nearestSpelling(name) : java::String();
+    if ( !replacement.isEmpty() ) {
+        message = message + ": it is now '" + replacement + "'";
+    } else if ( !suggestion.isEmpty() ) {
         message = message + "; did you mean '" + suggestion + "'?";
     }
     if ( unknownOptionPolicy == WARN_ABOUT_UNKNOWN_OPTIONS ) {

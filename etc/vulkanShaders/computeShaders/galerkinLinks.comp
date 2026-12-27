@@ -1,0 +1,457 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+//
+// Evaluates the pairs of elements of the refinement of a Galerkin iteration,
+// for VulkanLinkEvaluator: a work group for each pair (several of them in each
+// one, to fill the last round of invocations, was not faster: the rays take
+// most of the time). It is, with the same operations in the same order,
+//   FormFactorStrategy: directionBetweenNodes, unoccludedKernel, the shadow
+//     ray, boundPointToAreaFormFactors and completeFormFactor, and
+//   HierarchicalRefinementStrategy::hierarchicRefinementEvaluateInteraction,
+//     in galerkinOracle.glsl.
+//
+// In single precision a face that touches one of the ends of a shadow ray (an
+// object on a table) would hide it at random, because the rounding of the
+// coordinates is larger than the margin that epsilon leaves at the ends of the
+// ray. There a face does not count when its plane passes through one of the
+// ends, but for that rounding: the ray can only cross it at the end.
+//
+// integers[] has the kinds of the faces (planarFaces.glsl), and then the index
+// that each face has for the program, the one that the elements name.
+
+#include "geometry/planarFaces.glsl"
+#include "globalIllumination/galerkinOracle.glsl"
+
+const uint GROUP_SIZE = 32u;
+layout(local_size_x = 32) in;
+
+// Constants of LinkEvaluatorSettings and, from RULES on, for each cubature rule
+// its weights and the values of each basis function at its nodes
+layout(std430, set = 0, binding = 5) readonly buffer SettingsTable {
+    real settings[];
+};
+// Of each element: area, normal, reflectivity, box, receiver nodes and source
+// nodes
+layout(std430, set = 0, binding = 6) readonly buffer ElementNumbers {
+    real elementNumbers[];
+};
+// Of each element: description, face, twin face, first and last faces, and the
+// high and low halves of its area in double precision
+layout(std430, set = 0, binding = 7) readonly buffer ElementIntegers {
+    int elementIntegers[];
+};
+layout(std430, set = 0, binding = 8) readonly buffer RadianceTable {
+    real radiances[];
+};
+// Receiver, and source with a bit for the pairs that are known to be unoccluded
+layout(std430, set = 0, binding = 9) readonly buffer PairTable {
+    uint pairs[];
+};
+// Visibility (8 bits), decision (3), nodes too close and shadow rays (9 each)
+layout(std430, set = 0, binding = 10) writeonly buffer SummaryTable {
+    uint summaries[];
+};
+// Error and coupling coefficients
+layout(std430, set = 0, binding = 11) writeonly buffer EvaluationTable {
+    real evaluations[];
+};
+
+layout(push_constant) uniform EvaluatorConstants {
+    int firstPair;
+    int firstFaceIndex;  // In integers[]
+    int elementStride;   // In elementNumbers[]
+    int sourceNodes;     // In the numbers of an element
+    int radianceStride;
+    int evaluationStride;
+    uint ruleNodes;      // Number of nodes of each rule, 5 bits each
+    uint options;
+    uint minimumAreaHigh; // Its double precision number, as the ones of the elements
+    uint minimumAreaLow;
+} evaluator;
+
+const uint OPTION_OCCLUDERS = 1u;
+const uint OPTION_EXACT = 2u;
+
+const int MAXIMUM_NODES = 20;
+const int MAXIMUM_BASIS = 10;
+
+const int EPSILON = 0;
+const int BLACK_TOLERANCE = 1;
+const int THRESHOLD = 2;
+const int RULES = 3;
+const int RULE_STRIDE = MAXIMUM_NODES * (1 + MAXIMUM_BASIS);
+
+const int NORMAL = 1;
+const int REFLECTIVITY = 4;
+const int BOX = 7;
+const int RECEIVER_NODES = 13;
+const int INTEGERS_PER_ELEMENT = 7;
+
+const uint UNOCCLUDED = 0x80000000u;
+
+// KERNEL_BOUND_START of FormFactorStrategy
+const real KERNEL_BOUND = real(1.0e30LF);
+
+struct RayExclusions {
+    ivec4 faces;
+    ivec4 intervals; // First and last face of each one
+    rvec3 x;         // The ends of the ray
+    rvec3 y;
+};
+#define FACE_EXCLUSIONS RayExclusions
+#define NO_FACE_EXCLUSIONS RayExclusions(ivec4(-1), ivec4(0, -1, 0, -1), rvec3(0.0), rvec3(0.0))
+
+#ifndef DOUBLE_PRECISION
+// Bound of the rounding of a plane equation, relative to the size of its
+// products: seven roundings of 2^-24 (numbers of the table, products and sums)
+const float PLANE_ROUNDING = 4.2e-7;
+
+// Whether the plane of the face passes through the point
+bool planeTouches(int face, vec3 point)
+{
+    int base = PLANAR_FACE_NUMBERS + FACE_STRIDE * face;
+    vec3 normal = vec3(numbers[base], numbers[base + 1], numbers[base + 2]);
+    return abs(dot(normal, point) + numbers[base + 3]) <= PLANE_ROUNDING * dot(abs(normal), abs(point));
+}
+#endif
+
+bool faceExcluded(int face, RayExclusions excluded)
+{
+#ifndef DOUBLE_PRECISION
+    if ( planeTouches(face, excluded.x) || planeTouches(face, excluded.y) ) {
+        return true;
+    }
+#endif
+    int index = integers[evaluator.firstFaceIndex + face];
+    return any(equal(ivec4(index), excluded.faces)) ||
+        (index >= excluded.intervals.x && index <= excluded.intervals.y) ||
+        (index >= excluded.intervals.z && index <= excluded.intervals.w);
+}
+
+#include "geometry/planarFaceHierarchy.glsl"
+
+struct Element {
+    int numbers;     // Its first one in elementNumbers[]
+    int radiance;    // Its first one in radiances[]
+    int receiverRule;
+    int sourceRule;
+    int basisSize;
+    bool isCluster;
+    bool isLightSource;
+    ivec2 faces;
+    ivec2 interval;
+    real area;
+    uvec2 areaBits;
+    rvec3 normal;
+};
+
+shared real kernel[MAXIMUM_NODES * MAXIMUM_NODES];
+shared real maxima[GROUP_SIZE];               // Of the kernels of each invocation
+shared real pointToArea[MAXIMUM_BASIS * MAXIMUM_NODES]; // G_beta(x_k), by beta
+shared real areaToArea[MAXIMUM_BASIS * MAXIMUM_BASIS];  // G_alpha_beta, by alpha
+shared real deviations[MAXIMUM_NODES];
+shared uint visiblePairs;
+shared uint closePairs;
+shared uint shadowRays;
+
+rvec3 elementVector(int first)
+{
+    return rvec3(elementNumbers[first], elementNumbers[first + 1], elementNumbers[first + 2]);
+}
+
+Element readElement(int number)
+{
+    int first = INTEGERS_PER_ELEMENT * number;
+    int description = elementIntegers[first];
+    Element element;
+    element.numbers = evaluator.elementStride * number;
+    element.radiance = evaluator.radianceStride * number;
+    element.receiverRule = description & 7;
+    element.sourceRule = (description >> 3) & 7;
+    element.basisSize = (description >> 6) & 15;
+    element.isCluster = (description & 1024) != 0;
+    element.isLightSource = (description & 2048) != 0;
+    element.faces = ivec2(elementIntegers[first + 1], elementIntegers[first + 2]);
+    element.interval = ivec2(elementIntegers[first + 3], elementIntegers[first + 4]);
+    element.area = elementNumbers[element.numbers];
+    element.areaBits = uvec2(uint(elementIntegers[first + 5]), uint(elementIntegers[first + 6]));
+    element.normal = elementVector(element.numbers + NORMAL);
+    return element;
+}
+
+int nodesOfRule(int rule)
+{
+    return int((evaluator.ruleNodes >> (5 * rule)) & 31u);
+}
+
+real weightOfNode(int rule, int node)
+{
+    return settings[RULES + RULE_STRIDE * rule + node];
+}
+
+real basisFunction(int rule, int alpha, int node)
+{
+    return settings[RULES + RULE_STRIDE * rule + MAXIMUM_NODES * (1 + alpha) + node];
+}
+
+rvec3 radianceOf(Element element, int coefficient)
+{
+    int first = element.radiance + 3 * coefficient;
+    return rvec3(radiances[first], radiances[first + 1], radiances[first + 2]);
+}
+
+bool boxesOverlap(Element a, Element b)
+{
+    rvec3 minimumA = elementVector(a.numbers + BOX);
+    rvec3 maximumA = elementVector(a.numbers + BOX + 3);
+    rvec3 minimumB = elementVector(b.numbers + BOX);
+    rvec3 maximumB = elementVector(b.numbers + BOX + 3);
+    return !(any(greaterThan(minimumA, maximumB)) || any(greaterThan(minimumB, maximumA)));
+}
+
+real dotProduct(rvec3 a, rvec3 b)
+{
+    precise real value = a.x * b.x + a.y * b.y + a.z * b.z;
+    return value;
+}
+
+// The kernel of a pair of nodes, 0 when they do not see each other
+real evaluateKernel(Element receiver, Element source, rvec3 x, rvec3 y, bool testsOccluders)
+{
+    real epsilon = settings[EPSILON];
+    precise rvec3 difference = x - y;
+    precise real distance = sqrt(dotProduct(difference, difference));
+    if ( distance < epsilon ) {
+        atomicAdd(closePairs, 1u);
+        return real(0.0);
+    }
+    precise real factor = distance > epsilon ? real(1.0) / distance : real(1.0);
+    precise rvec3 direction = rvec3(factor * difference.x, factor * difference.y, factor * difference.z);
+
+    real cosineY = source.isCluster ? real(0.25) : dotProduct(direction, source.normal);
+    real cosineX = receiver.isCluster ? real(0.25) : -dotProduct(direction, receiver.normal);
+    if ( cosineY <= real(0.0) || cosineX <= real(0.0) ) {
+        return real(0.0);
+    }
+    precise real value = cosineX * cosineY / (REAL_PI * distance * distance);
+    if ( !testsOccluders || !(value > real(0.0)) ) {
+        return value;
+    }
+
+    atomicAdd(shadowRays, 1u);
+    precise real tMax = distance * (real(1.0) - epsilon);
+    precise real tMin = epsilon * tMax;
+    RayExclusions excluded =
+        RayExclusions(ivec4(receiver.faces, source.faces), ivec4(receiver.interval, source.interval), x, y);
+    return faceHierarchyAnyHitExcluding(y, direction, true, false, tMin, tMax, excluded) ? real(0.0) : value;
+}
+
+// boundPointToAreaFormFactors for a receiver node, and its form factor to the
+// source for each basis function of it
+void integrateSource(int node, Element source, int sourceNodes, int sourceBasis)
+{
+    precise real sum = real(0.0);
+    for ( int l = 0; l < sourceNodes; l++ ) {
+        sum += weightOfNode(source.sourceRule, l) * kernel[node * sourceNodes + l];
+    }
+    sum *= source.area;
+    if ( sum > real(1.0) ) {
+        precise real scale = real(1.0) / sum;
+        for ( int l = 0; l < sourceNodes; l++ ) {
+            precise real scaled = kernel[node * sourceNodes + l] * scale;
+            kernel[node * sourceNodes + l] = scaled;
+        }
+    }
+    for ( int beta = 0; beta < sourceBasis; beta++ ) {
+        precise real value = real(0.0);
+        for ( int l = 0; l < sourceNodes; l++ ) {
+            value += weightOfNode(source.sourceRule, l) * kernel[node * sourceNodes + l] *
+                basisFunction(source.sourceRule, beta, l);
+        }
+        value *= source.area;
+        pointToArea[beta * MAXIMUM_NODES + node] = value;
+    }
+}
+
+void integrateReceiver(int alpha, int beta, Element receiver, int receiverNodes)
+{
+    precise real sum = real(0.0);
+    for ( int k = 0; k < receiverNodes; k++ ) {
+        sum += weightOfNode(receiver.receiverRule, k) * basisFunction(receiver.receiverRule, alpha, k) *
+            pointToArea[beta * MAXIMUM_NODES + k];
+    }
+    areaToArea[alpha * MAXIMUM_BASIS + beta] = sum;
+}
+
+bool isBlack(rvec3 color)
+{
+    return all(lessThan(abs(color), rvec3(settings[BLACK_TOLERANCE])));
+}
+
+// The relative error of the radiance that a receiver node gets
+real deviationOfNode(int node, Element receiver, Element source, int receiverBasis, int sourceBasis)
+{
+    precise rvec3 total = rvec3(0.0);
+    for ( int beta = 0; beta < sourceBasis; beta++ ) {
+        precise real delta = -pointToArea[beta * MAXIMUM_NODES + node];
+        for ( int alpha = 0; alpha < receiverBasis; alpha++ ) {
+            delta += areaToArea[alpha * MAXIMUM_BASIS + beta] * basisFunction(receiver.receiverRule, alpha, node);
+        }
+        total += delta * radianceOf(source, beta);
+    }
+    rvec3 radiance = radianceOf(source, 0);
+    precise rvec3 relative = rvec3(
+        radiance.x != real(0.0) ? total.x / radiance.x : total.x,
+        radiance.y != real(0.0) ? total.y / radiance.y : total.y,
+        radiance.z != real(0.0) ? total.z / radiance.z : total.z);
+    return abs(maximumComponent(relative));
+}
+
+// The error estimate of the form factor of a pair that sees each other; it
+// limits the form factor of the constant approximation
+real estimateError(Element receiver, Element source, int receiverNodes, int receiverBasis, int sourceBasis)
+{
+    real least = KERNEL_BOUND;
+    real most = -KERNEL_BOUND;
+    for ( int k = 0; k < receiverNodes; k++ ) {
+        least = min(least, pointToArea[k]);
+        most = max(most, pointToArea[k]);
+    }
+    precise real mean = areaToArea[0];
+    if ( receiverBasis == 1 && sourceBasis == 1 ) {
+        mean = min(mean, real(1.0));
+        areaToArea[0] = mean;
+    }
+    else if ( !isBlack(radianceOf(source, 0)) ) {
+        real error = real(0.0);
+        for ( int k = 0; k < receiverNodes; k++ ) {
+            error = max(error, deviations[k]);
+        }
+        return error;
+    }
+    else {
+        mean = receiver.area * mean;
+        mean = mean / receiver.area;
+    }
+    precise real above = most - mean;
+    precise real below = mean - least;
+    return max(above, below);
+}
+
+uint decide(Element receiver, Element source, bool isSamePair, real error)
+{
+    // Of a cluster, the maximum radiance below it, but for a link to itself
+    rvec3 radiance = radianceOf(source, source.isCluster && isSamePair ? 1 : 0);
+    rvec3 reflectivity = receiver.isCluster ? rvec3(1.0) : elementVector(receiver.numbers + REFLECTIVITY);
+    return askOracle(
+        OracleElement(receiver.isCluster, receiver.isLightSource, receiver.area, receiver.areaBits),
+        OracleElement(source.isCluster, source.isLightSource, source.area, source.areaBits),
+        reflectivity, radiance, error,
+        OracleSettings(settings[THRESHOLD], evaluator.options,
+            uvec2(evaluator.minimumAreaHigh, evaluator.minimumAreaLow)));
+}
+
+void main()
+{
+    int id = int(gl_LocalInvocationIndex);
+    int pair = evaluator.firstPair + int(gl_WorkGroupID.x);
+    int receiverNumber = int(pairs[2 * pair]);
+    uint sourceWord = pairs[2 * pair + 1];
+    int sourceNumber = int(sourceWord & ~UNOCCLUDED);
+    bool isUnoccluded = (sourceWord & UNOCCLUDED) != 0u;
+    Element receiver = readElement(receiverNumber);
+    Element source = readElement(sourceNumber);
+    bool hasCluster = receiver.isCluster || source.isCluster;
+    bool isDegenerate = hasCluster ? boxesOverlap(receiver, source) : receiverNumber == sourceNumber;
+    int receiverNodes = nodesOfRule(receiver.receiverRule);
+    int sourceNodes = nodesOfRule(source.sourceRule);
+    int receiverBasis = receiver.basisSize;
+    int sourceBasis = source.basisSize;
+    int nodePairs = isDegenerate ? 0 : receiverNodes * sourceNodes;
+    int activeNodes = isDegenerate ? 0 : receiverNodes;
+    int coefficients = isDegenerate ? 0 : receiverBasis * sourceBasis;
+
+    if ( id == 0 ) {
+        visiblePairs = 0u;
+        closePairs = 0u;
+        shadowRays = 0u;
+    }
+    barrier();
+
+    // 1. The kernel of each pair of nodes
+    bool testsOccluders = (evaluator.options & OPTION_OCCLUDERS) != 0u && !isUnoccluded;
+    real maximum = real(0.0);
+    uint seen = 0u;
+    for ( int i = id; i < nodePairs; i += int(GROUP_SIZE) ) {
+        rvec3 x = elementVector(receiver.numbers + RECEIVER_NODES + 3 * (i / sourceNodes));
+        rvec3 y = elementVector(source.numbers + evaluator.sourceNodes + 3 * (i % sourceNodes));
+        real value = evaluateKernel(receiver, source, x, y, testsOccluders);
+        kernel[i] = value;
+        maximum = max(maximum, value);
+        seen += value > settings[EPSILON] ? 1u : 0u;
+    }
+    maxima[id] = maximum;
+    atomicAdd(visiblePairs, seen);
+    barrier();
+
+    // 2. Its integrals over the source and the receiver
+    if ( id < activeNodes ) {
+        integrateSource(id, source, sourceNodes, sourceBasis);
+    }
+    barrier();
+    for ( int i = id; i < coefficients; i += int(GROUP_SIZE) ) {
+        integrateReceiver(i / sourceBasis, i % sourceBasis, receiver, receiverNodes);
+    }
+    barrier();
+    if ( id < activeNodes && !hasCluster && receiverBasis * sourceBasis > 1 ) {
+        deviations[id] = deviationOfNode(id, receiver, source, receiverBasis, sourceBasis);
+    }
+    barrier();
+    if ( id != 0 ) {
+        return;
+    }
+
+    // 3. The error, the visibility and the oracle
+    int first = evaluator.evaluationStride * pair;
+    uint visibility;
+    precise real error = real(0.0);
+    if ( isDegenerate ) {
+        visibility = hasCluster ? 128u : 0u;
+        error = hasCluster ? real(1.0) : real(0.0);
+        for ( int i = 0; i < receiverBasis * sourceBasis; i++ ) {
+            evaluations[first + 1 + i] = real(0.0);
+        }
+    }
+    else {
+        visibility = 255u * visiblePairs / uint(nodePairs);
+        if ( visiblePairs != 0u ) {
+            error = estimateError(receiver, source, receiverNodes, receiverBasis, sourceBasis);
+        }
+        if ( hasCluster ) {
+            maximum = real(0.0);
+            for ( uint i = 0u; i < GROUP_SIZE; i++ ) {
+                maximum = max(maximum, maxima[i]);
+            }
+            error = maximum * source.area;
+        }
+        if ( (evaluator.options & OPTION_EXACT) != 0u && !isUnoccluded && visibility == 255u ) {
+            visibility = 254u;
+        }
+        for ( int i = 0; i < coefficients; i++ ) {
+            precise real coefficient =
+                receiver.area * areaToArea[(i / sourceBasis) * MAXIMUM_BASIS + i % sourceBasis];
+            evaluations[first + 1 + i] = coefficient;
+        }
+    }
+    evaluations[first] = error;
+    uint decision =
+        visibility == 0u ? ACCURATE_ENOUGH : decide(receiver, source, receiverNumber == sourceNumber, error);
+    summaries[pair] = visibility | decision << 8 | closePairs << 11 | shadowRays << 20;
+}

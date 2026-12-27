@@ -141,29 +141,16 @@ TEST(FormFactorStrategyTest, anElementSendsNoLightToItself) {
 
 TEST(FormFactorStrategyTest, nodesNearerThanTheToleranceDoNotInteract) {
     // Arrange: every point of a square is at less than 2 from every point of the
-    // other one. The second time, the warnings are kept for later
-    java::ArrayList<const GalerkinElement *> pairs;
-    for ( int deferred = 0; deferred < 2; deferred++ ) {
-        GalerkinTestScene scene;
-        GalerkinSolver solver;
-        twoSquares(&scene, &solver, 1, GalerkinBasisType::GALERKIN_CONSTANT, M_PI);
-        if ( deferred == 1 ) {
-            solver.getState()->getFormFactorWorkspace()->setDeferredNodesTooClose(&pairs);
-        }
+    // other one
+    GalerkinTestScene scene;
+    GalerkinSolver solver;
+    twoSquares(&scene, &solver, 1, GalerkinBasisType::GALERKIN_CONSTANT, M_PI);
 
-        // Act
-        Interaction *link = linkOf(&solver, 0, 1, 2.0);
+    // Act
+    Interaction *link = linkOf(&solver, 0, 1, 2.0);
 
-        // Assert
-        EXPECT_DOUBLE_EQ(0.0, coefficient(link, 0));
-        EXPECT_EQ(0, static_cast<int>(link->getVisibility()));
-        if ( deferred == 0 ) {
-            EXPECT_EQ(0, pairs.size());
-        } else {
-            ASSERT_GE(pairs.size(), 2);
-            EXPECT_TRUE(pairs.get(0) == solver.getTopLevelElement(0));
-            EXPECT_TRUE(pairs.get(1) == solver.getTopLevelElement(1));
-        }
-        Interaction::releaseWork(link);
-    }
+    // Assert
+    EXPECT_DOUBLE_EQ(0.0, coefficient(link, 0));
+    EXPECT_EQ(0, static_cast<int>(link->getVisibility()));
+    Interaction::releaseWork(link);
 }

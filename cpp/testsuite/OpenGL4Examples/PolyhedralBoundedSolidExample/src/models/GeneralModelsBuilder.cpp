@@ -271,8 +271,8 @@ void GeneralModelsBuilder::printProgressMessage(const java::String& message)
 }
 
 /**
-C++ port note: Java reads the solid with Java serialization
-(`ObjectInputStream`), a format with no C++ reader, so this always takes
+C++ port note: Java reads the solid with Java serialization. The
+`ObjectInputStream` of C++ reads no objects of classes, so this always takes
 the Java error path (an `IOException`): a warning, and a null solid.
 */
 PolyhedralBoundedSolid* GeneralModelsBuilder::importFromFile(

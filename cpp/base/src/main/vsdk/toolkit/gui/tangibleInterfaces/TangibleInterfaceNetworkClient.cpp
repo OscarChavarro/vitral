@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "vsdk/toolkit/io/network/WebSocketClient.h"
+#include "java/net/http/_WebSocketConnection.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"
@@ -171,7 +171,7 @@ void* TangibleInterfaceNetworkClient::threadEntry(void* argRef)
 
 void TangibleInterfaceNetworkClient::connectAndListen()
 {
-    webSocket = WebSocketClient::connect(serviceUrl);
+    webSocket = java::net::http::_WebSocketConnection::connect(serviceUrl);
     if ( webSocket == 0 ) {
         std::printf("Tangible interface server not found at %s\n", serviceUrl.c_str());
         if ( connectionListener ) {

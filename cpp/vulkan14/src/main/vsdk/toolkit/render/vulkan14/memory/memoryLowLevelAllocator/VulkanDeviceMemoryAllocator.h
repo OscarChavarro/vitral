@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/render/vulkan14/memory/memoryLowLevelAllocator/VulkanDeviceMemoryAllocationInfo.h"
 #include "vsdk/toolkit/render/vulkan14/memory/memoryLowLevelAllocator/VulkanDeviceMemoryAllocatorBlock.h"
 #include "vsdk/toolkit/render/vulkan14/memory/memoryLowLevelAllocator/VulkanDeviceMemoryAllocatorState.h"
+#include "vsdk/toolkit/render/vulkan14/memory/memoryLowLevelAllocator/VulkanDeviceMemoryUsage.h"
 #include "vsdk/toolkit/render/vulkan14/memory/memoryLowLevelAllocator/VulkanMemAllocator.h"
 
 #include <vulkan/vulkan_core.h>
@@ -112,6 +113,9 @@ class VulkanDeviceMemoryAllocator : public VulkanMemAllocator {
     void *map(VulkanAllocationID allocationID, VkResult *pResult = nullptr);
     void unmap(VulkanAllocationID allocationID);
 
+    /** The memory of the device that this allocator holds since `init` */
+    const VulkanDeviceMemoryUsage &getUsage() const;
+
   protected:
 
 
@@ -121,6 +125,10 @@ class VulkanDeviceMemoryAllocator : public VulkanMemAllocator {
     VkDeviceSize vkDeviceSizeAllocated = 0;
     VkDeviceSize vkDeviceSizeUsed = 0;
     VkDeviceSize maximumAllocationSize = 0;
+    VulkanDeviceMemoryUsage usage;
+
+    /** Whether a memory type is of a heap of the device */
+    bool isDeviceLocal(uint32_t memoryTypeIndex) const;
 
     java::ArrayList<VulkanDeviceMemoryAllocatorBlock> vectorBlock;
     java::ArrayList<VulkanDeviceMemoryAllocationInfo> vectorAllocationInfo;

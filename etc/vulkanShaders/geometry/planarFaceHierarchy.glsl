@@ -9,6 +9,7 @@
 #else
 
 #include "geometry/planarFaces.glsl"
+#include "geometry/faceExclusions.glsl"
 
 // Ray queries over the faces of planarFaces.glsl, through a binned SAH
 // hierarchy ([WALD2007], BinnedSahHierarchy) whose root is node 0: a leaf is a
@@ -22,17 +23,10 @@
 // children and pops one
 const int FACE_HIERARCHY_STACK_SIZE = 64;
 
-// Whether a face is one of the excluded ones (-1 for none): the faces that a
-// ray leaves
-bool faceExcluded(int face, ivec3 excluded)
-{
-    return face == excluded.x || face == excluded.y || face == excluded.z;
-}
-
 // Whether the ray hits any face on an accepted side with tMin <= t <= tMax,
 // other than the excluded ones: PlanarFaceTable::rangeHit with `anyHit`
 bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
-    ivec3 excluded)
+    FACE_EXCLUSIONS excluded)
 {
     rvec3 inverse = inverseDirection(d);
     int stack[FACE_HIERARCHY_STACK_SIZE];
@@ -47,7 +41,7 @@ bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool accep
         int first = hierarchyNodes[node].leftOrFirst;
         int count = hierarchyNodes[node].count;
         for ( int i = first; i < first + count; i++ ) {
-            if ( !faceExcluded(i, excluded) && faceHit(i, o, d, acceptFront, acceptBack, tMin, tMax, hit) ) {
+            if ( faceHit(i, o, d, acceptFront, acceptBack, tMin, tMax, hit) && !faceExcluded(i, excluded) ) {
                 return true;
             }
         }
@@ -61,7 +55,7 @@ bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool accep
 
 bool faceHierarchyAnyHit(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax)
 {
-    return faceHierarchyAnyHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, ivec3(-1));
+    return faceHierarchyAnyHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, NO_FACE_EXCLUSIONS);
 }
 
 // The nearest hit on an accepted side with tMin <= t <= tMax, other than the
@@ -69,7 +63,7 @@ bool faceHierarchyAnyHit(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, re
 // PlanarFaceTable::rangeHit in the order of BinnedSahTraversal::traverseNodes
 // (the nearer child first, the right one on a tie)
 bool faceHierarchyClosestHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
-    ivec3 excluded, out FaceHit hit)
+    FACE_EXCLUSIONS excluded, out FaceHit hit)
 {
     hit.face = -1;
     rvec3 inverse = inverseDirection(d);
@@ -129,7 +123,7 @@ bool faceHierarchyClosestHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool a
 bool faceHierarchyClosestHit(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
     out FaceHit hit)
 {
-    return faceHierarchyClosestHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, ivec3(-1), hit);
+    return faceHierarchyClosestHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, NO_FACE_EXCLUSIONS, hit);
 }
 
 #endif

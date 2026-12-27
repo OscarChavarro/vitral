@@ -41,7 +41,7 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 | `context` | Instance, physical device selection, logical device and queues from a list of required / optional layers, extensions and feature structs; extension queries per device; portability (`VK_KHR_portability_enumeration` always optional, `VK_KHR_portability_subset` on request) | `VulkanContext`, `VulkanContextCreateInfo`, `VulkanPortabilitySubset` |
 | `debug` | Object names and command labels (`VK_EXT_debug_utils`), result checking | `VulkanDebugUtil`, `VulkanError` |
 | `memory` | Resource allocator: buffers, images and textures with their memory, staging uploads | `VulkanResourceAllocator`, `VulkanResourceAllocatorDma` |
-| `memory/memoryLowLevelAllocator` | Device memory blocks sub-allocated with a range allocator | `VulkanDeviceMemoryAllocator`, `VulkanMemAllocator`, `VulkanRangeAllocator` |
+| `memory/memoryLowLevelAllocator` | Device memory blocks sub-allocated with a range allocator | `VulkanDeviceMemoryAllocator`, `VulkanDeviceMemoryUsage` (bytes held and their peak), `VulkanMemAllocator`, `VulkanRangeAllocator` |
 | `memory/memoryCopy` | Staging buffers for host to device copies | `VulkanStagingMemoryManager` |
 | `resource` | Handles returned by the allocator | `VulkanBufferResource`, `VulkanImageResource`, `VulkanTextureResource`, `VulkanAccelKHRResource` |
 | `buffer` | Buffer create infos, device addresses, sub-allocation of large buffers | `VulkanBuffers`, `VulkanBufferSubAllocator` |
@@ -57,8 +57,9 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 | `topLevelAccelerationStructure` | TLAS from instances (transform, BLAS, custom index, mask, hit group offset); build or refit | `VulkanTlasInstance`, `VulkanTopLevelAccelerationStructureBuilder` |
 | `rayTracing` | Extension entry points, BLAS / TLAS ownership, ray tracing pipeline builder, shader binding table | `VulkanRaytracingBuilderKhr`, `VulkanRayTracingPipelineBuilder`, `VulkanShaderBindingTable` |
 | `computeRayTracing` | Ray tracing without ray tracing extensions: two level acceleration structure (BLAS per triangle mesh, TLAS over `VulkanTlasInstance`) built by vitral (`BinnedSahHierarchy`, `BinnedSahInstanceHierarchy`), flattened to `std430` storage buffers and traversed by `etc/vulkanShaders/computeShaders/computeAccelerationStructure.glsl`; optional traversal counters | `VulkanComputeAccelerationStructure`, `VulkanBvhNode`, `VulkanComputeTraversalCounters` |
-| `session` | The device, allocator, command pool and pipeline cache that a program without its own setup needs (`loadPipelineCache` and `savePipelineCache` keep the compiled shaders in a file); images traced by groups of rows and read back to the memory of the CPU | `VulkanSession`, `VulkanRowSubmitter`, `VulkanReadbackBuffer` |
+| `session` | The device, allocator, command pool and pipeline cache that a program without its own setup needs (`loadPipelineCache` and `savePipelineCache` keep the compiled shaders in a file); images traced by groups of rows and read back to the memory of the CPU; work cut into timed submissions, and buffers that grow | `VulkanSession`, `VulkanRowSubmitter`, `VulkanReadbackBuffer`, `VulkanTimedCommands`, `VulkanGrowingBuffer` |
 | `preparedScene` | The scene of the CPU as flat tables: placed geometries, constructive solids and hierarchies, with a packer for each class of geometry (its GLSL module is in `etc/vulkanShaders/geometry`) | `VulkanPreparedScene`, `VulkanGeometryPackers`, `VulkanSceneBuffers`, `VulkanSceneAccelerationStructure` |
+| `galerkin` | Links of a Galerkin solve (shadow rays, form factors, error and oracle), in groups that are computed while the host stores the previous one, and its light transport over the links and the radiance that the device keeps: `QueuedLinkEvaluator` and `QueuedLightTransport` of `cpp/base` | `VulkanLinkEvaluator`, `VulkanLightTransport` |
 | `solidTexture` | Tables of noise, sine, color maps, palettes and images of the solid textures, for `etc/vulkanShaders/solidTexture` | `VulkanSolidTextureTables` |
 | `simpleRaytracer` | `SimpleRaytracer` on the GPU, with hardware ray tracing or compute shaders | `VulkanSimpleRaytracer`, `VulkanShadingTables` |
 | `crt` | Simulated calligraphic CRT: phosphor decay, beam deposit and tube optics for the frames of `CrtDisplay` (`cpp/base`, `vsdk/toolkit/media/crt`), in a window or without one; its shaders are in `etc/vulkanShaders/crt` | `VulkanCrtRenderer` |
@@ -66,7 +67,7 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 
 The ray tracing packages (`bottomLevelAccelerationStructure`,
 `topLevelAccelerationStructure`, `rayTracing`, `computeRayTracing`) and the
-ones of the scene (`session`, `preparedScene`, `simpleRaytracer`) use the
+ones of the scene (`session`, `preparedScene`, `simpleRaytracer`, `galerkin`) use the
 other ones, never the other way around, so they can become a separate
 library. `scripts/checkVulkanCoreDependencies.sh` checks it (includes,
 symbols, and a link of the core objects alone).

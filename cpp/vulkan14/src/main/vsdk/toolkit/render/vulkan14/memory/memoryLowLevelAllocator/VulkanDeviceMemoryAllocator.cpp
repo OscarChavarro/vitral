@@ -230,6 +230,7 @@ VulkanDeviceMemoryAllocator::init(VkDevice device, VkPhysicalDevice physicalDevi
     vkDeviceSizeBlock = uint32TBlockSize ? uint32TBlockSize : VULKAN14_DEFAULT_MEMORY_BLOCKSIZE;
 
     vkGetPhysicalDeviceMemoryProperties(physicalDevice, &vkPhysicalDeviceMemoryProperties);
+    usage = VulkanDeviceMemoryUsage();
 
     VkPhysicalDeviceProperties2 prop2{
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
@@ -303,6 +304,19 @@ VulkanDeviceMemoryAllocator::getMaximumAllocationSize() const
     return maximumAllocationSize;
 }
 
+const VulkanDeviceMemoryUsage &
+VulkanDeviceMemoryAllocator::getUsage() const
+{
+    return usage;
+}
+
+bool
+VulkanDeviceMemoryAllocator::isDeviceLocal(uint32_t memoryTypeIndex) const
+{
+    const uint32_t heap = vkPhysicalDeviceMemoryProperties.memoryTypes[memoryTypeIndex].heapIndex;
+    return (vkPhysicalDeviceMemoryProperties.memoryHeaps[heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0;
+}
+
 VkDevice
 VulkanDeviceMemoryAllocator::getDevice() const
 {
@@ -366,6 +380,9 @@ VulkanDeviceMemoryAllocator::allocInternal(const VkMemoryRequirements &memReqs,
                 allocation.vkDeviceSizeSize = memReqs.size;
 
                 vkDeviceSizeUsed += uint32TBlockSize;
+                if (isDeviceLocal(block.uint32TMemoryTypeIndex)) {
+                    usage.addRequested(uint32TBlockSize);
+                }
 
                 return createID(allocation, block.id, uint32TBlockOffset, uint32TBlockSize);
             }
@@ -444,6 +461,10 @@ VulkanDeviceMemoryAllocator::allocInternal(const VkMemoryRequirements &memReqs,
         allocation.vkDeviceSizeSize = memReqs.size;
 
         vkDeviceSizeUsed += uint32TBlockSize;
+        if (isDeviceLocal(block.uint32TMemoryTypeIndex)) {
+            usage.addCommitted(block.vkDeviceSizeAllocationSize);
+            usage.addRequested(uint32TBlockSize);
+        }
 
         uint32TActiveBlockCount++;
 
@@ -456,8 +477,12 @@ VulkanDeviceMemoryAllocator::allocInternal(const VkMemoryRequirements &memReqs,
         ((memProps == VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) ||
             (memProps == 0 && preferDevice))) {
 
-        return allocInternal(
+        const VulkanAllocationID downgraded = allocInternal(
             memReqs, 0, boolIsLinear, dedicated, result, !preferDevice, state);
+        if (result == VK_SUCCESS && preferDevice) {
+            usage.addDowngraded(memReqs.size);
+        }
+        return downgraded;
     }
     return VulkanAllocationID();
 }
@@ -471,6 +496,9 @@ VulkanDeviceMemoryAllocator::free(VulkanAllocationID allocationID)
     destroyID(allocationID);
 
     vkDeviceSizeUsed -= info.uint32TBlockSize;
+    if (isDeviceLocal(block.uint32TMemoryTypeIndex)) {
+        usage.removeRequested(info.uint32TBlockSize);
+    }
     block.rangeAllocator256.subFree(info.uint32TBlockOffset, info.uint32TBlockSize);
     block.uint32TAllocationCount--;
     block.vkDeviceSizeUsedSize -= info.uint32TBlockSize;
@@ -487,6 +515,9 @@ VulkanDeviceMemoryAllocator::free(VulkanAllocationID allocationID)
         block.boolIsFirst = false;
 
         vkDeviceSizeAllocated -= block.vkDeviceSizeAllocationSize;
+        if (isDeviceLocal(block.uint32TMemoryTypeIndex)) {
+            usage.removeCommitted(block.vkDeviceSizeAllocationSize);
+        }
         block.rangeAllocator256.deinit();
 
         uint32TFreeBlockIndex = block.id.instantiate(uint32TFreeBlockIndex);

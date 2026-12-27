@@ -7,11 +7,11 @@
 #include "java/lang/Throwable.h"
 #include "java/util/concurrent/locks/ReentrantLock.h"
 
-class WebSocketClient;
-
 namespace java {
 namespace net {
 namespace http {
+
+class _WebSocketConnection;
 
 /**
 Emulation of `java.net.http.WebSocket`: a connection with a server that sends and
@@ -57,7 +57,7 @@ class WebSocket : private java::Runnable {
     Listener *listenerRef;
     java::ReentrantLock lock;
     /// OWN: null until there is a connection; deleted in the destructor.
-    WebSocketClient *client;
+    _WebSocketConnection *client;
     bool outputClosed;
     /// OWN: joined and deleted in the destructor.
     java::Thread *thread;

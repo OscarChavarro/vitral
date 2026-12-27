@@ -1,12 +1,15 @@
-#include <cstring>
-
+#include "java/io/ByteArrayOutputStream.h"
 #include "java/io/DataInputStream.h"
 #include "java/io/EOFException.h"
+#include "java/io/_ModifiedUtf8.h"
+#include "java/lang/Double.h"
+#include "java/lang/Float.h"
 #include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/StringBuilder.h"
 
 namespace java {
 
-DataInputStream::DataInputStream(InputStream *inputRef) : inputRef(inputRef) {
+DataInputStream::DataInputStream(InputStream *inputRef) : inputRef(inputRef), peeked(-1) {
 }
 
 DataInputStream::~DataInputStream() {
@@ -14,17 +17,26 @@ DataInputStream::~DataInputStream() {
 
 int
 DataInputStream::read() {
+    if ( peeked >= 0 ) {
+        const int value = peeked;
+        peeked = -1;
+        return value;
+    }
     return inputRef->read();
 }
 
 int
 DataInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    if ( peeked >= 0 && length > 0 ) {
+        bufferRef[offset] = static_cast<unsigned char>(read());
+        return 1;
+    }
     return inputRef->read(bufferRef, offset, length);
 }
 
 int
 DataInputStream::readUnsignedByte() {
-    const int value = inputRef->read();
+    const int value = read();
     if ( value < 0 ) {
         throw EOFException();
     }
@@ -41,11 +53,21 @@ DataInputStream::readBoolean() {
     return readUnsignedByte() != 0;
 }
 
-short
-DataInputStream::readShort() {
+int
+DataInputStream::readUnsignedShort() {
     const int high = readUnsignedByte();
     const int low = readUnsignedByte();
-    return static_cast<short>((high << 8) | low);
+    return (high << 8) | low;
+}
+
+short
+DataInputStream::readShort() {
+    return static_cast<short>(readUnsignedShort());
+}
+
+unsigned short
+DataInputStream::readChar() {
+    return static_cast<unsigned short>(readUnsignedShort());
 }
 
 int
@@ -68,10 +90,48 @@ DataInputStream::readLong() {
 
 float
 DataInputStream::readFloat() {
-    const int bits = readInt();
-    float value;
-    std::memcpy(&value, &bits, sizeof(value));
-    return value;
+    return Float::intBitsToFloat(readInt());
+}
+
+double
+DataInputStream::readDouble() {
+    return Double::longBitsToDouble(readLong());
+}
+
+String
+DataInputStream::readLine() {
+    StringBuilder line;
+    int value = read();
+    while ( value >= 0 && value != '\n' && value != '\r' ) {
+        if ( value >= 0x80 || value == 0 ) {
+            line.append(static_cast<char>(0xC0 | (value >> 6)));
+            line.append(static_cast<char>(0x80 | (value & 0x3F)));
+        } else {
+            line.append(static_cast<char>(value));
+        }
+        value = read();
+    }
+    if ( value == '\r' ) {
+        const int next = read();
+        if ( next != '\n' ) {
+            peeked = next;
+        }
+    }
+    return line.toString();
+}
+
+String
+DataInputStream::readUTF() {
+    const int length = readUnsignedShort();
+    ByteArrayOutputStream bytes(length + 1);
+    unsigned char part[256];
+    while ( bytes.size() < length ) {
+        const int rest = length - bytes.size();
+        const int size = rest < static_cast<int>(sizeof(part)) ? rest : static_cast<int>(sizeof(part));
+        readFully(part, 0, size);
+        bytes.write(part, 0, size);
+    }
+    return _ModifiedUtf8::decode(bytes.toByteArray(), length);
 }
 
 void
@@ -81,7 +141,7 @@ DataInputStream::readFully(unsigned char *bufferRef, int offset, int length) {
     }
     int count = 0;
     while ( count < length ) {
-        const int part = inputRef->read(bufferRef, offset + count, length - count);
+        const int part = read(bufferRef, offset + count, length - count);
         if ( part < 0 ) {
             throw EOFException();
         }
@@ -89,14 +149,31 @@ DataInputStream::readFully(unsigned char *bufferRef, int offset, int length) {
     }
 }
 
+int
+DataInputStream::skipBytes(int count) {
+    int total = 0;
+    while ( total < count ) {
+        const int part = static_cast<int>(skip(count - total));
+        if ( part <= 0 ) {
+            break;
+        }
+        total += part;
+    }
+    return total;
+}
+
 long
 DataInputStream::skip(long count) {
+    if ( peeked >= 0 && count > 0 ) {
+        peeked = -1;
+        return 1 + inputRef->skip(count - 1);
+    }
     return inputRef->skip(count);
 }
 
 int
 DataInputStream::available() {
-    return inputRef->available();
+    return inputRef->available() + (peeked >= 0 ? 1 : 0);
 }
 
 void

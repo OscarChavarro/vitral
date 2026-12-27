@@ -1,39 +1,240 @@
-#include "jackson/databind/ObjectMapper.h"
 #include "java/io/EOFException.h"
 #include "java/io/ObjectInputStream.h"
-#include "java/lang/String.h"
-#include "java/lang/StringBuilder.h"
+#include "java/io/OptionalDataException.h"
+#include "java/io/StreamCorruptedException.h"
+#include "java/io/WriteAbortedException.h"
+#include "java/io/_ModifiedUtf8.h"
+#include "java/lang/ClassNotFoundException.h"
+#include "java/lang/IndexOutOfBoundsException.h"
+#include "java/util/ArrayList.txx"
 
 namespace java {
 
-ObjectInputStream::ObjectInputStream(InputStream *inputRef) : inputRef(inputRef) {
+ObjectInputStream::ObjectInputStream(InputStream *inputRef) : blockInput(inputRef), dataInput(&blockInput), handles() {
+    const unsigned int magic = static_cast<unsigned int>(dataInput.readUnsignedShort());
+    const unsigned int version = static_cast<unsigned int>(dataInput.readUnsignedShort());
+    if ( magic != static_cast<unsigned int>(STREAM_MAGIC) || version != static_cast<unsigned int>(STREAM_VERSION) ) {
+        throw StreamCorruptedException(String::format("invalid stream header: %04X%04X", magic, version));
+    }
+    blockInput.setBlockDataMode(true);
 }
 
 ObjectInputStream::~ObjectInputStream() {
 }
 
-jackson::databind::JsonNode
-ObjectInputStream::readObject() {
-    StringBuilder line;
-    int value = inputRef->read();
-    while ( value >= 0 && value != '\n' ) {
-        line.append(static_cast<char>(value));
-        value = inputRef->read();
-    }
-    if ( value < 0 && line.length() == 0 ) {
+int
+ObjectInputStream::peekByte() {
+    const int value = blockInput.peek();
+    if ( value < 0 ) {
         throw EOFException();
     }
-    jackson::databind::ObjectMapper mapper;
-    jackson::databind::JsonNode node = mapper.readTree(line.toString());
-    if ( node.isMissingNode() ) {
-        throw IOException(String("The object is not JSON: ") + mapper.getReadProblem());
+    return value;
+}
+
+void
+ObjectInputStream::forgetOnReset() {
+    if ( blockInput.takeReset() ) {
+        handles.clear();
     }
-    return node;
+}
+
+String *
+ObjectInputStream::readObject() {
+    const bool oldMode = blockInput.getBlockDataMode();
+    const int remaining = blockInput.currentBlockRemaining();
+    if ( remaining > 0 ) {
+        throw OptionalDataException(remaining);
+    }
+    blockInput.setBlockDataMode(false);
+    try {
+        /// OWN: handed to the caller, or null.
+        String *text = readContent(oldMode);
+        blockInput.setBlockDataMode(oldMode);
+        return text;
+    }
+    catch ( ... ) {
+        blockInput.setBlockDataMode(oldMode);
+        throw;
+    }
+}
+
+String *
+ObjectInputStream::readContent(bool oldMode) {
+    // Found by a read of primitive values
+    forgetOnReset();
+    int code = peekByte();
+    while ( code == TC_RESET ) {
+        blockInput.read();
+        handles.clear();
+        code = peekByte();
+    }
+    switch ( code ) {
+      case TC_NULL:
+        blockInput.read();
+        return nullptr;
+      case TC_REFERENCE: {
+        blockInput.read();
+        const int handle = dataInput.readInt();
+        if ( handle < baseWireHandle || handle - baseWireHandle >= handles.size() ) {
+            throw StreamCorruptedException(String::format("invalid handle value: %08X", static_cast<unsigned int>(handle)));
+        }
+        return new String(handles.get(handle - baseWireHandle));
+      }
+      case TC_STRING:
+        blockInput.read();
+        return readText(dataInput.readUnsignedShort());
+      case TC_LONGSTRING:
+        blockInput.read();
+        return readText(dataInput.readLong());
+      case TC_BLOCKDATA:
+      case TC_BLOCKDATALONG:
+        if ( oldMode ) {
+            blockInput.setBlockDataMode(true);
+            blockInput.peek();
+            throw OptionalDataException(blockInput.currentBlockRemaining());
+        }
+        throw StreamCorruptedException("unexpected block data");
+      case TC_ENDBLOCKDATA:
+        if ( oldMode ) {
+            throw OptionalDataException(true);
+        }
+        throw StreamCorruptedException("unexpected end of block data");
+      case TC_EXCEPTION:
+        throw WriteAbortedException("writing aborted");
+      case TC_CLASSDESC:
+      case TC_OBJECT:
+      case TC_ARRAY:
+      case TC_CLASS:
+      case TC_PROXYCLASSDESC:
+      case TC_ENUM:
+        failWithClass();
+        return nullptr;
+      default:
+        throw StreamCorruptedException(String::format("invalid type code: %02X", static_cast<unsigned int>(code)));
+    }
+}
+
+/**
+@throws ClassNotFoundException with the name of the class of the object, when it
+is in the stream
+*/
+void
+ObjectInputStream::failWithClass() {
+    int code = dataInput.readUnsignedByte();
+    if ( code != TC_CLASSDESC && code != TC_PROXYCLASSDESC ) {
+        code = dataInput.readUnsignedByte();
+    }
+    throw ClassNotFoundException(code == TC_CLASSDESC ? dataInput.readUTF() : String());
+}
+
+String *
+ObjectInputStream::readText(long long length) {
+    handles.add(_ModifiedUtf8::read(&blockInput, length));
+    return new String(handles.get(handles.size() - 1));
+}
+
+int
+ObjectInputStream::read() {
+    return dataInput.read();
+}
+
+int
+ObjectInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    if ( offset < 0 || length < 0 ) {
+        throw IndexOutOfBoundsException();
+    }
+    return dataInput.read(bufferRef, offset, length);
+}
+
+void
+ObjectInputStream::readFully(unsigned char *bufferRef, int offset, int length) {
+    dataInput.readFully(bufferRef, offset, length);
+}
+
+int
+ObjectInputStream::skipBytes(int count) {
+    return dataInput.skipBytes(count);
+}
+
+bool
+ObjectInputStream::readBoolean() {
+    return dataInput.readBoolean();
+}
+
+signed char
+ObjectInputStream::readByte() {
+    return dataInput.readByte();
+}
+
+int
+ObjectInputStream::readUnsignedByte() {
+    return dataInput.readUnsignedByte();
+}
+
+short
+ObjectInputStream::readShort() {
+    return dataInput.readShort();
+}
+
+int
+ObjectInputStream::readUnsignedShort() {
+    return dataInput.readUnsignedShort();
+}
+
+unsigned short
+ObjectInputStream::readChar() {
+    return dataInput.readChar();
+}
+
+int
+ObjectInputStream::readInt() {
+    return dataInput.readInt();
+}
+
+long long
+ObjectInputStream::readLong() {
+    return dataInput.readLong();
+}
+
+float
+ObjectInputStream::readFloat() {
+    return dataInput.readFloat();
+}
+
+double
+ObjectInputStream::readDouble() {
+    return dataInput.readDouble();
+}
+
+String
+ObjectInputStream::readLine() {
+    return dataInput.readLine();
+}
+
+String
+ObjectInputStream::readUTF() {
+    const int length = dataInput.readUnsignedShort();
+    return _ModifiedUtf8::read(&dataInput, length);
+}
+
+long
+ObjectInputStream::skip(long count) {
+    return dataInput.skip(count);
+}
+
+int
+ObjectInputStream::available() {
+    return dataInput.available();
 }
 
 void
 ObjectInputStream::close() {
-    inputRef->close();
+    handles.clear();
+    blockInput.close();
+}
+
+void
+ObjectInputStream::dispose() {
 }
 
 }

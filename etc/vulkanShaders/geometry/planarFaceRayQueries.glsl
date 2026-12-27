@@ -2,6 +2,7 @@
 #define PLANAR_FACE_RAY_QUERIES_GLSL
 
 #include "geometry/planarFaces.glsl"
+#include "geometry/faceExclusions.glsl"
 
 // The ray queries of planarFaceHierarchy.glsl with the ray tracing hardware,
 // for a stage compiled with HARDWARE_RAYS, which enables GL_EXT_ray_query. The
@@ -23,12 +24,6 @@ layout(set = GEOMETRY_SET, binding = PLANAR_FACE_STRUCTURE_BINDING) uniform acce
 
 // The largest finite single precision number
 const float RAY_QUERY_FAR = 3.4028235e38;
-
-// Whether a face is one of the excluded ones (-1 for none)
-bool faceExcluded(int face, ivec3 excluded)
-{
-    return face == excluded.x || face == excluded.y || face == excluded.z;
-}
 
 // A single precision distance not below t >= 0, for the interval of the
 // hardware
@@ -56,7 +51,7 @@ float rayQueryLowerDistance(real t)
 
 // faceHierarchyAnyHitExcluding of planarFaceHierarchy.glsl
 bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
-    ivec3 excluded)
+    FACE_EXCLUSIONS excluded)
 {
     if ( !(tMax >= tMin) ) {
         return false;
@@ -68,7 +63,7 @@ bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool accep
     bool found = false;
     while ( rayQueryProceedEXT(query) ) {
         int face = rayQueryGetIntersectionPrimitiveIndexEXT(query, false);
-        if ( !faceExcluded(face, excluded) && faceHit(face, o, d, acceptFront, acceptBack, tMin, tMax, hit) ) {
+        if ( faceHit(face, o, d, acceptFront, acceptBack, tMin, tMax, hit) && !faceExcluded(face, excluded) ) {
             found = true;
             rayQueryTerminateEXT(query);
         }
@@ -78,13 +73,13 @@ bool faceHierarchyAnyHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool accep
 
 bool faceHierarchyAnyHit(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax)
 {
-    return faceHierarchyAnyHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, ivec3(-1));
+    return faceHierarchyAnyHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, NO_FACE_EXCLUSIONS);
 }
 
 // faceHierarchyClosestHitExcluding of planarFaceHierarchy.glsl. Each better hit
 // shortens the interval of the hardware to a distance not below it.
 bool faceHierarchyClosestHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
-    ivec3 excluded, out FaceHit hit)
+    FACE_EXCLUSIONS excluded, out FaceHit hit)
 {
     hit.face = -1;
     if ( !(tMax >= tMin) ) {
@@ -113,7 +108,7 @@ bool faceHierarchyClosestHitExcluding(rvec3 o, rvec3 d, bool acceptFront, bool a
 bool faceHierarchyClosestHit(rvec3 o, rvec3 d, bool acceptFront, bool acceptBack, real tMin, real tMax,
     out FaceHit hit)
 {
-    return faceHierarchyClosestHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, ivec3(-1), hit);
+    return faceHierarchyClosestHitExcluding(o, d, acceptFront, acceptBack, tMin, tMax, NO_FACE_EXCLUSIONS, hit);
 }
 
 #endif

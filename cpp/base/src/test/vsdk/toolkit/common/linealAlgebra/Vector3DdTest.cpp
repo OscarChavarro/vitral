@@ -421,3 +421,66 @@ TEST(Vector3DdTest, given_equalVectors_when_hashed_then_theyHaveTheSameCode) {
     EXPECT_EQ(Vector3Dd(1, 2, 3).hashCode(), Vector3Dd(1, 2, 3).hashCode());
     EXPECT_NE(Vector3Dd(1, 2, 3).hashCode(), Vector3Dd(3, 2, 1).hashCode());
 }
+
+TEST(Vector3DdTest, given_scalar_when_dividing_then_eachComponentRoundsOnce) {
+    // Action
+    const Vector3Dd quotient = Vector3Dd(5.0, 0.1, -3.0).divide(49.0);
+
+    // Assert
+    EXPECT_EQ(quotient, Vector3Dd(5.0 / 49.0, 0.1 / 49.0, -3.0 / 49.0));
+}
+
+TEST(Vector3DdTest, given_axis_when_replacingAComponent_then_theOthersStay) {
+    // Arrange
+    const Vector3Dd v(1.0, 2.0, 3.0);
+
+    // Action & Assert
+    EXPECT_EQ(v.withComponent(0, 9.0), Vector3Dd(9.0, 2.0, 3.0));
+    EXPECT_EQ(v.withComponent(1, 9.0), Vector3Dd(1.0, 9.0, 3.0));
+    EXPECT_EQ(v.withComponent(2, 9.0), Vector3Dd(1.0, 2.0, 9.0));
+}
+
+TEST(Vector3DdTest, given_twoVectors_when_measuringTheAngle_then_referenceGivesTheSign) {
+    // Arrange
+    const Vector3Dd x(2.0, 0.0, 0.0);
+    const Vector3Dd up(0.0, 0.0, 5.0);
+
+    // Action & Assert
+    for ( int degrees = -175; degrees <= 175; degrees += 5 ) {
+        const double radians = degrees * M_PI / 180.0;
+        const Vector3Dd v(3.0 * std::cos(radians), 3.0 * std::sin(radians), 0.0);
+        EXPECT_NEAR(x.angle(v), std::abs(radians), 1.0e-12);
+        EXPECT_NEAR(x.signedAngle(v, up), radians, 1.0e-12);
+        EXPECT_NEAR(x.signedAngle(v, up.multiply(-1.0)), -radians, 1.0e-12);
+    }
+    EXPECT_TRUE(std::isnan(x.angle(Vector3Dd())));
+}
+
+TEST(Vector3DdTest, given_twoVectors_when_comparingDirections_then_lengthDoesNotCount) {
+    // Arrange
+    const Vector3Dd x(2.0, 0.0, 0.0);
+    const double epsilon = 1.0e-12;
+
+    // Action & Assert
+    EXPECT_TRUE(x.isParallel(Vector3Dd(5.0, 0.0, 0.0), epsilon));
+    EXPECT_TRUE(x.isParallel(Vector3Dd(-5.0, 0.0, 0.0), epsilon));
+    EXPECT_FALSE(x.isParallel(Vector3Dd(5.0, 0.0, 0.1), epsilon));
+    EXPECT_TRUE(x.isPerpendicular(Vector3Dd(0.0, 3.0, -4.0), epsilon));
+    EXPECT_FALSE(x.isPerpendicular(x, epsilon));
+    EXPECT_TRUE(x.isOpposite(Vector3Dd(-3.0, 0.0, 0.0), epsilon));
+    EXPECT_FALSE(x.isOpposite(x, epsilon));
+    EXPECT_FALSE(x.isParallel(Vector3Dd(), epsilon));
+    EXPECT_FALSE(x.isPerpendicular(Vector3Dd(), epsilon));
+    EXPECT_FALSE(x.isOpposite(Vector3Dd(), epsilon));
+}
+
+TEST(Vector3DdTest, given_twoEpsilons_when_comparing_then_lengthAndDirectionAreChecked) {
+    // Arrange
+    const Vector3Dd x(2.0, 0.0, 0.0);
+
+    // Action & Assert
+    EXPECT_TRUE(x.epsilonEquals(Vector3Dd(2.05, 0.05, 0.0), 0.1, 0.1));
+    EXPECT_FALSE(x.epsilonEquals(Vector3Dd(2.5, 0.0, 0.0), 0.1, 0.1));
+    EXPECT_FALSE(x.epsilonEquals(Vector3Dd(0.0, 2.0, 0.0), 0.1, 0.1));
+    EXPECT_TRUE(Vector3Dd(0.05, 0.0, 0.0).epsilonEquals(Vector3Dd(0.0, 0.05, 0.0), 0.1, 0.1));
+}

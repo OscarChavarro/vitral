@@ -80,15 +80,43 @@ the top of each one says what the program defines before including it.
 | `camera/cameraRays.glsl` | `CameraRaySampler` | `VulkanCameraRayPacker` |
 | `globalIllumination/galerkinBasis.glsl` | `BasisQuadGalerkin`, `BasisTriGalerkin` | written by `cpp/vulkan14/scripts/galerkinBasis.py` (`--check`) |
 
+`geometry/faceExclusions.glsl` is how a ray names the faces that it does not
+hit; a program can replace it.
+
+`VulkanLinkEvaluator` (`computeShaders/galerkinLinks.comp`) is a complete use of
+them: for the refinement of the Galerkin solver
+(`GalerkinSolver::setLinkEvaluator`), the shadow rays, coupling coefficients,
+error and oracle of many pairs of elements, one work group for each pair. The
+elements stay on the device. It has the four variants. In double precision it
+aims at the links of the CPU, and gives them bit for bit in its tests; in the
+scenes of rpkCpp at most one shadow ray in ten million differs. One cause is known: `rtx` has
+larger boxes, so it tests a face whose box the CPU discards, and a ray that passes it by
+less than the tolerance of its edges hits it. In single precision, a face
+whose plane passes through a point does not hide it.
+
+`VulkanLightTransport` (`GalerkinSolver::setLightTransport`) works beside it and
+with its elements. The links, the radiance and the hierarchy stay on the device,
+which asks the oracle about the links that exist (`galerkinOracle.comp`), gathers
+the light, one invocation for each receiver that adds it in the order of the CPU
+(`galerkinGather.comp`), and pushes and pulls it level by level
+(`galerkinHierarchy.comp`). The host keeps its own hierarchy and links, refines
+them, and sends what changed. It does not have the radiance until
+`GalerkinSolver::readSolution`; a shader or a copy takes it from
+`getRadianceDescriptor`. In double precision every coefficient of the radiance is
+the one of the CPU, bit for bit, in its tests. `precise` arrays are not used: the
+shader compiler of the NVIDIA driver 595.112 crashes with them.
+
 They repeat the operations of the CPU in its order (`precise`), so that in
 double precision an integrator can give the image of the CPU bit for bit.
 
 `VulkanComputeDevice` opens the session of such a program: it checks what the
 chosen precision and method need, picks the variant of each shader and keeps
-the compiled ones in the cache of the user. A program that can be built without
+the compiled ones in the cache of the user. The options of these programs are
+those of [gpuCommonOptions.md](gpuCommonOptions.md), which also describes how
+the session measures and limits its memory. A program that can be built without
 this module declares an interface of its own with two implementations, one of
 them for builds without Vulkan that only says so (`DeviceRaytracerAbsent` of
-povCpp, `DeviceRaytracingAbsent` of rpkCpp); CMake picks one.
+povCpp, `DeviceStagesAbsent` of rpkCpp); CMake picks one.
 
 ## Geometries
 

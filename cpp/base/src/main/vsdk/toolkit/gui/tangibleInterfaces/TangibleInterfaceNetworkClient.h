@@ -8,7 +8,13 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 class TangibleInterfaceListener;
-class WebSocketClient;
+namespace java {
+namespace net {
+namespace http {
+class _WebSocketConnection;
+}
+}
+}
 
 class TangibleInterfaceNetworkClient {
 private:
@@ -21,7 +27,7 @@ private:
     bool threadStarted;
     bool stopRequested;
     /// OWN: deleted in `TangibleInterfaceNetworkClient::disconnect`.
-    WebSocketClient* webSocket;
+    java::net::http::_WebSocketConnection* webSocket;
     java::Consumer<bool> connectionListener;
 
     /// BORROW: `argRef`: valid during the call; never deleted here.

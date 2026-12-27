@@ -25,3 +25,9 @@ VulkanResourceAllocatorDma::deinit()
     delete deviceMemoryAllocator;
     deviceMemoryAllocator = nullptr;
 }
+
+const VulkanDeviceMemoryUsage &
+VulkanResourceAllocatorDma::getUsage() const
+{
+    return deviceMemoryAllocator->getUsage();
+}

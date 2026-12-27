@@ -50,6 +50,13 @@ class File {
     bool
     canWrite() const;
 
+    /**
+    Time of the last change of the content of this file, in milliseconds
+    since 1970-01-01 00:00 UTC, or 0 when it does not exist, as Java does.
+    */
+    long long
+    lastModified() const;
+
     bool
     mkdirs() const;
 

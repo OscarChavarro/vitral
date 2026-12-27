@@ -40,7 +40,8 @@ if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
     file(GLOB_RECURSE VITRAL_VULKAN14_TESTS CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_LIST_DIR}/src/test/*.cpp")
     add_executable(vitral_vulkan14_tests ${VITRAL_VULKAN14_TESTS})
-    target_include_directories(vitral_vulkan14_tests PRIVATE src/test)
+    # The support headers of the tests of base serve for the ones of the device
+    target_include_directories(vitral_vulkan14_tests PRIVATE src/test ../base/src/test)
     target_link_libraries(vitral_vulkan14_tests PRIVATE
         vitral_vulkan14 vitral_base GTest::gtest_main)
     include(GoogleTest)

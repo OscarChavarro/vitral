@@ -2,6 +2,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GatheringClusteredStrategy.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/refinement/HierarchicalRefinementStrategy.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/refinement/ResidentTransport.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingClusteredStrategy.h"
 
 GatheringClusteredStrategy::GatheringClusteredStrategy() {
@@ -73,7 +74,9 @@ GatheringClusteredStrategy::doGatheringIteration(GalerkinState *galerkinStateRef
     double userErrorThreshold = galerkinStateRef->getRelLinkErrorThreshold();
 
     // Refines and computes light transport over the refined links
-    if ( galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::PARALLEL_JACOBI ) {
+    // (the waves are also the way to a queued link evaluator, from the serial Jacobi too)
+    if ( galerkinStateRef->getGalerkinIterationMethod() == GalerkinIterationMethod::PARALLEL_JACOBI
+        || galerkinStateRef->getLinkEvaluator() != nullptr ) {
         HierarchicalRefinementStrategy::refineInteractionsInParallel(galerkinStateRef->getTopCluster(), galerkinStateRef, epsilon);
     } else {
         HierarchicalRefinementStrategy::refineInteractions(galerkinStateRef->getTopCluster(), galerkinStateRef, epsilon);
@@ -86,7 +89,11 @@ GatheringClusteredStrategy::doGatheringIteration(GalerkinState *galerkinStateRef
     // it is multiplied with the reflectivity and the self-emitted radiance added,
     // and finally pulls back up for a consistent multi-resolution representation
     // of radiance over all levels
-    GalerkinBasis::pushPullRadiance(galerkinStateRef->getTopCluster(), galerkinStateRef, epsilon);
+    if ( galerkinStateRef->getResidentTransport() != nullptr ) {
+        galerkinStateRef->getResidentTransport()->transport();
+    } else {
+        GalerkinBasis::pushPullRadiance(galerkinStateRef->getTopCluster(), galerkinStateRef, epsilon);
+    }
 
     if ( galerkinStateRef->getImportanceDriven() ) {
         GatheringStrategy::pushPullPotential(galerkinStateRef->getTopCluster(), 0.0, galerkinStateRef->getDirectPotentials());

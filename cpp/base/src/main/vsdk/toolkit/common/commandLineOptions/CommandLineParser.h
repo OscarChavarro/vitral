@@ -69,6 +69,8 @@ class CommandLineParser {
     RepetitionPolicy repetitionPolicy;
     bool caseInsensitiveNames;
     bool systemPropertiesEnabled;
+    // Pairs: a spelling that no longer works, and the one that replaced it
+    java::ArrayList<java::String> renamedOptions;
 
     // Groups are registered by address: a parser is not copied
     CommandLineParser(const CommandLineParser &other);
@@ -164,6 +166,14 @@ class CommandLineParser {
     programming errors, reported through `Logger` as fatal errors.
     */
     void addGroup(CommandLineOptionGroup &group);
+
+    /**
+    The error of an unknown option names the new spelling when the old one
+    was given, dashes included (`--vulkan`, `--gpu`). The old one stays
+    unknown: it is not an alias
+    */
+    /// BORROW: `oldSpellingRef`, `newSpellingRef`: valid during the call; never deleted here.
+    void addRenamedOption(const char *oldSpellingRef, const char *newSpellingRef);
 
     /**
     Parses `argv[1]` to `argv[argc - 1]` (`argv[0]` is the program)

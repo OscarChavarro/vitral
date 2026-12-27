@@ -92,6 +92,7 @@ SOURCES = \
     src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.cpp \
     src/main/jackson/databind/JsonNode.cpp \
     src/main/jackson/databind/ObjectMapper.cpp \
+    src/main/jackson/databind/ObjectWriter.cpp \
     src/main/java/lang/Object.cpp \
     src/main/java/lang/Math.cpp \
     src/main/java/lang/IntegralConstants.cpp \
@@ -156,6 +157,7 @@ SOURCES = \
     src/main/java/net/http/HttpResponse.cpp \
     src/main/java/net/http/HttpClient.cpp \
     src/main/java/net/http/WebSocket.cpp \
+    src/main/java/net/http/_WebSocketConnection.cpp \
     src/main/java/text/DecimalFormat.cpp \
     src/main/java/text/SimpleDateFormat.cpp \
     src/main/java/util/Base64.cpp \
@@ -187,7 +189,6 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2InfinitePlaneGizmoMapper.cpp \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2RayGizmoMapper.cpp \
     src/main/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.cpp \
-    src/main/vsdk/toolkit/io/network/WebSocketClient.cpp \
     src/main/vsdk/toolkit/io/json/JsonWriter.cpp \
     src/main/vsdk/toolkit/gui/RendererConfigurationController.cpp \
     src/main/vsdk/toolkit/gui/HudIcon.cpp \

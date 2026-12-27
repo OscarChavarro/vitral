@@ -1,0 +1,172 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+
+// The operations of GalerkinBasis along the hierarchy of the elements, for
+// VulkanLightTransport: one invocation for each element of a level, or for each
+// new element
+
+#include "globalIllumination/galerkinTransportTables.glsl"
+
+// Makes the new elements the children of their parents
+const int LINK_CHILDREN = 0;
+// Also gives them the radiance of their parents: GalerkinElement::regularSubDivide
+const int PUSH_RADIANCE = 1;
+// The two halves of GalerkinBasis::pushPullRadiance, for the elements of a level
+const int PUSH_RECEIVED = 2;
+const int PULL_RADIANCE = 3;
+
+// (the driver of NVIDIA does not accept an array that is `precise`)
+rvec3 values[MAXIMUM_BASIS];
+
+void addTo(int coefficient, real scale, rvec3 value)
+{
+    precise rvec3 sum = values[coefficient] + scale * value;
+    values[coefficient] = sum;
+}
+
+// The first coefficient of the matrix of a child: its description says whether
+// it is a triangle (the rule RECEIVER_TRIANGLE)
+int filterOf(int element, int childNumber)
+{
+    int shape = (descriptionOf(element) & 7) == 0 ? 0 : 4;
+    return (shape + childNumber) * transport.coefficients * transport.coefficients;
+}
+
+rvec3 coefficientOf(bool ofRadiance, int index)
+{
+    return ofRadiance ? VECTOR_AT(radiances, index) : VECTOR_AT(received, index);
+}
+
+// GalerkinBasis::push
+void push(int element, int basisSize, bool ofRadiance)
+{
+    for ( int beta = 0; beta < basisSize; beta++ ) {
+        values[beta] = rvec3(0.0);
+    }
+    int parent = hierarchyIntegers[HIERARCHY_INTEGERS * element];
+    if ( parent < 0 ) {
+        return;
+    }
+    int parentDescription = descriptionOf(parent);
+    int light = firstRadianceOf(parent, parentDescription);
+    if ( (parentDescription & CLUSTER) != 0 ) {
+        values[0] = coefficientOf(ofRadiance, light);
+        return;
+    }
+    int childFilter = filterOf(element, hierarchyIntegers[HIERARCHY_INTEGERS * element + 1]);
+    for ( int alpha = 0; alpha < basisSizeOf(parentDescription); alpha++ ) {
+        rvec3 ofParent = coefficientOf(ofRadiance, light + 3 * alpha);
+        for ( int beta = 0; beta < basisSize; beta++ ) {
+            real factor = filters[childFilter + alpha * transport.coefficients + beta];
+            if ( factor != real(0.0) ) {
+                addTo(beta, factor, ofParent);
+            }
+        }
+    }
+}
+
+// GalerkinBasis::pull of a child, added to the other ones
+void pullChild(int child, int childNumber, int basisSize)
+{
+    int childDescription = descriptionOf(child);
+    int childBasis = basisSizeOf(childDescription);
+    int light = firstRadianceOf(child, childDescription);
+    int childFilter = filterOf(child, childNumber);
+    for ( int alpha = 0; alpha < basisSize; alpha++ ) {
+        precise rvec3 sum = rvec3(0.0);
+        for ( int beta = 0; beta < childBasis; beta++ ) {
+            real factor = filters[childFilter + alpha * transport.coefficients + beta];
+            if ( factor != real(0.0) ) {
+                sum = sum + factor * VECTOR_AT(radiances, light + 3 * beta);
+            }
+        }
+        sum = values[alpha] + real(0.25) * sum;
+        values[alpha] = sum;
+    }
+}
+
+void pullRadiance(int element, int description, int basisSize)
+{
+    int firstChild = hierarchyIntegers[HIERARCHY_INTEGERS * element + 2];
+    int numberOfChildren = hierarchyIntegers[HIERARCHY_INTEGERS * element + 3];
+    int own = firstRadianceOf(element, description);
+    for ( int alpha = 0; alpha < basisSize; alpha++ ) {
+        values[alpha] = rvec3(0.0);
+    }
+    if ( (description & CLUSTER) != 0 ) {
+        rvec3 maximum = rvec3(0.0);
+        for ( int i = 0; i < numberOfChildren; i++ ) {
+            int child = clusterChildren[firstChild + i];
+            addTo(0, hierarchyNumbers[HIERARCHY_NUMBERS * child + 1],
+                VECTOR_AT(radiances, firstRadianceOf(child, descriptionOf(child))));
+            maximum = max(maximum, VECTOR_AT(radiances, transport.radianceStride * child));
+        }
+        int place = transport.radianceStride * element;
+        radiances[place] = maximum.x;
+        radiances[place + 1] = maximum.y;
+        radiances[place + 2] = maximum.z;
+    }
+    else if ( numberOfChildren == 0 ) {
+        rvec3 reflectivity = VECTOR_AT(elementNumbers, transport.elementStride * element + REFLECTIVITY);
+        for ( int alpha = 0; alpha < basisSize; alpha++ ) {
+            precise rvec3 light = reflectivity * VECTOR_AT(received, own + 3 * alpha);
+            if ( alpha == 0 ) {
+                light = light + VECTOR_AT(hierarchyNumbers, HIERARCHY_NUMBERS * element + 2);
+            }
+            values[alpha] = light;
+        }
+    }
+    else {
+        for ( int i = 0; i < numberOfChildren; i++ ) {
+            pullChild(firstChild + i, i, basisSize);
+        }
+    }
+}
+
+void main()
+{
+    int index = transport.first + int(gl_GlobalInvocationID.x);
+    if ( index >= transport.first + transport.count ) {
+        return;
+    }
+    bool isLevel = transport.operation >= PUSH_RECEIVED;
+    int element = isLevel ? elementsByLevel[index] : index;
+    int description = descriptionOf(element);
+    int basisSize = basisSizeOf(description);
+    int own = firstRadianceOf(element, description);
+
+    if ( !isLevel ) {
+        int parent = hierarchyIntegers[HIERARCHY_INTEGERS * element];
+        if ( parent < 0 || isCluster(parent) ) {
+            return;
+        }
+        if ( hierarchyIntegers[HIERARCHY_INTEGERS * element + 1] == 0 ) {
+            hierarchyIntegers[HIERARCHY_INTEGERS * parent + 2] = element;
+            hierarchyIntegers[HIERARCHY_INTEGERS * parent + 3] = 4;
+        }
+        if ( transport.operation == LINK_CHILDREN ) {
+            return;
+        }
+        push(element, basisSize, true);
+    }
+    else if ( transport.operation == PUSH_RECEIVED ) {
+        push(element, basisSize, false);
+        for ( int alpha = 0; alpha < basisSize; alpha++ ) {
+            addTo(alpha, hierarchyNumbers[HIERARCHY_NUMBERS * element], VECTOR_AT(received, own + 3 * alpha));
+            received[own + 3 * alpha] = values[alpha].x;
+            received[own + 3 * alpha + 1] = values[alpha].y;
+            received[own + 3 * alpha + 2] = values[alpha].z;
+        }
+        return;
+    }
+    else {
+        pullRadiance(element, description, basisSize);
+    }
+    for ( int alpha = 0; alpha < basisSize; alpha++ ) {
+        radiances[own + 3 * alpha] = values[alpha].x;
+        radiances[own + 3 * alpha + 1] = values[alpha].y;
+        radiances[own + 3 * alpha + 2] = values[alpha].z;
+    }
+}

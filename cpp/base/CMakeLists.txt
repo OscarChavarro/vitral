@@ -296,6 +296,9 @@ set(VITRAL_BASE_SOURCES
     src/main/java/io/DataOutputStream.cpp
     src/main/java/io/PushbackInputStream.cpp
     src/main/java/io/StringReader.cpp
+    src/main/java/io/_BlockDataInputStream.cpp
+    src/main/java/io/_BlockDataOutputStream.cpp
+    src/main/java/io/_ModifiedUtf8.cpp
     src/main/java/io/ObjectInputStream.cpp
     src/main/java/io/ObjectOutputStream.cpp
     src/main/java/net/DatagramPacket.cpp
@@ -311,6 +314,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/http/HttpResponse.cpp
     src/main/java/net/http/HttpClient.cpp
     src/main/java/net/http/WebSocket.cpp
+    src/main/java/net/http/_WebSocketConnection.cpp
     src/main/java/text/DecimalFormat.cpp
     src/main/java/text/SimpleDateFormat.cpp
     src/main/java/util/Base64.cpp
@@ -396,6 +400,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatch.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp
@@ -573,6 +578,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/GatheringStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/ShootingStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterCreationStrategy.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterMaximumRadiance.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterTraversalStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/MaximumRadianceAccumulator.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/OrientedGatherer.cpp
@@ -582,6 +588,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchVisibilityStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorClusteredStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorStrategy.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/formFactors/GalerkinBatchedVisibility.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisQuadGalerkin.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/BasisTriGalerkin.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.cpp
@@ -600,6 +607,16 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingClusteredStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/linking/LinkingSimpleStrategy.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/HierarchicalRefinementStrategy.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/LinkEvaluatorElement.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/LinkEvaluatorSettings.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/QueuedRefinement.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementCandidateTable.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementCommit.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementGroup.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementThreads.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementWaves.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementWorker.cpp
+    src/main/vsdk/toolkit/render/globalIllumination/galerkin/refinement/ResidentTransport.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinOccluderTest.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.cpp
@@ -651,7 +668,6 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/ConcurrentPersistenceEventQueue.cpp
     src/main/vsdk/toolkit/io/SocketGuiViewerCommandReceiver.cpp
     src/main/vsdk/toolkit/io/FileLocator.cpp
-    src/main/vsdk/toolkit/io/network/WebSocketClient.cpp
     src/main/vsdk/toolkit/io/json/JsonWriter.cpp
     src/main/vsdk/toolkit/io/network/mcp/McpDispatcher.cpp
     src/main/vsdk/toolkit/io/network/mcp/McpHttpConnection.cpp
@@ -871,6 +887,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/dialog/runtime/DialogSession.cpp
     src/main/jackson/databind/JsonNode.cpp
     src/main/jackson/databind/ObjectMapper.cpp
+    src/main/jackson/databind/ObjectWriter.cpp
     src/main/vsdk/toolkit/gui/framebuffer/Framebuffer.cpp
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
     src/main/vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.cpp
@@ -1787,7 +1804,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
-    src/test/vsdk/toolkit/io/network/WebSocketClientTest.cpp
+    src/test/java/net/http/_WebSocketConnectionTest.cpp
     src/test/vsdk/toolkit/io/json/JsonWriterTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpDispatcherTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpHttpServerTest.cpp
@@ -1952,7 +1969,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorStrategyTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftTest.cpp
-    src/test/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementSchedulerTest.cpp
+    src/test/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementWavesTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatchTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/GalerkinIndirectIlluminationProviderTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolverTest.cpp
     src/test/vsdk/toolkit/render/glsl/GlslProgramCompositionTest.cpp

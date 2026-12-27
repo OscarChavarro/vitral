@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 373 | value or `Box` |
-| `ARENA` | 191 | typed index |
+| `OWN` | 377 | value or `Box` |
+| `ARENA` | 189 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 456 | `&` / `&mut` |
+| `BORROW` | 472 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -75,18 +75,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `ownedStream` | OWN | value or `Box` | C stream opened by the constructor with a file name, null for a wrapped stream (see `FileOutputStream(FILE*)`); closed with `fclose` in `close`. |
 | `streamRef` | BORROW | `&` / `&mut` | C stream in use: `ownedStream` or the one of the caller, null when it is not open; never closed through this pointer. |
 
-### `ObjectInputStream` (ObjectInputStream.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
-
-### `ObjectOutputStream` (ObjectOutputStream.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `outputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
-
 ### `PrintStream` (PrintStream.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -110,6 +98,18 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `stream` | OWN | value or `Box` | C stream opened by this object; closed with `fclose` in `close` or in the destructor. |
+
+### `_BlockDataInputStream` (_BlockDataInputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
+
+### `_BlockDataOutputStream` (_BlockDataOutputStream.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `outputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one; closed in `close`, never deleted here. |
 
 ## java/lang
 
@@ -204,6 +204,12 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `listenerRef` | BORROW | `&` / `&mut` | listener of the caller, or null; must outlive this object; never deleted here. |
 | `client` | OWN | value or `Box` | null until there is a connection; deleted in the destructor. |
 | `thread` | OWN | value or `Box` | joined and deleted in the destructor. |
+
+### `_WebSocketConnection` (_WebSocketConnection.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `socket` | OWN | value or `Box` | deleted in `_WebSocketConnection::~_WebSocketConnection`. |
 
 ## java/nio/channels
 
@@ -2569,14 +2575,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `EXTENSION` | BORROW | `&` / `&mut` | string constant; never deleted. |
 
-## vsdk/toolkit/io/network
-
-### `WebSocketClient` (WebSocketClient.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `socket` | OWN | value or `Box` | deleted in `WebSocketClient::~WebSocketClient`. |
-
 ## vsdk/toolkit/io/network/mcp
 
 ### `McpDispatcher` (McpDispatcher.h)
@@ -3011,6 +3009,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `gatheringStrategy` | OWN | value or `Box` | deleted in `GalerkinSolver::deleteGatheringStrategy`. |
 | `visibilityWorkspace` | OWN | value or `Box` | deleted in `GalerkinSolver::deleteVisibilityWorkspace`. |
+| `residentTransport` | OWN | value or `Box` | deleted in `GalerkinSolver::deleteResidentTransport`. |
 
 ## vsdk/toolkit/render/globalIllumination/galerkin/clustering
 
@@ -3152,6 +3151,15 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `visibilityWorkspace` | OWN | value or `Box` | deleted in `WorkerScratch::~WorkerScratch`. |
 | `splitRequests` | ARENA | list of typed index | elements of the patch meshes; valid during one refinement round; deleted with their patch mesh. |
 
+## vsdk/toolkit/render/globalIllumination/galerkin/formFactors
+
+### `GalerkinBatchedVisibility` (GalerkinBatchedVisibility.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
+| `workspace` | OWN | value or `Box` | deleted in `GalerkinBatchedVisibility::~GalerkinBatchedVisibility`. |
+
 ## vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel
 
 ### `ElementSamples` (ElementSamples.h)
@@ -3168,8 +3176,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `lastSourceRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
 | `receiverCubatureRuleRef` | BORROW | `&` / `&mut` | cubature rule of the state; outlives this workspace; never deleted here. |
 | `sourceCubatureRuleRef` | BORROW | `&` / `&mut` | cubature rule of the state; outlives this workspace; never deleted here. |
-| `shadowStatisticsRef` | BORROW | `&` / `&mut` | counters of the state or of a worker; must outlive this workspace; never deleted here. |
-| `deferredNodesTooCloseRef` | BORROW | list of `&` / `&mut` | list in the record of the worker, or null to report at once; never deleted here. |
+| `shadowStatisticsRef` | BORROW | `&` / `&mut` | counters of the state; must outlive this workspace; never deleted here. |
 
 ### `GalerkinBasis` (GalerkinBasis.h)
 
@@ -3294,6 +3301,8 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `sceneWorldRef` | BORROW | `&` / `&mut` | candidate list of the `GalerkinSolver` that owns this state; never deleted here. |
 | `visibilityRef` | BORROW | `&` / `&mut` | visibility query of the host; must outlive the solve; never deleted here. |
 | `visibilityWorkspaceRef` | BORROW | `&` / `&mut` | owned by the `GalerkinSolver`; deleted in `GalerkinSolver::deleteVisibilityWorkspace`. |
+| `linkEvaluatorRef` | BORROW | `&` / `&mut` | evaluator of the host; must outlive the solve; never deleted here. |
+| `residentTransportRef` | BORROW | `&` / `&mut` | transport of the solver, which owns it; never deleted here. |
 | `topLevelElements` | OWN | value or `Box` | array deleted when it grows and in the destructor; its elements are deleted by `GalerkinState::deleteTopLevelElement`, also called by the destructor. |
 | `clusterElements` | ARENA | list of typed index | cluster of the tree of the top cluster; deleted by `ClusterCreationStrategy::destroyClusterHierarchy`. |
 | `elements` | OWN | value or `Box` | deleted in `GalerkinState::prepareElements`, `GalerkinState::~GalerkinState`. |
@@ -3318,53 +3327,92 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 ## vsdk/toolkit/render/globalIllumination/galerkin/refinement
 
-### `RefinementEvent` (RefinementWorkspace.h)
+### `LinkEvaluatorSettings` (LinkEvaluatorSettings.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `receiverRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
-| `sourceRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
-| `linkRef` | ARENA | typed index | link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction::release`. |
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
 
-### `RefinementRecord` (RefinementWorkspace.h)
+### `QueuedRefinement` (QueuedRefinement.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `nodesTooClose` | ARENA | list of typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
+| `threadsRef` | BORROW | `&` / `&mut` | threads of the iteration; outlive this object; never deleted here. |
+| `evaluatorRef` | BORROW | `&` / `&mut` | evaluator of the state; outlives this object; never deleted here. |
+| `workersRef` | BORROW | list of `&` / `&mut` | workers of the iteration, one for each thread; outlive this object; never deleted here. |
 
-### `RefinementTask` (RefinementWorkspace.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `interactionRef` | ARENA | typed index | link of the `GalerkinLinkTable` of the state; its row is given back with `Interaction::release`. |
-| `receiverRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
-| `sourceRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
-| `candidatesListRef` | BORROW | `&` / `&mut` | candidate list of the state; valid during the iteration; never deleted here. |
-
-### `RefinementScheduler` (RefinementWorkspace.h)
+### `RefinementCandidateTable` (RefinementCandidateTable.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `items` | OWN | list of value or `Box` | deleted in `RefinementScheduler::~RefinementScheduler`. |
-| `condition` | OWN | value or `Box` | deleted in `RefinementScheduler::~RefinementScheduler`. |
-| `forked` | OWN | list of value or `Box` | elements deleted in `RefinementScheduler::~RefinementScheduler`. |
+| `chunks` | OWN | list of value or `Box` | elements deleted in `RefinementCandidateTable::~RefinementCandidateTable`. |
 
-### `RefinementGroup` (RefinementWorkspace.h)
+### `RefinementCommit.Section` (RefinementCommit.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `transports` | ARENA | list of typed index | links of the `GalerkinLinkTable` of the state. |
+| `refinedLinks` | ARENA | list of typed index | links of the `GalerkinLinkTable` of the state. |
+
+### `RefinementCommit` (RefinementCommit.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
+| `threadsRef` | BORROW | `&` / `&mut` | threads of the iteration; outlive this object; never deleted here. |
+| `wavesRef` | BORROW | `&` / `&mut` | refinement of the iteration; outlives this object; never deleted here. |
+| `groupsRef` | BORROW | list of `&` / `&mut` | groups of the iteration; outlive this object; never deleted here. |
+| `residentRef` | BORROW | `&` / `&mut` | light transport of the state, or null; outlives this object; never deleted here. |
+| `sections` | OWN | value or `Box` | deleted in `RefinementCommit::~RefinementCommit`. |
+| `newLinks` | OWN | list of value or `Box` | deleted in `RefinementCommit::~RefinementCommit`. Rows of the new links of the section s for the owner o, at s * numberOfOwners + o. |
+
+### `RefinementGroup` (RefinementGroup.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `elementRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
 
+### `RefinementThreads.BlockTask` (RefinementThreads.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `bodyRef` | BORROW | `&` / `&mut` | function of the caller of `forBlocks`; valid until it returns. |
+
+### `RefinementWaves` (RefinementWaves.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
+| `threadsRef` | BORROW | `&` / `&mut` | threads of the iteration; outlive this object; never deleted here. |
+| `workers` | OWN | list of value or `Box` | elements deleted in `RefinementWaves::~RefinementWaves`; null until its worker needs it. |
+
+### `RefinementWorker` (RefinementWorker.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this worker; never deleted here. |
+| `scratchVisibilityWorkspace` | OWN | value or `Box` | deleted in `RefinementWorker::~RefinementWorker`; null unless the clusters are Z-visibility ones. |
+| `receiverRules` | BORROW | list of `&` / `&mut` | cubature rules of the state; outlive this worker; never deleted here. |
+| `sourceRules` | BORROW | list of `&` / `&mut` | cubature rules of the state; outlive this worker; never deleted here. |
+| `workLinkRef` | ARENA | typed index | link of the `GalerkinLinkTable` of the state, for the one under construction; its row is given back in the destructor. |
+| `reservedLinks` | ARENA | list of typed index | links of the `GalerkinLinkTable` of the state, not used yet; their rows are given back in the destructor. |
+| `elementsToSubdivide` | ARENA | list of typed index | elements of the `GalerkinElementTable` of the state. |
+
 ### `RefinementWorkspace` (RefinementWorkspace.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `visibilityWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
-| `formFactorWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
-| `scratchVisibilityWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
-| `recordRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
-| `subdivisionLockRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
-| `schedulerRef` | BORROW | `&` / `&mut` | owned by the state or by the worker that made this workspace; must outlive it; never deleted here. |
+| `visibilityWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state; must outlive this workspace; never deleted here. |
+| `formFactorWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state; must outlive this workspace; never deleted here. |
+| `scratchVisibilityWorkspaceRef` | BORROW | `&` / `&mut` | owned by the state; must outlive this workspace; never deleted here. |
+
+### `ResidentTransport` (ResidentTransport.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `galerkinStateRef` | BORROW | `&` / `&mut` | state of the solve; outlives this object; never deleted here. |
+| `transportRef` | BORROW | `&` / `&mut` | transport of the host; must outlive the solve; never deleted here. |
 
 ## vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling
 

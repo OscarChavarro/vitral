@@ -27,8 +27,12 @@
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterMaximumRadiance.h"
 
 class ScratchVisibilityWorkspace;
+
+class QueuedLinkEvaluator;
+class ResidentTransport;
 
 class GalerkinState {
   private:
@@ -52,6 +56,14 @@ class GalerkinState {
     /// BORROW: owned by the `GalerkinSolver`; deleted in
     /// `GalerkinSolver::deleteVisibilityWorkspace`.
     GalerkinVisibilityWorkspace *visibilityWorkspaceRef;
+    // The one that computes the links of the refinement in waves, or null for
+    // the threads of the host
+    /// BORROW: evaluator of the host; must outlive the solve; never deleted here.
+    QueuedLinkEvaluator *linkEvaluatorRef;
+    // Keeps the links and the radiance of a solve elsewhere (a device); null
+    // when the host transports the light
+    /// BORROW: transport of the solver, which owns it; never deleted here.
+    ResidentTransport *residentTransportRef;
     // The top-level (surface) element of each face, by face index: an owned
     // array of numberOfTopLevelElements entries (null for a face without
     // element), grown by setTopLevelElement
@@ -71,6 +83,8 @@ class GalerkinState {
     /// OWN: deleted in `GalerkinState::prepareElements`, `GalerkinState::prepareLinks`,
     /// `GalerkinState::~GalerkinState`.
     GalerkinLinkTable *links;
+    // During the refinement of a Jacobi iteration; empty the rest of the time
+    ClusterMaximumRadiance clusterMaximumRadiance;
     // The radiometric summary of the faces, an input of the solve
     GalerkinRadiometry radiometry;
     // The direct potentials of the faces, an input of the solve (not owned)
@@ -214,6 +228,17 @@ class GalerkinState {
     /** The host's visibility query, bound before the first iteration */
     /// BORROW (return): attribute `visibilityRef`; never deleted by the caller.
     const GalerkinVisibilityQuery *getVisibility() const;
+    /** The one that computes the links of the Jacobi iterations, or null: see GalerkinSolver */
+    /// BORROW (return): attribute `linkEvaluatorRef`; never deleted by the caller.
+    QueuedLinkEvaluator *getLinkEvaluator() const;
+    /// BORROW: `inLinkEvaluatorRef`: kept in attribute `linkEvaluatorRef` (see its owner);
+    /// never deleted here.
+    void setLinkEvaluator(QueuedLinkEvaluator *inLinkEvaluatorRef);
+    /// BORROW (return): attribute `residentTransportRef`; never deleted by the caller.
+    ResidentTransport *getResidentTransport() const;
+    /// BORROW: `inResidentTransportRef`: kept in attribute `residentTransportRef` (see its owner);
+    /// never deleted here.
+    void setResidentTransport(ResidentTransport *inResidentTransportRef);
     /** The workspace of the visibility query for the serial solver */
     /// BORROW (return): attribute `visibilityWorkspaceRef`; never deleted by the caller.
     GalerkinVisibilityWorkspace *getVisibilityWorkspace() const;
@@ -269,6 +294,13 @@ class GalerkinState {
     /** Whether an iteration changed the radiance of the faces since the host last read it */
     bool isRadianceChanged() const;
     void setRadianceChanged(bool inRadianceChanged);
+
+    /**
+    The maximum radiance of the clusters while a Jacobi iteration refines, and
+    empty otherwise
+    */
+    const ClusterMaximumRadiance &getClusterMaximumRadiance() const { return clusterMaximumRadiance; }
+    ClusterMaximumRadiance &getClusterMaximumRadiance() { return clusterMaximumRadiance; }
 
     /** Shadow rays of the solve, with the ones the shadow cache answered */
     /// BORROW (return): address of `shadowStatistics`; never deleted by the caller.
@@ -448,6 +480,26 @@ GalerkinState::setFaces(const GalerkinFaceTable *inFacesRef) {
 inline const GalerkinVisibilityQuery *
 GalerkinState::getVisibility() const {
     return visibilityRef;
+}
+
+inline QueuedLinkEvaluator *
+GalerkinState::getLinkEvaluator() const {
+    return linkEvaluatorRef;
+}
+
+inline void
+GalerkinState::setLinkEvaluator(QueuedLinkEvaluator *inLinkEvaluatorRef) {
+    linkEvaluatorRef = inLinkEvaluatorRef;
+}
+
+inline ResidentTransport *
+GalerkinState::getResidentTransport() const {
+    return residentTransportRef;
+}
+
+inline void
+GalerkinState::setResidentTransport(ResidentTransport *inResidentTransportRef) {
+    residentTransportRef = inResidentTransportRef;
 }
 
 inline GalerkinVisibilityWorkspace *

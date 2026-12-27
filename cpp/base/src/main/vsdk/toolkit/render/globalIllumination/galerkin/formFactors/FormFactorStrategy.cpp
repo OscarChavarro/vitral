@@ -29,7 +29,7 @@ FormFactorStrategy::shadowTestDiscretization(
     Ray *rayRef,
     const GalerkinCandidateList *candidatesRef,
     GalerkinVisibilityWorkspace *visibilityWorkspaceRef,
-    FormFactorWorkspace *formFactorWorkspaceRef,
+    RenderRayStatistics *shadowStatisticsRef,
     ShadowCache *shadowCacheRef,
     double minimumDistance,
     bool isSceneGeometry,
@@ -38,9 +38,6 @@ FormFactorStrategy::shadowTestDiscretization(
     const GalerkinRayExclusions &exclusions,
     double epsilon)
 {
-    /// BORROW: result of `FormFactorWorkspace::getShadowStatistics`; valid in this function; never
-    /// deleted here.
-    RenderRayStatistics *shadowStatisticsRef = formFactorWorkspaceRef->getShadowStatistics();
     shadowStatisticsRef->recordShadowRay();
     const GalerkinFaceTable &faces = *galerkinStateRef->getFaces();
     int hit = shadowCacheRef->cacheHit(faces, rayRef, &minimumDistance, exclusions, epsilon);
@@ -144,6 +141,58 @@ FormFactorStrategy::determineNodes(
 }
 
 /**
+Computes the unit direction from the node y of the source to the node x of the
+receiver, the one that handles one-sided surfaces correctly.
+@return the distance between the nodes
+*/
+double
+FormFactorStrategy::directionBetweenNodes(const Vector3Dd &x, const Vector3Dd &y, Vector3Dd *directionRef, double epsilon) {
+    const Vector3Dd difference = x.subtract(y);
+    const double distance = difference.length();
+    *directionRef = difference.multiplyByInverse(distance, epsilon);
+    return distance;
+}
+
+/**
+The radiosity kernel without visibility, for the direction and distance
+that directionBetweenNodes gives. It is 0 when the nodes do not face each other.
+Equation [BEKA1996](1), without reflectivity term
+*/
+double
+FormFactorStrategy::unoccludedKernel(
+    const Vector3Dd &direction,
+    double distance,
+    const GalerkinElement *receiverElementRef,
+    const GalerkinElement *sourceElementRef)
+{
+    // Emitter factor times scale, see [SILL1995b]
+    double cosThetaY;
+    if ( sourceElementRef->isCluster() ) {
+        cosThetaY = 0.25;
+    } else {
+        cosThetaY = direction.dotProduct(sourceElementRef->getFace().getNormal());
+        if ( cosThetaY <= 0.0 ) {
+            // Ray leaves behind the source
+            return 0.0;
+        }
+    }
+
+    // Receiver factor times scale
+    double cosThetaX;
+    if ( receiverElementRef->isCluster() ) {
+        cosThetaX = 0.25;
+    } else {
+        cosThetaX = -direction.dotProduct(receiverElementRef->getFace().getNormal());
+        if ( cosThetaX <= 0.0 ) {
+            // Ray hits receiver from the back
+            return 0.0;
+        }
+    }
+
+    return cosThetaX * cosThetaY / (M_PI * distance * distance);
+}
+
+/**
 Evaluates the radiosity kernel (*not* taking into account the reflectivity of
 the receiver) at positions x on the receiverElement and y on
 sourceElement. The shadowGeometryList contains potential occluders.
@@ -169,47 +218,21 @@ FormFactorStrategy::evaluatePointsPairKernel(
     const GalerkinRayExclusions &exclusions,
     double epsilon)
 {
-    // Trace the ray from source to receiver (y to x) to handle one-sided surfaces correctly
-    Ray ray;
-    ray.setOrigin(*yRef);
-    ray.setDirection(xRef->subtract(*yRef));
-    double distance = ray.getDirection().length();
-    ray.setDirection(ray.getDirection().multiplyByInverse(static_cast<double>(distance), epsilon));
+    Vector3Dd direction;
+    const double distance = directionBetweenNodes(*xRef, *yRef, &direction, epsilon);
 
     // Don't allow too nearby nodes to interact
     if ( distance < epsilon ) {
-        if ( !formFactorWorkspaceRef->deferNodesTooClose(receiverElementRef, sourceElementRef) ) {
-            reportNodesTooClose(receiverElementRef, sourceElementRef);
-        }
+        reportNodesTooClose(receiverElementRef, sourceElementRef);
         return 0.0;
     }
 
-    // Emitter factor times scale, see [SILL1995b]
-    double cosThetaY;
-    if ( sourceElementRef->isCluster() ) {
-        cosThetaY = 0.25;
-    } else {
-        cosThetaY = ray.getDirection().dotProduct(sourceElementRef->getFace().getNormal());
-        if ( cosThetaY <= 0.0 ) {
-            // Ray leaves behind the source
-            return 0.0;
-        }
+    const double formFactorKernelTerm = unoccludedKernel(direction, distance, receiverElementRef, sourceElementRef);
+    if ( formFactorKernelTerm <= 0.0 ) {
+        return 0.0;
     }
-
-    // Receiver factor times scale
-    double cosThetaX;
-    if ( receiverElementRef->isCluster() ) {
-        cosThetaX = 0.25;
-    } else {
-        cosThetaX = -ray.getDirection().dotProduct(receiverElementRef->getFace().getNormal());
-        if ( cosThetaX <= 0.0 ) {
-            // Ray hits receiver from the back
-            return 0.0;
-        }
-    }
-
-    // Equation [BEKA1996](1): unoccluded transport kernel (without reflectivity term)
-    double formFactorKernelTerm = cosThetaX * cosThetaY / (M_PI * distance * distance);
+    Ray ray;
+    ray.setOriginAndDirection(*yRef, direction);
     double shortenedDistance = static_cast<double>(distance * (1.0 - epsilon));
 
     // Determine transmissivity (visibility)
@@ -222,7 +245,7 @@ FormFactorStrategy::evaluatePointsPairKernel(
                 &ray,
                 shadowGeometryListRef,
                 visibilityWorkspaceRef,
-                formFactorWorkspaceRef,
+                formFactorWorkspaceRef->getShadowStatistics(),
                 shadowCacheRef,
                 shortenedDistance,
                 isSceneGeometry,
@@ -503,6 +526,135 @@ FormFactorStrategy::doHigherOrderAreaToAreaFormFactor(
 }
 
 /**
+@return true when no form factor is computed for the pair: a cluster and an
+element whose boxes overlap, or a surface element and itself
+*/
+bool
+FormFactorStrategy::isDegeneratePair(const GalerkinElement *receiverElementRef, const GalerkinElement *sourceElementRef) {
+    if ( receiverElementRef->isCluster() || sourceElementRef->isCluster() ) {
+        AxisAlignedBoundingBox sourceBoundingBox = AxisAlignedBoundingBox::empty();
+        AxisAlignedBoundingBox receiverBoundingBox = AxisAlignedBoundingBox::empty();
+        receiverElementRef->bounds(&receiverBoundingBox);
+        sourceElementRef->bounds(&sourceBoundingBox);
+        return !receiverBoundingBox.isDisjointFrom(sourceBoundingBox);
+    }
+    return receiverElementRef == sourceElementRef;
+}
+
+/**
+Fills the link of a pair for which isDegeneratePair is true
+*/
+void
+FormFactorStrategy::setDegenerateFormFactor(Interaction *linkRef) {
+    // Take 0 as form factor
+    for ( int i = 0; i < linkRef->getNumberOfBasisFunctionsOnReceiver() * linkRef->getNumberOfBasisFunctionsOnSource(); i++ ) {
+        linkRef->getK()[i] = 0.0;
+    }
+    linkRef->setNumberOfReceiverCubaturePositions(1);
+    if ( linkRef->getReceiverElement()->isCluster() || linkRef->getSourceElement()->isCluster() ) {
+        // Interactions between a pair of overlapping source and receiver are
+        // not allowed: a large error on the form factor, and half visibility
+        linkRef->setDeltaK(1.0);
+        linkRef->setVisibility(128);
+    } else {
+        // We assume that no light transport can take place between a surface
+        // element and itself: no error, and full occlusion
+        linkRef->setDeltaK(0.0);
+        linkRef->setVisibility(0);
+    }
+}
+
+/**
+The faces that the rays between the two elements ignore: their faces (and
+their twins), in order to avoid immediate self-intersections, and the faces
+below a cluster
+*/
+GalerkinRayExclusions
+FormFactorStrategy::exclusionsOf(
+    const GalerkinElement *receiverElementRef,
+    const GalerkinElement *sourceElementRef,
+    const GalerkinState *galerkinStateRef)
+{
+    /// BORROW: result of `GalerkinState::getFaces`; valid in this function; never deleted here.
+    const GalerkinFaceTable *facesRef = galerkinStateRef->getFaces();
+    /// BORROW: result of `GalerkinState::getGeometries`; valid in this function; never deleted
+    /// here.
+    const GalerkinGeometryTable *geometriesRef = galerkinStateRef->getGeometries();
+    const int receiverFace = receiverElementRef->isCluster() ? -1 : receiverElementRef->getFaceIndex();
+    const int sourceFace = sourceElementRef->isCluster() ? -1 : sourceElementRef->getFaceIndex();
+    const int receiverTwin = receiverFace >= 0 ? facesRef->getTwin(receiverFace) : -1;
+    const int sourceTwin = sourceFace >= 0 ? facesRef->getTwin(sourceFace) : -1;
+    const int receiverNode = receiverElementRef->isCluster() ? receiverElementRef->getNode() : -1;
+    const int sourceNode = sourceElementRef->isCluster() ? sourceElementRef->getNode() : -1;
+    const int receiverFirstFace = receiverNode >= 0 ? geometriesRef->getFirstFace(receiverNode) : 0;
+    const int receiverLastFace = receiverNode >= 0 ? geometriesRef->getLastFace(receiverNode) : -1;
+    const int sourceFirstFace = sourceNode >= 0 ? geometriesRef->getFirstFace(sourceNode) : 0;
+    const int sourceLastFace = sourceNode >= 0 ? geometriesRef->getLastFace(sourceNode) : -1;
+    return GalerkinRayExclusions(
+        receiverFace,
+        receiverTwin,
+        sourceFace,
+        sourceTwin,
+        receiverNode,
+        receiverFirstFace,
+        receiverLastFace,
+        sourceNode,
+        sourceFirstFace,
+        sourceLastFace);
+}
+
+/**
+Completes a link from the kernel values of its node pairs, with visibility
+@param visibilityCount node pairs whose kernel is not 0
+@param occludersTested false when the visibility was known beforehand
+*/
+void
+FormFactorStrategy::completeFormFactor(
+    Interaction *linkRef,
+    const CubatureRule *receiverCubatureRuleRef,
+    const CubatureRule *sourceCubatureRuleRef,
+    double GxyRef[FormFactorWorkspace::MAXIMUM_CUBATURE_NODES][FormFactorWorkspace::MAXIMUM_CUBATURE_NODES],
+    double maximumKernelValue,
+    unsigned visibilityCount,
+    bool occludersTested,
+    const GalerkinState *galerkinStateRef)
+{
+    /// BORROW: result of `Interaction::getReceiverElement`; valid in this function; never deleted
+    /// here.
+    const GalerkinElement *receiverElementRef = linkRef->getReceiverElement();
+    /// BORROW: result of `Interaction::getSourceElement`; valid in this function; never deleted
+    /// here.
+    const GalerkinElement *sourceElementRef = linkRef->getSourceElement();
+
+    if ( visibilityCount != 0 ) {
+        // Actually compute the form factors
+        if ( linkRef->getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef->getNumberOfBasisFunctionsOnSource() == 1 ) {
+            // Constant (1) basis functions is used on clusters
+            FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(linkRef, receiverCubatureRuleRef, sourceCubatureRuleRef, GxyRef);
+        } else {
+            // So far only linear (3) basis functions being used. Quadratic and cubic not being selected
+            doHigherOrderAreaToAreaFormFactor(linkRef, receiverCubatureRuleRef, sourceCubatureRuleRef, GxyRef, galerkinStateRef);
+        }
+    }
+
+    if ( galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
+        && (receiverElementRef->isCluster() || sourceElementRef->isCluster()) ) {
+        linkRef->setDeltaK(static_cast<double>(maximumKernelValue * sourceElementRef->getArea()));
+    }
+
+    // Returns the visibility: basically the fraction of rays that did not hit an occluder
+    if ( sourceCubatureRuleRef != nullptr && receiverCubatureRuleRef != nullptr ) {
+        linkRef->setVisibility(static_cast<unsigned char>(static_cast<unsigned>(255.0 * static_cast<double>(visibilityCount) /
+            static_cast<double>(receiverCubatureRuleRef->getNumberOfNodes() * sourceCubatureRuleRef->getNumberOfNodes()))));
+    }
+
+    if ( galerkinStateRef->getExactVisibility() && occludersTested && linkRef->getVisibility() == 255 ) {
+        // Not full visibility, we missed the shadow!
+        linkRef->setVisibility(254);
+    }
+}
+
+/**
 Area (or volume) to area (or volume) form factor:
 
 IN:
@@ -553,56 +705,9 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
     /// here.
     GalerkinElement *sourceElementRef = linkRef->getSourceElement();
 
-    if ( receiverElementRef->isCluster() || sourceElementRef->isCluster() ) {
-        AxisAlignedBoundingBox sourceBoundingBox = AxisAlignedBoundingBox::empty();
-        AxisAlignedBoundingBox receiverBoundingBox = AxisAlignedBoundingBox::empty();
-        receiverElementRef->bounds(&receiverBoundingBox);
-        sourceElementRef->bounds(&sourceBoundingBox);
-
-        // Do not allow interactions between a pair of overlapping source and receiver
-        if ( !receiverBoundingBox.isDisjointFrom(sourceBoundingBox) ) {
-            // Take 0 as form factor
-            if ( linkRef->getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef->getNumberOfBasisFunctionsOnSource() == 1 ) {
-                linkRef->getK()[0] = 0.0;
-            } else {
-                for ( int i = 0;
-                      i < linkRef->getNumberOfBasisFunctionsOnReceiver() * linkRef->getNumberOfBasisFunctionsOnSource();
-                      i++ ) {
-                    linkRef->getK()[i] = 0.0;
-                }
-            }
-
-            // And a large error on the form factor
-            linkRef->setDeltaK(1.0);
-            linkRef->setNumberOfReceiverCubaturePositions(1);
-
-            // And half visibility
-            linkRef->setVisibility(128);
-            return;
-        }
-    } else {
-        // We assume that no light transport can take place between a surface element
-        // and itself. It would cause trouble if we would go on b.t.w.
-        if ( receiverElementRef == sourceElementRef ) {
-            // Take 0. as form factor
-            if ( linkRef->getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef->getNumberOfBasisFunctionsOnSource() == 1 ) {
-                linkRef->getK()[0] = 0.0;
-            } else {
-                for ( int i = 0;
-                      i < linkRef->getNumberOfBasisFunctionsOnReceiver() * linkRef->getNumberOfBasisFunctionsOnSource();
-                      i++ ) {
-                    linkRef->getK()[i] = 0.0;
-                }
-            }
-
-            // And a 0 error on the form factor
-            linkRef->setDeltaK(0.0);
-            linkRef->setNumberOfReceiverCubaturePositions(1);
-
-            // And full occlusion
-            linkRef->setVisibility(0);
-            return;
-        }
+    if ( isDegeneratePair(receiverElementRef, sourceElementRef) ) {
+        setDegenerateFormFactor(linkRef);
+        return;
     }
 
     // If the receiver is another one than before, determine the cubature
@@ -652,36 +757,7 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
         // Use shadow caching for accelerating occlusion detection
         ShadowCache shadowCache;
 
-        // Exclude the faces (and their twins) in order to avoid immediate
-        // self-intersections, and the faces below a cluster
-        /// BORROW: result of `GalerkinState::getFaces`; valid in this function; never deleted here.
-        const GalerkinFaceTable *facesRef = galerkinStateRef->getFaces();
-        /// BORROW: result of `GalerkinState::getGeometries`; valid in this function; never deleted
-        /// here.
-        const GalerkinGeometryTable *geometriesRef = galerkinStateRef->getGeometries();
-        const int receiverFace = receiverElementRef->isCluster() ? -1 : receiverElementRef->getFaceIndex();
-        const int sourceFace = sourceElementRef->isCluster() ? -1 : sourceElementRef->getFaceIndex();
-        const int receiverTwin = receiverFace >= 0 ? facesRef->getTwin(receiverFace) : -1;
-        const int sourceTwin = sourceFace >= 0 ? facesRef->getTwin(sourceFace) : -1;
-        const int receiverNode = receiverElementRef->isCluster() ? receiverElementRef->getNode() : -1;
-        const int sourceNode = sourceElementRef->isCluster() ? sourceElementRef->getNode() : -1;
-        const int receiverFirstFace = receiverNode >= 0 ? geometriesRef->getFirstFace(receiverNode) : 0;
-        const int receiverLastFace = receiverNode >= 0 ? geometriesRef->getLastFace(receiverNode) : -1;
-        const int sourceFirstFace = sourceNode >= 0 ? geometriesRef->getFirstFace(sourceNode) : 0;
-        const int sourceLastFace = sourceNode >= 0 ? geometriesRef->getLastFace(sourceNode) : -1;
-        const GalerkinRayExclusions exclusions(
-            receiverFace,
-            receiverTwin,
-            sourceFace,
-            sourceTwin,
-            receiverNode,
-            receiverFirstFace,
-            receiverLastFace,
-            sourceNode,
-            sourceFirstFace,
-            sourceLastFace);
-
-
+        const GalerkinRayExclusions exclusions = exclusionsOf(receiverElementRef, sourceElementRef, galerkinStateRef);
         double maximumKernelValue = 0.0; // Compute maximum un-occluded kernel value
         unsigned visibilityCount = 0; // Count the number of rays that "pass" occluders
         for ( int r = 0; receiveCubatureRuleRef != nullptr && r < receiveCubatureRuleRef->getNumberOfNodes(); r++ ) {
@@ -718,33 +794,16 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
     const double maximumKernelValue = formFactorWorkspaceRef->getMaximumKernelValue();
     const unsigned visibilityCount = formFactorWorkspaceRef->getVisibilityCount();
 
-    if ( visibilityCount != 0 ) {
-        // Actually compute the form factors
-        if ( linkRef->getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef->getNumberOfBasisFunctionsOnSource() == 1 ) {
-            // Constant (1) basis functions is used on clusters
-            FormFactorClusteredStrategy::doConstantAreaToAreaFormFactor(linkRef, receiveCubatureRuleRef, sourceCubatureRuleRef, GxyRef);
-        } else {
-            // So far only linear (3) basis functions being used. Quadratic and cubic not being selected
-            doHigherOrderAreaToAreaFormFactor(linkRef, receiveCubatureRuleRef, sourceCubatureRuleRef, GxyRef, galerkinStateRef);
-        }
-    }
+    completeFormFactor(
+        linkRef,
+        receiveCubatureRuleRef,
+        sourceCubatureRuleRef,
+        GxyRef,
+        maximumKernelValue,
+        visibilityCount,
+        geometryShadowListRef != nullptr,
+        galerkinStateRef);
 
     // Remember receiver and source for next time
     formFactorWorkspaceRef->setLastPair(receiverElementRef, sourceElementRef);
-
-    if ( galerkinStateRef->getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
-        && (receiverElementRef->isCluster() || sourceElementRef->isCluster()) ) {
-        linkRef->setDeltaK(static_cast<double>(maximumKernelValue * sourceElementRef->getArea()));
-    }
-
-    // Returns the visibility: basically the fraction of rays that did not hit an occluder
-    if ( sourceCubatureRuleRef != nullptr && receiveCubatureRuleRef != nullptr ) {
-        linkRef->setVisibility(static_cast<unsigned char>(static_cast<unsigned>(255.0 * static_cast<double>(visibilityCount) /
-            static_cast<double>(receiveCubatureRuleRef->getNumberOfNodes() * sourceCubatureRuleRef->getNumberOfNodes()))));
-    }
-
-    if ( galerkinStateRef->getExactVisibility() && geometryShadowListRef != nullptr && linkRef->getVisibility() == 255 ) {
-        // Not full visibility, we missed the shadow!
-        linkRef->setVisibility(254);
-    }
 }

@@ -8,7 +8,7 @@
 #include "java/lang/Throwable.h"
 #include "java/util/concurrent/locks/ReentrantLock.h"
 
-class WebSocketClient;
+class _WebSocketConnection;
 
 /**
 Emulation of `java.net.http.WebSocket`: a connection with a server that sends and
@@ -54,7 +54,7 @@ class WebSocket : private Runnable {
     Listener *listenerRef;
     ReentrantLock lock;
     /// OWN: null until there is a connection; deleted in the destructor.
-    WebSocketClient *client;
+    _WebSocketConnection *client;
     BOOLEAN outputClosed;
     /// OWN: joined and deleted in the destructor.
     Thread *thread;

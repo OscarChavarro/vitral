@@ -1,0 +1,49 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+
+// Asks the oracle about the links of the lists of VulkanLightTransport: one
+// invocation for each word of eight decisions
+
+#include "globalIllumination/galerkinTransportTables.glsl"
+#include "globalIllumination/galerkinOracle.glsl"
+
+OracleElement readElement(int element, int description)
+{
+    int first = INTEGERS_PER_ELEMENT * element;
+    return OracleElement((description & CLUSTER) != 0, (description & LIGHT_SOURCE) != 0,
+        elementNumbers[transport.elementStride * element],
+        uvec2(uint(elementIntegers[first + AREA_BITS]), uint(elementIntegers[first + AREA_BITS + 1])));
+}
+
+uint decide(int row, OracleSettings oracle)
+{
+    int receiverNumber = linkElements[2 * row];
+    int sourceNumber = linkElements[2 * row + 1];
+    int receiverDescription = descriptionOf(receiverNumber);
+    int sourceDescription = descriptionOf(sourceNumber);
+    OracleElement receiver = readElement(receiverNumber, receiverDescription);
+    OracleElement source = readElement(sourceNumber, sourceDescription);
+    int radiance = receiverNumber == sourceNumber ? firstRadianceOf(sourceNumber, sourceDescription)
+        : transport.radianceStride * sourceNumber;
+    int reflectivity = transport.elementStride * receiverNumber + REFLECTIVITY;
+    return askOracle(receiver, source, receiver.isCluster ? rvec3(1.0) : VECTOR_AT(elementNumbers, reflectivity),
+        VECTOR_AT(radiances, radiance), linkNumbers[transport.linkStride * row], oracle);
+}
+
+void main()
+{
+    int word = transport.first / 8 + int(gl_GlobalInvocationID.x);
+    int end = min(8 * word + 8, transport.first + transport.count);
+    if ( 8 * word >= end ) {
+        return;
+    }
+    OracleSettings oracle = OracleSettings(
+        settings[THRESHOLD], transport.options, uvec2(transport.minimumAreaHigh, transport.minimumAreaLow));
+    uint codes = 0u;
+    for ( int item = 8 * word; item < end; item++ ) {
+        codes |= decide(linkOfItem[item], oracle) << (4 * (item & 7));
+    }
+    decisions[word] = codes;
+}

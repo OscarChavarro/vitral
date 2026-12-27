@@ -1,14 +1,20 @@
-#ifndef __WEB_SOCKET_CLIENT__
-#define __WEB_SOCKET_CLIENT__
+#ifndef __JAVA_WEB_SOCKET_CONNECTION__
+#define __JAVA_WEB_SOCKET_CONNECTION__
 
 #include "java/lang/String.h"
 #include "java/net/Socket.h"
 
+namespace java {
+namespace net {
+namespace http {
+
 /**
-Client side of a WebSocket connection (RFC 6455) over a `java::net::Socket`:
-connects to a `ws://` URL and reads the text messages.
+Client side of a WebSocket connection (RFC 6455) over a `java.net.Socket`:
+connects to a `ws://` URL, and reads and writes the messages (internal to
+`WebSocket`, as the package-private `jdk.internal.net.http.websocket.Transport`
+of the JDK).
 */
-class WebSocketClient {
+class _WebSocketConnection {
 private:
     struct ParsedUrl {
         java::String host;
@@ -16,16 +22,16 @@ private:
         java::String path;
     };
 
-    /// OWN: deleted in `WebSocketClient::~WebSocketClient`.
+    /// OWN: deleted in `_WebSocketConnection::~_WebSocketConnection`.
     java::net::Socket* socket;
     bool open;
     int closeStatusCode;
     java::String closeReason;
 
-    /// OWN: `socket`: ownership passes to this client; deleted in the destructor.
-    explicit WebSocketClient(java::net::Socket* socket);
-    WebSocketClient(const WebSocketClient&);
-    WebSocketClient& operator=(const WebSocketClient&);
+    /// OWN: `socket`: ownership passes to this connection; deleted in the destructor.
+    explicit _WebSocketConnection(java::net::Socket* socket);
+    _WebSocketConnection(const _WebSocketConnection&);
+    _WebSocketConnection& operator=(const _WebSocketConnection&);
 
     /// BORROW: `outUrlRef`: valid during the call; never deleted here.
     static bool parseUrl(const java::String& url, ParsedUrl* outUrlRef);
@@ -41,10 +47,10 @@ private:
     static bool discard(java::net::Socket* socketRef, unsigned long long length);
 
 public:
-    ~WebSocketClient();
+    ~_WebSocketConnection();
 
     /// OWN (return): new object; the caller deletes it.
-    static WebSocketClient* connect(const java::String& serviceUrl);
+    static _WebSocketConnection* connect(const java::String& serviceUrl);
     /**
     Reads a text message, that may come in fragments.
     @return false when the server closes the connection or it fails
@@ -72,5 +78,9 @@ public:
     void close();
     bool isOpen() const;
 };
+
+}
+}
+}
 
 #endif

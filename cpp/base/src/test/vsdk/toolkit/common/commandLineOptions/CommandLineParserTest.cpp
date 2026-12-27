@@ -230,6 +230,20 @@ TEST(CommandLineParserTest, UnknownOptionSuggestsTheNearestName) {
     EXPECT_FALSE(hasMessageContaining(result, "unknown option '--colour';"));
 }
 
+TEST(CommandLineParserTest, RenamedOptionNamesTheNewSpelling) {
+    // Arrange
+    SampleProgram program(false);
+    program.parser.addRenamedOption("--view-point", "--camera-position");
+    const char *arguments[] = {"--view-point=1,2,3", "scene.mgf"};
+
+    // Act
+    const CommandLineParseResult result = parseSample(program, arguments, 2);
+
+    // Assert
+    EXPECT_EQ(result.getStatus(), CommandLineParseResult::ERROR_FOUND);
+    EXPECT_TRUE(hasMessageContaining(result, "unknown option '--view-point': it is now '--camera-position'"));
+}
+
 TEST(CommandLineParserTest, NoAbbreviations) {
     // Arrange
     SampleProgram program(false);

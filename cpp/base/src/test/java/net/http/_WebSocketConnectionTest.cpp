@@ -8,14 +8,16 @@
 #include "java/lang/Thread.h"
 #include "java/net/ServerSocket.h"
 #include "java/net/Socket.h"
-#include "vsdk/toolkit/io/network/WebSocketClient.h"
+#include "java/net/http/_WebSocketConnection.h"
 
 /**
-The frames that WebSocketClient reads and writes (RFC 6455), and its
+The frames that _WebSocketConnection reads and writes (RFC 6455), and its
 handshake, with a server of the test on the loopback interface, at a free
 port. There is no such class
 in the Java port, which uses the client of the JDK.
 */
+
+using java::net::http::_WebSocketConnection;
 
 namespace {
 
@@ -39,7 +41,7 @@ std::string frameOf(char start, const std::string &payload, int lengthBytes)
     return frame + payload;
 }
 
-std::string textOf(WebSocketClient &client)
+std::string textOf(_WebSocketConnection &client)
 {
     java::String text;
     return client.readText(&text) ? std::string(text.c_str()) : std::string("(nothing)");
@@ -126,17 +128,17 @@ const char *const ACCEPTED = "HTTP/1.1 101 Switching Protocols\r\n\r\n";
 class Connection {
   private:
     HandshakeServer server;
-    WebSocketClient *client;
+    _WebSocketConnection *client;
 
   public:
-    Connection() : server(ACCEPTED, true), client(WebSocketClient::connect(server.url("/")))
+    Connection() : server(ACCEPTED, true), client(_WebSocketConnection::connect(server.url("/")))
     {
         server.waitForTheRequest();
     }
 
     ~Connection() { delete client; }
 
-    WebSocketClient &getClient() { return *client; }
+    _WebSocketConnection &getClient() { return *client; }
 
     void send(const std::string &bytes) { server.send(bytes); }
 
@@ -147,7 +149,7 @@ class Connection {
 
 }
 
-TEST(WebSocketClientTest, given_framesWithEachSizeOfLength_when_reading_then_givesTheirTexts)
+TEST(WebSocketConnectionTest, given_framesWithEachSizeOfLength_when_reading_then_givesTheirTexts)
 {
     // Arrange
     Connection connection;
@@ -166,7 +168,7 @@ TEST(WebSocketClientTest, given_framesWithEachSizeOfLength_when_reading_then_giv
     EXPECT_TRUE(connection.getClient().isOpen());
 }
 
-TEST(WebSocketClientTest, given_aMaskedFrame_when_reading_then_unmasksItsText)
+TEST(WebSocketConnectionTest, given_aMaskedFrame_when_reading_then_unmasksItsText)
 {
     // Arrange: the example of RFC 6455, 5.7
     Connection connection;
@@ -176,7 +178,7 @@ TEST(WebSocketClientTest, given_aMaskedFrame_when_reading_then_unmasksItsText)
     EXPECT_EQ("Hello", textOf(connection.getClient()));
 }
 
-TEST(WebSocketClientTest, given_framesThatAreNotText_when_reading_then_skipsThem)
+TEST(WebSocketConnectionTest, given_framesThatAreNotText_when_reading_then_skipsThem)
 {
     // Arrange: binary data that is longer than what is discarded at once, a
     // ping, and a text of more than a megabyte
@@ -189,7 +191,7 @@ TEST(WebSocketClientTest, given_framesThatAreNotText_when_reading_then_skipsThem
     EXPECT_EQ("text", textOf(connection.getClient()));
 }
 
-TEST(WebSocketClientTest, given_aTextOfMoreThanAMegabyte_when_reading_then_skipsIt)
+TEST(WebSocketConnectionTest, given_aTextOfMoreThanAMegabyte_when_reading_then_skipsIt)
 {
     // Arrange: more than what the connection keeps, so it is sent while it is read
     Connection connection;
@@ -207,7 +209,7 @@ TEST(WebSocketClientTest, given_aTextOfMoreThanAMegabyte_when_reading_then_skips
     EXPECT_EQ("next", text);
 }
 
-TEST(WebSocketClientTest, given_aConnectionThatEndsInsideAFrame_when_reading_then_isNotOpen)
+TEST(WebSocketConnectionTest, given_aConnectionThatEndsInsideAFrame_when_reading_then_isNotOpen)
 {
     // Arrange: ends without a frame, and in the header, the lengths, the
     // mask, the text and the data to skip
@@ -230,7 +232,7 @@ TEST(WebSocketClientTest, given_aConnectionThatEndsInsideAFrame_when_reading_the
     }
 }
 
-TEST(WebSocketClientTest, given_aCloseFrame_when_reading_then_isNotOpenNorReadsMore)
+TEST(WebSocketConnectionTest, given_aCloseFrame_when_reading_then_isNotOpenNorReadsMore)
 {
     // Arrange
     Connection connection;
@@ -243,7 +245,7 @@ TEST(WebSocketClientTest, given_aCloseFrame_when_reading_then_isNotOpenNorReadsM
     EXPECT_FALSE(connection.getClient().sendClose(1000, "late"));
 }
 
-TEST(WebSocketClientTest, given_aReason_when_closing_then_sendsItMaskedAndCutToAControlFrame)
+TEST(WebSocketConnectionTest, given_aReason_when_closing_then_sendsItMaskedAndCutToAControlFrame)
 {
     // Arrange
     Connection shortOne;
@@ -264,7 +266,7 @@ TEST(WebSocketClientTest, given_aReason_when_closing_then_sendsItMaskedAndCutToA
     EXPECT_EQ(std::string("\x88\xFD\0\0\0\0\x03\xE9", 8) + reason.substr(0, 123), longOne.receive());
 }
 
-TEST(WebSocketClientTest, given_noPlaceForTheText_when_reading_then_readsNothing)
+TEST(WebSocketConnectionTest, given_noPlaceForTheText_when_reading_then_readsNothing)
 {
     // Arrange
     Connection connection;
@@ -276,15 +278,15 @@ TEST(WebSocketClientTest, given_noPlaceForTheText_when_reading_then_readsNothing
     EXPECT_EQ("text", textOf(connection.getClient()));
 }
 
-TEST(WebSocketClientTest, given_aServerThatAccepts_when_connecting_then_asksForThePathOfTheUrl)
+TEST(WebSocketConnectionTest, given_aServerThatAccepts_when_connecting_then_asksForThePathOfTheUrl)
 {
     // Arrange
     HandshakeServer withPath(ACCEPTED, false);
     HandshakeServer withoutPath(ACCEPTED, false);
 
     // Action
-    WebSocketClient *first = WebSocketClient::connect(withPath.url("/v1/values"));
-    WebSocketClient *second = WebSocketClient::connect(withoutPath.url(""));
+    _WebSocketConnection *first = _WebSocketConnection::connect(withPath.url("/v1/values"));
+    _WebSocketConnection *second = _WebSocketConnection::connect(withoutPath.url(""));
 
     // Assert
     ASSERT_NE(nullptr, first);
@@ -299,14 +301,14 @@ TEST(WebSocketClientTest, given_aServerThatAccepts_when_connecting_then_asksForT
     delete second;
 }
 
-TEST(WebSocketClientTest, given_aServerThatDoesNotAccept_when_connecting_then_givesNoClient)
+TEST(WebSocketConnectionTest, given_aServerThatDoesNotAccept_when_connecting_then_givesNoClient)
 {
     // Arrange: another answer, and the end of the connection without one or inside of it
     for ( const char *response : {"HTTP/1.1 404 Not Found\r\n\r\n", "", "HTTP/1.1 101 Switching\r\n"} ) {
         HandshakeServer server(response, false);
 
         // Action
-        WebSocketClient *client = WebSocketClient::connect(server.url("/"));
+        _WebSocketConnection *client = _WebSocketConnection::connect(server.url("/"));
         server.waitForTheRequest();
 
         // Assert
@@ -315,7 +317,7 @@ TEST(WebSocketClientTest, given_aServerThatDoesNotAccept_when_connecting_then_gi
     }
 }
 
-TEST(WebSocketClientTest, given_wrongUrls_when_connecting_then_givesNoClient)
+TEST(WebSocketConnectionTest, given_wrongUrls_when_connecting_then_givesNoClient)
 {
     // Arrange: a port where nobody listens any more
     int freePort;
@@ -329,7 +331,7 @@ TEST(WebSocketClientTest, given_wrongUrls_when_connecting_then_givesNoClient)
 
     for ( const java::String &url : urls ) {
         // Action
-        WebSocketClient *client = WebSocketClient::connect(url);
+        _WebSocketConnection *client = _WebSocketConnection::connect(url);
 
         // Assert
         EXPECT_EQ(nullptr, client) << url.c_str();

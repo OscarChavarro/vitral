@@ -1,0 +1,53 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+
+// The light transport of a Galerkin iteration, for VulkanLightTransport: each
+// invocation is a group, an element that adds the light of the links of its
+// list in their order, as HierarchicalRefinementStrategy::receiverLightTransport
+
+#include "globalIllumination/galerkinTransportTables.glsl"
+
+void main()
+{
+    int group = transport.first + int(gl_GlobalInvocationID.x);
+    if ( group >= transport.first + transport.count ) {
+        return;
+    }
+    int first = INTEGERS_PER_GROUP * group;
+    int element = groups[first];
+    int firstItem = groups[first + 1];
+    int numberOfItems = groups[first + 2];
+    int reorderedItem = groups[first + 3];
+    int numberOfReordered = transport.operation != 0 ? groups[first + 4] : 0;
+    int description = descriptionOf(element);
+    int receiverBasis = basisSizeOf(description);
+
+    // (the driver of NVIDIA does not accept an array that is `precise`)
+    rvec3 sums[MAXIMUM_BASIS];
+    for ( int alpha = 0; alpha < receiverBasis; alpha++ ) {
+        sums[alpha] = rvec3(0.0);
+    }
+    for ( int i = 0; i < numberOfItems; i++ ) {
+        int row = linkOfItem[(i < numberOfReordered ? reorderedItem : firstItem) + i];
+        int source = linkElements[2 * row + 1];
+        int sourceDescription = descriptionOf(source);
+        int sourceBasis = basisSizeOf(sourceDescription);
+        int radiance = firstRadianceOf(source, sourceDescription);
+        int coefficient = transport.linkStride * row + 1;
+        for ( int beta = 0; beta < sourceBasis; beta++ ) {
+            rvec3 light = VECTOR_AT(radiances, radiance + 3 * beta);
+            for ( int alpha = 0; alpha < receiverBasis; alpha++ ) {
+                precise rvec3 sum = sums[alpha] + linkNumbers[coefficient + alpha * sourceBasis + beta] * light;
+                sums[alpha] = sum;
+            }
+        }
+    }
+    int place = firstRadianceOf(element, description);
+    for ( int alpha = 0; alpha < receiverBasis; alpha++ ) {
+        received[place + 3 * alpha] = sums[alpha].x;
+        received[place + 3 * alpha + 1] = sums[alpha].y;
+        received[place + 3 * alpha + 2] = sums[alpha].z;
+    }
+}

@@ -99,7 +99,7 @@ One concept has one spelling in every program:
 | `ChoiceListOption` | A comma-separated list of choices |
 | `Vector2DdOption`, `Vector3DdOption`, `ColorRgbOption` | Two or three numbers, with an optional range for every component. `ColorRgbOption` can be declared without a default value (`hasValue()`) |
 | `CommandLineOptionGroup(name, title)` | A named, titled list of options. The options are members of the subclass and are not owned by the group. `setRequirement(selector, value)` makes the group apply only when a choice option has that value |
-| `CommandLineParser(program, operandsUsage)` | Registry of the groups. Methods: `setDescription`, `setOperandCount(min, max)`, `setUnknownOptionPolicy`, `setRepetitionPolicy`, `enableCaseInsensitiveNames`, `enablePrintConfiguration`, `enableSystemProperties`, `addGroup`, `parse(argc, argv)` or `parse(java::ArrayList<java::String>)`, and `reportOutcome` |
+| `CommandLineParser(program, operandsUsage)` | Registry of the groups. Methods: `setDescription`, `setOperandCount(min, max)`, `setUnknownOptionPolicy`, `setRepetitionPolicy`, `enableCaseInsensitiveNames`, `enablePrintConfiguration`, `enableSystemProperties`, `addRenamedOption(old, new)` (C++ only for now), `addGroup`, `parse(argc, argv)` or `parse(java::ArrayList<java::String>)`, and `reportOutcome` |
 | `CommandLineParseResult` | Status (`OK`, `HELP_REQUESTED`, `CONFIGURATION_REQUESTED`, `ERROR_FOUND`), diagnostics, operands, kept arguments and `writeRemainingArguments(&argc, argv)` |
 | `CommandLineDiagnostics` | Errors and warnings |
 | `CommandLineHelpFormatter` | Help text wrapped at 79 columns (`appendHelp`), the Markdown reference, and the `--print-configuration` text |
@@ -224,7 +224,8 @@ starts with a dash and is not a number, or that is the name of an option
 
 ## 4. Errors, warnings and exit codes
 
-- **Errors:** an unknown option (the message suggests the nearest name), a
+- **Errors:** an unknown option (the message suggests the nearest name, or
+  gives the new one of an option declared with `addRenamedOption`), a
   missing value, a value that does not parse, that is out of range or that is
   not a choice, a missing required option, and a missing or extra operand.
 - **Warning:** an option given in a group whose requirement is not met. The

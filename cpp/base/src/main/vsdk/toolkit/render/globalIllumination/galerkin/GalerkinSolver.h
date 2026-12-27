@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/refinement/ResidentTransport.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.h"
 
@@ -60,6 +61,8 @@ class GalerkinSolver final {
     GalerkinCandidateList sceneWorld;
     /// OWN: deleted in `GalerkinSolver::deleteVisibilityWorkspace`.
     GalerkinVisibilityWorkspace *visibilityWorkspace; // Owned; the serial solver's
+    /// OWN: deleted in `GalerkinSolver::deleteResidentTransport`.
+    ResidentTransport *residentTransport; // Owned; null when the host transports the light
     // The direct potentials bound when the caller gives none: zero for every face
     GalerkinDirectPotentials noDirectPotentials;
 
@@ -75,6 +78,8 @@ class GalerkinSolver final {
     void deleteVisibilityWorkspace();
     void deleteTopLevelElements();
     void updateCpuSeconds();
+
+    void deleteResidentTransport();
 
   public:
     GalerkinSolver();
@@ -132,6 +137,47 @@ class GalerkinSolver final {
     /// OWN: `serialWorkspace`: ownership passes to this solver; deleted in
     /// `deleteVisibilityWorkspace`, or at once when there is no visibility query.
     void setVisibility(const GalerkinVisibilityQuery *visibilityRef, GalerkinVisibilityWorkspace *serialWorkspace);
+
+    /**
+    Gives the links of the refinement (their visibility, form factors and
+    errors) to a queued evaluator, such as the one of a device, that has no
+    elements yet; nullptr gives them back to the threads of the host. It must
+    know the same faces. The iterations are then the ones of the parallel
+    Jacobi, with one thread for JACOBI, and give its result when the
+    evaluations are the same
+    */
+    /// BORROW: `linkEvaluatorRef`: kept in the state (see its owner); never deleted here.
+    void setLinkEvaluator(QueuedLinkEvaluator *linkEvaluatorRef);
+
+    /**
+    Gives the light transport too to a processor that keeps the links and the
+    radiance (a device), and works with the queued evaluator of setLinkEvaluator;
+    nullptr gives it back to the host. It is new, as the evaluator, and set
+    before the first iteration. The result is the one of the host when its
+    arithmetic is
+    @param readsEachIteration whether each iteration ends with the radiance in
+    the elements of the host. Otherwise the host has it only after readSolution
+    */
+    /// BORROW: `lightTransportRef`: kept in attribute `residentTransport`; must outlive the solve;
+    /// never deleted here.
+    void setLightTransport(QueuedLightTransport *lightTransportRef, bool readsEachIteration);
+
+    /**
+    Whether the elements of the host do not have the radiance of the last
+    iteration: the methods below that give radiance give an old one
+    */
+    bool isSolutionOnDevice() const;
+
+    /** Brings the radiance to the elements of the host, when it is not there */
+    void readSolution();
+
+    /**
+    Whether the configuration of the state can use a queued evaluator: Jacobi
+    iterations over isotropic clusters, without shaft culling, importance nor
+    multi-resolution visibility. A step of other one with an evaluator is a
+    fatal error
+    */
+    bool canUseLinkEvaluator() const;
 
     /**
     Prepares the solve over the bound inputs: the initial radiance (and

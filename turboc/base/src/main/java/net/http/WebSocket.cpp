@@ -2,7 +2,7 @@
 #include "java/io/IOException.h"
 #include "java/net/ConnectException.h"
 #include "java/net/http/WebSocket.h"
-#include "vsdk/toolkit/io/network/WebSocketClient.h"
+#include "java/net/http/_WebSocketConnection.h"
 
 WebSocket::WebSocket(const String &url, Listener *listenerRef) :
     url(url), listenerRef(listenerRef), lock(), client(NULL), outputClosed(FALSE), thread(NULL)
@@ -42,7 +42,7 @@ WebSocket::~WebSocket() {
 void
 WebSocket::run() {
     /// OWN: handed to `client`, or null.
-    WebSocketClient *connected = WebSocketClient::connect(url);
+    _WebSocketConnection *connected = _WebSocketConnection::connect(url);
     lock.lock();
     client = connected;
     const BOOLEAN isAbandoned = outputClosed;

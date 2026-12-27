@@ -129,6 +129,28 @@ File::canWrite() const {
     return access(rawPathRef, W_OK) == 0;
 }
 
+long long
+File::lastModified() const {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = path.c_str();
+    if ( !isValidPath(rawPathRef) ) {
+        return 0;
+    }
+
+    struct stat status;
+    if ( stat(rawPathRef, &status) != 0 ) {
+        return 0;
+    }
+#if defined(__GLIBC__)
+    const long nanoseconds = status.st_mtim.tv_nsec;
+#elif defined(__APPLE__)
+    const long nanoseconds = status.st_mtimespec.tv_nsec;
+#else
+    const long nanoseconds = 0;
+#endif
+    return static_cast<long long>(status.st_mtime) * 1000LL + nanoseconds / 1000000;
+}
+
 bool
 File::mkdirs() const {
     /// BORROW: result of `String::c_str`; valid in this function; never deleted here.

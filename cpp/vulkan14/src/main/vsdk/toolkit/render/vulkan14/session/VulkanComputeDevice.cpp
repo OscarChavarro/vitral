@@ -20,7 +20,7 @@ VulkanComputeDevice::open(bool isDoublePrecision, bool isHardwareRays,
     cacheName = inCacheName;
     problem = "";
     if (!session.init(hardwareRays)) {
-        problem = "there is no usable Vulkan 1.4 device";
+        problem = session.getProblem();
     }
     else if (hardwareRays && !session.isRayQueryEnabled()) {
         problem = "the device has no ray queries (VK_KHR_ray_query)";
@@ -58,6 +58,12 @@ VulkanComputeDevice::isHardwareRays() const
 
 VulkanSession &
 VulkanComputeDevice::getSession()
+{
+    return session;
+}
+
+const VulkanSession &
+VulkanComputeDevice::getSession() const
 {
     return session;
 }
@@ -118,20 +124,44 @@ VulkanComputeDevice::createPipeline(VulkanComputePipeline &pipeline, const java:
     uint32_t storageBuffers, uint32_t structureBinding, uint32_t pushConstantSize,
     const java::ArrayList<uint32_t> &specializationValues)
 {
-    pipeline.reset();
-    for (uint32_t i = 0; i < storageBuffers; i++) {
-        pipeline.getBindings().addBinding(
-            i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT);
-    }
+    addStorageBuffers(pipeline, storageBuffers);
     if (hardwareRays) {
         pipeline.getBindings().addBinding(structureBinding,
             VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1, VK_SHADER_STAGE_COMPUTE_BIT);
     }
+    return completePipeline(
+        pipeline, getShaderFile(stage, doublePrecision, hardwareRays), pushConstantSize, specializationValues);
+}
+
+bool
+VulkanComputeDevice::createPipelineWithoutRays(VulkanComputePipeline &pipeline, const java::String &stage,
+    uint32_t storageBuffers, uint32_t pushConstantSize)
+{
+    addStorageBuffers(pipeline, storageBuffers);
+    return completePipeline(
+        pipeline, getShaderFile(stage, doublePrecision, false), pushConstantSize, java::ArrayList<uint32_t>());
+}
+
+/** The first bindings of a new pipeline */
+void
+VulkanComputeDevice::addStorageBuffers(VulkanComputePipeline &pipeline, uint32_t count)
+{
+    pipeline.reset();
+    for (uint32_t i = 0; i < count; i++) {
+        pipeline.getBindings().addBinding(
+            i, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT);
+    }
+}
+
+/** Creates a pipeline that has its bindings */
+bool
+VulkanComputeDevice::completePipeline(VulkanComputePipeline &pipeline, const java::String &shaderFile,
+    uint32_t pushConstantSize, const java::ArrayList<uint32_t> &specializationValues)
+{
     for (long int i = 0; i < specializationValues.size(); i++) {
         pipeline.addSpecializationConstant(static_cast<uint32_t>(i), specializationValues.get(i));
     }
     // The compiler of the driver may take longer than the image
-    const java::String shaderFile = getShaderFile(stage, doublePrecision, hardwareRays);
     const java::String cachePath = getCachePath(shaderFile, specializationValues);
     if (cachePath.length() > 0) {
         session.loadPipelineCache(cachePath);

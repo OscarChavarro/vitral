@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterCreationStrategy.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ScratchVisibilityStrategy.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinBasis.h"
+#include "vsdk/toolkit/render/globalIllumination/galerkin/refinement/HierarchicalRefinementStrategy.h"
 
 GalerkinSolver::GalerkinSolver():
     isolationBefore(),
@@ -17,6 +18,7 @@ GalerkinSolver::GalerkinSolver():
     clusterWorld(),
     sceneWorld(),
     visibilityWorkspace(nullptr),
+    residentTransport(nullptr),
     noDirectPotentials()
 {
 }
@@ -27,6 +29,7 @@ GalerkinSolver::~GalerkinSolver() {
     destroyClusters();
     deleteTopLevelElements();
     deleteGatheringStrategy();
+    deleteResidentTransport();
     state.setFaces(nullptr);
     state.setGeometries(nullptr);
     state.setWorlds(nullptr, nullptr);
@@ -272,11 +275,68 @@ GalerkinSolver::updateCpuSeconds() {
     state.setLastClock(t);
 }
 
+void
+GalerkinSolver::setLinkEvaluator(QueuedLinkEvaluator *linkEvaluatorRef) {
+    state.setLinkEvaluator(linkEvaluatorRef);
+}
+
+void
+GalerkinSolver::deleteResidentTransport() {
+    state.setResidentTransport(nullptr);
+    delete residentTransport;
+    residentTransport = nullptr;
+}
+
+void
+GalerkinSolver::setLightTransport(QueuedLightTransport *lightTransportRef, const bool readsEachIteration) {
+    deleteResidentTransport();
+    if ( lightTransportRef != nullptr ) {
+        residentTransport = new ResidentTransport(&state, lightTransportRef, readsEachIteration);
+        state.setResidentTransport(residentTransport);
+    }
+}
+
+bool
+GalerkinSolver::isSolutionOnDevice() const {
+    return residentTransport != nullptr && !residentTransport->isRadianceRead();
+}
+
+void
+GalerkinSolver::readSolution() {
+    if ( isSolutionOnDevice() ) {
+        RefinementThreads threads(HierarchicalRefinementStrategy::numberOfRefinementThreads(&state));
+        residentTransport->readRadiance(&threads);
+    }
+}
+
+bool
+GalerkinSolver::canUseLinkEvaluator() const {
+    const GalerkinIterationMethod method = state.getGalerkinIterationMethod();
+    return (method == GalerkinIterationMethod::JACOBI || method == GalerkinIterationMethod::PARALLEL_JACOBI)
+        && state.getClustered()
+        && state.getClusteringStrategy() == GalerkinClusteringStrategy::ISOTROPIC
+        && state.getShaftCullMode() == GalerkinShaftCullMode::NEVER_DO_SHAFT_CULLING
+        && !state.getImportanceDriven()
+        && !state.getMultiResolutionVisibility();
+}
+
 bool
 GalerkinSolver::doStep(const bool directPotentialsUpdated, const double epsilon) {
     if ( state.getIterationNumber() < 0 || gatheringStrategy == nullptr ) {
         Logger::reportMessage("GalerkinSolver", Logger::ERROR, "doStep", "solver not initialized");
         return true; // Done, don't continue!
+    }
+
+    if ( state.getLinkEvaluator() != nullptr && !canUseLinkEvaluator() ) {
+        Logger::reportMessage("GalerkinSolver", Logger::FATAL_ERROR, "doStep",
+            "a queued link evaluator needs Jacobi iterations with isotropic clusters, no importance and no shaft culling");
+        return true;
+    }
+
+    if ( residentTransport != nullptr && state.getLinkEvaluator() == nullptr ) {
+        Logger::reportMessage("GalerkinSolver", Logger::FATAL_ERROR, "doStep",
+            "a light transport needs a queued link evaluator");
+        return true;
     }
 
     state.setIterationNumber(state.getIterationNumber() + 1);
@@ -294,6 +354,10 @@ GalerkinSolver::doStep(const bool directPotentialsUpdated, const double epsilon)
             break;
         default:
             Logger::reportMessage("GalerkinSolver", Logger::FATAL_ERROR, "doStep", "Invalid iteration method");
+    }
+
+    if ( residentTransport != nullptr && residentTransport->isReadEachIteration() ) {
+        readSolution();
     }
 
     updateCpuSeconds();

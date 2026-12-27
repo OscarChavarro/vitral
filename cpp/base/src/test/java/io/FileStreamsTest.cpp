@@ -1,5 +1,10 @@
 #include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+#include <poll.h>
 #include <string>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <gtest/gtest.h>
 
@@ -50,6 +55,109 @@ TEST(FileStreamsTest, inputSkipsAndTellsWhatIsAvailable)
     // Assert
     EXPECT_EQ(0, input.available());
     EXPECT_EQ(-1, input.read());
+}
+
+/// In a pipe, the bytes that arrived, also the ones in the buffer of the C library
+TEST(FileStreamsTest, availableInAPipe)
+{
+    // 1. Arrange
+    int ends[2];
+    unsigned char buffer[8];
+    ASSERT_EQ(0, pipe(ends));
+    FILE *stream = fdopen(ends[0], "rb");
+    java::FileInputStream input(stream);
+
+    // Action
+    const int atStart = input.available();
+    ASSERT_EQ(5, write(ends[1], "hello", 5));
+    const int arrived = input.available();
+    const int first = input.read();
+    const int afterFirst = input.available();
+    ASSERT_EQ(2, write(ends[1], "ab", 2));
+    const int withMore = input.available();
+    const int count = input.read(buffer, 0, withMore);
+    const int afterAll = input.available();
+    close(ends[1]);
+
+    // Assert
+    EXPECT_EQ(0, atStart);
+    EXPECT_EQ(5, arrived);
+    EXPECT_EQ('h', first);
+    EXPECT_EQ(4, afterFirst);
+    EXPECT_EQ(6, withMore);
+    EXPECT_EQ(6, count);
+    EXPECT_EQ("elloab", std::string(reinterpret_cast<const char *>(buffer), 6));
+    EXPECT_EQ(0, afterAll);
+    EXPECT_EQ(0, input.available());
+    EXPECT_EQ(-1, input.read());
+    std::fclose(stream);
+}
+
+/// The system takes some time to give to a terminal what was written in the other side
+static bool
+waitForTerminal(FILE *stream)
+{
+    struct pollfd terminal = {fileno(stream), POLLIN, 0};
+    return poll(&terminal, 1, 5000) == 1;
+}
+
+/// In a terminal, the lines that are complete; its end of file is not the last one
+TEST(FileStreamsTest, availableInATerminal)
+{
+    // 1. Arrange
+    unsigned char buffer[16];
+    const int master = posix_openpt(O_RDWR | O_NOCTTY);
+    ASSERT_GE(master, 0);
+    ASSERT_EQ(0, grantpt(master));
+    ASSERT_EQ(0, unlockpt(master));
+    FILE *stream = std::fopen(ptsname(master), "rb");
+    ASSERT_NE(nullptr, stream);
+    {
+        java::FileInputStream input(stream);
+
+        // Action
+        const int atStart = input.available();
+        ASSERT_EQ(3, write(master, "sta", 3));
+        const int halfLine = input.available();
+        ASSERT_EQ(4, write(master, "tus\n", 4));
+        ASSERT_TRUE(waitForTerminal(stream));
+        const int line = input.available();
+        const int count = input.read(buffer, 0, line);
+        ASSERT_EQ(1, write(master, "\x04", 1)); // Ctrl-D
+        const int end = input.read();
+        ASSERT_EQ(3, write(master, "ab\n", 3));
+        ASSERT_TRUE(waitForTerminal(stream));
+        const int afterEnd = input.read(buffer, 0, input.available());
+
+        // Assert
+        EXPECT_EQ(0, atStart);
+        EXPECT_EQ(0, halfLine);
+        EXPECT_EQ(7, line);
+        EXPECT_EQ(7, count);
+        EXPECT_EQ(-1, end);
+        EXPECT_EQ(3, afterEnd);
+    }
+    std::fclose(stream);
+    close(master);
+}
+
+TEST(FileStreamsTest, lastModifiedIsInMilliseconds)
+{
+    // 1. Arrange
+    TemporaryFile temporary;
+    const unsigned char bytes[] = {1};
+    temporary.write(bytes, 1);
+    struct timespec times[2];
+    times[0].tv_sec = 1000;
+    times[0].tv_nsec = 0;
+    times[1].tv_sec = 1234567890;
+    times[1].tv_nsec = 987654321;
+    ASSERT_EQ(0, utimensat(AT_FDCWD, temporary.name(), times, 0));
+
+    // Action / Assert
+    EXPECT_EQ(1234567890987LL, java::File(temporary.name()).lastModified());
+    EXPECT_EQ(0, java::File("/nonexistent/vitral/file").lastModified());
+    EXPECT_EQ(0, java::File("").lastModified());
 }
 
 TEST(FileStreamsTest, invalidReads)
