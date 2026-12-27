@@ -4203,3 +4203,6 @@ base/src/main/jackson/databind/ObjectWriter.h,BASE/SRC/MAIN/JACKSON/DATABIND/OBJ
 base/src/main/java/net/http/_WebSocketConnection.cpp,BASE/SRC/MAIN/JAVA/NET/HTTP/WEBSOCCO.CPP,_WebSocketConnection.cpp,WEBSOCCO.CPP
 base/src/main/java/net/http/_WebSocketConnection.h,BASE/SRC/MAIN/JAVA/NET/HTTP/WEBSOCCO.H,_WebSocketConnection.h,WEBSOCCO.H
 base/src/test/java/io/FileStreamsTest.cpp,BASE/SRC/TEST/JAVA/IO/FILSTRTE.CPP,FileStreamsTest.cpp,FILSTRTE.CPP
+base/src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp,BASE/SRC/MAIN/V/T/COMMON/LINEALGE/MATR3X3D.CPP,Matrix3x3d.cpp,MATR3X3D.CPP
+base/src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.h,BASE/SRC/MAIN/V/T/COMMON/LINEALGE/MATR3X3D.H,Matrix3x3d.h,MATR3X3D.H
+base/src/test/vsdk/toolkit/common/linealAlgebra/Matrix3x3dTest.cpp,BASE/SRC/TEST/V/T/COMMON/LINEALGE/MA3X3DTE.CPP,Matrix3x3dTest.cpp,MA3X3DTE.CPP

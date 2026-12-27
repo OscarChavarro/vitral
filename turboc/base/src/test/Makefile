@@ -106,6 +106,7 @@ TESTS = \
     vsdk/toolkit/common/dataStructures/CircularArrayListTest \
     vsdk/toolkit/common/dataStructures/KDTreeTest \
     vsdk/toolkit/common/linealAlgebra/Bounds2DiTest \
+    vsdk/toolkit/common/linealAlgebra/Matrix3x3dTest \
     vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest \
     vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest \
     vsdk/toolkit/common/linealAlgebra/Vector2DdTest \

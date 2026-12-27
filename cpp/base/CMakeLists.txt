@@ -226,6 +226,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
+    src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp
@@ -1389,6 +1390,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/dataStructures/BinaryTreeNodeTest.cpp
     src/test/vsdk/toolkit/common/dataStructures/KDTreeTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Matrix2x2Test.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/Matrix3x3dTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/MatrixNxMTest.cpp

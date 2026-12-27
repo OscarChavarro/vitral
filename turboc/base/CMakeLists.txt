@@ -118,6 +118,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
+    src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp
