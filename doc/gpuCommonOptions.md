@@ -37,14 +37,14 @@ and the Scene Editor (`--gpu-raytracing-method`) still have their own names.
   --summary`). A name is any part of the device's, in upper or lower case. By
   default software devices (llvmpipe) are not used; naming one uses it, when it
   has Vulkan 1.4.
-- **Memory.** The size of the tables is known before they are created. When
+- **Memory.** The size of a table is known before it is created. The tables of a
+  radiosity solve grow while it runs, so they are checked each time. When
   they do not fit, the program ends with the bytes that it needs and those
   that are available. Without `--gpu-memory-limit`, what is available comes
   from the driver (`VK_EXT_memory_budget`), or is the memory of the device
   where the driver does not tell. The limit is for the tables; the allocator
   takes memory from the driver in blocks of 128 MB, so a small scene commits
   more than its tables.
-
 - **Solution transfer.** With `cpu`, each iteration of the radiance method copies
   its solution to the CPU. With `gpu` it stays on the device, where the raytracing
   method reads it; what needs it on the CPU copies it once, and the log says so.

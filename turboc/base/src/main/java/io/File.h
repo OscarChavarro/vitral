@@ -69,6 +69,16 @@ canRead() const;
 BOOLEAN
 canWrite() const;
 
+/**
+Time of the last change of the content of this file, in milliseconds since
+1970-01-01 00:00 UTC, or 0 when it does not exist, as Java does.
+
+C++ port note: in Turbo C++, whose `long long` has 32 bits, it is in seconds,
+which is enough to know which one of two files is newer.
+*/
+long long
+lastModified() const;
+
 BOOLEAN
 mkdirs() const;
 

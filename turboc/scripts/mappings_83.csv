@@ -4198,3 +4198,8 @@ base/src/test/java/text/FormatsTest.cpp,BASE/SRC/TEST/JAVA/TEXT/FORMATTE.CPP,For
 base/src/test/java/util/JdkInterfacesApiTest.cpp,BASE/SRC/TEST/JAVA/UTIL/JDINAPTE.CPP,JdkInterfacesApiTest.cpp,JDINAPTE.CPP
 base/src/test/java/util/concurrent/CompletionStageTest.cpp,BASE/SRC/TEST/JAVA/UTIL/CONCURRE/COMSTATE.CPP,CompletionStageTest.cpp,COMSTATE.CPP
 base/src/test/java/util/zip/GZIPInputStreamTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/GZINSTTE.CPP,GZIPInputStreamTest.cpp,GZINSTTE.CPP
+base/src/main/jackson/databind/ObjectWriter.cpp,BASE/SRC/MAIN/JACKSON/DATABIND/OBJEWRIT.CPP,ObjectWriter.cpp,OBJEWRIT.CPP
+base/src/main/jackson/databind/ObjectWriter.h,BASE/SRC/MAIN/JACKSON/DATABIND/OBJEWRIT.H,ObjectWriter.h,OBJEWRIT.H
+base/src/main/java/net/http/_WebSocketConnection.cpp,BASE/SRC/MAIN/JAVA/NET/HTTP/WEBSOCCO.CPP,_WebSocketConnection.cpp,WEBSOCCO.CPP
+base/src/main/java/net/http/_WebSocketConnection.h,BASE/SRC/MAIN/JAVA/NET/HTTP/WEBSOCCO.H,_WebSocketConnection.h,WEBSOCCO.H
+base/src/test/java/io/FileStreamsTest.cpp,BASE/SRC/TEST/JAVA/IO/FILSTRTE.CPP,FileStreamsTest.cpp,FILSTRTE.CPP

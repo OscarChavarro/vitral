@@ -1,3 +1,4 @@
+import { _ArrivedBytes } from "../io/_ArrivedBytes.js";
 import { _ConsoleInputStream } from "../io/_ConsoleInputStream.js";
 import { _ConsoleOutputStream } from "../io/_ConsoleOutputStream.js";
 import type { InputStream } from "../io/InputStream.js";
@@ -13,7 +14,7 @@ export class System {
     public static readonly out = new PrintStream(new _ConsoleOutputStream(platformPrint), true);
     public static readonly err = new PrintStream(new _ConsoleOutputStream(platformErrorPrint), true);
     /** The standard input, whose reads wait for its bytes. In a browser, which has none, it is always at its end. */
-    public static readonly in: InputStream = new _ConsoleInputStream(platformRead);
+    public static readonly in: InputStream = new _ConsoleInputStream(platformRead, new _ArrivedBytes(0));
 
     /** Ends the process. A browser has none to end. */
     public static exit(status: number): void {

@@ -110,6 +110,19 @@ export class File {
     }
 
     /**
+    Java's `lastModified`: the time of the last change of the content, in
+    milliseconds since 1970-01-01 00:00 UTC, or 0 when the file does not exist.
+    */
+    public lastModified(): number {
+        try {
+            // The number version rounds, and may give the next millisecond
+            return Number(fs.statSync(this.path.toString(), { bigint: true }).mtimeMs);
+        } catch {
+            return 0;
+        }
+    }
+
+    /**
     Java's `mkdir`: creates the directory. Its parent must exist.
     @return true if the directory was created: it is false when it already exists
     */

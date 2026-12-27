@@ -56,6 +56,7 @@ HELPER_SOURCES = \
 TESTS = \
     java/io/BufferedReaderTest \
     java/io/ByteArrayStreamsTest \
+    java/io/FileStreamsTest \
     java/io/JdkStreamsApiTest \
     java/io/RandomAccessFileTest \
     java/lang/FloatTest \

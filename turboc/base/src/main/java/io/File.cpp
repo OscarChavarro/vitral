@@ -356,6 +356,34 @@ File::canWrite() const {
     return access(rawPathRef, W_OK) == 0;
 }
 
+long long
+File::lastModified() const {
+    const String platformPath = toPlatformName(path);
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *rawPathRef = platformPath.c_str();
+    if ( !isValidPath(rawPathRef) ) {
+        return 0;
+    }
+
+    struct stat status;
+    if ( stat((char *)rawPathRef, &status) != 0 ) {
+        return 0;
+    }
+#ifdef __TURBOC__
+    return status.st_mtime;
+#else
+    long nanoseconds = 0;
+#if defined(__GLIBC__) && defined(__GLIBC_PREREQ)
+#if __GLIBC_PREREQ(2, 3)
+    nanoseconds = status.st_mtim.tv_nsec;
+#endif
+#elif defined(__APPLE__)
+    nanoseconds = status.st_mtimespec.tv_nsec;
+#endif
+    return (long long)status.st_mtime * VSDK_LL(1000) + nanoseconds / 1000000L;
+#endif
+}
+
 BOOLEAN
 File::mkdirs() const {
     const String platformPath = toPlatformName(path);

@@ -78,7 +78,11 @@ export class FileInputStream extends InputStream {
         return count;
     }
 
-    /** Java's native `available`: the bytes between the offset and the end, within [0, Integer.MAX_VALUE]. */
+    /**
+    Java's native `available`: the bytes between the offset and the end,
+    within [0, Integer.MAX_VALUE]. In a pipe or a terminal, the ones that have
+    already arrived (see `_ArrivedBytes`).
+    */
     public override available(): number {
         const remaining = this.fd.remaining();
         if (remaining > 0x7fffffff) return 0x7fffffff;

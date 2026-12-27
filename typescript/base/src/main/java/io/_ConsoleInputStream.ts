@@ -1,3 +1,4 @@
+import type { _ArrivedBytes } from "./_ArrivedBytes.js";
 import { InputStream } from "./InputStream.js";
 import { IOException } from "./IOException.js";
 
@@ -6,8 +7,14 @@ The standard input of the platform as a byte stream (internal to `System`),
 over the reading function of `_PlatformConsole`.
 */
 export class _ConsoleInputStream extends InputStream {
-    /** @param source fills the array from the start, and gives the number of bytes, 0 at the end */
-    public constructor(private readonly source: (bytes: Uint8Array) => number) {
+    /**
+    @param source fills the array from the start, and gives the number of bytes, 0 at the end
+    @param arrived the bytes of the same input that can be read without waiting
+    */
+    public constructor(
+        private readonly source: (bytes: Uint8Array) => number,
+        private readonly arrived: _ArrivedBytes,
+    ) {
         super();
     }
 
@@ -22,10 +29,21 @@ export class _ConsoleInputStream extends InputStream {
         if (length === 0) return 0;
         let count: number;
         try {
-            count = this.source(buffer.subarray(offset, offset + length));
+            const target = buffer.subarray(offset, offset + length);
+            count = this.arrived.take(target);
+            if (count < 0) count = this.source(target);
         } catch (error) {
             throw new IOException(error instanceof Error ? error.message : String(error));
         }
         return count === 0 ? -1 : count;
+    }
+
+    /** The bytes that have already arrived (see `_ArrivedBytes`). */
+    public override available(): number {
+        try {
+            return this.arrived.count();
+        } catch (error) {
+            throw new IOException(error instanceof Error ? error.message : String(error));
+        }
     }
 }

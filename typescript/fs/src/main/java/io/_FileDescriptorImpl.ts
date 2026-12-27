@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import { _ArrivedBytes } from "@vitral/base/java/io/_ArrivedBytes";
 import { FileDescriptor } from "@vitral/base/java/io/FileDescriptor";
 import { IOException } from "@vitral/base/java/io/IOException";
 
@@ -15,12 +16,15 @@ are read and written in sequence.
 export class _FileDescriptorImpl extends FileDescriptor {
     private descriptor: number | undefined;
     private regular = false;
+    /** Of a file without positions */
+    private arrived: _ArrivedBytes | undefined;
     private currentPosition = 0;
 
     /** Takes a descriptor that was just opened, at the given position. */
     public set(descriptor: number, position = 0): void {
         this.descriptor = descriptor;
         this.regular = fs.fstatSync(descriptor).isFile();
+        this.arrived = this.regular ? undefined : new _ArrivedBytes(descriptor);
         this.currentPosition = position;
         this.open = true;
     }
@@ -36,6 +40,8 @@ export class _FileDescriptorImpl extends FileDescriptor {
     /** @return the number of bytes read, 0 at the end of the file */
     public read(buffer: Uint8Array, offset: number, length: number): number {
         const descriptor = this.requireOpen();
+        const kept = this.arrived?.take(buffer.subarray(offset, offset + length)) ?? -1;
+        if (kept >= 0) return kept;
         const count = _FileDescriptorImpl.attempt(() =>
             fs.readSync(descriptor, buffer, offset, length, this.regular ? this.currentPosition : null),
         );
@@ -80,9 +86,15 @@ export class _FileDescriptorImpl extends FileDescriptor {
         return _FileDescriptorImpl.attempt(() => fs.fstatSync(descriptor).size);
     }
 
-    /** @return the bytes between the position and the end (0 when there is no position) */
+    /**
+    @return the bytes between the position and the end or, when there is no
+    position, the ones that have already arrived
+    */
     public remaining(): number {
-        return this.size() - (this.regular ? this.currentPosition : 0);
+        this.requireOpen();
+        const arrived = this.arrived;
+        if (arrived !== undefined) return _FileDescriptorImpl.attempt(() => arrived.count());
+        return this.size() - this.currentPosition;
     }
 
     public truncate(newLength: number): void {

@@ -1,5 +1,13 @@
 #include <limits.h>
 #include <stdio.h>
+#ifndef __TURBOC__
+#include <sys/ioctl.h>
+#include <unistd.h>
+#endif
+#ifdef __sgi
+// FIONREAD
+#include <sys/filio.h>
+#endif
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/FileInputStream.h"
@@ -56,6 +64,10 @@ FileInputStream::read() {
         clearerr(fileHandleRef);
         throw IOException("Read error");
     }
+    if ( c == EOF ) {
+        // As in Java, the end is not remembered: a terminal may give more
+        clearerr(fileHandleRef);
+    }
     return c;
 }
 
@@ -85,6 +97,7 @@ FileInputStream::read(unsigned char *bufferRef, int offset, int length) {
         throw IOException("Read error");
     }
     if ( readCount == 0 && feof(fileHandleRef) ) {
+        clearerr(fileHandleRef);
         return -1;
     }
     return readCount;
@@ -129,6 +142,29 @@ FileInputStream::skip(long count) {
 }
 
 int
+FileInputStream::availableWithoutPosition() const {
+#ifdef FIONREAD
+    int waiting = 0;
+    if ( ioctl(fileno(streamRef), FIONREAD, &waiting) == 0 ) {
+        // The C library may have read some of them already
+#if defined(__GLIBC__) || defined(_IO_STDIO_H)
+        waiting += ((int)(streamRef->_IO_read_end - streamRef->_IO_read_ptr));
+#elif defined(__APPLE__)
+        waiting += streamRef->_r > 0 ? streamRef->_r : 0;
+#elif defined(__sgi)
+        waiting += streamRef->_cnt > 0 ? streamRef->_cnt : 0;
+#endif
+        return waiting;
+    }
+#endif
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    throw IOException("Illegal seek");
+#else
+    return 0;
+#endif
+}
+
+int
 FileInputStream::available() {
     if ( streamRef == NULL ) {
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -136,6 +172,9 @@ FileInputStream::available() {
 #else
         return 0;
 #endif
+    }
+    if ( ftell(streamRef) < 0 ) {
+        return availableWithoutPosition();
     }
     const long here = channel.position();
     const long end = channel.size();
