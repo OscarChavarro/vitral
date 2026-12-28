@@ -7,7 +7,7 @@ class RGBColorPalette;
 class Vector3Dd;
 
 /**
-The six faces of a cube map (as CubemapBackground of VITRAL takes them:
+The six faces of a cube map (as CubeMapBackground of VITRAL takes them:
 front +y, right +x, back -y, left -x, down -z and up +z, each one seen from
 the center of the cube) that show the sky texture of a map as the engine
 draws it (R_DrawPlanes): around the horizon, 1024 columns of the texture
@@ -21,7 +21,7 @@ class DoomSkyFaces
   private:
     /**
     The direction from the center of the cube to the texel (u, v) of a face, u
-    to the right and v down in [0, 1], as CubemapBackground::colorInDireccion
+    to the right and v down in [0, 1], as CubeMapBackground::colorInDireccion
     reads the faces
     */
     static Vector3Dd directionOf(long face, double u, double v);

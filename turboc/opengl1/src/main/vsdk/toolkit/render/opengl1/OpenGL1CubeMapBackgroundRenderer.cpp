@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/light/Light.h"
@@ -12,10 +12,10 @@
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"
-#include "vsdk/toolkit/render/opengl1/OpenGL1CubemapBackgroundRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1CubeMapBackgroundRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.h"
 
-Vector3Dd OpenGL1CubemapBackgroundRenderer::pointOf(long face, double u, double v)
+Vector3Dd OpenGL1CubeMapBackgroundRenderer::pointOf(long face, double u, double v)
 {
     switch (face)
     {
@@ -34,7 +34,7 @@ Vector3Dd OpenGL1CubemapBackgroundRenderer::pointOf(long face, double u, double 
     }
 }
 
-TriangleMesh *OpenGL1CubemapBackgroundRenderer::quadOf(long face)
+TriangleMesh *OpenGL1CubeMapBackgroundRenderer::quadOf(long face)
 {
     long i;
     const double corners[4][2] = { { 0.0, 1.0 }, { 1.0, 1.0 }, { 1.0, 0.0 }, { 0.0, 0.0 } };
@@ -64,7 +64,7 @@ TriangleMesh *OpenGL1CubemapBackgroundRenderer::quadOf(long face)
     return mesh;
 }
 
-RGBImageUncompressed *OpenGL1CubemapBackgroundRenderer::rgbOf(const RGBAImageUncompressed *image)
+RGBImageUncompressed *OpenGL1CubeMapBackgroundRenderer::rgbOf(const RGBAImageUncompressed *image)
 {
     if (image == NULL)
     {
@@ -84,7 +84,7 @@ RGBImageUncompressed *OpenGL1CubemapBackgroundRenderer::rgbOf(const RGBAImageUnc
     return copy;
 }
 
-OpenGL1CubemapBackgroundRenderer::OpenGL1CubemapBackgroundRenderer(const CubemapBackground &background,
+OpenGL1CubeMapBackgroundRenderer::OpenGL1CubeMapBackgroundRenderer(const CubeMapBackground &background,
                                                                    OpenGL1ChainedRenderer *inNext)
     : OpenGL1ChainedRenderer(inNext), faces(), meshes()
 {
@@ -95,7 +95,7 @@ OpenGL1CubemapBackgroundRenderer::OpenGL1CubemapBackgroundRenderer(const Cubemap
     }
 }
 
-OpenGL1CubemapBackgroundRenderer::~OpenGL1CubemapBackgroundRenderer()
+OpenGL1CubeMapBackgroundRenderer::~OpenGL1CubeMapBackgroundRenderer()
 {
     for (long face = 0; face < FACES; face++)
     {
@@ -104,7 +104,7 @@ OpenGL1CubemapBackgroundRenderer::~OpenGL1CubemapBackgroundRenderer()
     }
 }
 
-void OpenGL1CubemapBackgroundRenderer::drawElements(Camera *camera, const RendererConfiguration *quality)
+void OpenGL1CubeMapBackgroundRenderer::drawElements(Camera *camera, const RendererConfiguration *quality)
 {
     if (camera == NULL || quality == NULL || !quality->isTextureSet())
     {
@@ -137,6 +137,6 @@ void OpenGL1CubemapBackgroundRenderer::drawElements(Camera *camera, const Render
 /**
 The GPU copies of the faces and of their meshes are kept by VITRAL
 */
-void OpenGL1CubemapBackgroundRenderer::releaseElements()
+void OpenGL1CubeMapBackgroundRenderer::releaseElements()
 {
 }

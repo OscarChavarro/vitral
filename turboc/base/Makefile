@@ -590,6 +590,12 @@ SOURCES = \
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp \
     src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp \
+    src/main/vsdk/toolkit/io/image/exr/_ExrLibraryReader.cpp \
+    src/main/vsdk/toolkit/io/image/exr/_ExrWaveletDecoder.cpp \
+    src/main/vsdk/toolkit/io/image/exr/_ExrHuffmanDecoder.cpp \
+    src/main/vsdk/toolkit/io/image/exr/ImagePersistenceExr.cpp \
+    src/main/vsdk/toolkit/io/image/dds/ImagePersistenceDds.cpp \
+    src/main/vsdk/toolkit/io/image/ImagePersistenceRaw.cpp \
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp \
     src/main/vsdk/toolkit/media/solidTexture/from2d/ControlledRGBAImageHDRUncompressed.cpp \
     src/main/vsdk/toolkit/media/solidTexture/from2d/ImageTexture.cpp \
@@ -607,6 +613,10 @@ SOURCES = \
     src/main/vsdk/toolkit/media/palette/GrayScalePalette.cpp \
     src/main/vsdk/toolkit/media/image/Image.cpp \
     src/main/vsdk/toolkit/media/image/RGBImageUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/HalfFloatMipmaps.cpp \
+    src/main/vsdk/toolkit/media/image/MipmapSizes.cpp \
+    src/main/vsdk/toolkit/media/image/GrayAlphaImageUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/ImageOperations.cpp \
     src/main/vsdk/toolkit/media/image/RGBImageFloatUncompressed.cpp \
     src/main/vsdk/toolkit/media/image/RGBAImageUncompressed.cpp \
     src/main/vsdk/toolkit/media/image/RGBAImageHDRUncompressed.cpp \
@@ -631,7 +641,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/material/Texture.cpp \
     src/main/vsdk/toolkit/processing/CurveModeler.cpp \
     src/main/vsdk/toolkit/processing/ImageProcessing.cpp \
-    src/main/vsdk/toolkit/environment/background/CubemapBackground.cpp \
+    src/main/vsdk/toolkit/environment/background/CubeMapBackground.cpp \
+    src/main/vsdk/toolkit/environment/background/SphereMapBackground.cpp \
     src/main/vsdk/toolkit/environment/background/FixedBackground.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.cpp \

@@ -9,7 +9,9 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
+#include "vsdk/toolkit/environment/background/SphereMapBackground.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayBoundary.h"
@@ -64,7 +66,7 @@ TEST(ReaderMitSceneTest, ClassicPrimitivesRotationAndCubemapAreRead) {
     EXPECT_NE(NULL, vitralTestCast(bodies.get(2)->getGeometry(), Cone::CLASS, (const Cone*)0));
     // `rotation 0 0.3 0` turns every later primitive about its own origin.
     EXPECT_GT(fabs(bodies.get(1)->getRotation().get(0, 2)) + fabs(bodies.get(1)->getRotation().get(2, 0)), 0.1);
-    EXPECT_NE(NULL, vitralTestCast(scene.getActiveBackground(), CubemapBackground::CLASS, (CubemapBackground*)0));
+    EXPECT_NE(NULL, vitralTestCast(scene.getActiveBackground(), CubeMapBackground::CLASS, (CubeMapBackground*)0));
     // The six cubemap faces are scene resources.
     EXPECT_EQ(6, scene.getImages().size());
 }
@@ -808,5 +810,19 @@ TEST(ReaderMitSceneTest, givenMitTriangleScene_whenImported_thenMeshesAreDoubleS
     ASSERT_TRUE(mesh != NULL);
     EXPECT_TRUE(mesh->isDoubleSided());
 }
+
+
+#ifdef VITRAL_WITH_PNG
+TEST(ReaderMitSceneTest, SphereMapIsReadAsTheActiveBackground) {
+    SimpleScene scene;
+    ReaderMitScene reader;
+    reader.importEnvironment(VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/spheremap.ray", &scene);
+    SphereMapBackground* background = vitralTestCast(scene.getActiveBackground(),
+        SphereMapBackground::CLASS, (SphereMapBackground*)0);
+    ASSERT_NE(NULL, background);
+    EXPECT_EQ(512, background->getImage()->getXSize());
+    EXPECT_EQ(512, background->getImage()->getYSize());
+}
+#endif
 
 VITRAL_TEST_MAIN()

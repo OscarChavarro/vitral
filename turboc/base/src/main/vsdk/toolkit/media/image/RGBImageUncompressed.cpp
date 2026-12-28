@@ -277,3 +277,8 @@ RGBImageUncompressed::getClass() const
 {
     return &CLASS;
 }
+
+const char* RGBImageUncompressed::getRawImageDirectBuffer() const
+{
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
+}

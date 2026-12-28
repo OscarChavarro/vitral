@@ -1,12 +1,13 @@
 #include <stdio.h>
+#include <string.h>
 
-#include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/BufferedInputStream.h"
-#include "java/io/FileInputStream.h"
 #include "java/io/IOException.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/Collections.h"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
+#include "vsdk/toolkit/media/image/ImageOperations.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
@@ -29,105 +30,91 @@ ImagePersistenceTarga::rgbaFormatSupported(const String& fileExtension) const
     return fileExtension.equals("tga");
 }
 
-/**
-@return null if the file is a targa image this class reads, and otherwise
-why it is not (an `ImageNotRecognizedException` in Java)
+/// BORROW: string constant; never deleted.
+static const char* const IO_ERROR = "I/O Error while reading the image";
 
-turboc port note: the message (of up to 64 characters) is written with
-sprintf, as legacy C libraries have no snprintf.
+int
+ImagePersistenceTarga::shortLE(const unsigned char* headerRef, int offset)
+{
+    return headerRef[offset] | (headerRef[offset + 1] << 8);
+}
+
+/**
+@return null if the data are a targa image this class reads, and otherwise
+why they are not (an `ImageNotRecognizedException` in Java)
 */
 const char*
-ImagePersistenceTarga::open(const File& srcFile, char* messageRef,
-                            int /*messageSize*/)
+ImagePersistenceTarga::read(PersistenceElement& element, char* messageRef,
+                            int messageSize)
 {
-    /// BORROW: string constant; valid in this function; never deleted here.
-    static const char* const IO_ERROR = "I/O Error while reading the image";
-    if ( srcFile.isDirectory() || !srcFile.canRead() ) {
+    unsigned char header[HEADER_SIZE];
+    if ( element.readBytes(header, 0, HEADER_SIZE) != PERSISTENCE_OK ) {
         return IO_ERROR;
     }
-    FileInputStream input(srcFile.getPath().c_str());
-    BufferedInputStream dis(&input);
-    int value;
+    idLength = header[0];
+    colorMapType = header[1];
+    imageType = header[2];
+    cMapStart = shortLE(header, 3);
+    cMapLength = shortLE(header, 5);
+    cMapDepth = header[7];
+    xOffset = shortLE(header, 8);
+    yOffset = shortLE(header, 10);
+    xSize = shortLE(header, 12);
+    ySize = shortLE(header, 14);
+    pixelDepth = header[16];
+    imageDescriptor = header[17];
 
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    idLength = (short)(value);
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    colorMapType = (short)(value);
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    imageType = (short)(value);
-    if ( !readShortLE(dis, &cMapStart) || !readShortLE(dis, &cMapLength) ) {
-        return IO_ERROR;
-    }
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    cMapDepth = (short)(value);
-    if ( !readShortLE(dis, &xOffset) || !readShortLE(dis, &yOffset) ||
-         !readShortLE(dis, &xSize) || !readShortLE(dis, &ySize) ) {
-        return IO_ERROR;
-    }
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    pixelDepth = (short)(value);
-    if ( !readByte(dis, &value) ) { return IO_ERROR; }
-    imageDescriptor = (short)(value);
-
+    const BOOLEAN gray = imageType == TYPE_GRAY_SCALE || imageType == TYPE_RLE_GRAY_SCALE;
     switch ( imageType ) {
       case TYPE_TRUE_COLOR:
       case TYPE_RLE_TRUE_COLOR:
+      case TYPE_GRAY_SCALE:
+      case TYPE_RLE_GRAY_SCALE:
         break;
       case TYPE_COLOR_MAPPED:
       case TYPE_RLE_COLOR_MAPPED:
         return "Cannot load images with color map";
-      case TYPE_GRAY_SCALE:
-      case TYPE_RLE_GRAY_SCALE:
-        return "Cannot load gray scale images";
       default:
-        sprintf(messageRef,
+        snprintf(messageRef, messageSize,
                       "Image type not recognized: %d", imageType);
         return messageRef;
     }
-    if ( pixelDepth != 24 && pixelDepth != 32 ) {
-        sprintf(messageRef,
+    if ( gray ? pixelDepth != 8 && pixelDepth != 16 : pixelDepth != 24 && pixelDepth != 32 ) {
+        snprintf(messageRef, messageSize,
                       "Cannot load images of %d bits by pixel", pixelDepth);
         return messageRef;
     }
+    const long largestSize = 0x7fffffffL;
+    // In floating point: the product does not fit in the `long` of some platforms
+    if ( static_cast<double>(xSize) * ySize * bytesPerPixel() > static_cast<double>(largestSize) ) {
+        return "The image is too large";
+    }
 
-    // The identification text and the color map are skipped
-    int colorMapBytes = colorMapType == 0 ? 0 :
+    // The identification text and the color map are skipped, reading them: to
+    // jump beyond the end of a file is not an error
+    const int colorMapBytes = colorMapType == 0 ? 0 :
         cMapLength * ((cMapDepth + 7) / 8);
-    for ( int skipped = 0; skipped < idLength + colorMapBytes; skipped++ ) {
-        if ( !readByte(dis, &value) ) {
+    unsigned char ignored[256];
+    for ( int left = idLength + colorMapBytes; left > 0; ) {
+        const int count = left < static_cast<int>(sizeof(ignored)) ? left : static_cast<int>(sizeof(ignored));
+        if ( element.readBytes(ignored, 0, count) != PERSISTENCE_OK ) {
             return IO_ERROR;
         }
+        left -= count;
     }
 
-    pixels.clear();
-    for ( long b = 0; b < (long)xSize * ySize * bytesPerPixel(); b++ ) {
-        pixels.add(0);
+    const int size = xSize * ySize * bytesPerPixel();
+    pixels = Collections<unsigned char>::nCopies(size, 0);
+    if ( size == 0 ) {
+        return NULL;
     }
-    BOOLEAN read = imageType == TYPE_TRUE_COLOR ?
-        readUncompressed(dis) : readRunLength(dis);
-    return read ? NULL : IO_ERROR;
-}
-
-/**
-@return false at the end of the stream (an `EOFException` in Java)
-*/
-BOOLEAN
-ImagePersistenceTarga::readByte(InputStream& dis, int* valueRef)
-{
-    *valueRef = dis.read();
-    return *valueRef >= 0;
-}
-
-BOOLEAN
-ImagePersistenceTarga::readShortLE(InputStream& dis, int* valueRef)
-{
-    int low;
-    int high;
-    if ( !readByte(dis, &low) || !readByte(dis, &high) ) {
-        return FALSE;
+    const BOOLEAN correct = imageType == TYPE_TRUE_COLOR || imageType == TYPE_GRAY_SCALE ?
+        element.readBytes(ArrayListStorage<unsigned char>::data(pixels), 0, size) == PERSISTENCE_OK : readRunLength(element);
+    if ( !correct ) {
+        return IO_ERROR;
     }
-    *valueRef = low | (high << 8);
-    return TRUE;
+    orderComponents();
+    return NULL;
 }
 
 int
@@ -136,86 +123,57 @@ ImagePersistenceTarga::bytesPerPixel() const
     return pixelDepth / 8;
 }
 
-/**
-Reads a pixel, stored as blue, green, red (and alpha) bytes, as red,
-green, blue (and alpha).
-*/
-BOOLEAN
-ImagePersistenceTarga::readPixel(InputStream& dis, unsigned char* pixelRef,
-                                 int length)
+void
+ImagePersistenceTarga::orderComponents()
 {
-    for ( int i = 0; i < length; i++ ) {
-        int value;
-        if ( !readByte(dis, &value) ) {
-            return FALSE;
-        }
-        pixelRef[i] = (unsigned char)(value);
+    const int length = bytesPerPixel();
+    if ( length < 3 ) {
+        return;
     }
-    unsigned char blue = pixelRef[0];
-    pixelRef[0] = pixelRef[2];
-    pixelRef[2] = blue;
-    return TRUE;
-}
-
-BOOLEAN
-ImagePersistenceTarga::readUncompressed(InputStream& dis)
-{
-    unsigned char pixel[4];
-    int length = bytesPerPixel();
-    for ( long p = 0; p < (long)xSize * ySize; p++ ) {
-        if ( !readPixel(dis, pixel, length) ) {
-            return FALSE;
-        }
-        for ( int i = 0; i < length; i++ ) {
-            pixels.set(p * length + i, pixel[i]);
-        }
+    /// BORROW: storage of `pixels`; never deleted here.
+    unsigned char* pixelRef = ArrayListStorage<unsigned char>::data(pixels);
+    for ( long left = pixels.size(); left > 0; left -= length ) {
+        const unsigned char blue = pixelRef[0];
+        pixelRef[0] = pixelRef[2];
+        pixelRef[2] = blue;
+        pixelRef += length;
     }
-    return TRUE;
 }
 
 /**
 Reads packets of up to 128 pixels, given by a header byte with the count
-minus one, followed by a pixel that is repeated or by its pixels.
+minus one, followed by a pixel that is repeated or by its pixels. What the
+last packet has beyond the end of the image is not used.
 */
 BOOLEAN
-ImagePersistenceTarga::readRunLength(InputStream& dis)
+ImagePersistenceTarga::readRunLength(PersistenceElement& element)
 {
-    unsigned char pixel[4];
-    int length = bytesPerPixel();
-    long count = (long)xSize * ySize;
-    long p = 0;
-    while ( p < count ) {
-        int header;
-        if ( !readByte(dis, &header) ) {
+    const int length = bytesPerPixel();
+    /// BORROW: storage of `pixels`; never deleted here.
+    unsigned char* targetRef = ArrayListStorage<unsigned char>::data(pixels);
+    int left = xSize * ySize;
+    while ( left > 0 ) {
+        // The header, and the first pixel, which both kinds of packets have
+        unsigned char start[5];
+        if ( element.readBytes(start, 0, 1 + length) != PERSISTENCE_OK ) {
             return FALSE;
         }
-        int packetLength = (header & ~REPEATED_PACKET) + 1;
-        BOOLEAN repeated = (header & REPEATED_PACKET) != 0;
-        if ( repeated && !readPixel(dis, pixel, length) ) {
+        const int packetLength = (start[0] & ~REPEATED_PACKET) + 1;
+        const int count = packetLength < left ? packetLength : left;
+        memcpy(targetRef, start + 1, static_cast<size_t>(length));
+        if ( (start[0] & REPEATED_PACKET) != 0 ) {
+            for ( int i = length; i < count * length; i++ ) {
+                targetRef[i] = targetRef[i - length];
+            }
+        }
+        else if ( count > 1 &&
+                  element.readBytes(targetRef, length, (count - 1) * length) != PERSISTENCE_OK ) {
             return FALSE;
         }
-        for ( int i = 0; i < packetLength && p < count; i++, p++ ) {
-            if ( !repeated && !readPixel(dis, pixel, length) ) {
-                return FALSE;
-            }
-            for ( int j = 0; j < length; j++ ) {
-                pixels.set(p * length + j, pixel[j]);
-            }
-        }
+        targetRef += count * length;
+        left -= count;
     }
     return TRUE;
-}
-
-/**
-@return the row of the image with the row of the file
-*/
-int
-ImagePersistenceTarga::imageRow(int fileRow) const
-{
-    if ( (imageDescriptor & TOP_ORIGIN) != 0 ) {
-        return fileRow;
-    }
-    return ySize - 1 - fileRow;
 }
 
 int
@@ -260,70 +218,159 @@ ImagePersistenceTarga::getTexture() const
 }
 
 BOOLEAN
-ImagePersistenceTarga::openOrReport(const File& inFileFd)
+ImagePersistenceTarga::readOrReport(PersistenceElement& element, const String& name)
 {
     char message[64];
-    /// BORROW: result of `ImagePersistenceTarga::open`, string constant; valid in this function;
-    /// never deleted here.
+    /// BORROW: result of `ImagePersistenceTarga::read`, string constant or `message`; valid in this
+    /// function; never deleted here.
     const char* problemRef;
     try {
-        problemRef = open(inFileFd, message, (int)(sizeof(message)));
+        problemRef = read(element, message, static_cast<int>(sizeof(message)));
     }
-#ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException& ) {
-        problemRef = "I/O Error while reading the image";
+        problemRef = IO_ERROR;
     }
-#endif
     if ( problemRef != NULL ) {
         Logger::reportMessage("ImagePersistenceTarga", Logger::ERROR,
-            "openOrReport", String(problemRef) + ": " + inFileFd.getPath());
+            "readOrReport", String(problemRef) + ": " + name);
         return FALSE;
     }
     return TRUE;
 }
 
-RGBImageUncompressed*
-ImagePersistenceTarga::importRGB(const File& inFileFd)
+BOOLEAN
+ImagePersistenceTarga::openOrReport(const File& inFileFd)
 {
-    if ( !openOrReport(inFileFd) ) {
-        return NULL;
+    /// OWN: deleted in this function.
+    PersistenceElement* element = inFileFd.isDirectory() ? NULL :
+        FilePersistenceElement::open(inFileFd.getPath().c_str(), OPEN_READ);
+    if ( element == NULL ) {
+        Logger::reportMessage("ImagePersistenceTarga", Logger::ERROR,
+            "openOrReport", String(IO_ERROR) + ": " + inFileFd.getPath());
+        return FALSE;
     }
+    const BOOLEAN correct = readOrReport(*element, inFileFd.getPath());
+    delete element;
+    return correct;
+}
 
+void
+ImagePersistenceTarga::copyRows(Image& image) const
+{
+    const long rowSize = static_cast<long>(xSize) * bytesPerPixel();
+    /// BORROW: array of the image; never deleted here.
+    char* const targetRef = image.getRawImageDirectBuffer();
+    if ( targetRef == NULL || rowSize == 0 ) {
+        return;
+    }
+    const unsigned char* const sourceRef = ArrayListStorage<unsigned char>::data(pixels);
+    const BOOLEAN fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
+    if ( fromTop == image.isRawImageFromTop() ) {
+        memcpy(targetRef, sourceRef, static_cast<size_t>(rowSize * ySize));
+        return;
+    }
+    for ( long row = 0; row < ySize; row++ ) {
+        memcpy(targetRef + (ySize - 1 - row) * rowSize, sourceRef + row * rowSize,
+                    static_cast<size_t>(rowSize));
+    }
+}
+
+Image*
+ImagePersistenceTarga::createImage() const
+{
+    /// OWN: returned to the caller.
+    Image* img = ImageOperations::createImage(bytesPerPixel(), xSize, ySize);
+    copyRows(*img);
+    return img;
+}
+
+RGBImageUncompressed*
+ImagePersistenceTarga::createRGB() const
+{
     /// OWN: returned to the caller.
     RGBImageUncompressed* img = new RGBImageUncompressed();
     img->init(xSize, ySize);
-    long i = 0;
+    const int length = bytesPerPixel();
+    if ( length == 3 ) {
+        copyRows(*img);
+        return img;
+    }
+    const BOOLEAN fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
+    /// BORROW: storage of `pixels`; never deleted here.
+    const unsigned char* pixelRef = ArrayListStorage<unsigned char>::data(pixels);
     for ( int row = 0; row < ySize; row++ ) {
+        const int y = fromTop ? row : ySize - 1 - row;
         for ( int x = 0; x < xSize; x++ ) {
-            img->putPixel(x, imageRow(row), (char)(pixels.get(i)),
-                          (char)(pixels.get(i + 1)),
-                          (char)(pixels.get(i + 2)));
-            i += bytesPerPixel();
+            const int green = length < 3 ? 0 : 1;
+            const int blue = length < 3 ? 0 : 2;
+            img->putPixel(x, y, static_cast<char>(pixelRef[0]), static_cast<char>(pixelRef[green]),
+                          static_cast<char>(pixelRef[blue]));
+            pixelRef += length;
         }
     }
     return img;
 }
 
 RGBAImageUncompressed*
-ImagePersistenceTarga::importRGBA(const File& inFileFd)
+ImagePersistenceTarga::createRGBA() const
 {
-    if ( !openOrReport(inFileFd) ) {
-        return NULL;
-    }
-
     /// OWN: returned to the caller.
     RGBAImageUncompressed* img = new RGBAImageUncompressed();
     img->init(xSize, ySize);
-    long i = 0;
+    const int length = bytesPerPixel();
+    if ( length == 4 ) {
+        copyRows(*img);
+        return img;
+    }
+    const BOOLEAN fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
+    /// BORROW: storage of `pixels`; never deleted here.
+    const unsigned char* pixelRef = ArrayListStorage<unsigned char>::data(pixels);
     for ( int row = 0; row < ySize; row++ ) {
+        const int y = fromTop ? row : ySize - 1 - row;
         for ( int x = 0; x < xSize; x++ ) {
-            char alpha = pixelDepth == 32 ?
-                (char)(pixels.get(i + 3)) : (char)(255);
-            img->putPixel(x, imageRow(row), (char)(pixels.get(i)),
-                          (char)(pixels.get(i + 1)),
-                          (char)(pixels.get(i + 2)), alpha);
-            i += bytesPerPixel();
+            const int green = length < 3 ? 0 : 1;
+            const int blue = length < 3 ? 0 : 2;
+            const char alpha = length == 2 ? static_cast<char>(pixelRef[1]) : static_cast<char>(255);
+            img->putPixel(x, y, static_cast<char>(pixelRef[0]), static_cast<char>(pixelRef[green]),
+                          static_cast<char>(pixelRef[blue]), alpha);
+            pixelRef += length;
         }
     }
     return img;
+}
+
+RGBImageUncompressed*
+ImagePersistenceTarga::importRGB(const File& inFileFd)
+{
+    return openOrReport(inFileFd) ? createRGB() : NULL;
+}
+
+RGBImageUncompressed*
+ImagePersistenceTarga::importRGB(PersistenceElement& element, const String& name)
+{
+    return readOrReport(element, name) ? createRGB() : NULL;
+}
+
+RGBAImageUncompressed*
+ImagePersistenceTarga::importRGBA(const File& inFileFd)
+{
+    return openOrReport(inFileFd) ? createRGBA() : NULL;
+}
+
+RGBAImageUncompressed*
+ImagePersistenceTarga::importRGBA(PersistenceElement& element, const String& name)
+{
+    return readOrReport(element, name) ? createRGBA() : NULL;
+}
+
+Image*
+ImagePersistenceTarga::importImage(const File& inFileFd)
+{
+    return openOrReport(inFileFd) ? createImage() : NULL;
+}
+
+Image*
+ImagePersistenceTarga::importImage(PersistenceElement& element, const String& name)
+{
+    return readOrReport(element, name) ? createImage() : NULL;
 }

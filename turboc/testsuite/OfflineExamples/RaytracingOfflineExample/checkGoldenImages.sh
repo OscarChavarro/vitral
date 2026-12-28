@@ -5,6 +5,7 @@
 # cpp/testsuite/OfflineExamples/RaytracingOfflineExample/goldenImages/<scheme>/<scene>.png
 #
 # Usage: checkGoldenImages.sh [--jobs N] [SCENE...]
+#   --no-build  use the existing executable
 #   --jobs N  serial renders run at the same time (default: a third of the CPUs)
 #   SCENE     names of scenes without .ray (default: all of them)
 #
@@ -25,9 +26,11 @@ schemes=(constantAmbient none)
 
 jobs=$(( $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 3) / 3 ))
 [[ "${jobs}" -gt 0 ]] || jobs=1
+build=true
 scenes=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --no-build) build=false ;;
     --jobs) shift; jobs="$1" ;;
     -h|--help) sed -n '2,16p' "${script_dir}/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 1 ;;
@@ -39,6 +42,9 @@ if [[ ${#scenes[@]} -eq 0 ]]; then
   for file in "${scene_dir}"/*.ray; do
     scenes+=("$(basename "${file}" .ray)")
   done
+fi
+if [[ "${build}" == true ]]; then
+  "${script_dir}/../../../scripts/compileWithMake.sh" WITH_JPEG=1 WITH_PNG=1
 fi
 if [[ ! -x "${program}" ]]; then
   echo "Build ${program} first (turboc/scripts/compile.sh)" >&2
@@ -62,6 +68,10 @@ for scheme in "${schemes[@]}"; do
 done
 check() {
   local mode="$1" scheme="$2" scene="$3"
+  if [[ ! -f "${GOLDEN_DIR}/${scheme}/${scene}.png" ]]; then
+    echo "FAIL ${mode} ${scheme} ${scene}: it has no golden image, make it in the C++ port with --update ${scene}"
+    return
+  fi
   local flags=(--width 0 --height 0)
   [[ "${mode}" == parallel ]] && flags+=(--parallel)
   local log="${LOG_DIR}/${mode}-${scheme}-${scene}.log"

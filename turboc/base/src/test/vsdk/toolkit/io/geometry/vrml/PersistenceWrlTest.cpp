@@ -5,7 +5,7 @@
 #include <string.h>
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
@@ -315,7 +315,7 @@ TEST(PersistenceWrlTest, PanoramaBecomesACubemapWithTheFacesOfTheSameName)
         "}\n",
         &provider, &scene, &diagnostics));
     EXPECT_EQ(diagnostics.size(), 0);
-    CubemapBackground *cubemap = (scene.getActiveBackground() != NULL && scene.getActiveBackground()->instanceOf(CubemapBackground::CLASS) ? (CubemapBackground *)scene.getActiveBackground() : (CubemapBackground *)NULL);
+    CubeMapBackground *cubemap = (scene.getActiveBackground() != NULL && scene.getActiveBackground()->instanceOf(CubeMapBackground::CLASS) ? (CubeMapBackground *)scene.getActiveBackground() : (CubeMapBackground *)NULL);
     ASSERT_NE(cubemap, NULL);
     EXPECT_EQ(scene.getImages().size(), 6);
     for ( i = 0; i < 6; i++ ) {

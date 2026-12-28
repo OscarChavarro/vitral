@@ -353,3 +353,8 @@ void RGBAImageCompressed::buildAlphaTable(int a0, int a1, int outTableRef[8])
         outTableRef[7] = 255;
     }
 }
+
+char* RGBAImageCompressed::getRawImageDirectBuffer()
+{
+    return data;
+}

@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include <math.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
@@ -625,7 +625,7 @@ name: front (-Z) on front (+Y), top (+Y) on up (+Z), and so on
 Background *
 WrlSceneImporter::importPanorama(const WrlNode *nodeRef)
 {
-    // In the order of the CubemapBackground constructor: front, right, back, left, down, up
+    // In the order of the CubeMapBackground constructor: front, right, back, left, down, up
     /// BORROW: string constant; never deleted.
     const char *const urlsRef[] = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
     int given = 0;
@@ -674,7 +674,7 @@ WrlSceneImporter::importPanorama(const WrlNode *nodeRef)
     /// BORROW: result of `SimpleScene::getActiveCamera`; valid in this function; never deleted
     /// here.
     Camera *cameraRef = sceneRef->getCameras().isEmpty() ? NULL : sceneRef->getActiveCamera();
-    return new CubemapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
+    return new CubeMapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
 }
 
 //= Lights, viewpoints, background ============================================

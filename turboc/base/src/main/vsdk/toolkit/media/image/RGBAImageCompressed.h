@@ -13,6 +13,10 @@ because the contents remain in GPU-ready compressed blocks.
 class RGBAImageCompressed : public Image {
 
 public:
+    /// BORROW (return): storage of this image until resized or destroyed.
+    virtual char* getRawImageDirectBuffer();
+    virtual const char* getRawImageDirectBuffer() const;
+
     static const Class CLASS;
     /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
@@ -67,9 +71,6 @@ public:
 
     /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
-    /// BORROW (return): array of this image; valid until it changes or ends; never deleted by the
-    /// caller.
-    const char* getRawImageDirectBuffer() const;
 
     /// BORROW: `pRef`: valid during the call; never deleted here.
     virtual void putPixelRgb(int x, int y, RGBPixel* pRef);

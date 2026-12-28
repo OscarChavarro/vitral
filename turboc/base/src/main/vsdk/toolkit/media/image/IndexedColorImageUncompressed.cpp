@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include <stddef.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
@@ -232,4 +233,14 @@ const Class *
 IndexedColorImageUncompressed::getClass() const
 {
     return &CLASS;
+}
+
+char* IndexedColorImageUncompressed::getRawImageDirectBuffer()
+{
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
+}
+
+const char* IndexedColorImageUncompressed::getRawImageDirectBuffer() const
+{
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
 }

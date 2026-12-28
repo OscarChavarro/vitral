@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include <stddef.h>
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
@@ -214,4 +215,14 @@ const Class *
 RGBAImageUncompressed::getClass() const
 {
     return &CLASS;
+}
+
+char* RGBAImageUncompressed::getRawImageDirectBuffer()
+{
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
+}
+
+const char* RGBAImageUncompressed::getRawImageDirectBuffer() const
+{
+    return data.size() > 0 ? ArrayListStorage<char>::data(data) : NULL;
 }

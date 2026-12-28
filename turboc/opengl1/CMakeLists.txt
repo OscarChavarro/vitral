@@ -84,7 +84,7 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1SphereRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ChainedRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl1/OpenGL1CubemapBackgroundRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/OpenGL1CubeMapBackgroundRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomCeilingRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomFlatRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/doom/OpenGL1DoomFloorRenderer.cpp

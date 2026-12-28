@@ -2,14 +2,14 @@
 #define __DOOM_EXAMPLE_DOOM_MAP_SCENE__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/media/doom/DoomSkyFaces.h"
-#include "vsdk/toolkit/render/opengl1/OpenGL1CubemapBackgroundRenderer.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1CubeMapBackgroundRenderer.h"
 #include "vsdk/toolkit/render/opengl1/doom/OpenGL1DoomRenderer.h"
 
 class Camera;
@@ -18,7 +18,7 @@ class RendererConfiguration;
 /**
 A map that the viewer shows: the map and its things, its state, which does
 not change (the doors stay closed and the lifts up: there is no game), and
-what is drawn of it, as a chain of renderers: its sky, a `CubemapBackground`
+what is drawn of it, as a chain of renderers: its sky, a `CubeMapBackground`
 made from the sky texture (`DoomSkyFaces`), and then its surfaces with their
 images (`OpenGL1DoomRenderer`, a chain of the walls, the floors and the
 ceilings, none of them movable nor outlined).
@@ -72,8 +72,8 @@ class DoomMapScene {
     DoomMapDynamicState state;
     OpenGL1DoomRenderer renderer;
     DoomSkyFaces skyFaces;
-    CubemapBackground background;
-    OpenGL1CubemapBackgroundRenderer backgroundRenderer;
+    CubeMapBackground background;
+    OpenGL1CubeMapBackgroundRenderer backgroundRenderer;
 
     DoomMapScene(const DoomMapScene& other);
     DoomMapScene& operator=(const DoomMapScene& other);

@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
@@ -100,7 +100,7 @@ Scene::Scene() : acumObject(1), importedMitScene(FALSE),
     simpleBackground = new SimpleBackground();
     simpleBackground->setColor(0.49, 0.49, 0.49);
 
-    cubemapBackground = NULL;
+    cubeMapBackground = NULL;
     fixedBackground = NULL;
     fixedImage = NULL;
 
@@ -151,7 +151,7 @@ void Scene::retire(Entity* element)
 BOOLEAN Scene::isEditorBackground(const Background* backgroundRef) const
 {
     return backgroundRef == simpleBackground ||
-        backgroundRef == cubemapBackground || backgroundRef == fixedBackground;
+        backgroundRef == cubeMapBackground || backgroundRef == fixedBackground;
 }
 
 void Scene::detachEditorBackgrounds()
@@ -166,8 +166,8 @@ void Scene::detachEditorBackgrounds()
 
 void Scene::deleteEditorBackgrounds()
 {
-    delete cubemapBackground;
-    cubemapBackground = NULL;
+    delete cubeMapBackground;
+    cubeMapBackground = NULL;
     delete fixedBackground;
     fixedBackground = NULL;
 }
@@ -201,7 +201,7 @@ BOOLEAN Scene::buildCubemap()
     RGBAImageUncompressed* up;
 
     if ( cubemapImages.size() == 6 ) {
-        cubemapBackground = new CubemapBackground(camera,
+        cubeMapBackground = new CubeMapBackground(camera,
             cubemapImages.get(0), cubemapImages.get(1), cubemapImages.get(2),
             cubemapImages.get(3), cubemapImages.get(4), cubemapImages.get(5));
         return TRUE;
@@ -240,8 +240,8 @@ BOOLEAN Scene::buildCubemap()
     cubemapImages.add(left);
     cubemapImages.add(down);
     cubemapImages.add(up);
-    cubemapBackground =
-        new CubemapBackground(camera, front, right, back, left, down, up);
+    cubeMapBackground =
+        new CubeMapBackground(camera, front, right, back, left, down, up);
     return TRUE;
 }
 
@@ -375,12 +375,12 @@ void Scene::activateSelectedBackground()
     currentBackground = simpleBackground;
     switch ( selectedBackground ) {
       case 2:
-        if ( cubemapBackground == NULL ) {
+        if ( cubeMapBackground == NULL ) {
             buildCubemap();
         }
-        if ( cubemapBackground != NULL ) {
-            cubemapBackground->setCamera(activeCamera);
-            currentBackground = cubemapBackground;
+        if ( cubeMapBackground != NULL ) {
+            cubeMapBackground->setCamera(activeCamera);
+            currentBackground = cubeMapBackground;
         }
         break;
       case 1:
@@ -476,8 +476,8 @@ BOOLEAN Scene::importEnvironment(const File& file,
         // The importer made it the active one
         importedSceneBackground = TRUE;
         Background* background = scene->getActiveBackground();
-        if ( background != NULL && background->instanceOf(CubemapBackground::CLASS) ) {
-            ((CubemapBackground*)background)->setCamera(activeCamera);
+        if ( background != NULL && background->instanceOf(CubeMapBackground::CLASS) ) {
+            ((CubeMapBackground*)background)->setCamera(activeCamera);
         }
     }
     return withCamera;
@@ -558,11 +558,11 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
     }
     else switch ( selectedBackground ) {
       case 2:
-        if ( cubemapBackground == NULL ) {
+        if ( cubeMapBackground == NULL ) {
             buildCubemap();
         }
-        if ( cubemapBackground != NULL ) {
-            activeBackground = cubemapBackground;
+        if ( cubeMapBackground != NULL ) {
+            activeBackground = cubeMapBackground;
         }
         else {
             activeBackground = simpleBackground;

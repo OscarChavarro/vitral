@@ -27,6 +27,11 @@ private:
     int pixelBaseIndex(int x, int y) const;
 
 public:
+    virtual int getBytesPerPixel() const { return 4; }
+    /// BORROW (return): storage of this image until resized or destroyed.
+    virtual char* getRawImageDirectBuffer();
+    virtual const char* getRawImageDirectBuffer() const;
+
     static const Class CLASS;
     /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;

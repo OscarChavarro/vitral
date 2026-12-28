@@ -26,29 +26,9 @@
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
+#include "vsdk/toolkit/io/image/dds/ImagePersistenceDds.h"
+#include "vsdk/toolkit/io/image/exr/ImagePersistenceExr.h"
 #include "vsdk/toolkit/media/image/RGBImageFloatUncompressed.h"
-/// BORROW: `dataRef`: valid during the call; never deleted here.
-int readIntLE(const unsigned char* dataRef, int offset) {
-    return (dataRef[offset] & 0xFF) |
-           ((dataRef[offset + 1] & 0xFF) << 8) |
-           ((dataRef[offset + 2] & 0xFF) << 16) |
-           ((dataRef[offset + 3] & 0xFF) << 24);
-}
-
-/// BORROW: `fourCCRef`: valid during the call; never deleted here.
-int ddsFourCCToCompressionFormat(const char fourCCRef[5]) {
-    if (strncmp(fourCCRef, "DXT1", 4) == 0) {
-        return RGBAImageCompressed::COMPRESSION_DXT1;
-    }
-    if (strncmp(fourCCRef, "DXT3", 4) == 0) {
-        return RGBAImageCompressed::COMPRESSION_DXT3;
-    }
-    if (strncmp(fourCCRef, "DXT5", 4) == 0) {
-        return RGBAImageCompressed::COMPRESSION_DXT5;
-    }
-    return RGBAImageCompressed::COMPRESSION_UNKNOWN;
-}
-
 /// BORROW: `pRef`: valid during the call; never deleted here.
 unsigned short readU16BE(const unsigned char* pRef) {
     return (unsigned short)((pRef[0] << 8) | pRef[1]);
@@ -160,85 +140,6 @@ IndexedColorImageUncompressed* importSgiIndexed(const File& inImageFd)
 
     fclose(fRef);
     return img;
-}
-
-/// OWN (return): new object; the caller deletes it.
-RGBAImageCompressed* importDDSCompressed(const File& inImageFd) {
-    String filePath = inImageFd.getPath();
-    const String platformName = File::toPlatformName(filePath);
-    /// BORROW: result of `fopen`; valid in this function; never deleted here.
-    FILE* fRef = fopen(platformName.c_str(), "rb");
-    if (fRef == NULL) {
-        fprintf(stderr, "Error: could not open DDS file \"%s\"\\n", filePath.c_str());
-        return NULL;
-    }
-
-    fseek(fRef, 0, SEEK_END);
-    long fileSize = ftell(fRef);
-    fseek(fRef, 0, SEEK_SET);
-    if (fileSize < 128) {
-        fclose(fRef);
-        fprintf(stderr, "Error: DDS file too short\\n");
-        return NULL;
-    }
-
-    ArrayList<unsigned char> fileData;
-    fileData.ensureCapacity((long int)fileSize);
-    for (long int i = 0; i < (long int)fileSize; i++) fileData.add(0u);
-    size_t readCount = fread(ArrayListStorage<unsigned char>::data(fileData), 1, (size_t)fileData.size(), fRef);
-    fclose(fRef);
-    if (readCount != (size_t)fileData.size()) {
-        fprintf(stderr, "Error: could not read complete DDS file\\n");
-        return NULL;
-    }
-
-    if (fileData.get(0) != 'D' || fileData.get(1) != 'D' ||
-        fileData.get(2) != 'S' || fileData.get(3) != (unsigned char)' ') {
-        fprintf(stderr, "Error: DDS signature not recognized\\n");
-        return NULL;
-    }
-
-    int headerSize = readIntLE(ArrayListStorage<unsigned char>::data(fileData), 4);
-    if (headerSize != 124) {
-        fprintf(stderr, "Error: DDS header size not recognized\\n");
-        return NULL;
-    }
-
-    int height = readIntLE(ArrayListStorage<unsigned char>::data(fileData), 12);
-    int width = readIntLE(ArrayListStorage<unsigned char>::data(fileData), 16);
-    int pixelFormatFlags = readIntLE(ArrayListStorage<unsigned char>::data(fileData), 80);
-    char fourCC[5] = {0, 0, 0, 0, 0};
-    memcpy(fourCC, ArrayListStorage<unsigned char>::data(fileData) + 84, 4);
-
-    if ((pixelFormatFlags & 0x04) == 0) {
-        fprintf(stderr, "Error: DDS file does not use a FourCC compressed format\\n");
-        return NULL;
-    }
-
-    int compressionFormat = ddsFourCCToCompressionFormat(fourCC);
-    if (compressionFormat == RGBAImageCompressed::COMPRESSION_UNKNOWN) {
-        fprintf(stderr, "Error: DDS compressed format not supported: %.4s\\n", fourCC);
-        return NULL;
-    }
-
-    int dataOffset = 128;
-    int dataSize = ((int)(fileData.size())) - dataOffset;
-    if (dataSize <= 0) {
-        fprintf(stderr, "Error: DDS has no payload data\\n");
-        return NULL;
-    }
-
-    /// OWN: deleted in this function, returned to the caller.
-    RGBAImageCompressed* image = new RGBAImageCompressed();
-    if (!image->initCompressed(width, height, compressionFormat,
-                               ((char*)(ArrayListStorage<unsigned char>::data(fileData) + dataOffset)),
-                               dataSize)) {
-        delete image;
-        fprintf(stderr, "Error: could not initialize compressed DDS image\\n");
-        return NULL;
-    }
-
-    return image;
 }
 
 // The headers of libjpeg up to 6b have no C++ guards
@@ -628,8 +529,10 @@ RGBAImageUncompressed* ImagePersistence::importRGBA(const File& inImageFd) {
         /// OWN: deleted in this function.
         String* type = extractExtensionFromFile(inImageFd);
         ImagePersistenceTarga targa;
+        BOOLEAN isDds = type->equals("dds");
         BOOLEAN isTarga = targa.rgbaFormatSupported(*type);
         delete type;
+        if (isDds) return ImagePersistenceDds::importRGBA(inImageFd);
         if (isTarga) {
             /// OWN: returned to the caller.
             RGBAImageUncompressed* image = targa.importRGBA(inImageFd);
@@ -743,12 +646,17 @@ Image* ImagePersistence::importImage(const File& inImageFd) {
     String* type = extractExtensionFromFile(inImageFd);
     if (type->equals("dds")) {
         /// OWN: returned to the caller.
-        RGBAImageCompressed* ddsImage = importDDSCompressed(inImageFd);
+        Image* ddsImage = ImagePersistenceDds::importImage(inImageFd);
         delete type;
         return ddsImage;
     }
-
+    ImagePersistenceTarga targa;
+    const BOOLEAN isTarga = targa.rgbFormatSupported(*type);
     delete type;
+    // Two branches: both sides of a conditional expression must have the same type
+    if (isTarga) {
+        return targa.importImage(inImageFd);
+    }
     return importRGB(inImageFd);
 }
 
@@ -1158,4 +1066,17 @@ BOOLEAN ImagePersistence::exportPNG_8bitIndexed(OutputStream& os, IndexedColorIm
 #else
     return writePng(os, imgRef, imgRef);
 #endif
+}
+
+RGBAImageHDRUncompressed* ImagePersistence::importRGBAHDR(const File& inImageFd) {
+    /// OWN: deleted in this function.
+    String* type = extractExtensionFromFile(inImageFd);
+    const BOOLEAN isExr = type->equals("exr");
+    delete type;
+    if (!isExr) {
+        Logger::reportMessage("ImagePersistence", Logger::ERROR, "importRGBAHDR",
+            String("Not an OpenEXR image: ") + inImageFd.getPath());
+        return NULL;
+    }
+    return ImagePersistenceExr::importRGBAHDR(inImageFd);
 }

@@ -30,7 +30,7 @@ document is expanded first (`WrlPrototypeExpander`).
   gives one geometry, owned by the first body.
 - Materials and lights map as the plan of the package says (6.4, 6.5);
   each Viewpoint gives a camera, the first one active, and the first
-  Background the background: a `CubemapBackground` when its six panorama
+  Background the background: a `CubeMapBackground` when its six panorama
   images can be had, else a `SimpleBackground`.
 - `Inline` files, `ImageTexture` images and the panorama come from the
   `WrlResourceProvider`, by URLs resolved against the file that names

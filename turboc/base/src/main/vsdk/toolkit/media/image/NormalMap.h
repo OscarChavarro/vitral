@@ -78,7 +78,8 @@ public:
     Vector3Dd* getNormalBiLinear(double u, double v) const;
 
     /// OWN (return): new object; the caller deletes it.
-    RGBImageUncompressed* exportToRgbImage() const;
+    enum ColorEncoding { FULL_RANGE, CENTERED };
+    RGBImageUncompressed* exportToRgbImage(ColorEncoding encoding = FULL_RANGE) const;
 
     /**
     Similar to exportToRgbImage, but each pixel is equivalent to a magnitude
@@ -98,7 +99,7 @@ public:
     /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* exportToRgbaImageGradient() const;
     /// BORROW: `inBumpmapRef`: valid during the call; never deleted here.
-    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale);
+    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale, BOOLEAN repeated = FALSE);
     /// OWN (return): new object; the caller deletes it.
     NormalMap* clone() const;
 };

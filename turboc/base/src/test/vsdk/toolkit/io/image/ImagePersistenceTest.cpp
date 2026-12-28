@@ -317,6 +317,81 @@ TEST(ImagePersistenceTest, given_wrongDdsFiles_when_importing_then_givesNoImage)
     }
 }
 
+TEST(ImagePersistenceTest, given_compressedDds_when_importingRgba_then_itsFirstRowIsTheFirstOneInMemory)
+{
+    // 1. Arrange: the first row of the block has its first color, red, and the others the second one, blue
+    const unsigned char red[] = {255, 0, 0, 255};
+    const unsigned char blue[] = {0, 0, 255, 255};
+    unsigned char content[136];
+    ddsFile(content);
+    content[128] = 0x00;
+    content[129] = 0xf8;
+    content[130] = 0x1f;
+    content[131] = 0x00;
+    content[132] = 0x00;
+    content[133] = content[134] = content[135] = 0x55;
+    const String path = writtenFile("iprows.dds", content, 136);
+
+    // Action
+    /// OWN: deleted at the end of the test.
+    RGBAImageUncompressed *image = ImagePersistence::importRGBA(File(path.c_str()));
+    /// OWN: deleted at the end of the test.
+    RGBAImageUncompressed *missing = ImagePersistence::importRGBA(File("ipmissin.dds"));
+    remove(path.c_str());
+
+    // Assert
+    ASSERT_TRUE(image != NULL);
+    EXPECT_EQ(4, image->getXSize());
+    EXPECT_EQ(4, image->getYSize());
+    EXPECT_EQ(0, memcmp(image->getRawImageDirectBuffer(), red, 4));
+    EXPECT_EQ(0, memcmp(image->getRawImageDirectBuffer() + 16, blue, 4));
+    EXPECT_TRUE(missing == NULL);
+    delete missing;
+    delete image;
+}
+
+TEST(ImagePersistenceTest, given_ddsOfPlainColorsOrGrays_when_importing_then_isNotCompressed)
+{
+    // 1. Arrange: 2 x 1 pixels of blue, green, red and alpha, and of 8 bits
+    const unsigned char expectedColors[] = {3, 2, 1, 4, 7, 6, 5, 8};
+    const unsigned char expectedGrays[] = {1, 1, 1, 255, 2, 2, 2, 255};
+    unsigned char colors[136];
+    unsigned char grays[136];
+    ddsFile(colors);
+    colors[12] = 1;
+    colors[16] = 2;
+    colors[80] = 0x41;
+    memcpy(grays, colors, 136);
+    colors[88] = 32;
+    colors[94] = 0xff;
+    colors[97] = 0xff;
+    colors[100] = 0xff;
+    colors[107] = 0xff;
+    grays[88] = 8;
+    for ( int i = 0; i < 8; i++ ) {
+        colors[128 + i] = (unsigned char)(i + 1);
+        grays[128 + i] = (unsigned char)(i + 1);
+    }
+    const String colorPath = writtenFile("ipcolors.dds", colors, 136);
+    const String grayPath = writtenFile("ipgrays.dds", grays, 136);
+
+    // Action
+    /// OWN: deleted at the end of the test.
+    Image *color = ImagePersistence::importImage(File(colorPath.c_str()));
+    /// OWN: deleted at the end of the test.
+    RGBAImageUncompressed *gray = ImagePersistence::importRGBA(File(grayPath.c_str()));
+    remove(colorPath.c_str());
+    remove(grayPath.c_str());
+
+    // Assert
+    ASSERT_TRUE(color != NULL && gray != NULL);
+    ASSERT_TRUE(color->instanceOf(RGBAImageUncompressed::CLASS));
+    EXPECT_EQ(0, memcmp(color->getRawImageDirectBuffer(), expectedColors, 8));
+    EXPECT_EQ(0, memcmp(gray->getRawImageDirectBuffer(), expectedGrays, 8));
+    delete gray;
+    delete color;
+}
+
 TEST(ImagePersistenceTest, given_indexedImage_when_exportingPng8bitIndexed_then_writesItsPaletteAndIndexes)
 {
     // 1. Arrange

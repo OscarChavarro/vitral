@@ -45,6 +45,15 @@ private:
     int pixelBaseIndex(int x, int y) const;
 
 public:
+    virtual int getBytesPerPixel() const { return 3; }
+    // The pixels themselves (no copy), in the order of `getRawImage`: to read
+    // or modify the image without copying it. Null if not initialized, or if
+    // the pixels are kept out of the program memory (DOS images).
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
+    virtual char* getRawImageDirectBuffer();
+    virtual const char* getRawImageDirectBuffer() const;
+
     static const Class CLASS;
     /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
@@ -86,13 +95,6 @@ public:
 
     /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
-
-    // The pixels themselves (no copy), in the order of `getRawImage`: to read
-    // or modify the image without copying it. Null if not initialized, or if
-    // the pixels are kept out of the program memory (DOS images).
-    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
-    /// never deleted by the caller.
-    char* getRawImageDirectBuffer();
 
     /// BORROW: `dataRef`: valid during the call; never deleted here.
     void setRawImage(int xSize, int ySize, char* dataRef);

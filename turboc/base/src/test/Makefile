@@ -118,7 +118,9 @@ TESTS = \
     vsdk/toolkit/common/statistics/RaytraceStatisticsTest \
     vsdk/toolkit/common/statistics/RenderRayStatisticsTest \
     vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest \
+    vsdk/toolkit/environment/background/CubeMapBackgroundTest \
     vsdk/toolkit/environment/background/FixedBackgroundTest \
+    vsdk/toolkit/environment/background/SphereMapBackgroundTest \
     vsdk/toolkit/environment/camera/CameraProjectionTest \
     vsdk/toolkit/environment/camera/CameraRaySamplerTest \
     vsdk/toolkit/environment/camera/CameraTest \
@@ -330,6 +332,8 @@ TESTS = \
     vsdk/toolkit/io/geometry/max3ds/Reader3dsTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
+    vsdk/toolkit/io/image/ImageReadersTest \
+    vsdk/toolkit/io/image/exr/ImagePersistenceExrTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \
     vsdk/toolkit/io/geometry/EnvironmentPersistenceTest \
     vsdk/toolkit/io/gui/DialogPersistenceTest \
@@ -353,6 +357,7 @@ TESTS = \
     vsdk/toolkit/media/image/ImageTest \
     vsdk/toolkit/media/image/IndexedColorImageUncompressedTest \
     vsdk/toolkit/media/image/NormalMapTest \
+    vsdk/toolkit/media/image/ImageOperationsTest \
     vsdk/toolkit/media/image/RGBAImageCompressedTest \
     vsdk/toolkit/media/palette/RGBColorPaletteTest \
     vsdk/toolkit/media/image/ZBufferTest \
