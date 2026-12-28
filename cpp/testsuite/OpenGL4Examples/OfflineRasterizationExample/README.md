@@ -12,9 +12,12 @@ xvfb-run -a ./build/OfflineRasterizationExample -o balls.png ../../../../etc/geo
 
 `checkGoldenImages.sh` renders every MIT scene with each indirect illumination scheme
 (`--indirect-illumination constantAmbient` and `none`) and compares each image with
-`goldenImages/<scheme>/<scene>.png`. Drivers round differently, so a channel may differ by
-`--tolerance` levels (2 by default), and `--tolerated-pixels` pixels of an image may go over it (0 by
-default); on the machine that made them the images are identical.
+`goldenImages/<scheme>/<scene>.png`. They are of the software renderer of Mesa (llvmpipe), and the script
+uses it too, also in the display of a graphics card, because every driver places some pixels of the
+silhouettes in its own way: `--hardware` uses the driver of the display, only to look at those
+differences. A channel may differ by `--tolerance` levels (2 by default), and `--tolerated-pixels`
+pixels of an image may go over it (0 by default). The script brings the program up to date first
+(`--no-build` leaves it as it is).
 `checkGoldenImages.sh --update` renders them again: review the new images before committing them.
 
 ## Usage

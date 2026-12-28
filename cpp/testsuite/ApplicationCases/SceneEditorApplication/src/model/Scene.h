@@ -8,7 +8,7 @@
 
 class Camera;
 class Background;
-class CubemapBackground;
+class CubeMapBackground;
 class FixedBackground;
 class Geometry;
 class GpuSceneRaytracer;
@@ -77,7 +77,7 @@ public:
 
     //- 3. Background ------------------------------------------------------
     SimpleBackground* simpleBackground;
-    CubemapBackground* cubemapBackground;
+    CubeMapBackground* cubeMapBackground;
     FixedBackground* fixedBackground;
     /// The faces of the cube map (front, right, back, left, down, up), or
     /// empty when they are not loaded. They are kept until the end of the

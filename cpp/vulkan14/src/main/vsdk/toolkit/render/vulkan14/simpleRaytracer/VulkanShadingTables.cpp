@@ -3,9 +3,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
+#include "vsdk/toolkit/environment/background/SphereMapBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/light/DirectionalLight.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
@@ -204,7 +205,7 @@ bool
 VulkanShadingTables::addBackground(const Background *background)
 {
     integers.set(BACKGROUND_NUMBERS, static_cast<int32_t>(numbers.size()));
-    const CubemapBackground *cubemap = dynamic_cast<const CubemapBackground *>(background);
+    const CubeMapBackground *cubemap = dynamic_cast<const CubeMapBackground *>(background);
     if (cubemap != nullptr) {
         java::ArrayList<int32_t> records;
         for (int i = 0; i < 6; i++) {
@@ -215,6 +216,14 @@ VulkanShadingTables::addBackground(const Background *background)
         for (long int i = 0; i < records.size(); i++) {
             integers.add(records.get(i));
         }
+        return true;
+    }
+    const SphereMapBackground *sphereMap = dynamic_cast<const SphereMapBackground *>(background);
+    if (sphereMap != nullptr) {
+        const int record = addImage(sphereMap->getImage());
+        integers.set(BACKGROUND_TYPE, BACKGROUND_SPHERE_MAP);
+        integers.set(BACKGROUND_INTEGERS, static_cast<int32_t>(integers.size()));
+        integers.add(record);
         return true;
     }
     const FixedBackground *fixed = dynamic_cast<const FixedBackground *>(background);

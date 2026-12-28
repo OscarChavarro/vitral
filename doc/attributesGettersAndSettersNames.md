@@ -82,7 +82,7 @@ C++ / 109 TS; testsuites 93 / 92 / 13; más ~150 accessors `M`.
 | SimpleBodyGroup | `rotation_i` | `rotationInverse` |
 | SimpleBody | `globalMaterial`, `globalTextureMap`, `globalNormalMap(Rgb)` | `material`, `texture`, `normalMap(Rgb)` |
 | SimpleScene | `*Array` | `simpleBodies`, `lights`, `backgrounds`, `cameras` |
-| Fixed/CubemapBackground | `backgroundImage(s)` | `image(s)` |
+| Fixed/CubemapBackground (`CubeMapBackground` in `cpp`) | `backgroundImage(s)` | `image(s)` |
 | TriangleMesh | `triangleIndices` | `triangleIndexes` (como `getTriangleIndexes()`) |
 | PolygonTopologicalMerger | `Segment2D.a/b`, `SplitPoint.t/p`, `PointKey.qx/qy`, `EdgeKey.a/b/ka/kb` | `start/end`, `segmentParameter/point`, `quantizedX/Y`, `start/end/startKey/endKey` |
 | Fallbacks del sólido | `xs ys zs` | `x/y/zCoordinates` |

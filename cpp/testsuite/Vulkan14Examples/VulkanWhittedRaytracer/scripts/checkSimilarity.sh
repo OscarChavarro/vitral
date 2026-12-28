@@ -26,6 +26,8 @@ for argument in "$@"; do
     esac
 done
 [ ${#MODES[@]} -gt 0 ] || MODES=(rtx gpu-compute double polygonal)
+# Up to date with the sources: an old program would be checked otherwise
+../../../scripts/buildSharedTarget.sh --quiet VulkanWhittedRaytracer || exit 2
 [ -x "$PROGRAM" ] || { echo "Not built: $PROGRAM" >&2; exit 2; }
 
 SCENES=(../../../../etc/geometry/mitscenes/*.ray)

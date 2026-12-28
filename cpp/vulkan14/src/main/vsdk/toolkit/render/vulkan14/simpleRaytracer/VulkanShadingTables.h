@@ -45,6 +45,7 @@ class VulkanShadingTables {
     static const int BACKGROUND_COLOR = 0;
     static const int BACKGROUND_CUBEMAP = 1;
     static const int BACKGROUND_FIXED = 2;
+    static const int BACKGROUND_SPHERE_MAP = 3;
 
     java::ArrayList<double> numbers;
     java::ArrayList<int32_t> integers;

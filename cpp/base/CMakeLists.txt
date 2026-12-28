@@ -873,8 +873,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/processing/BezierPatchTessellator.cpp
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellationReport.cpp
     src/main/vsdk/toolkit/processing/SolidBoundaryTessellator.cpp
-    src/main/vsdk/toolkit/environment/background/CubemapBackground.cpp
+    src/main/vsdk/toolkit/environment/background/CubeMapBackground.cpp
     src/main/vsdk/toolkit/environment/background/FixedBackground.cpp
+    src/main/vsdk/toolkit/environment/background/SphereMapBackground.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidVertexNeighborhood.cpp
@@ -1352,7 +1353,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/linealAlgebra/CoordinateSystemTest.cpp
     src/test/vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest.cpp
     src/test/vsdk/toolkit/common/memoryManagement/MemoryPoolTest.cpp
-    src/test/vsdk/toolkit/environment/background/CubemapBackgroundTest.cpp
+    src/test/vsdk/toolkit/environment/background/CubeMapBackgroundTest.cpp
     src/test/java/io/BufferedReaderTest.cpp
     src/test/java/io/ByteArrayStreamsTest.cpp
     src/test/java/io/FileStreamsTest.cpp
@@ -1451,6 +1452,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest.cpp
     src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/background/SimpleBackgroundTest.cpp
+    src/test/vsdk/toolkit/environment/background/SphereMapBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraProjectionTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp
     src/test/vsdk/toolkit/environment/camera/CameraStateTest.cpp

@@ -63,6 +63,19 @@ blocks; it takes plain colors and grays too); and, in `opengl4`,
 `OpenGL4Texture`, `OpenGL4ImageUploader` (mipmaps made by the graphics card,
 made here, or read from the file) and the texture unit of
 `OpenGL4ImageRenderer::activate`.
+`NormalMap` has there heights that repeat without a seam (`importBumpMap`) and
+the colors around 128 of the first graphics cards (`ColorEncoding::CENTERED`).
+
+Update of 2026-12-28 (later): `cpp` renamed `CubemapBackground` to
+`CubeMapBackground`, and `OpenGL4CubemapBackgroundRenderer` to
+`OpenGL4CubeMapBackgroundRenderer`, whose faces can have any of the mipmaps of
+`OpenGL4ImageUploader`; the other ports keep the old names. Only `cpp` has
+`CubeMapBackground::sampleInsideImage` and `createCubeMapFace`,
+`OpenGL4ImageUploader::createCubeMap` of a background, `SphereMapBackground`
+(also in the raytracer of Vulkan) and the command `backgroundspheremap` of
+`ReaderMitScene`. The scene `etc/geometry/mitscenes/spheremap.ray` needs it, so
+the ports without it can not read that scene, and their `checkGoldenImages.sh`,
+which goes through all the scenes, fails in it.
 
 ## 1. How the comparison was made
 

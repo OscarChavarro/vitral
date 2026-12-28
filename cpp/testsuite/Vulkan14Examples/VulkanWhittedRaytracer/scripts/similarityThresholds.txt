@@ -34,6 +34,7 @@ double/quadric_paraboloid over1<=0.0020 over8<=0.0020
 double/quadric_rotated_ellipsoid over1<=0.0020 over8<=0.0020
 double/quadric_saddle over1<=0.0020 over8<=0.0020
 double/sboard over1<=0.0020 over8<=0.0020
+double/spheremap over1<=0.0020 over8<=0.0020
 double/test over1<=0.0020 over8<=0.0020
 gpu-compute/balls over1<=0.0046 over8<=0.0036
 gpu-compute/balls_cowobj over1<=0.0170 over8<=0.0102
@@ -65,6 +66,7 @@ gpu-compute/quadric_paraboloid over1<=0.0040 over8<=0.0026
 gpu-compute/quadric_rotated_ellipsoid over1<=0.0040 over8<=0.0026
 gpu-compute/quadric_saddle over1<=0.0112 over8<=0.0112
 gpu-compute/sboard over1<=0.0020 over8<=0.0020
+gpu-compute/spheremap over1<=0.0027 over8<=0.0020
 gpu-compute/test over1<=0.0020 over8<=0.0020
 polygonal/balls over1<=100.0000 over8<=100.0000
 polygonal/balls_cowobj over1<=100.0000 over8<=100.0000
@@ -96,6 +98,7 @@ polygonal/quadric_paraboloid over1<=100.0000 over8<=100.0000
 polygonal/quadric_rotated_ellipsoid over1<=100.0000 over8<=100.0000
 polygonal/quadric_saddle over1<=24.4480 over8<=24.4480
 polygonal/sboard over1<=66.4454 over8<=28.1466
+polygonal/spheremap over1<=35.3334 over8<=23.4623
 polygonal/test over1<=7.3770 over8<=5.4336
 rtx/balls over1<=0.0048 over8<=0.0036
 rtx/balls_cowobj over1<=0.0158 over8<=0.0098
@@ -127,4 +130,5 @@ rtx/quadric_paraboloid over1<=0.0034 over8<=0.0026
 rtx/quadric_rotated_ellipsoid over1<=0.0040 over8<=0.0026
 rtx/quadric_saddle over1<=0.0118 over8<=0.0118
 rtx/sboard over1<=0.0020 over8<=0.0020
+rtx/spheremap over1<=0.0027 over8<=0.0020
 rtx/test over1<=0.0020 over8<=0.0020

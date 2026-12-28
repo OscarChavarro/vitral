@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 366 | value or `Box` |
+| `OWN` | 368 | value or `Box` |
 | `ARENA` | 189 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 454 | `&` / `&mut` |
+| `BORROW` | 456 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -700,13 +700,13 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 ## vsdk/toolkit/environment/background
 
-### `CubemapBackground` (CubemapBackground.h)
+### `CubeMapBackground` (CubeMapBackground.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `imagesRef` | BORROW | `&` / `&mut` | images of the caller, usually in `SimpleScene::addImage`; must outlive this background; never deleted here. |
 | `cameraRef` | BORROW | `&` / `&mut` | camera of the caller; must outlive this background; never deleted here. |
-| `boundingCube` | OWN | value or `Box` | deleted in `CubemapBackground::~CubemapBackground`. |
+| `boundingCube` | OWN | value or `Box` | deleted in `CubeMapBackground::~CubeMapBackground`. |
 
 ### `FixedBackground` (FixedBackground.h)
 
@@ -714,6 +714,14 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `imageRef` | BORROW | `&` / `&mut` | image of the caller; must outlive this background; never deleted here. |
 | `cameraRef` | BORROW | `&` / `&mut` | camera of the caller; must outlive this background; never deleted here. |
+
+### `SphereMapBackground` (SphereMapBackground.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `imageRef` | BORROW | `&` / `&mut` | image of the caller, usually in `SimpleScene::addImage`; must outlive this background; never deleted here. |
+| `cameraRef` | BORROW | `&` / `&mut` | camera of the caller; must outlive this background; never deleted here. |
+| `boundingSphere` | OWN | value or `Box` | deleted in `SphereMapBackground::~SphereMapBackground`. |
 
 ## vsdk/toolkit/environment/geometry/boundingVolumeHierarchy
 
@@ -2426,6 +2434,14 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `sourceRef` | BORROW | `&` / `&mut` | data of the caller of the parser; must outlive this tokenizer; never deleted here. |
+
+## vsdk/toolkit/io/image/dds
+
+### `ImagePersistenceDds` (ImagePersistenceDds.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `element` | OWN | value or `Box` | deleted in the destructor. |
 
 ## vsdk/toolkit/io/image/doom
 

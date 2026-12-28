@@ -20,7 +20,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
+#include "vsdk/toolkit/environment/background/SphereMapBackground.h"
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/volume/Cone.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
@@ -941,8 +942,22 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
                 }
             }
             for (int i = 0; i < 6; ++i) outSceneRef->addImage(faces[i]);
-            outSceneRef->addBackground(new CubemapBackground(camera,
+            outSceneRef->addBackground(new CubeMapBackground(camera,
                 faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]));
+            outSceneRef->setActiveBackgroundIndex((int)outSceneRef->getBackgrounds().size() - 1);
+        }
+        else if ( cmd.equals("backgroundspheremap") ) {
+            char path[512] = {0};
+            java::String file("../../spheremaps/courtyard.png");
+            if (sscanf(javaLine.c_str(), "%*s %511s", path) == 1) file = unquote(path);
+            /// OWN: ownership passes to the scene with `addImage`; deleted here if it can not be read.
+            RGBAImageUncompressed* ball = ImagePersistence::importRGBA(java::File(resolveResource(file)));
+            if (ball == nullptr || ball->getXSize() <= 0 || ball->getYSize() <= 0) {
+                delete ball;
+                fail("ReaderMitScene: could not read the sphere map");
+            }
+            outSceneRef->addImage(ball);
+            outSceneRef->addBackground(new SphereMapBackground(camera, ball));
             outSceneRef->setActiveBackgroundIndex((int)outSceneRef->getBackgrounds().size() - 1);
         }
         else fail("ReaderMitScene: unsupported command");

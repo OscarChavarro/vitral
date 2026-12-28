@@ -51,6 +51,7 @@ Raytracing options:
 `checkGoldenImages.sh` renders every MIT scene of `etc/geometry/mitscenes` with each indirect
 illumination scheme (`--indirect-illumination constantAmbient` and `none`), serially and in parallel,
 and compares each image with `goldenImages/<scheme>/<scene>.png` pixel by pixel (`--reference`):
-both modes must give the same image. `checkGoldenImages.sh --update` renders them again; review the
+both modes must give the same image. The program is brought up to date first (`--no-build` leaves it
+as it is). `checkGoldenImages.sh --update` renders them again; review the
 new images before committing them. The images of the OpenGL 4 pipeline are checked by
 `../../OpenGL4Examples/OfflineRasterizationExample/checkGoldenImages.sh`.

@@ -3,9 +3,10 @@
 # illumination scheme, serially and in parallel, and compares every image
 # with its golden image in goldenImages/<scheme>/<scene>.png, pixel by pixel.
 #
-# Usage: checkGoldenImages.sh [--update] [--jobs N] [SCENE...]
+# Usage: checkGoldenImages.sh [--update] [--no-build] [--jobs N] [SCENE...]
 #   --update  render the golden images again (in parallel) instead of
 #             comparing; review them before committing them
+#   --no-build  use the program as it is, without bringing it up to date
 #   --jobs N  serial renders run at the same time (default: a third of the CPUs)
 #   SCENE     names of scenes without .ray (default: all of them)
 set -euo pipefail
@@ -18,13 +19,16 @@ golden_dir="goldenImages"
 schemes=(constantAmbient none)
 
 update=false
+build=true
 jobs=$(( $(nproc 2>/dev/null || echo 3) / 3 ))
+[[ "${jobs}" -gt 0 ]] || jobs=1 # 0 is "without a limit" for xargs
 scenes=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --update) update=true ;;
+    --no-build) build=false ;;
     --jobs) shift; jobs="$1" ;;
-    -h|--help) sed -n '2,11p' "${script_dir}/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "${script_dir}/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 1 ;;
     *) scenes+=("$1") ;;
   esac
@@ -34,6 +38,10 @@ if [[ ${#scenes[@]} -eq 0 ]]; then
   for file in "${scene_dir}"/*.ray; do
     scenes+=("$(basename "${file}" .ray)")
   done
+fi
+# Up to date with the sources: an old program would be checked otherwise
+if [[ "${build}" == true ]]; then
+  "${script_dir}/../../../scripts/buildSharedTarget.sh" --quiet RaytracingOfflineExample
 fi
 if [[ ! -x "${program}" ]]; then
   echo "Build ${program} first (cpp/scripts/compile.sh)" >&2
@@ -65,6 +73,10 @@ for scheme in "${schemes[@]}"; do
 done
 check() {
   local mode="$1" scheme="$2" scene="$3"
+  if [[ ! -f "${GOLDEN_DIR}/${scheme}/${scene}.png" ]]; then
+    echo "FAIL ${mode} ${scheme} ${scene}: it has no golden image, make it with --update ${scene}"
+    return
+  fi
   local flags=()
   [[ "${mode}" == parallel ]] && flags+=(--parallel)
   local log="${LOG_DIR}/${mode}-${scheme}-${scene}.log"

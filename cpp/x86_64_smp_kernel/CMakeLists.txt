@@ -148,7 +148,8 @@ set(SCENE_EDITOR_APPLICATION_SUBDIR "cpp/testsuite/ApplicationCases/SceneEditorA
 file(GLOB_RECURSE LOOP_ROOT_FILES CONFIGURE_DEPENDS "${LOOP_ROOT_DIR}/*" "${HTTPD_FRONTEND_DIR}/*")
 file(GLOB_RECURSE VITRAL_ETC_FILES CONFIGURE_DEPENDS
   "${VITRAL_ETC_DIR}/gui/*" "${VITRAL_ETC_DIR}/geometry/mitscenes/*.ray"
-  "${VITRAL_ETC_DIR}/icons/*" "${VITRAL_ETC_DIR}/cubemaps/dorise1/*" "${VITRAL_ETC_DIR}/textures/*"
+  "${VITRAL_ETC_DIR}/icons/*" "${VITRAL_ETC_DIR}/cubemaps/dorise1/*" "${VITRAL_ETC_DIR}/spheremaps/*"
+  "${VITRAL_ETC_DIR}/textures/*"
   "${VITRAL_ETC_DIR}/sounds/*" "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl" "${VITRAL_ETC_DIR}/geometry/vrml/*.wrl.gz")
 list(APPEND VITRAL_ETC_FILES "${VITRAL_ETC_DIR}/palettes/Cranes.gpl" "${VITRAL_ETC_DIR}/geometry/cow.obj"
   "${VITRAL_ETC_DIR}/geometry/cow.mtl" "${VITRAL_ETC_DIR}/bumpmaps/earth.bw")

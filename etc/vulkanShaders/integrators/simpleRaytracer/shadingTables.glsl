@@ -70,6 +70,7 @@ const int MATERIAL_SIZE = 20;
 const int BACKGROUND_COLOR = 0;
 const int BACKGROUND_CUBEMAP = 1;
 const int BACKGROUND_FIXED = 2;
+const int BACKGROUND_SPHERE_MAP = 3;
 
 rvec3 readShading3(int i)
 {
@@ -163,7 +164,7 @@ rvec3 sampleNormalMap(int map, real u, real v)
 
 // Background -----------------------------------------------------------------
 
-// `CubemapBackground`: images front, right, back, left, down, up, with the
+// `CubeMapBackground`: images front, right, back, left, down, up, with the
 // texture coordinates of the faces of a `Box`
 rvec3 cubemapColor(rvec3 d)
 {
@@ -210,10 +211,28 @@ rvec3 fixedColor(rvec3 d)
         toFixedTexel(real(0.5) - v - shadingNumbers[numbers + 9], shadingIntegers[record + 2]));
 }
 
+// `SphereMapBackground`: the image of a mirror ball seen from -y. The ray from
+// the center of a sphere of radius 1 hits it at its own direction
+rvec3 sphereMapColor(rvec3 d)
+{
+    int record = shadingIntegers[shadingIntegers[BACKGROUND_INTEGERS]];
+    if ( record < 0 ) return rvec3(0);
+    int width = shadingIntegers[record + 1];
+    int height = shadingIntegers[record + 2];
+    real side = length(d.xz);
+    real radius = d.y > real(0) ? sqrt(real(0.5) * (real(1) + d.y)) : side / sqrt(real(2) * (real(1) - d.y));
+    radius = min(radius, max(real(1) - real(3) / real(min(width, height)), real(0)));
+    real right = side > real(0) ? radius * d.x / side : real(0);
+    real up = side > real(0) ? radius * d.z / side : (d.y > real(0) ? radius : real(0));
+    return sampleImage(record, real(0.5) * (real(1) + right) - real(0.5) / real(width),
+        real(0.5) * (real(1) - up) - real(0.5) / real(height));
+}
+
 rvec3 backgroundColor(rvec3 d)
 {
     int type = shadingIntegers[BACKGROUND_TYPE];
     if ( type == BACKGROUND_COLOR ) return readShading3(shadingIntegers[BACKGROUND_NUMBERS]);
+    if ( type == BACKGROUND_SPHERE_MAP ) return sphereMapColor(d);
     return type == BACKGROUND_CUBEMAP ? cubemapColor(d) : fixedColor(d);
 }
 

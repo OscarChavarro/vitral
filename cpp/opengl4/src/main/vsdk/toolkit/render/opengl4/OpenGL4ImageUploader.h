@@ -5,6 +5,7 @@
 
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4Texture.h"
+class CubeMapBackground;
 class Image;
 class RGBAImageCompressed;
 
@@ -87,6 +88,15 @@ class OpenGL4ImageUploader {
     /// OWN (return): new object, or null if they are not such images; the caller deletes it while
     /// its context is current.
     static OpenGL4Texture *createCubeMap(const Image *const *sidesRef, Mipmaps mipmaps);
+
+    /**
+    The cube map of a background, in the axes of OpenGL, with y up: a program
+    reads what is in the direction (x, y, z) of the background at (x, z, -y)
+    (`CubeMapBackground::createCubeMapFace`).
+    */
+    /// OWN (return): new object, or null if its images are not six square ones of the same size;
+    /// the caller deletes it while its context is current.
+    static OpenGL4Texture *createCubeMap(const CubeMapBackground &background, Mipmaps mipmaps);
 
     /**
     The levels of a compressed image in one layer of a texture of its format.

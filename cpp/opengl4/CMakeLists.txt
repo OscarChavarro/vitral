@@ -99,7 +99,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.cpp
     # The worlds of the Doom engine
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ChainedRenderer.cpp
-    src/main/vsdk/toolkit/render/opengl4/OpenGL4CubemapBackgroundRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4CubeMapBackgroundRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomCeilingRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomFlatRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/doom/OpenGL4DoomFloorRenderer.cpp

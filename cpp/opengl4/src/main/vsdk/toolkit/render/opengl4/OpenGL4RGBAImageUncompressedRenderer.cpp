@@ -9,7 +9,8 @@
 java::HashMap<RGBAImageUncompressed*, GLuint> OpenGL4RGBAImageUncompressedRenderer::compiledImages;
 static java::ArrayList<GLuint> compiledTextureIds;
 
-int OpenGL4RGBAImageUncompressedRenderer::activate(RGBAImageUncompressed* img, int unit) {
+int OpenGL4RGBAImageUncompressedRenderer::activate(RGBAImageUncompressed* img, int unit,
+    OpenGL4ImageUploader::Mipmaps mipmaps) {
     if (img == nullptr) {
         return -1;
     }
@@ -19,7 +20,7 @@ int OpenGL4RGBAImageUncompressedRenderer::activate(RGBAImageUncompressed* img, i
         textureId = *compiledImages.get(img);
     }
     else {
-        textureId = upload(img);
+        textureId = upload(img, mipmaps);
         if (textureId == 0) {
             return -1;
         }
@@ -103,10 +104,11 @@ void OpenGL4RGBAImageUncompressedRenderer::draw(RGBAImageUncompressed* img) {
     glEnable(GL_DEPTH_TEST);
 }
 
-GLuint OpenGL4RGBAImageUncompressedRenderer::upload(RGBAImageUncompressed* img) {
+GLuint OpenGL4RGBAImageUncompressedRenderer::upload(RGBAImageUncompressed* img,
+    OpenGL4ImageUploader::Mipmaps mipmaps) {
     /// OWN: deleted here, once its identifier is taken.
     OpenGL4Texture* texture =
-        OpenGL4ImageUploader::createTexture(*img, OpenGL4ImageUploader::Mipmaps::HARDWARE);
+        OpenGL4ImageUploader::createTexture(*img, mipmaps);
     if (texture == nullptr) {
         fprintf(stderr, "Error: RGBAImageUncompressed has no raw image data\n");
         return 0;

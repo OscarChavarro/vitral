@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
@@ -126,7 +126,7 @@ Scene::Scene() : acumObject(1), importedMitScene(false),
     simpleBackground = new SimpleBackground();
     simpleBackground->setColor(0.49, 0.49, 0.49);
 
-    cubemapBackground = nullptr;
+    cubeMapBackground = nullptr;
     fixedBackground = nullptr;
     fixedImage = nullptr;
 
@@ -176,7 +176,7 @@ void Scene::retire(Entity* element)
 bool Scene::isEditorBackground(const Background* backgroundRef) const
 {
     return backgroundRef == simpleBackground ||
-        backgroundRef == cubemapBackground || backgroundRef == fixedBackground;
+        backgroundRef == cubeMapBackground || backgroundRef == fixedBackground;
 }
 
 void Scene::detachEditorBackgrounds()
@@ -191,8 +191,8 @@ void Scene::detachEditorBackgrounds()
 
 void Scene::deleteEditorBackgrounds()
 {
-    delete cubemapBackground;
-    cubemapBackground = nullptr;
+    delete cubeMapBackground;
+    cubeMapBackground = nullptr;
     delete fixedBackground;
     fixedBackground = nullptr;
 }
@@ -226,7 +226,7 @@ bool Scene::buildCubemap()
     RGBAImageUncompressed* up;
 
     if ( cubemapImages.size() == 6 ) {
-        cubemapBackground = new CubemapBackground(camera,
+        cubeMapBackground = new CubeMapBackground(camera,
             cubemapImages.get(0), cubemapImages.get(1), cubemapImages.get(2),
             cubemapImages.get(3), cubemapImages.get(4), cubemapImages.get(5));
         return true;
@@ -265,8 +265,8 @@ bool Scene::buildCubemap()
     cubemapImages.add(left);
     cubemapImages.add(down);
     cubemapImages.add(up);
-    cubemapBackground =
-        new CubemapBackground(camera, front, right, back, left, down, up);
+    cubeMapBackground =
+        new CubeMapBackground(camera, front, right, back, left, down, up);
     return true;
 }
 
@@ -400,12 +400,12 @@ void Scene::activateSelectedBackground()
     currentBackground = simpleBackground;
     switch ( selectedBackground ) {
       case 2:
-        if ( cubemapBackground == nullptr ) {
+        if ( cubeMapBackground == nullptr ) {
             buildCubemap();
         }
-        if ( cubemapBackground != nullptr ) {
-            cubemapBackground->setCamera(activeCamera);
-            currentBackground = cubemapBackground;
+        if ( cubeMapBackground != nullptr ) {
+            cubeMapBackground->setCamera(activeCamera);
+            currentBackground = cubeMapBackground;
         }
         break;
       case 1:
@@ -496,8 +496,8 @@ bool Scene::importEnvironment(const java::File& file,
     if ( scene->getBackgrounds().size() > backgroundsBefore ) {
         // The importer made it the active one
         importedSceneBackground = true;
-        CubemapBackground* cubemap =
-            dynamic_cast<CubemapBackground*>(scene->getActiveBackground());
+        CubeMapBackground* cubemap =
+            dynamic_cast<CubeMapBackground*>(scene->getActiveBackground());
         if ( cubemap != nullptr ) {
             cubemap->setCamera(activeCamera);
         }
@@ -580,11 +580,11 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
     }
     else switch ( selectedBackground ) {
       case 2:
-        if ( cubemapBackground == nullptr ) {
+        if ( cubeMapBackground == nullptr ) {
             buildCubemap();
         }
-        if ( cubemapBackground != nullptr ) {
-            activeBackground = cubemapBackground;
+        if ( cubeMapBackground != nullptr ) {
+            activeBackground = cubeMapBackground;
         }
         else {
             activeBackground = simpleBackground;

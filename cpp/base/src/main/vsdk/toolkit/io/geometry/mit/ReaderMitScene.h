@@ -11,7 +11,7 @@ class SimpleMaterial;
 class SimpleScene;
 
 // Reader of the MIT 6.837 scene format as extended by VITRAL. Relative resource
-// files (textures, bump maps, altimetry, OBJ models, cubemap faces) are looked
+// files (textures, bump maps, altimetry, OBJ models, cubemap faces, sphere maps) are looked
 // up from the scene file's directory first and then from the working directory.
 // Textures and normal maps are scene resources shared by the bodies using them.
 class ReaderMitScene {

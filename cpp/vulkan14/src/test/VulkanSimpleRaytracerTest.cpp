@@ -146,6 +146,11 @@ TEST_F(VulkanSimpleRaytracerTest, HardwareRendersAsTheCpu)
     check("balls_torus.ray", true, false);
 }
 
+TEST_F(VulkanSimpleRaytracerTest, SphereMapsAreSeenAsInTheCpu)
+{
+    check("spheremap.ray", false, true);
+}
+
 TEST_F(VulkanSimpleRaytracerTest, HardwareRendersConstructiveSolidsAsTheCpu)
 {
     check("csg_lens.ray", true, false);

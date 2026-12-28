@@ -15,6 +15,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/media/image/ZBuffer.h"
@@ -441,6 +442,42 @@ TEST_F(OpenGL4ContextTest, given_sixSides_when_theCubeIsMade_then_eachOneHasItsL
     const std::unique_ptr<Image> other(ImageOperations::createImage(3, 1, 1));
     sides[4] = other.get();
     EXPECT_EQ(nullptr, OpenGL4ImageUploader::createCubeMap(sides, Mipmaps::NONE));
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_aCubeMapBackground_when_itsCubeIsMade_then_theFacesAreTheOnesOfOpenGL)
+{
+    using Mipmaps = OpenGL4ImageUploader::Mipmaps;
+    RGBAImageUncompressed images[CubeMapBackground::SIDE_COUNT];
+    for (int i = 0; i < CubeMapBackground::SIDE_COUNT; ++i) {
+        ASSERT_TRUE(images[i].init(2, 2));
+        for (int j = 0; j < 4; ++j) images[i].putPixel(j % 2, j / 2, static_cast<char>(10*i + j), 0, 0, 1);
+    }
+    const CubeMapBackground background(nullptr, &images[0], &images[1], &images[2], &images[3], &images[4], &images[5]);
+    const std::unique_ptr<OpenGL4Texture> cube(
+        OpenGL4ImageUploader::createCubeMap(background, Mipmaps::ROUNDED_DOWN));
+    ASSERT_NE(nullptr, cube);
+    cube->activate(0);
+    // The first texel is the bottom left one of the turned image: the top right one around the cube
+    const int firsts[6] = {11, 31, 52, 42, 21, 1};
+    for (int i = 0; i < 6; ++i) {
+        EXPECT_EQ(firsts[i], readLevel(GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(i), 0, 4)[0]) << i;
+        EXPECT_EQ(firsts[i] / 10 * 10 + 1, readLevel(GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(i), 1, 1)[0]);
+    }
+    const CubeMapBackground missing(nullptr, &images[0], &images[1], &images[2], &images[3], &images[4], nullptr);
+    EXPECT_EQ(nullptr, OpenGL4ImageUploader::createCubeMap(missing, Mipmaps::NONE));
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_anImage_when_activatedWithoutMipmaps_then_itHasOnlyItself)
+{
+    RGBAImageUncompressed image;
+    ASSERT_TRUE(image.init(4, 4));
+    ASSERT_GT(OpenGL4RGBAImageUncompressedRenderer::activate(&image, 0, OpenGL4ImageUploader::Mipmaps::NONE), 0);
+    GLint width = -1;
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 1, GL_TEXTURE_WIDTH, &width);
+    EXPECT_EQ(0, width);
+    OpenGL4RGBAImageUncompressedRenderer::unload(&image);
     EXPECT_EQ(GL_NO_ERROR, glGetError());
 }
 

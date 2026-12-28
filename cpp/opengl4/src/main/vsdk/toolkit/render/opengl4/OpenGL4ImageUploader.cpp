@@ -1,10 +1,12 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageUploader.h"
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/image/ImageOperations.h"
 #include "vsdk/toolkit/media/image/MipmapSizes.h"
 #include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
 
 #ifndef GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
@@ -131,6 +133,26 @@ OpenGL4ImageUploader::createCubeMap(const Image *const *sidesRef, Mipmaps mipmap
     }
     texture->setBorder(GL_CLAMP_TO_EDGE);
     glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+    return texture;
+}
+
+OpenGL4Texture *
+OpenGL4ImageUploader::createCubeMap(const CubeMapBackground &background, Mipmaps mipmaps)
+{
+    const int places[OpenGL4Texture::CUBE_SIDE_COUNT] = {CubeMapBackground::RIGHT, CubeMapBackground::LEFT,
+        CubeMapBackground::UP, CubeMapBackground::DOWN, CubeMapBackground::BACK, CubeMapBackground::FRONT};
+    /// OWN: elements deleted here.
+    const Image *faces[OpenGL4Texture::CUBE_SIDE_COUNT];
+    bool correct = true;
+    for ( int i = 0; i < OpenGL4Texture::CUBE_SIDE_COUNT; i++ ) {
+        faces[i] = background.createCubeMapFace(places[i]);
+        correct = correct && faces[i] != nullptr;
+    }
+    /// OWN: returned to the caller.
+    OpenGL4Texture *texture = correct ? createCubeMap(faces, mipmaps) : nullptr;
+    for ( int i = 0; i < OpenGL4Texture::CUBE_SIDE_COUNT; i++ ) {
+        delete faces[i];
+    }
     return texture;
 }
 

@@ -38,6 +38,9 @@ done
 for asset in "$etc"/cubemaps/dorise1/entorno{0,1,2,3,4,5}.jpg; do
     copy_asset "cubemaps/dorise1/${asset##*/}"
 done
+for asset in "$etc"/spheremaps/*.png; do
+    copy_asset "spheremaps/${asset##*/}"
+done
 for asset in f_quit.gif f_new.gif f_load.gif f_save.gif marker72.png; do
     copy_asset "icons/$asset"
 done

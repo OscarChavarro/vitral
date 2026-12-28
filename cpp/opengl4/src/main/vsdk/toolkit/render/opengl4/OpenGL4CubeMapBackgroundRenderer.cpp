@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/light/Light.h"
@@ -12,10 +12,11 @@
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4CubemapBackgroundRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4CubeMapBackgroundRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4RGBImageUncompressedRenderer.h"
 
-Vector3Dd OpenGL4CubemapBackgroundRenderer::pointOf(int face, double u, double v)
+Vector3Dd OpenGL4CubeMapBackgroundRenderer::pointOf(int face, double u, double v)
 {
     switch (face)
     {
@@ -34,7 +35,7 @@ Vector3Dd OpenGL4CubemapBackgroundRenderer::pointOf(int face, double u, double v
     }
 }
 
-TriangleMesh *OpenGL4CubemapBackgroundRenderer::quadOf(int face)
+TriangleMesh *OpenGL4CubeMapBackgroundRenderer::quadOf(int face)
 {
     const double corners[4][2] = { { 0.0, 1.0 }, { 1.0, 1.0 }, { 1.0, 0.0 }, { 0.0, 0.0 } };
     TriangleMesh *mesh = new TriangleMesh();
@@ -63,7 +64,7 @@ TriangleMesh *OpenGL4CubemapBackgroundRenderer::quadOf(int face)
     return mesh;
 }
 
-RGBImageUncompressed *OpenGL4CubemapBackgroundRenderer::rgbOf(const RGBAImageUncompressed *image)
+RGBImageUncompressed *OpenGL4CubeMapBackgroundRenderer::rgbOf(const RGBAImageUncompressed *image)
 {
     if (image == nullptr)
     {
@@ -83,9 +84,9 @@ RGBImageUncompressed *OpenGL4CubemapBackgroundRenderer::rgbOf(const RGBAImageUnc
     return copy;
 }
 
-OpenGL4CubemapBackgroundRenderer::OpenGL4CubemapBackgroundRenderer(const CubemapBackground &background,
-                                                                   OpenGL4ChainedRenderer *inNext)
-    : OpenGL4ChainedRenderer(inNext), faces(), meshes()
+OpenGL4CubeMapBackgroundRenderer::OpenGL4CubeMapBackgroundRenderer(const CubeMapBackground &background,
+    OpenGL4ChainedRenderer *inNext, OpenGL4ImageUploader::Mipmaps mipmaps)
+    : OpenGL4ChainedRenderer(inNext), faces(), meshes(), mipmaps(mipmaps)
 {
     for (int face = 0; face < FACES; face++)
     {
@@ -94,7 +95,7 @@ OpenGL4CubemapBackgroundRenderer::OpenGL4CubemapBackgroundRenderer(const Cubemap
     }
 }
 
-OpenGL4CubemapBackgroundRenderer::~OpenGL4CubemapBackgroundRenderer()
+OpenGL4CubeMapBackgroundRenderer::~OpenGL4CubeMapBackgroundRenderer()
 {
     for (int face = 0; face < FACES; face++)
     {
@@ -103,7 +104,7 @@ OpenGL4CubemapBackgroundRenderer::~OpenGL4CubemapBackgroundRenderer()
     }
 }
 
-void OpenGL4CubemapBackgroundRenderer::drawElements(Camera *camera, const RendererConfiguration *quality)
+void OpenGL4CubeMapBackgroundRenderer::drawElements(Camera *camera, const RendererConfiguration *quality)
 {
     if (camera == nullptr || quality == nullptr || !quality->isTextureSet())
     {
@@ -126,6 +127,8 @@ void OpenGL4CubemapBackgroundRenderer::drawElements(Camera *camera, const Render
     {
         if (faces.get(face) != nullptr)
         {
+            // The first time, it makes the texture that the renderer of the mesh finds
+            OpenGL4RGBImageUncompressedRenderer::activate(faces.get(face), 0, mipmaps);
             OpenGL4GeometryRenderer::draw(meshes.get(face), camera, static_cast<Light *>(nullptr), &white, &plain,
                                           faces.get(face), nullptr, place);
         }
@@ -136,6 +139,6 @@ void OpenGL4CubemapBackgroundRenderer::drawElements(Camera *camera, const Render
 /**
 The GPU copies of the faces and of their meshes are kept by VITRAL
 */
-void OpenGL4CubemapBackgroundRenderer::releaseElements()
+void OpenGL4CubeMapBackgroundRenderer::releaseElements()
 {
 }

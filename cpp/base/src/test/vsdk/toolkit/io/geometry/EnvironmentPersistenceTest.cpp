@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
 
@@ -124,7 +124,7 @@ TEST(EnvironmentPersistenceTest, given_vrmlFileWithAPanorama_when_importing_then
     EnvironmentPersistence::importEnvironment(file, &scene);
 
     // Assert
-    CubemapBackground* cubemap = dynamic_cast<CubemapBackground*>(scene.getActiveBackground());
+    CubeMapBackground* cubemap = dynamic_cast<CubeMapBackground*>(scene.getActiveBackground());
     ASSERT_NE(cubemap, nullptr);
     for ( int i = 0; i < 6; i++ ) {
         ASSERT_NE(cubemap->getImages()[i], nullptr);

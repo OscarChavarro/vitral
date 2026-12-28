@@ -4,7 +4,7 @@
 #include <gtest/gtest.h>
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
@@ -296,7 +296,7 @@ TEST(PersistenceWrlTest, PanoramaBecomesACubemapWithTheFacesOfTheSameName)
         "}\n",
         &provider, &scene, &diagnostics));
     EXPECT_EQ(diagnostics.size(), 0) << diagnosticsText(diagnostics);
-    CubemapBackground *cubemap = dynamic_cast<CubemapBackground *>(scene.getActiveBackground());
+    CubeMapBackground *cubemap = dynamic_cast<CubeMapBackground *>(scene.getActiveBackground());
     ASSERT_NE(cubemap, nullptr);
     EXPECT_EQ(scene.getImages().size(), 6);
     for ( int i = 0; i < 6; i++ ) {

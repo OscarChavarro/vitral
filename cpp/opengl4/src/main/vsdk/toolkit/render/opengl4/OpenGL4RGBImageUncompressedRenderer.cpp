@@ -11,7 +11,8 @@
 java::HashMap<RGBImageUncompressed*, GLuint> OpenGL4RGBImageUncompressedRenderer::compiledImages;
 static java::ArrayList<GLuint> compiledTextureIds;
 
-int OpenGL4RGBImageUncompressedRenderer::activate(RGBImageUncompressed* img, int unit) {
+int OpenGL4RGBImageUncompressedRenderer::activate(RGBImageUncompressed* img, int unit,
+    OpenGL4ImageUploader::Mipmaps mipmaps) {
     if (img == nullptr) {
         return -1;
     }
@@ -21,7 +22,7 @@ int OpenGL4RGBImageUncompressedRenderer::activate(RGBImageUncompressed* img, int
         textureId = *compiledImages.get(img);
     }
     else {
-        textureId = upload(img);
+        textureId = upload(img, mipmaps);
         if (textureId == 0) {
             return -1;
         }
@@ -96,7 +97,8 @@ void OpenGL4RGBImageUncompressedRenderer::draw(RGBImageUncompressed* img) {
     glEnable(GL_DEPTH_TEST);
 }
 
-GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img) {
+GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img,
+    OpenGL4ImageUploader::Mipmaps mipmaps) {
     /// OWN: deleted here, once its identifier is taken.
     OpenGL4Texture* texture = nullptr;
     /// BORROW: the image itself; never deleted here.
@@ -108,7 +110,7 @@ GLuint OpenGL4RGBImageUncompressedRenderer::upload(RGBImageUncompressed* img) {
         texture->makeLevels();
     }
     else if (normalTexture == nullptr) {
-        texture = OpenGL4ImageUploader::createTexture(*img, OpenGL4ImageUploader::Mipmaps::HARDWARE);
+        texture = OpenGL4ImageUploader::createTexture(*img, mipmaps);
     }
     if (texture == nullptr) {
         fprintf(stderr, "Error: RGBImageUncompressed has no raw image data\n");

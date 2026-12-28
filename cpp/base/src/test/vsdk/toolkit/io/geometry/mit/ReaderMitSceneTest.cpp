@@ -7,7 +7,8 @@
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/environment/background/CubemapBackground.h"
+#include "vsdk/toolkit/environment/background/CubeMapBackground.h"
+#include "vsdk/toolkit/environment/background/SphereMapBackground.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayBoundary.h"
@@ -30,6 +31,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBody.h"
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 
@@ -121,9 +123,32 @@ TEST(ReaderMitSceneTest, ClassicPrimitivesRotationAndCubemapAreRead) {
     EXPECT_NE(nullptr, dynamic_cast<const Cone*>(bodies.get(2)->getGeometry()));
     // `rotation 0 0.3 0` turns every later primitive about its own origin.
     EXPECT_GT(std::fabs(bodies.get(1)->getRotation().get(0, 2)) + std::fabs(bodies.get(1)->getRotation().get(2, 0)), 0.1);
-    EXPECT_NE(nullptr, dynamic_cast<CubemapBackground*>(scene.getActiveBackground()));
+    EXPECT_NE(nullptr, dynamic_cast<CubeMapBackground*>(scene.getActiveBackground()));
     // The six cubemap faces are scene resources.
     EXPECT_EQ(6, scene.getImages().size());
+}
+
+TEST(ReaderMitSceneTest, SphereMapIsReadAsTheActiveBackground) {
+    // 1. Arrange
+    SimpleScene scene;
+    ReaderMitScene reader;
+    const char* path = VITRAL_REPOSITORY_ROOT "/etc/geometry/mitscenes/spheremap.ray";
+
+#ifndef VITRAL_WITH_PNG
+    // Action / Assert
+    EXPECT_THROW(reader.importEnvironment(path, &scene), java::Exception);
+    GTEST_SKIP() << "built without PNG support";
+#endif
+
+    // Action
+    reader.importEnvironment(path, &scene);
+
+    // Assert
+    SphereMapBackground* background = dynamic_cast<SphereMapBackground*>(scene.getActiveBackground());
+    ASSERT_NE(nullptr, background);
+    ASSERT_EQ(1, scene.getImages().size());
+    EXPECT_EQ(scene.getImages().get(0), background->getImage());
+    EXPECT_EQ(512, background->getImage()->getXSize());
 }
 
 TEST(ReaderMitSceneTest, MeshPolyhedralAndTorusBodiesHaveRealHits) {
