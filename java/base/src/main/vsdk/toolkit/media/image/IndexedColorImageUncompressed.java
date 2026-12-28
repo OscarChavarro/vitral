@@ -1,6 +1,7 @@
 package vsdk.toolkit.media.image;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
+import java.nio.ByteBuffer;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
@@ -122,6 +123,31 @@ public class IndexedColorImageUncompressed extends Image
     public byte[] getRawImage()
     {
         return data;
+    }
+
+    @Override
+    public int getBytesPerPixel()
+    {
+        return 1;
+    }
+
+    /// @return true: the first row in memory is the top one
+    @Override
+    public boolean isRawImageFromTop()
+    {
+        return true;
+    }
+
+    /**
+    The pixels themselves (no copy), in the order of `getRawImage`: to read
+    or modify the image without copying it. Null if not initialized. Java
+    only: it is not a direct buffer, but one over the array of the image.
+    */
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    @Override
+    public ByteBuffer getRawImageDirectBuffer()
+    {
+        return data == null ? null : ByteBuffer.wrap(data);
     }
 
     public void putPixel(int x, int y, byte val)

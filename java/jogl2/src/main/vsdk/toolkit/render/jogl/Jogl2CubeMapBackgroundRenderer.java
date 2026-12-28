@@ -7,9 +7,9 @@ import com.jogamp.opengl.GL2GL3;
 import vsdk.toolkit.environment.camera.Camera;
 
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 
-public class Jogl2CubemapBackgroundRenderer extends Jogl2Renderer 
+public class Jogl2CubeMapBackgroundRenderer extends Jogl2Renderer 
 {
     private static void setTextureParameters(GL2 gl)
     {
@@ -27,7 +27,7 @@ public class Jogl2CubemapBackgroundRenderer extends Jogl2Renderer
             GL.GL_REPLACE);
     }
 
-    public static void draw(GL2 gl, CubemapBackground background)
+    public static void draw(GL2 gl, CubeMapBackground background)
     {        
         //-----------------------------------------------------------------
         gl.glMatrixMode(GL2.GL_PROJECTION);

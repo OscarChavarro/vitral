@@ -1,13 +1,17 @@
 package vsdk.toolkit.render.jogl;
 
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 
-import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
+import vsdk.toolkit.media.image.ImageOperations;
+import vsdk.toolkit.media.image.MipmapSizes;
 import vsdk.toolkit.media.image.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class Jogl4RGBAImageCompressedRenderer extends Jogl4Renderer {
     private static final IdentityHashMap<RGBAImageCompressed, Integer> COMPILED_IMAGES =
@@ -15,20 +19,44 @@ public class Jogl4RGBAImageCompressedRenderer extends Jogl4Renderer {
 
     public static int activate(GL4 gl, RGBAImageCompressed img)
     {
-        if ( img == null ) {
+        return activate(gl, img, 0);
+    }
+
+    /**
+    @param unit the one from which the programs read the texture; it is left
+    as the active one
+    @return the identifier of the texture, made the first time that the image
+    is activated, or -1 if it can not be made
+    */
+    public static int activate(GL4 gl, RGBAImageCompressed img, int unit)
+    {
+        return img == null ? -1 : activate(gl, Collections.singletonList(img), unit);
+    }
+
+    /**
+    The same, for a texture that has the given levels: without them, the
+    graphics card makes the ones of its mipmap.
+    @param levels from the image to its smallest version, as
+    `ImagePersistenceDds.importLevels` gives them; the first one is the key
+    for the other operations. They are used only the first time
+    */
+    public static int activate(GL4 gl, List<RGBAImageCompressed> levels, int unit)
+    {
+        if ( levels.isEmpty() || levels.get(0) == null ) {
             return -1;
         }
 
+        RGBAImageCompressed img = levels.get(0);
         Integer textureId = COMPILED_IMAGES.get(img);
         if ( textureId == null ) {
-            textureId = upload(gl, img);
+            textureId = upload(gl, levels);
             if ( textureId <= 0 ) {
                 return -1;
             }
             COMPILED_IMAGES.put(img, textureId);
         }
 
-        gl.glActiveTexture(GL4.GL_TEXTURE0);
+        gl.glActiveTexture(GL4.GL_TEXTURE0 + unit);
         gl.glBindTexture(GL4.GL_TEXTURE_2D, textureId);
         return textureId;
     }
@@ -78,100 +106,78 @@ public class Jogl4RGBAImageCompressedRenderer extends Jogl4Renderer {
         gl.glEnable(GL4.GL_DEPTH_TEST);
     }
 
-    private static int upload(GL4 gl, RGBAImageCompressed img)
+    /// A mipmap of a single level is completed by the graphics card
+    /// OWN (return): new object, or null if it can not be made; the caller disposes it.
+    private static Jogl4Texture createCompressed(GL4 gl, List<RGBAImageCompressed> levels)
     {
-        int imageSize = img.getCompressedDataSize();
-        if ( imageSize <= 0 ) {
+        if ( levels.size() > 1 ) {
+            return Jogl4ImageUploader.createTexture(gl, levels);
+        }
+        final RGBAImageCompressed image = levels.get(0);
+        final int format = Jogl4ImageUploader.findCompressedFormat(image.getCompressionFormat());
+        if ( format == 0 ) {
+            return null;
+        }
+        /// OWN: returned to the caller.
+        Jogl4Texture texture = new Jogl4Texture(gl, GL4.GL_TEXTURE_2D, format, image.getXSize(), image.getYSize(), 1,
+            MipmapSizes.computeLevelCount(image.getXSize(), image.getYSize()));
+        Jogl4ImageUploader.write(gl, levels, 0, texture);
+        texture.makeLevels(gl);
+        return texture;
+    }
+
+    /// OWN (return): new object, or null if it can not be made; the caller disposes it.
+    private static Jogl4Texture createDecompressed(GL4 gl, List<RGBAImageCompressed> levels)
+    {
+        // S3TC not available (e.g. macOS Core Profile): decode in CPU
+        Logger.reportMessage(
+            null,
+            VSDK.WARNING,
+            "Jogl4RGBAImageCompressedRenderer.upload",
+            "S3TC extension not available; decoding compressed texture in CPU.");
+        /// OWN: returned to the caller.
+        Jogl4Texture texture = null;
+        for ( int i = 0; i < levels.size(); i++ ) {
+            final RGBAImageUncompressed image = ImageOperations.decompress(levels.get(i));
+            if ( image.getRawImageDirectBuffer() == null ) {
+                if ( texture != null ) {
+                    texture.dispose(gl);
+                }
+                return null;
+            }
+            if ( levels.size() == 1 ) {
+                texture = Jogl4ImageUploader.createTexture(gl, image, Jogl4ImageUploader.Mipmaps.HARDWARE);
+            }
+            else {
+                if ( texture == null ) {
+                    texture = new Jogl4Texture(gl, GL4.GL_TEXTURE_2D, GL4.GL_RGBA8, image.getXSize(),
+                        image.getYSize(), 1, levels.size());
+                }
+                texture.write(gl, i, 0, GL4.GL_RGBA, GL4.GL_UNSIGNED_BYTE, image.getRawImageDirectBuffer());
+            }
+        }
+        return texture;
+    }
+
+    private static int upload(GL4 gl, List<RGBAImageCompressed> levels)
+    {
+        if ( levels.get(0).getCompressedDataSize() <= 0 ) {
             Logger.reportMessage(
                 null,
                 VSDK.ERROR,
                 "Jogl4RGBAImageCompressedRenderer.upload",
                 "Invalid compressed texture size.");
-            return -1;
+            return 0;
         }
-
-        boolean s3tcAvailable =
-            gl.isExtensionAvailable("GL_EXT_texture_compression_s3tc") ||
-            gl.isExtensionAvailable("GL_ANGLE_texture_compression_dxt1") ||
-            gl.isExtensionAvailable("GL_ANGLE_texture_compression_dxt3") ||
-            gl.isExtensionAvailable("GL_ANGLE_texture_compression_dxt5");
-
-        int internalFormat = toOpenGlInternalFormat(img.getCompressionFormat());
-
-        int[] tmp = new int[1];
-        gl.glGenTextures(1, tmp, 0);
-        int textureId = tmp[0];
-
-        gl.glActiveTexture(GL4.GL_TEXTURE0);
-        gl.glBindTexture(GL4.GL_TEXTURE_2D, textureId);
-        gl.glPixelStorei(GL4.GL_UNPACK_ALIGNMENT, 1);
-
-        if ( s3tcAvailable && internalFormat != 0 ) {
-            gl.glCompressedTexImage2D(
-                GL4.GL_TEXTURE_2D,
-                0,
-                internalFormat,
-                img.getXSize(),
-                img.getYSize(),
-                0,
-                imageSize,
-                img.getRawImageDirectBuffer());
-            gl.glGenerateMipmap(GL4.GL_TEXTURE_2D);
+        Jogl4Texture texture = Jogl4ImageUploader.isCompressionSupported(gl) ? createCompressed(gl, levels) : null;
+        if ( texture == null ) {
+            texture = createDecompressed(gl, levels);
         }
-        else {
-            // S3TC not available (e.g. macOS Core Profile) — decode in CPU
-            Logger.reportMessage(
-                null,
-                VSDK.WARNING,
-                "Jogl4RGBAImageCompressedRenderer.upload",
-                "S3TC extension not available; decoding compressed texture in CPU.");
-            byte[] rgba = img.decompressToRgba();
-            if ( rgba == null ) {
-                gl.glDeleteTextures(1, tmp, 0);
-                gl.glBindTexture(GL4.GL_TEXTURE_2D, 0);
-                return -1;
-            }
-            java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(rgba);
-            gl.glTexImage2D(
-                GL4.GL_TEXTURE_2D,
-                0,
-                GL4.GL_RGBA8,
-                img.getXSize(),
-                img.getYSize(),
-                0,
-                GL4.GL_RGBA,
-                GL4.GL_UNSIGNED_BYTE,
-                buf);
-            gl.glGenerateMipmap(GL4.GL_TEXTURE_2D);
+        if ( texture == null ) {
+            return 0;
         }
-
-        gl.glTexParameteri(
-            GL4.GL_TEXTURE_2D,
-            GL4.GL_TEXTURE_MAG_FILTER,
-            Jogl4ImageRenderer.magFilterParam());
-        gl.glTexParameteri(
-            GL4.GL_TEXTURE_2D,
-            GL4.GL_TEXTURE_MIN_FILTER,
-            Jogl4ImageRenderer.minFilterParam());
-        gl.glTexParameteri(GL4.GL_TEXTURE_2D, GL4.GL_TEXTURE_WRAP_S, GL4.GL_REPEAT);
-        gl.glTexParameteri(GL4.GL_TEXTURE_2D, GL4.GL_TEXTURE_WRAP_T, GL4.GL_REPEAT);
-
-        gl.glBindTexture(GL4.GL_TEXTURE_2D, 0);
-
-        return textureId;
-    }
-
-    private static int toOpenGlInternalFormat(int compressionFormat)
-    {
-        if ( compressionFormat == RGBAImageCompressed.COMPRESSION_DXT1 ) {
-            return GL.GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-        }
-        if ( compressionFormat == RGBAImageCompressed.COMPRESSION_DXT3 ) {
-            return GL.GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
-        }
-        if ( compressionFormat == RGBAImageCompressed.COMPRESSION_DXT5 ) {
-            return GL.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
-        }
-        return 0;
+        texture.setFilters(gl, Jogl4ImageRenderer.minFilterParam(), Jogl4ImageRenderer.magFilterParam());
+        texture.deactivate(gl, 0);
+        return texture.detach();
     }
 }

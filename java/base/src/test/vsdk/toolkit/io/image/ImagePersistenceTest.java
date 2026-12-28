@@ -10,6 +10,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.image.RGBAImageCompressed;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
@@ -286,6 +287,91 @@ class ImagePersistenceTest
                 .as(dds.getName())
                 .isInstanceOf(ImageNotRecognizedException.class);
         }
+    }
+
+    /// A DDS header of 4x4 pixels with DXT1 blocks, and 8 bytes of blocks
+    private static byte[] ddsFile()
+    {
+        byte[] data = new byte[136];
+        data[0] = 'D';
+        data[1] = 'D';
+        data[2] = 'S';
+        data[3] = ' ';
+        data[4] = 124;
+        data[12] = 4;
+        data[16] = 4;
+        data[80] = 0x04;
+        data[84] = 'D';
+        data[85] = 'X';
+        data[86] = 'T';
+        data[87] = '1';
+        return data;
+    }
+
+    private static byte[] firstBytes(Image image, int from, int to)
+    {
+        byte[] out = new byte[to - from];
+        for ( int i = from; i < to; i++ ) {
+            out[i - from] = image.getRawImageDirectBuffer().get(i);
+        }
+        return out;
+    }
+
+    @Test
+    void given_compressedDds_when_importingRgba_then_itsFirstRowIsTheFirstOneInMemory()
+        throws Exception
+    {
+        // 1. Arrange: the first row of the block has its first color, red, and the others the second one, blue
+        byte[] content = ddsFile();
+        content[128] = 0x00;
+        content[129] = (byte)0xf8;
+        content[130] = 0x1f;
+        content[131] = 0x00;
+        content[132] = 0x00;
+        content[133] = content[134] = content[135] = 0x55;
+
+        // Action
+        RGBAImageUncompressed image = ImagePersistence.importRGBA(file("rows.dds", content));
+
+        // Assert
+        assertThat(image.getXSize()).isEqualTo(4);
+        assertThat(image.getYSize()).isEqualTo(4);
+        assertThat(firstBytes(image, 0, 4)).isEqualTo(bytes(255, 0, 0, 255));
+        assertThat(firstBytes(image, 16, 20)).isEqualTo(bytes(0, 0, 255, 255));
+        // The C++ port gives null
+        assertThatThrownBy(() -> ImagePersistence.importRGBA(temporary.resolve("missing.dds").toFile()))
+            .isInstanceOf(ImageNotRecognizedException.class);
+    }
+
+    @Test
+    void given_ddsOfPlainColorsOrGrays_when_importing_then_isNotCompressed()
+        throws Exception
+    {
+        // 1. Arrange: 2 x 1 pixels of blue, green, red and alpha, and of 8 bits
+        byte[] colors = ddsFile();
+        colors[12] = 1;
+        colors[16] = 2;
+        colors[80] = 0x41;
+        byte[] grays = colors.clone();
+        colors[88] = 32;
+        colors[94] = (byte)0xff;
+        colors[97] = (byte)0xff;
+        colors[100] = (byte)0xff;
+        colors[107] = (byte)0xff;
+        grays[88] = 8;
+        for ( int i = 0; i < 8; i++ ) {
+            colors[128 + i] = (byte)(i + 1);
+            grays[128 + i] = (byte)(i + 1);
+        }
+
+        // Action
+        Image color = ImagePersistence.importImage(file("colors.dds", colors));
+        RGBAImageUncompressed gray = ImagePersistence.importRGBA(file("grays.dds", grays));
+
+        // Assert
+        assertThat(color).isInstanceOf(RGBAImageUncompressed.class);
+        assertThat(firstBytes(color, 0, 8)).isEqualTo(bytes(3, 2, 1, 4, 7, 6, 5, 8));
+        assertThat(firstBytes(gray, 0, 8)).isEqualTo(bytes(1, 1, 1, 255, 2, 2, 2, 255));
     }
 
     @Test

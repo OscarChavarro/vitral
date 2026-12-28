@@ -258,4 +258,75 @@ class NormalMapTest
         // Assert
         expectVector(normal, new Vector3Dd(1, 0, 0));
     }
+
+    /// Each component goes from [-1, 1] to [1, 255], and 0 is 128
+    @Test
+    void given_normals_when_exportedCentered_then_zeroIsTheMiddle()
+    {
+        // 1. Arrange
+        final NormalMap map = mapOf(new Vector3Dd(0, 0, 5), new Vector3Dd(2, 0, 0),
+            new Vector3Dd(-1, 0, 0), new Vector3Dd(0, -3, 0), new Vector3Dd(-1, 0, 1));
+        final String[] expected = {
+            "<128, 128, 255>", "<255, 128, 128>", "<1, 128, 128>", "<128, 1, 128>", "<38, 128, 217>"};
+
+        // Action
+        final RGBImageUncompressed image = map.exportToRgbImage(NormalMap.ColorEncoding.CENTERED);
+
+        // Assert
+        for ( int i = 0; i < 5; i++ ) {
+            assertThat(image.getPixel(i, 0)).hasToString(expected[i]);
+        }
+    }
+
+    /// The border that repeats
+    @Test
+    void given_repeatedHeights_when_importBumpMap_then_bordersLookAtTheOtherSide()
+    {
+        // 1. Arrange
+        final double slope = 3.0;
+        final double diagonal = Math.sqrt(1.0 + slope * slope);
+        final Vector3Dd flat = new Vector3Dd(0, 0, 1);
+        final Vector3Dd up = new Vector3Dd(-slope / diagonal, 0, 1 / diagonal);
+        final Vector3Dd down = new Vector3Dd(slope / diagonal, 0, 1 / diagonal);
+        final Vector3Dd upInY = new Vector3Dd(0, slope / diagonal, 1 / diagonal);
+        final Vector3Dd downInY = new Vector3Dd(0, -slope / diagonal, 1 / diagonal);
+        // A line of height 1 in the first column, or in the first row
+        final Vector3Dd[] expectedOfColumn = {flat, down, flat, up};
+        final Vector3Dd[] expectedOfRow = {flat, downInY, flat, upInY};
+        final IndexedColorImageUncompressed column = new IndexedColorImageUncompressed();
+        final IndexedColorImageUncompressed row = new IndexedColorImageUncompressed();
+        column.init(4, 4);
+        row.init(4, 4);
+        for ( int i = 0; i < 4; i++ ) {
+            column.putPixel(0, i, 255);
+            row.putPixel(i, 0, 255);
+        }
+        final NormalMap mapOfColumn = new NormalMap();
+        final NormalMap mapOfRow = new NormalMap();
+
+        // Action
+        mapOfColumn.importBumpMap(column, new Vector3Dd(2 * slope, 2 * slope, 1), true);
+        mapOfRow.importBumpMap(row, new Vector3Dd(2 * slope, 2 * slope, 1), true);
+
+        // Assert
+        for ( int y = 0; y < 4; y++ ) {
+            for ( int x = 0; x < 4; x++ ) {
+                expectVector(mapOfColumn.getNormal(x, y), expectedOfColumn[x]);
+                expectVector(mapOfRow.getNormal(x, y), expectedOfRow[y]);
+            }
+        }
+    }
+
+    @Test
+    void given_repeatedImageOfOnePixel_when_importBumpMap_then_mapIsFlat()
+    {
+        // 1. Arrange
+        final NormalMap map = new NormalMap();
+
+        // Action
+        map.importBumpMap(plane(1, 1, 0, 0), UNIT_SCALE, true);
+
+        // Assert
+        expectVector(map.getNormal(0, 0), new Vector3Dd(0, 0, 1));
+    }
 }

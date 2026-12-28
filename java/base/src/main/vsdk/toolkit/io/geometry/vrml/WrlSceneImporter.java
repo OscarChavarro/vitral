@@ -12,7 +12,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.background.Background;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
@@ -45,7 +45,7 @@ body as its affine placement. A geometry node used by several shapes
 gives one geometry, owned by the first body.
 - Materials and lights map as the plan of the package says (6.4, 6.5);
 each Viewpoint gives a camera, the first one active, and the first
-Background the background: a `CubemapBackground` when its six panorama
+Background the background: a `CubeMapBackground` when its six panorama
 images can be had, else a `SimpleBackground`.
 - `Inline` files, `ImageTexture` images and the panorama come from the
 `WrlResourceProvider`, by URLs resolved against the file that names
@@ -583,7 +583,7 @@ public class WrlSceneImporter {
     /// to the scene.
     private Background importPanorama(WrlNode nodeRef)
     {
-        // In the order of the CubemapBackground constructor: front, right, back, left, down, up
+        // In the order of the CubeMapBackground constructor: front, right, back, left, down, up
         /// BORROW: constant.
         String[] urlsRef = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
         int given = 0;
@@ -617,7 +617,7 @@ public class WrlSceneImporter {
         // The camera is only kept by the cube map; getActiveCamera does not check for an empty list
         /// BORROW: result of `SimpleScene.getActiveCamera`; valid in this method.
         Camera cameraRef = sceneRef.getCameras().isEmpty() ? null : sceneRef.getActiveCamera();
-        return new CubemapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
+        return new CubeMapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
     }
 
     /**

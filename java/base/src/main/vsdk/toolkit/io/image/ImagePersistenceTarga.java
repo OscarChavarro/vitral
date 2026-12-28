@@ -2,22 +2,29 @@ package vsdk.toolkit.io.image;
 
 // Java basic classes
 import java.io.BufferedInputStream;
-import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
 // VSDK classes
+import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.PersistenceElement;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.ImageOperations;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 /**
 The ImagePersistenceTarga class reads targa images (the image files with .tga
-extension) of true color, with 24 or 32 bits by pixel, uncompressed or run
-length encoded. Their rows are stored from the bottom of the image, unless
-the image descriptor tells that they start at its top. The images with color
-maps (in their true color images, the map is skipped) and the gray scale
-ones are not supported.
+extension) of true color, with 24 or 32 bits by pixel, and of gray scale, with
+8 bits by pixel or 16 (gray and alpha), uncompressed or run length encoded.
+Their rows are stored from the bottom of the image, unless the image
+descriptor tells that they start at its top. The images with color maps are
+not supported (in the true color images, the map is skipped).
+
+They are read from a file or from any `PersistenceElement`, such as a file
+inside a package.
 */
 public class ImagePersistenceTarga extends ImagePersistenceHelper
 {
@@ -32,6 +39,9 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
     /// Bit of a run length packet header set when its pixel is repeated
     private static final int REPEATED_PACKET = 0x80;
 
+    private static final int HEADER_SIZE = 18;
+    private static final String IO_ERROR = "I/O Error while reading the image";
+
     private short idLength;
     private short colorMapType;
     private short imageType;
@@ -44,7 +54,7 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
     private int ySize;
     private short pixelDepth;
     private short imageDescriptor;
-    /// The pixels as red, green, blue (and alpha) bytes, in the order of the file
+    /// The pixels as red, green, blue (and alpha) bytes, or gray (and alpha), in the order of the file
     private byte[] pixels;
 
     public ImagePersistenceTarga()
@@ -63,64 +73,77 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
         return fileExtension.equals("tga");
     }
 
-    private void open(File srcFile) throws ImageNotRecognizedException, IOException
+    /**
+    Reads the whole image from the element.
+    @param elementRef at the start of the image
+    @param file for the exceptions; null if it does not come from one
+    */
+    /// BORROW: `elementRef`: valid during the call.
+    private void read(PersistenceElement elementRef, File file) throws ImageNotRecognizedException, IOException
     {
-        try ( DataInputStream dis = new DataInputStream(
-                  new BufferedInputStream(new FileInputStream(srcFile), 8192)) ) {
-            idLength = (short)dis.readUnsignedByte();
-            colorMapType = (short)dis.readUnsignedByte();
-            imageType = (short)dis.readUnsignedByte();
-            cMapStart = readShortLE(dis);
-            cMapLength = readShortLE(dis);
-            cMapDepth = (short)dis.readUnsignedByte();
-            xOffset = readShortLE(dis);
-            yOffset = readShortLE(dis);
-            xSize = readShortLE(dis);
-            ySize = readShortLE(dis);
-            pixelDepth = (short)dis.readUnsignedByte();
-            imageDescriptor = (short)dis.readUnsignedByte();
+        final byte[] header = new byte[HEADER_SIZE];
+        elementRef.readBytes(header, 0, HEADER_SIZE);
+        idLength = (short)(header[0] & 0xFF);
+        colorMapType = (short)(header[1] & 0xFF);
+        imageType = (short)(header[2] & 0xFF);
+        cMapStart = shortLE(header, 3);
+        cMapLength = shortLE(header, 5);
+        cMapDepth = (short)(header[7] & 0xFF);
+        xOffset = shortLE(header, 8);
+        yOffset = shortLE(header, 10);
+        xSize = shortLE(header, 12);
+        ySize = shortLE(header, 14);
+        pixelDepth = (short)(header[16] & 0xFF);
+        imageDescriptor = (short)(header[17] & 0xFF);
 
-            switch ( imageType ) {
-              case TYPE_TRUE_COLOR:
-              case TYPE_RLE_TRUE_COLOR:
-                break;
-              case TYPE_COLOR_MAPPED:
-              case TYPE_RLE_COLOR_MAPPED:
-                throw new ImageNotRecognizedException(
-                    "Cannot load images with color map", srcFile);
-              case TYPE_GRAY_SCALE:
-              case TYPE_RLE_GRAY_SCALE:
-                throw new ImageNotRecognizedException(
-                    "Cannot load gray scale images", srcFile);
-              default:
-                throw new ImageNotRecognizedException(
-                    "Image type not recognized: " + imageType, srcFile);
-            }
-            if ( pixelDepth != 24 && pixelDepth != 32 ) {
-                throw new ImageNotRecognizedException(
-                    "Cannot load images of " + pixelDepth + " bits by pixel",
-                    srcFile);
-            }
-
-            // The identification text and the color map are skipped
-            int colorMapBytes = colorMapType == 0 ? 0 :
-                cMapLength * ((cMapDepth + 7) / 8);
-            dis.readFully(new byte[idLength + colorMapBytes]);
-
-            pixels = new byte[xSize * ySize * bytesPerPixel()];
-            if ( imageType == TYPE_TRUE_COLOR ) {
-                readUncompressed(dis);
-            }
-            else {
-                readRunLength(dis);
-            }
+        final boolean gray = imageType == TYPE_GRAY_SCALE || imageType == TYPE_RLE_GRAY_SCALE;
+        switch ( imageType ) {
+          case TYPE_TRUE_COLOR:
+          case TYPE_RLE_TRUE_COLOR:
+          case TYPE_GRAY_SCALE:
+          case TYPE_RLE_GRAY_SCALE:
+            break;
+          case TYPE_COLOR_MAPPED:
+          case TYPE_RLE_COLOR_MAPPED:
+            throw new ImageNotRecognizedException(
+                "Cannot load images with color map", file);
+          default:
+            throw new ImageNotRecognizedException(
+                "Image type not recognized: " + imageType, file);
         }
+        if ( gray ? pixelDepth != 8 && pixelDepth != 16 : pixelDepth != 24 && pixelDepth != 32 ) {
+            throw new ImageNotRecognizedException(
+                "Cannot load images of " + pixelDepth + " bits by pixel", file);
+        }
+        final int largestSize = 0x7fffffff;
+        if ( (double)xSize * ySize * bytesPerPixel() > (double)largestSize ) {
+            throw new ImageNotRecognizedException("The image is too large", file);
+        }
+
+        // The identification text and the color map are skipped, reading them: to
+        // jump beyond the end of a file is not an error
+        final int colorMapBytes = colorMapType == 0 ? 0 :
+            cMapLength * ((cMapDepth + 7) / 8);
+        elementRef.readBytes(new byte[idLength + colorMapBytes], 0, idLength + colorMapBytes);
+
+        final int size = xSize * ySize * bytesPerPixel();
+        pixels = new byte[size];
+        if ( size == 0 ) {
+            return;
+        }
+        if ( imageType == TYPE_TRUE_COLOR || imageType == TYPE_GRAY_SCALE ) {
+            elementRef.readBytes(pixels, 0, size);
+        }
+        else {
+            readRunLength(elementRef);
+        }
+        orderComponents();
     }
 
-    private static int readShortLE(DataInputStream dis) throws IOException
+    /// BORROW: `headerRef`: valid during the call.
+    private static int shortLE(byte[] headerRef, int offset)
     {
-        int low = dis.readUnsignedByte();
-        return low | (dis.readUnsignedByte() << 8);
+        return (headerRef[offset] & 0xFF) | ((headerRef[offset + 1] & 0xFF) << 8);
     }
 
     private int bytesPerPixel()
@@ -128,69 +151,56 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
         return pixelDepth / 8;
     }
 
-    /**
-    Reads a pixel, stored as blue, green, red (and alpha) bytes, as red,
-    green, blue (and alpha).
-    */
-    /// BORROW: `pixelRef`: valid during the call.
-    private static void readPixel(DataInputStream dis, byte[] pixelRef)
-        throws IOException
+    /// From blue, green, red (and alpha), as the file has them, to red, green, blue (and alpha)
+    private void orderComponents()
     {
-        dis.readFully(pixelRef);
-        byte blue = pixelRef[0];
-        pixelRef[0] = pixelRef[2];
-        pixelRef[2] = blue;
-    }
-
-    private void readUncompressed(DataInputStream dis) throws IOException
-    {
-        byte[] pixel = new byte[bytesPerPixel()];
-        for ( int p = 0; p < xSize * ySize; p++ ) {
-            readPixel(dis, pixel);
-            System.arraycopy(pixel, 0, pixels, p * pixel.length, pixel.length);
+        final int length = bytesPerPixel();
+        if ( length < 3 ) {
+            return;
+        }
+        for ( int p = 0; p < pixels.length; p += length ) {
+            final byte blue = pixels[p];
+            pixels[p] = pixels[p + 2];
+            pixels[p + 2] = blue;
         }
     }
 
     /**
     Reads packets of up to 128 pixels, given by a header byte with the count
-    minus one, followed by a pixel that is repeated or by its pixels.
+    minus one, followed by a pixel that is repeated or by its pixels. What the
+    last packet has beyond the end of the image is not used.
     */
-    private void readRunLength(DataInputStream dis) throws IOException
+    /// BORROW: `elementRef`: valid during the call.
+    private void readRunLength(PersistenceElement elementRef) throws IOException
     {
-        byte[] pixel = new byte[bytesPerPixel()];
-        int count = xSize * ySize;
-        int p = 0;
-        while ( p < count ) {
-            int header = dis.readUnsignedByte();
-            int length = (header & ~REPEATED_PACKET) + 1;
-            boolean repeated = (header & REPEATED_PACKET) != 0;
-            if ( repeated ) {
-                readPixel(dis, pixel);
-            }
-            for ( int i = 0; i < length && p < count; i++, p++ ) {
-                if ( !repeated ) {
-                    readPixel(dis, pixel);
+        final int length = bytesPerPixel();
+        // The header, and the first pixel, which both kinds of packets have
+        final byte[] start = new byte[1 + length];
+        int target = 0;
+        int left = xSize * ySize;
+        while ( left > 0 ) {
+            elementRef.readBytes(start, 0, 1 + length);
+            final int packetLength = (start[0] & 0xFF & ~REPEATED_PACKET) + 1;
+            final int count = packetLength < left ? packetLength : left;
+            System.arraycopy(start, 1, pixels, target, length);
+            if ( (start[0] & REPEATED_PACKET) != 0 ) {
+                for ( int i = length; i < count * length; i++ ) {
+                    pixels[target + i] = pixels[target + i - length];
                 }
-                System.arraycopy(pixel, 0, pixels, p * pixel.length, pixel.length);
             }
+            else if ( count > 1 ) {
+                elementRef.readBytes(pixels, target + length, (count - 1) * length);
+            }
+            target += count * length;
+            left -= count;
         }
     }
 
     /**
-    @return the row of the image with the row of the file
-    */
-    private int imageRow(int fileRow)
-    {
-        if ( (imageDescriptor & TOP_ORIGIN) != 0 ) {
-            return fileRow;
-        }
-        return ySize - 1 - fileRow;
-    }
-
-    /**
-    This method returns the pixel depth, which can be 24 (a red green and blue
-    component per pixel each consisting of 8 bits) or 32 (a red green, blue
-    and alpha component per pixel each consisting of 8 bits).
+    This method returns the pixel depth, which can be 8 (gray), 16 (gray and
+    alpha), 24 (a red green and blue component per pixel each consisting of 8
+    bits) or 32 (a red green, blue and alpha component per pixel each
+    consisting of 8 bits).
 
     @return the pixel depth of this targa image
     */
@@ -246,55 +256,170 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
         return this.pixels;
     }
 
-    private void openOrReport(File inFileFd) throws ImageNotRecognizedException
+    /// BORROW: `elementRef`: valid during the call.
+    private void readOrReport(PersistenceElement elementRef, String name) throws ImageNotRecognizedException
     {
         try {
-            open(inFileFd);
+            read(elementRef, null);
         }
         catch ( IOException ioe ) {
-            throw new ImageNotRecognizedException("I/O Error while reading the image", inFileFd);
+            throw new ImageNotRecognizedException(IO_ERROR + ": " + name, null);
+        }
+    }
+
+    private void openOrReport(File inFileFd) throws ImageNotRecognizedException
+    {
+        try ( PersistenceElement element = new FilePersistenceElement(
+                  new BufferedInputStream(new FileInputStream(inFileFd), 8192)) ) {
+            read(element, inFileFd);
+        }
+        catch ( IOException ioe ) {
+            throw new ImageNotRecognizedException(IO_ERROR, inFileFd);
+        }
+    }
+
+    /// The rows of the file, in the order of the memory of the image, which has the same pixels
+    /// BORROW: `imageRef`: valid during the call.
+    private void copyRows(Image imageRef)
+    {
+        final int rowSize = xSize * bytesPerPixel();
+        /// BORROW: buffer of the image; valid in this method.
+        final ByteBuffer targetRef = imageRef.getRawImageDirectBuffer();
+        if ( targetRef == null || rowSize == 0 ) {
+            return;
+        }
+        final boolean fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
+        if ( fromTop == imageRef.isRawImageFromTop() ) {
+            targetRef.put(0, pixels);
+            return;
+        }
+        for ( int row = 0; row < ySize; row++ ) {
+            targetRef.put((ySize - 1 - row) * rowSize, pixels, row * rowSize, rowSize);
         }
     }
 
     /// OWN (return): new object; the caller holds it.
-    @Override
-    public RGBImageUncompressed importRGB(File inFileFd) throws ImageNotRecognizedException, Exception
+    private Image createImage()
     {
-        openOrReport(inFileFd);
+        /// OWN: returned to the caller.
+        Image img = ImageOperations.createImage(bytesPerPixel(), xSize, ySize);
+        copyRows(img);
+        return img;
+    }
 
+    /// OWN (return): new object; the caller holds it.
+    private RGBImageUncompressed createRGB()
+    {
         /// OWN: returned to the caller.
         RGBImageUncompressed img = new RGBImageUncompressed();
         img.init(xSize, ySize);
+        final int length = bytesPerPixel();
+        if ( length == 3 ) {
+            copyRows(img);
+            return img;
+        }
+        final int green = length < 3 ? 0 : 1;
+        final int blue = length < 3 ? 0 : 2;
+        final boolean fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
         int i = 0;
         for ( int row = 0; row < ySize; row++ ) {
+            final int y = fromTop ? row : ySize - 1 - row;
             for ( int x = 0; x < xSize; x++ ) {
-                img.putPixel(x, imageRow(row), pixels[i], pixels[i + 1], pixels[i + 2]);
-                i += bytesPerPixel();
+                img.putPixel(x, y, pixels[i], pixels[i + green], pixels[i + blue]);
+                i += length;
+            }
+        }
+        return img;
+    }
+
+    /// OWN (return): new object; the caller holds it.
+    private RGBAImageUncompressed createRGBA()
+    {
+        /// OWN: returned to the caller.
+        RGBAImageUncompressed img = new RGBAImageUncompressed();
+        img.init(xSize, ySize);
+        final int length = bytesPerPixel();
+        if ( length == 4 ) {
+            copyRows(img);
+            return img;
+        }
+        final int green = length < 3 ? 0 : 1;
+        final int blue = length < 3 ? 0 : 2;
+        final boolean fromTop = (imageDescriptor & TOP_ORIGIN) != 0;
+        int i = 0;
+        for ( int row = 0; row < ySize; row++ ) {
+            final int y = fromTop ? row : ySize - 1 - row;
+            for ( int x = 0; x < xSize; x++ ) {
+                final byte alpha = length == 2 ? pixels[i + 1] : (byte)255;
+                img.putPixel(x, y, pixels[i], pixels[i + green], pixels[i + blue], alpha);
+                i += length;
             }
         }
         return img;
     }
 
     /**
-    The images of 24 bits by pixel are opaque.
+    The gray level of the images of gray scale is repeated in the three
+    components.
+    */
+    /// OWN (return): new object; the caller holds it.
+    @Override
+    public RGBImageUncompressed importRGB(File inFileFd) throws ImageNotRecognizedException, Exception
+    {
+        openOrReport(inFileFd);
+        return createRGB();
+    }
+
+    /// @param name of the image, for the messages
+    /// BORROW: `elementRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public RGBImageUncompressed importRGB(PersistenceElement elementRef, String name)
+        throws ImageNotRecognizedException
+    {
+        readOrReport(elementRef, name);
+        return createRGB();
+    }
+
+    /**
+    The images of 8 and 24 bits by pixel are opaque.
     */
     /// OWN (return): new object; the caller holds it.
     @Override
     public RGBAImageUncompressed importRGBA(File inFileFd) throws ImageNotRecognizedException, Exception
     {
         openOrReport(inFileFd);
+        return createRGBA();
+    }
 
-        /// OWN: returned to the caller.
-        RGBAImageUncompressed img = new RGBAImageUncompressed();
-        img.init(xSize, ySize);
-        int i = 0;
-        for ( int row = 0; row < ySize; row++ ) {
-            for ( int x = 0; x < xSize; x++ ) {
-                byte alpha = pixelDepth == 32 ? pixels[i + 3] : (byte)255;
-                img.putPixel(x, imageRow(row), pixels[i], pixels[i + 1], pixels[i + 2], alpha);
-                i += bytesPerPixel();
-            }
-        }
-        return img;
+    /// @param name of the image, for the messages
+    /// BORROW: `elementRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public RGBAImageUncompressed importRGBA(PersistenceElement elementRef, String name)
+        throws ImageNotRecognizedException
+    {
+        readOrReport(elementRef, name);
+        return createRGBA();
+    }
+
+    /**
+    The image with the components that the file has, without conversions.
+    @return an `IndexedColorImageUncompressed` of gray levels (8 bits), a
+    `GrayAlphaImageUncompressed` (16), a `RGBImageUncompressed` (24) or a
+    `RGBAImageUncompressed` (32)
+    */
+    /// OWN (return): new object; the caller holds it.
+    public Image importImage(File inFileFd) throws ImageNotRecognizedException
+    {
+        openOrReport(inFileFd);
+        return createImage();
+    }
+
+    /// @param name of the image, for the messages
+    /// BORROW: `elementRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public Image importImage(PersistenceElement elementRef, String name) throws ImageNotRecognizedException
+    {
+        readOrReport(elementRef, name);
+        return createImage();
     }
 }

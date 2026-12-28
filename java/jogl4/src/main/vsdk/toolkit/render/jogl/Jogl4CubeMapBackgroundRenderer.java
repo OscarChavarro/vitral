@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL4;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.light.Light;
@@ -18,10 +18,10 @@ import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.image.RGBPixel;
 
 /**
-Draws a CubemapBackground of VITRAL with the OpenGL 4 renderers: its six
+Draws a CubeMapBackground of VITRAL with the OpenGL 4 renderers: its six
 faces, textured without light, on a cube around the camera (inside its near
 and far planes), and then clears the depth buffer, so that what is drawn
-next covers it. Each face is shown as CubemapBackground.colorInDireccion
+next covers it. Each face is shown as CubeMapBackground.colorInDireccion
 reads it. It is the first link of a chain of renderers
 (Jogl4ChainedRenderer): the next links draw the scene in front of it.
 
@@ -29,19 +29,31 @@ The mesh renderer of VITRAL takes RGB textures: the constructor makes RGB
 copies of the RGBA faces, that do not follow later changes of them. Their GPU
 copies are kept by VITRAL (see Jogl4DoomRenderer.dispose).
 */
-public class Jogl4CubemapBackgroundRenderer extends Jogl4ChainedRenderer
+public class Jogl4CubeMapBackgroundRenderer extends Jogl4ChainedRenderer
 {
     private static final int FACES = 6;
 
     private final ArrayList<RGBImageUncompressed> faces;
     private final ArrayList<TriangleMesh> meshes;
+    private final Jogl4ImageUploader.Mipmaps mipmaps;
 
     /**
     The renderer of a background, followed by a next link (or null)
     */
-    public Jogl4CubemapBackgroundRenderer(CubemapBackground background, Jogl4ChainedRenderer inNext)
+    public Jogl4CubeMapBackgroundRenderer(CubeMapBackground background, Jogl4ChainedRenderer inNext)
+    {
+        this(background, inNext, Jogl4ImageUploader.Mipmaps.HARDWARE);
+    }
+
+    /**
+    The renderer of a background, followed by a next link (or null)
+    @param mipmaps where the smaller levels of the faces come from
+    */
+    public Jogl4CubeMapBackgroundRenderer(CubeMapBackground background, Jogl4ChainedRenderer inNext,
+        Jogl4ImageUploader.Mipmaps mipmaps)
     {
         super(inNext);
+        this.mipmaps = mipmaps;
         faces = new ArrayList<RGBImageUncompressed>();
         meshes = new ArrayList<TriangleMesh>();
         for ( int face = 0; face < FACES; face++ ) {
@@ -53,7 +65,7 @@ public class Jogl4CubemapBackgroundRenderer extends Jogl4ChainedRenderer
     /**
     The point of the cube of side 2 where the texel (u, v) of a face is, u to
     the right and v down in [0, 1], in the order of the faces of
-    CubemapBackground: front +y, right +x, back -y, left -x, down -z and up +z
+    CubeMapBackground: front +y, right +x, back -y, left -x, down -z and up +z
     */
     private static Vector3Dd pointOf(int face, double u, double v)
     {
@@ -147,6 +159,8 @@ public class Jogl4CubemapBackgroundRenderer extends Jogl4ChainedRenderer
             new Matrix4x4d().translation(center).multiply(new Matrix4x4d().scale(half, half, half));
         for ( int face = 0; face < FACES; face++ ) {
             if ( faces.get(face) != null ) {
+                // The first time, it makes the texture that the renderer of the mesh finds
+                Jogl4RGBImageUncompressedRenderer.activate(gl, faces.get(face), 0, mipmaps);
                 Jogl4GeometryRenderer.draw(gl, meshes.get(face), camera, (Light)null, white, plain,
                     faces.get(face), null, place);
             }

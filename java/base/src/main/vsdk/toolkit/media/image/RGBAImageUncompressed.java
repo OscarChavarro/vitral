@@ -313,8 +313,19 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         return xSize*ySize*4;
     }
 
+    @Override
+    public int getBytesPerPixel()
+    {
+        return 4;
+    }
+
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    @Override
     public ByteBuffer getRawImageDirectBuffer()
     {
+        if ( data == null ) {
+            return null;
+        }
         data.rewind();
         return data;
     }

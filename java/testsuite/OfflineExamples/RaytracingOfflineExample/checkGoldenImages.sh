@@ -20,6 +20,7 @@ golden_dir="../../../../cpp/testsuite/OfflineExamples/RaytracingOfflineExample/g
 schemes=(constantAmbient none)
 
 jobs=$(( $(nproc 2>/dev/null || echo 3) / 3 ))
+[[ "${jobs}" -gt 0 ]] || jobs=1 # 0 is "without a limit" for xargs
 threads=""
 scenes=()
 while [[ $# -gt 0 ]]; do
@@ -63,6 +64,10 @@ for scheme in "${schemes[@]}"; do
 done
 check() {
   local mode="$1" scheme="$2" scene="$3"
+  if [[ ! -f "${GOLDEN_DIR}/${scheme}/${scene}.png" ]]; then
+    echo "FAIL ${mode} ${scheme} ${scene}: it has no golden image, make it in the C++ port with --update ${scene}"
+    return
+  fi
   local flags=()
   local jvm_flags=(-Xmx2g)
   if [[ "${mode}" == parallel ]]; then

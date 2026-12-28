@@ -21,11 +21,13 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.image.RGBImageFloatUncompressed;
-import vsdk.toolkit.media.image.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageHDRUncompressed;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 import vsdk.toolkit.io.FilePersistenceElement;
+import vsdk.toolkit.io.image.dds.ImagePersistenceDds;
+import vsdk.toolkit.io.image.exr.ImagePersistenceExr;
 
 /**
 This class is a front end front which images of various formats can be
@@ -73,7 +75,6 @@ public class ImagePersistence extends FilePersistenceElement
         // Call order reflects prefered order
         loadPluginHelper("vsdk.toolkit.io.image.ImagePersistenceAwt");
         loadPluginHelper("vsdk.toolkit.io.image.ImagePersistenceTarga");
-        loadPluginHelper("vsdk.toolkit.io.image.ImagePersistenceJogl");
         loadPluginHelper("vsdk.toolkit.io.image.ImagePersistenceAndroid");
     }
 
@@ -81,23 +82,6 @@ public class ImagePersistence extends FilePersistenceElement
     {
         initHelpers();
         helpers.add(h);
-    }
-
-    /// OWN (return): new object; the caller holds it.
-    private static RGBAImageUncompressed importDDSRGBA(File inImageFd)
-    {
-        try {
-            int i;
-            for ( i = 0; i < helpers.size(); i++ ) {
-                if ( helpers.get(i).rgbaFormatSupported("dds") ) {
-                    return helpers.get(i).importRGBA(inImageFd);
-                }
-            }
-        }
-        catch ( Exception e ) {
-
-        }
-        return createNotAvailableImageRGBA();
     }
 
     /// OWN (return): new object; the caller holds it.
@@ -145,100 +129,24 @@ public class ImagePersistence extends FilePersistenceElement
         return data;
     }
 
-    /// OWN (return): new object; the caller holds it.
-    private static RGBImageUncompressed importDDSRGB(File inImageFd)
+    /**
+    @return the picture, as `ImagePersistenceDds` gives it
+    @throws ImageNotRecognizedException instead of its null
+    */
+    /// OWN: `image`: the caller holds it.
+    private static <T extends Image> T recognized(T image, File inImageFd) throws ImageNotRecognizedException
     {
-        try {
-            int i;
-            for ( i = 0; i < helpers.size(); i++ ) {
-                if ( helpers.get(i).rgbFormatSupported("dds") ) {
-                    return helpers.get(i).importRGB(inImageFd);
-                }
-            }
-        }
-        catch ( Exception e ) {
-
-        }
-        return createNotAvailableImageRGB();
-    }
-
-    /// OWN (return): new object; the caller holds it.
-    private static RGBAImageCompressed importDDSCompressed(File inImageFd)
-        throws ImageNotRecognizedException, Exception
-    {
-        byte fileData[];
-        fileData = Files.readAllBytes(inImageFd.toPath());
-
-        if ( fileData.length < 128 ) {
-            throw new ImageNotRecognizedException("DDS file too short", inImageFd);
-        }
-        if ( fileData[0] != 'D' || fileData[1] != 'D' ||
-             fileData[2] != 'S' || fileData[3] != ' ' ) {
-            throw new ImageNotRecognizedException("DDS signature not recognized", inImageFd);
-        }
-
-        int headerSize = readIntLE(fileData, 4);
-        if ( headerSize != 124 ) {
-            throw new ImageNotRecognizedException("DDS header size not recognized", inImageFd);
-        }
-
-        int height = readIntLE(fileData, 12);
-        int width = readIntLE(fileData, 16);
-        int pixelFormatFlags = readIntLE(fileData, 80);
-        String fourCC;
-        fourCC = new String(fileData, 84, 4, StandardCharsets.US_ASCII);
-
-        if ( (pixelFormatFlags & 0x04) == 0 ) {
-            throw new ImageNotRecognizedException("DDS file does not use a FourCC compressed format", inImageFd);
-        }
-
-        int compressionFormat = ddsFourCCToCompressionFormat(fourCC);
-        if ( compressionFormat == RGBAImageCompressed.COMPRESSION_UNKNOWN ) {
-            throw new ImageNotRecognizedException("DDS compressed format not supported: " + fourCC, inImageFd);
-        }
-
-        int dataOffset = 128;
-        int dataSize = fileData.length - dataOffset;
-        byte compressedData[];
-        compressedData = new byte[dataSize];
-        System.arraycopy(fileData, dataOffset, compressedData, 0, dataSize);
-
-        /// OWN: used only in this method, returned to the caller.
-        RGBAImageCompressed image;
-        image = new RGBAImageCompressed();
-        if ( !image.initCompressed(width, height, compressionFormat, compressedData) ) {
-            throw new ImageNotRecognizedException("Could not initialize compressed DDS image", inImageFd);
+        if ( image == null ) {
+            throw new ImageNotRecognizedException("Image not recognized", inImageFd);
         }
         return image;
-    }
-
-    private static int ddsFourCCToCompressionFormat(String fourCC)
-    {
-        if ( fourCC.equals("DXT1") ) {
-            return RGBAImageCompressed.COMPRESSION_DXT1;
-        }
-        if ( fourCC.equals("DXT3") ) {
-            return RGBAImageCompressed.COMPRESSION_DXT3;
-        }
-        if ( fourCC.equals("DXT5") ) {
-            return RGBAImageCompressed.COMPRESSION_DXT5;
-        }
-        return RGBAImageCompressed.COMPRESSION_UNKNOWN;
-    }
-
-    /// BORROW: `dataRef`: valid during the call.
-    private static int readIntLE(byte dataRef[], int offset)
-    {
-        return (dataRef[offset] & 0xFF) |
-            ((dataRef[offset + 1] & 0xFF) << 8) |
-            ((dataRef[offset + 2] & 0xFF) << 16) |
-            ((dataRef[offset + 3] & 0xFF) << 24);
     }
 
     /**
     Given the filename of an input data file which contains an image, this
     method tries to recognize the file format and load the contents of it
-    to the image.
+    to the image. The `.dds` images are decompressed (see
+    `ImagePersistenceDds.importRGBA`, which says the order of their rows).
 
     \todo  Do not assume the file format only from the filename extension,
     but trying to detect file headers.
@@ -256,6 +164,9 @@ public class ImagePersistence extends FilePersistenceElement
         throws ImageNotRecognizedException, Exception
     {
         String type = extractExtensionFromFile(inImageFd);
+        if ( type.equals("dds") ) {
+            return recognized(ImagePersistenceDds.importRGBA(inImageFd), inImageFd);
+        }
         /// OWN: used only in this method, returned to the caller.
         RGBAImageUncompressed retImage;
         retImage = new RGBAImageUncompressed();
@@ -291,12 +202,27 @@ public class ImagePersistence extends FilePersistenceElement
             return toRGBA(decodeOwn(inImageFd, type), inImageFd);
         }
 
-        if( type.equals("dds") ) {
-            //delete retImage;
-            return importDDSRGBA(inImageFd);
-        }
-
         throw new ImageNotRecognizedException("Image not recognized", inImageFd);
+    }
+
+    /**
+    Generic image import that may return compressed or uncompressed images
+    depending on format support. The `.dds` images stay compressed, unless
+    their file has plain colors (see `ImagePersistenceDds.importImage`). The
+    targa images keep the components of their file (see
+    `ImagePersistenceTarga.importImage`).
+    @throws vsdk.toolkit.io.image.ImageNotRecognizedException
+    */
+    /// OWN (return): new object; the caller holds it.
+    public static Image importImage(File inImageFd)
+        throws ImageNotRecognizedException, Exception
+    {
+        String type = extractExtensionFromFile(inImageFd);
+        if ( type.equals("dds") ) {
+            return recognized(ImagePersistenceDds.importImage(inImageFd), inImageFd);
+        }
+        ImagePersistenceTarga targa = new ImagePersistenceTarga();
+        return targa.rgbFormatSupported(type) ? targa.importImage(inImageFd) : importRGB(inImageFd);
     }
 
     /**
@@ -466,7 +392,7 @@ public class ImagePersistence extends FilePersistenceElement
         RGBImageUncompressed retImage = new RGBImageUncompressed();
 
         if( type.equals("dds") ) {
-            return (T)importDDSCompressed(inImageFd);
+            return (T)recognized(ImagePersistenceDds.importImage(inImageFd), inImageFd);
         }
 
         //- Try optimized reading, if native library is available ---------
@@ -998,6 +924,25 @@ public class ImagePersistence extends FilePersistenceElement
                 "Not a readable RGBE image: " + rgbeImportName);
         }
         return image;
+    }
+
+    /**
+    Loads a high dynamic range image of four components of 16 bits by pixel,
+    half precision floating point numbers, from an OpenEXR file (`.exr`, see
+    `ImagePersistenceExr`).
+    @param inImageFd - The file containing the image
+    @return the image, or null if the file is of another format or it could
+    not be read (reported to the `Logger`)
+    */
+    /// OWN (return): new object; the caller holds it.
+    public static RGBAImageHDRUncompressed importRGBAHDR(File inImageFd)
+    {
+        if ( !extractExtensionFromFile(inImageFd).equals("exr") ) {
+            Logger.reportMessage(null, VSDK.ERROR, "ImagePersistence.importRGBAHDR",
+                "Not an OpenEXR image: " + inImageFd.getPath());
+            return null;
+        }
+        return ImagePersistenceExr.importRGBAHDR(inImageFd);
     }
 
     /**

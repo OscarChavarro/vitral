@@ -7,7 +7,7 @@ import java.util.HashMap;
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
@@ -304,7 +304,7 @@ class PersistenceWrlTest
             + "}\n",
             provider, scene, diagnostics)).isTrue();
         assertThat(diagnostics.size()).as(String.valueOf(diagnosticsText(diagnostics))).isEqualTo(0);
-        CubemapBackground cubemap = (scene.getActiveBackground() instanceof CubemapBackground ? (CubemapBackground)(scene.getActiveBackground()) : null);
+        CubeMapBackground cubemap = (scene.getActiveBackground() instanceof CubeMapBackground ? (CubeMapBackground)(scene.getActiveBackground()) : null);
         assertThat(cubemap).isNotNull();
         assertThat(scene.getImages().size()).isEqualTo(6);
         for ( int i = 0; i < 6; i++ ) {

@@ -211,11 +211,11 @@ public class Scene
 /*
         switch ( selectedBackground ) {
           case 2:
-            if ( cubemapBackground == null ) {
+            if ( cubeMapBackground == null ) {
                 buildCubemap();
             }
-            if ( cubemapBackground != null ) {
-                activeBackground = cubemapBackground;
+            if ( cubeMapBackground != null ) {
+                activeBackground = cubeMapBackground;
             }
             else {
                 activeBackground = simpleBackground;

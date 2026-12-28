@@ -27,8 +27,9 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.background.SimpleBackground;
+import vsdk.toolkit.environment.background.SphereMapBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.SimpleTestGeometryLibrary;
@@ -69,8 +70,8 @@ import vsdk.toolkit.io.geometry._CScanf;
 
 /**
 Reader of the MIT 6.837 scene format as extended by VITRAL. Relative resource
-files (textures, bump maps, altimetry, OBJ models, cubemap faces) are looked
-up from the scene file's directory first and then from the working directory.
+files (textures, bump maps, altimetry, OBJ models, cubemap faces, sphere maps)
+are looked up from the scene file's directory first and then from the working directory.
 Textures and normal maps are scene resources shared by the bodies using them.
 
 This class implements an scene reader based on the instructional raytracer
@@ -998,8 +999,26 @@ public class ReaderMitScene extends FilePersistenceElement
                     }
                 }
                 for ( int i = 0; i < 6; ++i ) outSceneRef.addImage(faces[i]);
-                outSceneRef.addBackground(new CubemapBackground(camera,
+                outSceneRef.addBackground(new CubeMapBackground(camera,
                     faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]));
+                outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
+            }
+            else if ( cmd.equals("backgroundspheremap") ) {
+                String[] path = {""};
+                String file = "../../spheremaps/courtyard.png";
+                if ( _CScanf.sscanf(javaLine, "%*s %511s", (Object)path) == 1 ) file = unquote(path[0]);
+                RGBAImageUncompressed ball;
+                try {
+                    ball = ImagePersistence.importRGBA(new File(resolveResource(file)));
+                }
+                catch ( Exception e ) {
+                    ball = null;
+                }
+                if ( ball == null || ball.getXSize() <= 0 || ball.getYSize() <= 0 ) {
+                    fail("ReaderMitScene: could not read the sphere map");
+                }
+                outSceneRef.addImage(ball);
+                outSceneRef.addBackground(new SphereMapBackground(camera, ball));
                 outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
             }
             else fail("ReaderMitScene: unsupported command");

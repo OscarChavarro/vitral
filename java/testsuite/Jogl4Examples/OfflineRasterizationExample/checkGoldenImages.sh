@@ -5,13 +5,20 @@
 # cpp/testsuite/OpenGL4Examples/OfflineRasterizationExample/goldenImages/<scheme>/<scene>.png.
 # The Java port has no golden images of its own.
 #
-# Usage: checkGoldenImages.sh [--jobs N] [--tolerance LEVELS] [--tolerated-pixels COUNT] [SCENE...]
+# The golden images are of the software renderer of Mesa (llvmpipe), which
+# gives the same pixels in any machine, so the checks use it too, also in a
+# display of a graphics card.
+#
+# Usage: checkGoldenImages.sh [--hardware] [--jobs N] [--tolerance LEVELS] [--tolerated-pixels COUNT]
+#                             [SCENE...]
+#   --hardware   use the driver of the display instead: some pixels of the
+#                silhouettes and the slopes of bump maps are not the golden ones
 #   --jobs N     renders that run at the same time (default: 8)
 #   --tolerance  largest difference of a color channel that passes (default:
-#                2, since drivers round differently)
+#                2, since the versions of the renderer round differently)
 #   --tolerated-pixels  pixels of an image that may differ by more than the
-#                tolerance (default: 10: the two ports round some silhouette
-#                and coincident-face pixels differently)
+#                tolerance (default: 2: the two ports round two silhouette
+#                pixels of the cow differently)
 #   SCENE        names of scenes without .ray (default: all of them)
 # Without a display it runs under xvfb-run, when there is one.
 set -euo pipefail
@@ -23,16 +30,18 @@ scene_dir="../../../../etc/geometry/mitscenes"
 golden_dir="../../../../cpp/testsuite/OpenGL4Examples/OfflineRasterizationExample/goldenImages"
 schemes=(constantAmbient none)
 
+hardware=false
 jobs=8
 tolerance=2
-tolerated_pixels=10
+tolerated_pixels=2
 scenes=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --hardware) hardware=true ;;
     --jobs) shift; jobs="$1" ;;
     --tolerance) shift; tolerance="$1" ;;
     --tolerated-pixels) shift; tolerated_pixels="$1" ;;
-    -h|--help) sed -n '2,16p' "${script_dir}/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,23p' "${script_dir}/$(basename "$0")" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 1 ;;
     *) scenes+=("$1") ;;
   esac
@@ -46,6 +55,11 @@ fi
 if [[ ! -d "${golden_dir}" ]]; then
   echo "The golden images of the C++ port are missing: ${golden_dir}" >&2
   exit 1
+fi
+
+if [[ "${hardware}" == false ]]; then
+  # The vendor is for the systems with several OpenGL libraries (libglvnd)
+  export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 fi
 
 # Built once by Gradle, then started without it
@@ -68,6 +82,10 @@ trap 'rm -rf "${log_dir}"' EXIT
 render() {
   local scheme="$1" scene="$2"
   local log="${LOG_DIR}/${scheme}-${scene}.log"
+  if [[ ! -f "${GOLDEN_DIR}/${scheme}/${scene}.png" ]]; then
+    echo "FAIL ${scheme} ${scene}: it has no golden image, make it in the C++ port with --update ${scene}"
+    return
+  fi
   # shellcheck disable=SC2086
   if ${LAUNCHER} java --add-exports=java.desktop/sun.awt=ALL-UNNAMED --add-opens=java.desktop/sun.awt=ALL-UNNAMED \
       -cp "${CLASS_PATH}" OfflineRasterizationExample --no-save \

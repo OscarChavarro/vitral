@@ -30,14 +30,26 @@ public class Jogl4ImageRenderer extends Jogl4Renderer {
 
     public static int activate(GL4 gl, Image img)
     {
+        return activate(gl, img, 0);
+    }
+
+    /**
+    The texture of the image, with its mipmap, is the one that the programs
+    read from a unit, which is left as the active one. It is made the first
+    time, and it lives until `unload`: for textures without their image in
+    memory, see `Jogl4ImageUploader`.
+    @return the identifier of the texture, or -1 if it can not be made
+    */
+    public static int activate(GL4 gl, Image img, int unit)
+    {
         if ( img instanceof RGBAImageCompressed ) {
-            return Jogl4RGBAImageCompressedRenderer.activate(gl, (RGBAImageCompressed)img);
+            return Jogl4RGBAImageCompressedRenderer.activate(gl, (RGBAImageCompressed)img, unit);
         }
         if ( img instanceof RGBAImageUncompressed ) {
-            return Jogl4RGBAImageUncompressedRenderer.activate(gl, (RGBAImageUncompressed)img);
+            return Jogl4RGBAImageUncompressedRenderer.activate(gl, (RGBAImageUncompressed)img, unit);
         }
         if ( img instanceof RGBImageUncompressed ) {
-            return Jogl4RGBImageUncompressedRenderer.activate(gl, (RGBImageUncompressed)img);
+            return Jogl4RGBImageUncompressedRenderer.activate(gl, (RGBImageUncompressed)img, unit);
         }
         return -1;
     }

@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.VSDKFatalException;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
+import vsdk.toolkit.environment.background.SphereMapBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
@@ -179,7 +180,7 @@ class ReaderMitSceneTest
         assertThat(bodies.get(2).getGeometry()).isInstanceOf(Cone.class);
         // `rotation 0 0.3 0` turns every later primitive about its own origin.
         expectGt(Math.abs(bodies.get(1).getRotation().get(0, 2)) + Math.abs(bodies.get(1).getRotation().get(2, 0)), 0.1);
-        assertThat(scene.getActiveBackground()).isInstanceOf(CubemapBackground.class);
+        assertThat(scene.getActiveBackground()).isInstanceOf(CubeMapBackground.class);
         // The six cubemap faces are scene resources.
         expectEq(6, scene.getImages().size());
     }
@@ -1014,5 +1015,23 @@ class ReaderMitSceneTest
         assertThat(scene.getSimpleBodies().get(1).getGeometry()).isInstanceOf(QuadMesh.class);
         expectDoubleEq(1.0, scene.getSimpleBodies().get(1).getMaterial().getDiffuse().r());
         expectDoubleEq(0.0, scene.getSimpleBodies().get(1).getMaterial().getDiffuse().g());
+    }
+
+    @Test
+    void SphereMapIsReadAsTheActiveBackground() throws Exception
+    {
+        // 1. Arrange
+        SimpleScene scene = new SimpleScene();
+        String path = VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/spheremap.ray";
+
+        // Action
+        new ReaderMitScene().importEnvironment(path, scene);
+
+        // Assert
+        assertThat(scene.getActiveBackground()).isInstanceOf(SphereMapBackground.class);
+        SphereMapBackground background = (SphereMapBackground)scene.getActiveBackground();
+        assertThat(scene.getImages()).hasSize(1);
+        assertThat(background.getImage()).isSameAs(scene.getImages().get(0));
+        expectEq(512, background.getImage().getXSize());
     }
 }

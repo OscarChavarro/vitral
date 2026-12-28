@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
@@ -13,13 +13,13 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.doom.DoomMapSurfaces;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomSkyFaces;
-import vsdk.toolkit.render.jogl.Jogl4CubemapBackgroundRenderer;
+import vsdk.toolkit.render.jogl.Jogl4CubeMapBackgroundRenderer;
 import vsdk.toolkit.render.jogl.doom.Jogl4DoomRenderer;
 
 /**
 A map that the viewer shows: the map and its things, its state, which does
 not change (the doors stay closed and the lifts up: there is no game), and
-what is drawn of it, as a chain of renderers: its sky, a `CubemapBackground`
+what is drawn of it, as a chain of renderers: its sky, a `CubeMapBackground`
 made from the sky texture (`DoomSkyFaces`), and then its surfaces with their
 images (`Jogl4DoomRenderer`, a chain of the walls, the floors and the
 ceilings, none of them movable nor outlined).
@@ -35,8 +35,8 @@ public class DoomMapScene
     private final DoomMapDynamicState state;
     private final Jogl4DoomRenderer renderer;
     private final DoomSkyFaces skyFaces;
-    private final CubemapBackground background;
-    private final Jogl4CubemapBackgroundRenderer backgroundRenderer;
+    private final CubeMapBackground background;
+    private final Jogl4CubeMapBackgroundRenderer backgroundRenderer;
 
     /**
     A list of flags, all of them false
@@ -63,11 +63,11 @@ public class DoomMapScene
         renderer = new Jogl4DoomRenderer(map, inMedia, state, noneOf(inMap.getSectors().size()),
             noneOf(inMap.getLines().size()), null);
         skyFaces = new DoomSkyFaces(inMedia.getSky(), inMedia.getPalette(), SKY_FACE_SIZE);
-        background = new CubemapBackground(camera, skyFaces.getFace(DoomSkyFaces.FRONT),
+        background = new CubeMapBackground(camera, skyFaces.getFace(DoomSkyFaces.FRONT),
             skyFaces.getFace(DoomSkyFaces.RIGHT), skyFaces.getFace(DoomSkyFaces.BACK),
             skyFaces.getFace(DoomSkyFaces.LEFT), skyFaces.getFace(DoomSkyFaces.DOWN),
             skyFaces.getFace(DoomSkyFaces.UP));
-        backgroundRenderer = new Jogl4CubemapBackgroundRenderer(background, renderer);
+        backgroundRenderer = new Jogl4CubeMapBackgroundRenderer(background, renderer);
     }
 
     public DoomMap getMap()

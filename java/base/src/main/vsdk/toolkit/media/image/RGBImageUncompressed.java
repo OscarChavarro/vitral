@@ -399,9 +399,19 @@ public class RGBImageUncompressed extends Image implements Cloneable
         return xSize*ySize*BYTES_PER_PIXEL;
     }
 
+    @Override
+    public int getBytesPerPixel()
+    {
+        return BYTES_PER_PIXEL;
+    }
+
     /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    @Override
     public ByteBuffer getRawImageDirectBuffer()
     {
+        if ( data == null ) {
+            return null;
+        }
 
 //#ifndef WITH_JAVA_DIRECT_BUFFERS
 //        return ByteBuffer.wrap(data);

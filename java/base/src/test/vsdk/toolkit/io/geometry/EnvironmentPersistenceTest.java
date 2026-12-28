@@ -13,7 +13,7 @@ import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
@@ -223,8 +223,8 @@ class EnvironmentPersistenceTest
         EnvironmentPersistence.importEnvironment(file, scene);
 
         // Assert
-        assertThat(scene.getActiveBackground()).isInstanceOf(CubemapBackground.class);
-        CubemapBackground cubemap = (CubemapBackground)scene.getActiveBackground();
+        assertThat(scene.getActiveBackground()).isInstanceOf(CubeMapBackground.class);
+        CubeMapBackground cubemap = (CubeMapBackground)scene.getActiveBackground();
         for ( int i = 0; i < 6; i++ ) {
             assertThat(cubemap.getImages()[i]).isNotNull();
             assertThat(cubemap.getImages()[i].getXSize()).isGreaterThan(0);

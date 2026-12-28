@@ -5,13 +5,13 @@ import android.opengl.GLES10;
 
 // VSDK classes
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.environment.CubemapBackground;
+import vsdk.toolkit.environment.CubeMapBackground;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
-public class AndroidGLES10CubemapBackgroundRenderer extends 
+public class AndroidGLES10CubeMapBackgroundRenderer extends 
     AndroidGLES10BackgroundRenderer {
 
-    public static void draw(CubemapBackground background) {
+    public static void draw(CubeMapBackground background) {
         //- General setup -----------------------------------------------------
         RGBAImageUncompressed images[] = background.getImages();
 

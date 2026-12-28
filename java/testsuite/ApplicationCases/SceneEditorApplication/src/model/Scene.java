@@ -22,7 +22,7 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraSnapshot;
 import vsdk.toolkit.environment.background.Background;
 import vsdk.toolkit.environment.background.SimpleBackground;
-import vsdk.toolkit.environment.background.CubemapBackground;
+import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.background.FixedBackground;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.RayHit;
@@ -49,7 +49,7 @@ public class Scene
 
     //- 3. Background ------------------------------------------------------
     private SimpleBackground simpleBackground;
-    private CubemapBackground cubemapBackground;
+    private CubeMapBackground cubeMapBackground;
     private FixedBackground fixedBackground;
     private int selectedBackground;
 
@@ -98,7 +98,7 @@ public class Scene
         simpleBackground = new SimpleBackground();
         simpleBackground.setColor(0.49, 0.49, 0.49);
 
-        cubemapBackground = null;
+        cubeMapBackground = null;
         fixedBackground = null;
 
         selectedBackground = 0;
@@ -155,8 +155,8 @@ public class Scene
                         new File("../../../../etc/cubemaps/dorise1/entorno5.jpg"));
             System.out.println(" OK!");
 
-            cubemapBackground = 
-                new CubemapBackground(camera, 
+            cubeMapBackground =
+                new CubeMapBackground(camera,
                                       front, right, back, left, down, up);
         }
         catch (Exception e) {
@@ -292,12 +292,12 @@ public class Scene
         currentBackground = simpleBackground;
         switch ( selectedBackground ) {
           case 2:
-            if ( cubemapBackground == null ) {
+            if ( cubeMapBackground == null ) {
                 buildCubemap();
             }
-            if ( cubemapBackground != null ) {
-                cubemapBackground.setCamera(activeCamera);
-                currentBackground = cubemapBackground;
+            if ( cubeMapBackground != null ) {
+                cubeMapBackground.setCamera(activeCamera);
+                currentBackground = cubeMapBackground;
             }
             break;
           case 1:
@@ -356,7 +356,7 @@ public class Scene
 
         camera = scene.getActiveCamera();
         activeCamera = camera;
-        cubemapBackground = null;
+        cubeMapBackground = null;
         fixedBackground = null;
         importedMitScene = true;
         importedSceneBackground = !scene.getBackgrounds().isEmpty();
@@ -412,7 +412,7 @@ public class Scene
         if ( scene.getBackgrounds().size() > backgroundsBefore ) {
             // The importer made it the active one
             importedSceneBackground = true;
-            if ( scene.getActiveBackground() instanceof CubemapBackground cubemap ) {
+            if ( scene.getActiveBackground() instanceof CubeMapBackground cubemap ) {
                 cubemap.setCamera(activeCamera);
             }
         }
@@ -523,11 +523,11 @@ public class Scene
         }
         else switch ( selectedBackground ) {
           case 2:
-            if ( cubemapBackground == null ) {
+            if ( cubeMapBackground == null ) {
                 buildCubemap();
             }
-            if ( cubemapBackground != null ) {
-                activeBackground = cubemapBackground;
+            if ( cubeMapBackground != null ) {
+                activeBackground = cubeMapBackground;
             }
             else {
                 activeBackground = simpleBackground;
@@ -608,9 +608,9 @@ public class Scene
         return simpleBackground;
     }
 
-    public CubemapBackground getCubemapBackground()
+    public CubeMapBackground getCubeMapBackground()
     {
-        return cubemapBackground;
+        return cubeMapBackground;
     }
 
     public FixedBackground getFixedBackground()

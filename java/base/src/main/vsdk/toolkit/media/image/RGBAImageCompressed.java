@@ -134,8 +134,12 @@ public class RGBAImageCompressed extends Image implements Cloneable
     }
 
     /// BORROW (return): array of this image; valid until it changes or ends.
+    @Override
     public ByteBuffer getRawImageDirectBuffer()
     {
+        if ( directData == null ) {
+            return null;
+        }
         directData.rewind();
         return directData;
     }

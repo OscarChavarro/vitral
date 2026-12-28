@@ -15,6 +15,15 @@ public class NormalMap extends MediaEntity
 {
     @Serial private static final long serialVersionUID = 20061220L;
 
+    /// How a component of a normal, from -1 to 1, is kept in a byte
+    public enum ColorEncoding {
+        /// From 0 to 255, rounded down: 0 is 127, a little less than its place
+        FULL_RANGE,
+        /// From 1 to 255, around 128: 0 is 128, as in the maps of normals for the register
+        /// combiners and the texture combiners (`GL_DOT3_RGB`) of the first graphics cards
+        CENTERED
+    }
+
     private int xSize;
     private int ySize;
     // Three values (x, y, z) per texel, row by row
@@ -168,6 +177,12 @@ public class NormalMap extends MediaEntity
     /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImage()
     {
+        return exportToRgbImage(ColorEncoding.FULL_RANGE);
+    }
+
+    /// OWN (return): new object; the caller holds it.
+    public RGBImageUncompressed exportToRgbImage(ColorEncoding encoding)
+    {
         /// OWN: used only in this method, returned to the caller.
         RGBImageUncompressed output = new RGBImageUncompressed();
 
@@ -185,6 +200,13 @@ public class NormalMap extends MediaEntity
             for ( x = 0; x < xSize; x++ ) {
                 n = getNormal(x, y);
                 n = n.normalized();
+                if ( encoding == ColorEncoding.CENTERED ) {
+                    output.putPixel(x, y,
+                        (byte)(int)(n.x() * 127.0 + 128.0),
+                        (byte)(int)(n.y() * 127.0 + 128.0),
+                        (byte)(int)(n.z() * 127.0 + 128.0));
+                    continue;
+                }
                 Vector3Dd mapped = new Vector3Dd((n.x()+1)/2, (n.y()+1)/2, (n.z()+1)/2);
 
                 rr = (int)(mapped.x() * 255.0);
@@ -324,8 +346,49 @@ public class NormalMap extends MediaEntity
         return output;
     }
 
+    /// The normal of a pixel, from the heights of its two neighbors in each direction
+    /// BORROW: `heightsRef`: valid during the call.
+    private static Vector3Dd computeBumpNormal(IndexedColorImageUncompressed heightsRef,
+        int left, int right, int above, int below, int u, int v, Vector3Dd scale)
+    {
+        int a = heightsRef.getPixel(right, v);
+        int b = heightsRef.getPixel(left, v);
+        int c = heightsRef.getPixel(u, below);
+        int d = heightsRef.getPixel(u, above);
+
+        Vector3Dd df_du = new Vector3Dd(2, 0, ((double)(a - b)) / 255.0);
+        Vector3Dd df_dv = new Vector3Dd(0, 2, ((double)(d - c)) / 255.0);
+
+        Vector3Dd normal = df_du.crossProduct(df_dv);
+
+        // Scale the `normal` vector relative to the `scale` vector
+        return new Vector3Dd(
+            normal.x() * scale.x(),
+            normal.y() * scale.y(),
+            normal.z() * scale.z()
+        ).normalized();
+    }
+
     /// BORROW: `inBumpmapRef`: valid during the call.
     public Vector3Dd importBumpMap(IndexedColorImageUncompressed inBumpmapRef, Vector3Dd inScale)
+    {
+        return importBumpMap(inBumpmapRef, inScale, false);
+    }
+
+    /**
+    The normals of an image of heights, from the difference between the two
+    neighbors of each pixel: with a scale of (2s, 2s, 1), a difference of 1
+    (0 to 255) gives a slope of s
+    @param inScale one with a component that is not positive is replaced by
+    the proportions of the image
+    @param repeated true for heights that repeat without a seam, as the ones
+    of a texture with `GL_REPEAT`: the neighbors of the last column (or row)
+    are in the first one. If false, the borders copy the normals beside them
+    @return the scale used
+    */
+    /// BORROW: `inBumpmapRef`: valid during the call.
+    public Vector3Dd importBumpMap(IndexedColorImageUncompressed inBumpmapRef, Vector3Dd inScale,
+        boolean repeated)
     {
         //-------------------------------------------------------------------
         int xxSize = inBumpmapRef.getXSize();
@@ -346,6 +409,17 @@ public class NormalMap extends MediaEntity
         bumpMapScale = Vector3Dd.copyOf(scale);
         init(xxSize, yySize);
 
+        if ( repeated ) {
+            for ( int v = 0; v < yySize; v++ ) {
+                for ( int u = 0; u < xxSize; u++ ) {
+                    putNormal(u, v, computeBumpNormal(inBumpmapRef,
+                        positiveMod(u - 1, xxSize), positiveMod(u + 1, xxSize),
+                        positiveMod(v - 1, yySize), positiveMod(v + 1, yySize), u, v, scale));
+                }
+            }
+            return scale;
+        }
+
         if ( xxSize < 3 || yySize < 3 ) {
             // There are no inner pixels with derivatives: the map is flat
             for ( int i = 0; i < xxSize; i++ ) {
@@ -357,30 +431,11 @@ public class NormalMap extends MediaEntity
         }
 
         //- 2. Calculate the partial derivatives inside the image ----------
-        Vector3Dd normal;
-        int a, b, c, d;
         int u, v;
 
         for( u = 1; u < xxSize - 1; u++ ) {
             for( v = 1; v < yySize - 1; v++ ) {
-                a = inBumpmapRef.getPixel(u+1, v);
-                b = inBumpmapRef.getPixel(u-1, v);
-                c = inBumpmapRef.getPixel(u, v+1);
-                d = inBumpmapRef.getPixel(u, v-1);
-
-                Vector3Dd df_du = new Vector3Dd(2, 0, ((double)(a - b)) / 255.0);
-                Vector3Dd df_dv = new Vector3Dd(0, 2, ((double)(d - c)) / 255.0);
-
-                normal = df_du.crossProduct(df_dv);
-
-                // Scale the `normal` vector relative to the `inOutScale` vector
-                normal = new Vector3Dd(
-                    normal.x() * scale.x(),
-                    normal.y() * scale.y(),
-                    normal.z() * scale.z()
-                ).normalized();
-
-                putNormal(u, v, normal);
+                putNormal(u, v, computeBumpNormal(inBumpmapRef, u - 1, u + 1, v - 1, v + 1, u, v, scale));
             }
         }
 

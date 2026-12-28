@@ -6,6 +6,7 @@ package vsdk.toolkit.media.image;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import java.io.Serial;
+import java.nio.ByteBuffer;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.VSDK;
@@ -81,6 +82,43 @@ public abstract class Image extends MediaEntity
     @return current image height in pixels
     */
     public abstract int getYSize();
+
+    /**
+    How many bytes each pixel has in the buffer of `getRawImageDirectBuffer`:
+    1 for `IndexedColorImageUncompressed`, 2 for
+    `GrayAlphaImageUncompressed`, 3 for `RGBImageUncompressed` and 4 for
+    `RGBAImageUncompressed`.
+    @return the bytes of a pixel, or 0 if the image does not keep its pixels
+    as whole bytes (i.e. the compressed ones)
+    */
+    public int getBytesPerPixel()
+    {
+        return 0;
+    }
+
+    /**
+    Tells the order of the rows in the buffer of `getRawImageDirectBuffer`.
+    The images of colors begin with the bottom row, as OpenGL expects, and
+    `IndexedColorImageUncompressed` begins with the top one.
+    @return true if the first row in memory is the top one (y = 0)
+    */
+    public boolean isRawImageFromTop()
+    {
+        return false;
+    }
+
+    /**
+    The buffer of the image itself, without copying it, to read or modify many
+    pixels at once. It is the way to handle an image whose class is not
+    known, together with `getBytesPerPixel` and `isRawImageFromTop`.
+    @return the buffer, at its first byte, or null if the image is empty or it
+    has no array of bytes
+    */
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    public ByteBuffer getRawImageDirectBuffer()
+    {
+        return null;
+    }
 
     /**
     Given an image position inside its current boundaries and an RGBPixel,
