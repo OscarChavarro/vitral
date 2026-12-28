@@ -106,6 +106,10 @@ export class RGBImageUncompressed extends Image implements Cloneable {
         }
         return v;
     }
+    public override getBytesPerPixel(): number {
+        return 3;
+    }
+
     public getXSize(): number {
         return this.xSize;
     }
@@ -124,7 +128,7 @@ export class RGBImageUncompressed extends Image implements Cloneable {
         return Math.imul(Math.imul(this.xSize, this.ySize), 3);
     }
     /// BORROW (return): storage of this object, or null; valid until it changes its size or ends
-    public getRawImageDirectBuffer(): Uint8Array {
+    public override getRawImageDirectBuffer(): Uint8Array {
         return this.data!;
     }
     /// BORROW: `dataRef`: valid during the call

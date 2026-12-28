@@ -7,7 +7,12 @@ import { RGBAImageUncompressed } from "./RGBAImageUncompressed.js";
 import { IndexedColorImageUncompressed } from "./IndexedColorImageUncompressed.js";
 import { byte, javaIntCast, positiveMod } from "./_pixel.js";
 import { VSDK } from "../../common/VSDK.js";
+export enum ColorEncoding {
+    FULL_RANGE,
+    CENTERED,
+}
 export class NormalMap extends MediaEntity {
+    public static readonly ColorEncoding = ColorEncoding;
     private xSize = 0;
     private ySize = 0;
     // Three values (x, y, z) per texel, row by row
@@ -107,18 +112,21 @@ export class NormalMap extends MediaEntity {
         );
     }
 
-    private map(n: Vector3Dd): [number, number, number] {
+    private map(n: Vector3Dd, encoding = ColorEncoding.FULL_RANGE): [number, number, number] {
         const q = n.normalized();
+        if (encoding === ColorEncoding.CENTERED) {
+            return [byte(q.x() * 127 + 128), byte(q.y() * 127 + 128), byte(q.z() * 127 + 128)];
+        }
         return [byte((q.x() + 1) * 127.5), byte((q.y() + 1) * 127.5), byte((q.z() + 1) * 127.5)];
     }
 
     /// OWN (return): new object; the caller owns it
-    public exportToRgbImage(): RGBImageUncompressed {
+    public exportToRgbImage(encoding = ColorEncoding.FULL_RANGE): RGBImageUncompressed {
         /// OWN: returned to the caller
         const o = new RGBImageUncompressed();
         o.init(this.xSize, this.ySize);
         for (let y = 0; y < this.ySize; y++)
-            for (let x = 0; x < this.xSize; x++) o.putPixel(x, y, ...this.map(this.getNormal(x, y)!));
+            for (let x = 0; x < this.xSize; x++) o.putPixel(x, y, ...this.map(this.getNormal(x, y)!, encoding));
         return o;
     }
 
@@ -159,7 +167,7 @@ export class NormalMap extends MediaEntity {
     }
 
     /// BORROW: `inputRef`: valid during the call
-    public importBumpMap(inputRef: IndexedColorImageUncompressed, scale: Vector3Dd): Vector3Dd {
+    public importBumpMap(inputRef: IndexedColorImageUncompressed, scale: Vector3Dd, repeated = false): Vector3Dd {
         const w = inputRef.getXSize(),
             h = inputRef.getYSize();
         if (scale.x() < VSDK.EPSILON || scale.y() < VSDK.EPSILON || scale.z() < VSDK.EPSILON) {
@@ -168,24 +176,33 @@ export class NormalMap extends MediaEntity {
         }
         this.bumpMapScale = Vector3Dd.copyOf(scale);
         this.init(w, h);
-        if (w < 3 || h < 3) {
+        if (!repeated && (w < 3 || h < 3)) {
             // There are no inner pixels with derivatives: the map is flat
             for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) this.putNormal(i, j, new Vector3Dd(0, 0, 1));
             return scale;
         }
-        for (let u = 1; u < w - 1; u++)
-            for (let v = 1; v < h - 1; v++) {
+        const border = repeated ? 0 : 1;
+        for (let u = border; u < w - border; u++)
+            for (let v = border; v < h - border; v++) {
                 const n = new Vector3Dd(
                     2,
                     0,
-                    (inputRef.getPixel(u + 1, v) - inputRef.getPixel(u - 1, v)) / 255,
-                ).crossProduct(new Vector3Dd(0, 2, (inputRef.getPixel(u, v - 1) - inputRef.getPixel(u, v + 1)) / 255));
+                    (inputRef.getPixel(positiveMod(u + 1, w), v) - inputRef.getPixel(positiveMod(u - 1, w), v)) / 255,
+                ).crossProduct(
+                    new Vector3Dd(
+                        0,
+                        2,
+                        (inputRef.getPixel(u, positiveMod(v - 1, h)) - inputRef.getPixel(u, positiveMod(v + 1, h))) /
+                            255,
+                    ),
+                );
                 this.putNormal(
                     u,
                     v,
                     new Vector3Dd(n.x() * scale.x(), n.y() * scale.y(), n.z() * scale.z()).normalized(),
                 );
             }
+        if (repeated) return scale;
         for (let u = 0; u < w; u++) {
             this.putNormal(u, 0, this.getNormal(u, 1)!);
             this.putNormal(u, h - 2, this.getNormal(u, h - 3)!);

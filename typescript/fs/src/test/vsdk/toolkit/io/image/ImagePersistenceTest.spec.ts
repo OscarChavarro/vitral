@@ -6,7 +6,7 @@ import { ByteArrayOutputStream } from "@vitral/base/java/io/ByteArrayOutputStrea
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
 import { IndexedColorImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/IndexedColorImageUncompressed";
 import { RGBAImageCompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageCompressed";
-import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
+import { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
 import { RGBAPixel } from "@vitral/base/vsdk/toolkit/media/image/RGBAPixel";
 import { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/palette/RGBColorPalette";
 import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
@@ -259,6 +259,50 @@ describe("ImagePersistenceTest", () => {
                 ImageNotRecognizedException,
             );
         }
+    });
+
+    it("given_compressedDds_when_importingRgba_then_itsFirstRowIsTheFirstOneInMemory", () => {
+        // 1. Arrange: the first row of the block has its first color, red, and the others the second one, blue
+        const blocks = Uint8Array.of(0x00, 0xf8, 0x1f, 0x00, 0x00, 0x55, 0x55, 0x55);
+        const dds = file("rows.dds", concatenated(ddsHeader(), blocks));
+
+        // Action
+        const image = ImagePersistence.importRGBA(dds)!;
+
+        // Assert
+        expect(image.getXSize()).toBe(4);
+        expect(image.getYSize()).toBe(4);
+        expect([...image.getRawImageDirectBuffer().slice(0, 4)]).toEqual([255, 0, 0, 255]);
+        expect([...image.getRawImageDirectBuffer().slice(16, 20)]).toEqual([0, 0, 255, 255]);
+        // The C++ port gives null
+        expect(() => ImagePersistence.importRGBA(new File(path.join(temporary, "missing.dds")))).toThrow(
+            ImageNotRecognizedException,
+        );
+    });
+
+    it("given_ddsOfPlainColorsOrGrays_when_importing_then_isNotCompressed", () => {
+        // 1. Arrange: 2 x 1 pixels of blue, green, red and alpha, and of 8 bits
+        const colors = ddsHeader();
+        colors[12] = 1;
+        colors[16] = 2;
+        colors[80] = 0x41;
+        const grays = colors.slice();
+        colors[88] = 32;
+        colors[94] = 0xff;
+        colors[97] = 0xff;
+        colors[100] = 0xff;
+        colors[107] = 0xff;
+        grays[88] = 8;
+        const data = Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8);
+
+        // Action
+        const color = ImagePersistence.importImage(file("colors.dds", concatenated(colors, data)));
+        const gray = ImagePersistence.importRGBA(file("grays.dds", concatenated(grays, data)))!;
+
+        // Assert
+        expect(color).toBeInstanceOf(RGBAImageUncompressed);
+        expect([...color.getRawImageDirectBuffer()!]).toEqual([3, 2, 1, 4, 7, 6, 5, 8]);
+        expect([...gray.getRawImageDirectBuffer()]).toEqual([1, 1, 1, 255, 2, 2, 2, 255]);
     });
 
     it("given_image_when_exportingBmp_then_writesItsRowsFromTheBottomPaddedTo4Bytes", () => {

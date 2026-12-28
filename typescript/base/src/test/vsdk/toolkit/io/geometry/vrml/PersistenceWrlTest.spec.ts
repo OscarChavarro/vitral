@@ -8,7 +8,7 @@ import { ArrayList } from "java/util/ArrayList.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
 import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
 import type { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { CubemapBackground } from "vsdk/toolkit/environment/background/CubemapBackground.js";
+import { CubeMapBackground } from "vsdk/toolkit/environment/background/CubeMapBackground.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import type { Image } from "vsdk/toolkit/media/image/Image.js";
 import { PersistenceWrl } from "vsdk/toolkit/io/geometry/vrml/PersistenceWrl.js";
@@ -294,9 +294,9 @@ class PersistenceWrlTest {
             ),
         ).toBe(true);
         expect(diagnostics.size(), String(PersistenceWrlTest.diagnosticsText(diagnostics))).toEqual(0);
-        let cubemap: CubemapBackground | null =
-            scene.getActiveBackground() instanceof CubemapBackground
-                ? (scene.getActiveBackground() as CubemapBackground)
+        let cubemap: CubeMapBackground | null =
+            scene.getActiveBackground() instanceof CubeMapBackground
+                ? (scene.getActiveBackground() as CubeMapBackground)
                 : null;
         expect(cubemap).not.toBeNull();
         expect(scene.getImages().size()).toEqual(6);

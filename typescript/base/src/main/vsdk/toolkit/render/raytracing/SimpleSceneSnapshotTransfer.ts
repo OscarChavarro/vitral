@@ -8,7 +8,8 @@ import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { CircularArrayList } from "../../common/dataStructures/CircularArrayList.js";
 import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { CubemapBackground } from "../../environment/background/CubemapBackground.js";
+import { CubeMapBackground } from "../../environment/background/CubeMapBackground.js";
+import { SphereMapBackground } from "../../environment/background/SphereMapBackground.js";
 import { FixedBackground } from "../../environment/background/FixedBackground.js";
 import { SimpleBackground } from "../../environment/background/SimpleBackground.js";
 import { Camera } from "../../environment/camera/Camera.js";
@@ -155,7 +156,8 @@ function sceneTransfer(): ObjectGraphTransfer {
             SpotLight,
             SimpleBackground,
             FixedBackground,
-            CubemapBackground,
+            CubeMapBackground,
+            SphereMapBackground,
             // Geometries
             Sphere,
             Cone,
@@ -274,9 +276,9 @@ export function allocateSimpleSceneSnapshotIn(snapshotRef: SimpleSceneSnapshot, 
     }
     /// BORROW: result of `SimpleSceneSnapshot.getBackground`; valid in this function
     const backgroundRef = snapshotRef.getBackground();
-    if (backgroundRef instanceof FixedBackground) {
+    if (backgroundRef instanceof FixedBackground || backgroundRef instanceof SphereMapBackground) {
         moveIn(backgroundRef.getImage(), allocatorRef);
-    } else if (backgroundRef instanceof CubemapBackground) {
+    } else if (backgroundRef instanceof CubeMapBackground) {
         /// BORROW: element of `backgroundRef.getImages()`; valid in this function
         for (const imageRef of backgroundRef.getImages()) {
             moveIn(imageRef, allocatorRef);

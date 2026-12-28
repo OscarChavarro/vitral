@@ -162,7 +162,15 @@ export const ENTITY_ACCESSORS: Readonly<
         getters: ["SizeInBytes:int"],
         setters: ["ControlSpecifications:java.util.List"],
     },
-    CubemapBackground: {
+    SphereMapBackground: {
+        getters: ["SizeInBytes:int"],
+        setters: [
+            "Camera:vsdk.toolkit.environment.camera.Camera",
+            "ControlSpecifications:java.util.List",
+            "Image:vsdk.toolkit.media.image.RGBAImageUncompressed",
+        ],
+    },
+    CubeMapBackground: {
         getters: ["SizeInBytes:int"],
         setters: ["Camera:vsdk.toolkit.environment.camera.Camera", "ControlSpecifications:java.util.List"],
     },

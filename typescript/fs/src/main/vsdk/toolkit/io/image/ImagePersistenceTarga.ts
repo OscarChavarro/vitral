@@ -1,20 +1,22 @@
-import { BufferedInputStream } from "@vitral/base/java/io/BufferedInputStream";
-import { DataInputStream } from "@vitral/base/java/io/DataInputStream";
+import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
+import { ImageOperations } from "@vitral/base/vsdk/toolkit/media/image/ImageOperations";
+import { FilePersistenceElement } from "../FilePersistenceElement.js";
+import type { InputStream } from "@vitral/base/java/io/InputStream";
 import { IOException } from "@vitral/base/java/io/IOException";
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
 import { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
 import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import type { File } from "../../../../java/io/File.js";
-import { FileInputStream } from "../../../../java/io/FileInputStream.js";
+
 import { ImagePersistenceFileHelper } from "./ImagePersistenceFileHelper.js";
 
 /**
 The ImagePersistenceTarga class reads targa images (the image files with .tga
-extension) of true color, with 24 or 32 bits by pixel, uncompressed or run
+extension) of gray levels with 8 or 16 bits, or true color with 24 or 32 bits by pixel, uncompressed or run
 length encoded. Their rows are stored from the bottom of the image, unless
 the image descriptor tells that they start at its top. The images with color
-maps (in their true color images, the map is skipped) and the gray scale
-ones are not supported.
+maps (in their true color images, the map is skipped) are not supported.
 */
 export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
     private static readonly TYPE_COLOR_MAPPED = 1;
@@ -57,59 +59,64 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
 
     private open(srcFile: File): void {
         const name = srcFile.getPath().toString();
-        const dis = new DataInputStream(new BufferedInputStream(new FileInputStream(srcFile), 8192));
+        const dis = FilePersistenceElement.open(srcFile);
         try {
-            this.idLength = dis.readUnsignedByte();
-            this.colorMapType = dis.readUnsignedByte();
-            this.imageType = dis.readUnsignedByte();
-            this.cMapStart = ImagePersistenceTarga.readShortLE(dis);
-            this.cMapLength = ImagePersistenceTarga.readShortLE(dis);
-            this.cMapDepth = dis.readUnsignedByte();
-            this.xOffset = ImagePersistenceTarga.readShortLE(dis);
-            this.yOffset = ImagePersistenceTarga.readShortLE(dis);
-            this.xSize = ImagePersistenceTarga.readShortLE(dis);
-            this.ySize = ImagePersistenceTarga.readShortLE(dis);
-            this.pixelDepth = dis.readUnsignedByte();
-            this.imageDescriptor = dis.readUnsignedByte();
-
-            switch (this.imageType) {
-                case ImagePersistenceTarga.TYPE_TRUE_COLOR:
-                case ImagePersistenceTarga.TYPE_RLE_TRUE_COLOR:
-                    break;
-                case ImagePersistenceTarga.TYPE_COLOR_MAPPED:
-                case ImagePersistenceTarga.TYPE_RLE_COLOR_MAPPED:
-                    throw new ImageNotRecognizedException("Cannot load images with color map", name);
-                case ImagePersistenceTarga.TYPE_GRAY_SCALE:
-                case ImagePersistenceTarga.TYPE_RLE_GRAY_SCALE:
-                    throw new ImageNotRecognizedException("Cannot load gray scale images", name);
-                default:
-                    throw new ImageNotRecognizedException("Image type not recognized: " + this.imageType, name);
-            }
-            if (this.pixelDepth !== 24 && this.pixelDepth !== 32) {
-                throw new ImageNotRecognizedException(
-                    "Cannot load images of " + this.pixelDepth + " bits by pixel",
-                    name,
-                );
-            }
-
-            // The identification text and the color map are skipped
-            const colorMapBytes = this.colorMapType === 0 ? 0 : this.cMapLength * Math.trunc((this.cMapDepth + 7) / 8);
-            dis.readFully(new Uint8Array(this.idLength + colorMapBytes));
-
-            this.pixels = new Int8Array(this.xSize * this.ySize * this.bytesPerPixel());
-            if (this.imageType === ImagePersistenceTarga.TYPE_TRUE_COLOR) {
-                this.readUncompressed(dis, this.pixels);
-            } else {
-                this.readRunLength(dis, this.pixels);
-            }
+            this.read(dis, name);
         } finally {
             dis.close();
         }
     }
 
-    private static readShortLE(dis: DataInputStream): number {
-        const low = dis.readUnsignedByte();
-        return low | (dis.readUnsignedByte() << 8);
+    private read(dis: PersistenceElement, name: string): void {
+        this.idLength = dis.readUInt8();
+        this.colorMapType = dis.readUInt8();
+        this.imageType = dis.readUInt8();
+        this.cMapStart = dis.readUInt16LE();
+        this.cMapLength = dis.readUInt16LE();
+        this.cMapDepth = dis.readUInt8();
+        this.xOffset = dis.readUInt16LE();
+        this.yOffset = dis.readUInt16LE();
+        this.xSize = dis.readUInt16LE();
+        this.ySize = dis.readUInt16LE();
+        this.pixelDepth = dis.readUInt8();
+        this.imageDescriptor = dis.readUInt8();
+
+        switch (this.imageType) {
+            case ImagePersistenceTarga.TYPE_TRUE_COLOR:
+            case ImagePersistenceTarga.TYPE_RLE_TRUE_COLOR:
+                break;
+            case ImagePersistenceTarga.TYPE_COLOR_MAPPED:
+            case ImagePersistenceTarga.TYPE_RLE_COLOR_MAPPED:
+                throw new ImageNotRecognizedException("Cannot load images with color map", name);
+            case ImagePersistenceTarga.TYPE_GRAY_SCALE:
+            case ImagePersistenceTarga.TYPE_RLE_GRAY_SCALE:
+                break;
+            default:
+                throw new ImageNotRecognizedException("Image type not recognized: " + this.imageType, name);
+        }
+        const gray =
+            this.imageType === ImagePersistenceTarga.TYPE_GRAY_SCALE ||
+            this.imageType === ImagePersistenceTarga.TYPE_RLE_GRAY_SCALE;
+        if (gray ? this.pixelDepth !== 8 && this.pixelDepth !== 16 : this.pixelDepth !== 24 && this.pixelDepth !== 32) {
+            throw new ImageNotRecognizedException("Cannot load images of " + this.pixelDepth + " bits by pixel", name);
+        }
+
+        // The identification text and the color map are skipped
+        const colorMapBytes = this.colorMapType === 0 ? 0 : this.cMapLength * Math.trunc((this.cMapDepth + 7) / 8);
+        const skip = this.idLength + colorMapBytes;
+        dis.readBytes(new Uint8Array(skip), 0, skip);
+        if (this.xSize * this.ySize * this.bytesPerPixel() > 0x7fffffff)
+            throw new ImageNotRecognizedException("Image too large", name);
+
+        this.pixels = new Int8Array(this.xSize * this.ySize * this.bytesPerPixel());
+        if (
+            this.imageType === ImagePersistenceTarga.TYPE_TRUE_COLOR ||
+            this.imageType === ImagePersistenceTarga.TYPE_GRAY_SCALE
+        ) {
+            this.readUncompressed(dis, this.pixels);
+        } else {
+            this.readRunLength(dis, this.pixels);
+        }
     }
 
     private bytesPerPixel(): number {
@@ -120,14 +127,15 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
     Reads a pixel, stored as blue, green, red (and alpha) bytes, as red,
     green, blue (and alpha).
     */
-    private static readPixel(dis: DataInputStream, pixel: Int8Array): void {
-        dis.readFully(new Uint8Array(pixel.buffer));
+    private static readPixel(dis: PersistenceElement, pixel: Int8Array): void {
+        dis.readBytes(new Uint8Array(pixel.buffer), 0, pixel.length);
+        if (pixel.length < 3) return;
         const blue = pixel[0]!;
         pixel[0] = pixel[2]!;
         pixel[2] = blue;
     }
 
-    private readUncompressed(dis: DataInputStream, pixels: Int8Array): void {
+    private readUncompressed(dis: PersistenceElement, pixels: Int8Array): void {
         const pixel = new Int8Array(this.bytesPerPixel());
         for (let p = 0; p < this.xSize * this.ySize; p++) {
             ImagePersistenceTarga.readPixel(dis, pixel);
@@ -139,12 +147,12 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
     Reads packets of up to 128 pixels, given by a header byte with the count
     minus one, followed by a pixel that is repeated or by its pixels.
     */
-    private readRunLength(dis: DataInputStream, pixels: Int8Array): void {
+    private readRunLength(dis: PersistenceElement, pixels: Int8Array): void {
         const pixel = new Int8Array(this.bytesPerPixel());
         const count = this.xSize * this.ySize;
         let p = 0;
         while (p < count) {
-            const header = dis.readUnsignedByte();
+            const header = dis.readUInt8();
             const length = (header & ~ImagePersistenceTarga.REPEATED_PACKET) + 1;
             const repeated = (header & ImagePersistenceTarga.REPEATED_PACKET) !== 0;
             if (repeated) {
@@ -222,7 +230,7 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
     }
 
     /** Java's `open`, with `IOException` reported as an unrecognized image. */
-    private openOrReport(inFileFd: File): Int8Array {
+    private openOrReport(inFileFd: File): void {
         try {
             this.open(inFileFd);
         } catch (ioe) {
@@ -234,46 +242,147 @@ export class ImagePersistenceTarga extends ImagePersistenceFileHelper {
             }
             throw ioe;
         }
-        return this.pixels!;
     }
 
-    public override importRGBFromFile(inFileFd: File): RGBImageUncompressed {
-        const pixels = this.openOrReport(inFileFd);
-
-        const img = new RGBImageUncompressed();
-        img.init(this.xSize, this.ySize);
-        let i = 0;
-        for (let row = 0; row < this.ySize; row++) {
-            for (let x = 0; x < this.xSize; x++) {
-                img.putPixel(x, this.imageRow(row), pixels[i]! & 0xff, pixels[i + 1]! & 0xff, pixels[i + 2]! & 0xff);
-                i += this.bytesPerPixel();
+    /** Java's `readOrReport`: a cut image is an unrecognized one too. */
+    private readOrReport(elementRef: PersistenceElement, name: string): void {
+        try {
+            this.read(elementRef, name);
+        } catch (ioe) {
+            if (ioe instanceof IOException) {
+                throw new ImageNotRecognizedException("I/O Error while reading the image: " + name, null);
             }
+            throw ioe;
         }
+    }
+
+    /** The rows of the file, in the order of the memory of the image, which has the same pixels */
+    private copyRows(imageRef: Image): void {
+        const rowSize = this.xSize * this.bytesPerPixel();
+        const target = imageRef.getRawImageDirectBuffer();
+        if (target === null || rowSize === 0) {
+            return;
+        }
+        const pixels = this.pixels!;
+        const fromTop = (this.imageDescriptor & ImagePersistenceTarga.TOP_ORIGIN) !== 0;
+        if (fromTop === imageRef.isRawImageFromTop()) {
+            target.set(pixels);
+            return;
+        }
+        for (let row = 0; row < this.ySize; row++) {
+            target.set(pixels.subarray(row * rowSize, (row + 1) * rowSize), (this.ySize - 1 - row) * rowSize);
+        }
+    }
+
+    private createImage(): Image {
+        const img = ImageOperations.createImage(this.bytesPerPixel(), this.xSize, this.ySize)!;
+        this.copyRows(img);
         return img;
     }
 
-    /** The images of 24 bits by pixel are opaque. */
-    public override importRGBAFromFile(inFileFd: File): RGBAImageUncompressed {
-        const pixels = this.openOrReport(inFileFd);
-
-        const img = new RGBAImageUncompressed();
+    private createRGB(): RGBImageUncompressed {
+        const img = new RGBImageUncompressed();
         img.init(this.xSize, this.ySize);
+        const length = this.bytesPerPixel();
+        if (length === 3) {
+            this.copyRows(img);
+            return img;
+        }
+        const pixels = this.pixels!;
+        const green = length < 3 ? 0 : 1;
+        const blue = length < 3 ? 0 : 2;
         let i = 0;
         for (let row = 0; row < this.ySize; row++) {
             for (let x = 0; x < this.xSize; x++) {
-                const alpha = this.pixelDepth === 32 ? pixels[i + 3]! & 0xff : 255;
                 img.putPixel(
                     x,
                     this.imageRow(row),
                     pixels[i]! & 0xff,
-                    pixels[i + 1]! & 0xff,
-                    pixels[i + 2]! & 0xff,
-                    alpha,
+                    pixels[i + green]! & 0xff,
+                    pixels[i + blue]! & 0xff,
                 );
-                i += this.bytesPerPixel();
+                i += length;
             }
         }
         return img;
+    }
+
+    private createRGBA(): RGBAImageUncompressed {
+        const img = new RGBAImageUncompressed();
+        img.init(this.xSize, this.ySize);
+        const length = this.bytesPerPixel();
+        if (length === 4) {
+            this.copyRows(img);
+            return img;
+        }
+        const pixels = this.pixels!;
+        const green = length < 3 ? 0 : 1;
+        const blue = length < 3 ? 0 : 2;
+        let i = 0;
+        for (let row = 0; row < this.ySize; row++) {
+            for (let x = 0; x < this.xSize; x++) {
+                const alpha = length === 2 ? pixels[i + 1]! & 0xff : 255;
+                img.putPixel(
+                    x,
+                    this.imageRow(row),
+                    pixels[i]! & 0xff,
+                    pixels[i + green]! & 0xff,
+                    pixels[i + blue]! & 0xff,
+                    alpha,
+                );
+                i += length;
+            }
+        }
+        return img;
+    }
+
+    /** The gray level of the images of gray scale is repeated in the three components. */
+    public override importRGBFromFile(inFileFd: File): RGBImageUncompressed {
+        this.openOrReport(inFileFd);
+        return this.createRGB();
+    }
+
+    public override importRGB(is: InputStream): RGBImageUncompressed;
+    /** @param name of the image, for the messages */
+    public override importRGB(elementRef: PersistenceElement, name: string): RGBImageUncompressed;
+    public override importRGB(source: InputStream | PersistenceElement, name?: string): RGBImageUncompressed {
+        if (name === undefined) {
+            return super.importRGB(source as InputStream);
+        }
+        this.readOrReport(source as PersistenceElement, name);
+        return this.createRGB();
+    }
+
+    /** The images of 8 and 24 bits by pixel are opaque. */
+    public override importRGBAFromFile(inFileFd: File): RGBAImageUncompressed {
+        this.openOrReport(inFileFd);
+        return this.createRGBA();
+    }
+
+    public override importRGBA(is: InputStream): RGBAImageUncompressed;
+    /** @param name of the image, for the messages */
+    public override importRGBA(elementRef: PersistenceElement, name: string): RGBAImageUncompressed;
+    public override importRGBA(source: InputStream | PersistenceElement, name?: string): RGBAImageUncompressed {
+        if (name === undefined) {
+            return super.importRGBA(source as InputStream);
+        }
+        this.readOrReport(source as PersistenceElement, name);
+        return this.createRGBA();
+    }
+
+    /**
+    The image with the components that the file has, without conversions.
+    @param name of the image, for the messages
+    @return an `IndexedColorImageUncompressed` of gray levels (8 bits), a
+    `GrayAlphaImageUncompressed` (16), a `RGBImageUncompressed` (24) or a
+    `RGBAImageUncompressed` (32)
+    */
+    public importImage(inFileFd: File): Image;
+    public importImage(elementRef: PersistenceElement, name: string): Image;
+    public importImage(source: File | PersistenceElement, name?: string): Image {
+        if (name === undefined) this.openOrReport(source as File);
+        else this.readOrReport(source as PersistenceElement, name);
+        return this.createImage();
     }
 
     public getPixels(): Int8Array | null {

@@ -134,7 +134,7 @@ export {
     downloadFile,
 } from "./vsdk/toolkit/render/html/HtmlFileChooser.js";
 export { WebGLChainedRenderer } from "./vsdk/toolkit/render/webgl/WebGLChainedRenderer.js";
-export { WebGLCubemapBackgroundRenderer } from "./vsdk/toolkit/render/webgl/WebGLCubemapBackgroundRenderer.js";
+export { WebGLCubeMapBackgroundRenderer } from "./vsdk/toolkit/render/webgl/WebGLCubeMapBackgroundRenderer.js";
 export { WebGLDoomRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomRenderer.js";
 export { WebGLDoomSurfaceRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomSurfaceRenderer.js";
 export { WebGLDoomSurfaceListRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomSurfaceListRenderer.js";
@@ -144,3 +144,5 @@ export { WebGLDoomCeilingRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGL
 export { WebGLDoomWallRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomWallRenderer.js";
 export { WebGLDoomImageRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomImageRenderer.js";
 export { WebGLDoomWallOutlineRenderer } from "./vsdk/toolkit/render/webgl/doom/WebGLDoomWallOutlineRenderer.js";
+export { WebGLImageUploader, Mipmaps } from "./vsdk/toolkit/render/webgl/WebGLImageUploader.js";
+export { WebGLImageTexture } from "./vsdk/toolkit/render/webgl/WebGLImageTexture.js";

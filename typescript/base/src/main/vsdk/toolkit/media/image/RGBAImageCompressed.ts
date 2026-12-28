@@ -125,7 +125,7 @@ export class RGBAImageCompressed extends Image implements Cloneable {
     }
 
     /// BORROW (return): array of this image; valid until it changes or ends
-    public getRawImageDirectBuffer(): Uint8Array | null {
+    public override getRawImageDirectBuffer(): Uint8Array | null {
         return this.directData;
     }
 

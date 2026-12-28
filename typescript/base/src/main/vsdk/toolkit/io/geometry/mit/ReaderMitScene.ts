@@ -26,7 +26,8 @@ import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
-import { CubemapBackground } from "../../../environment/background/CubemapBackground.js";
+import { CubeMapBackground } from "../../../environment/background/CubeMapBackground.js";
+import { SphereMapBackground } from "../../../environment/background/SphereMapBackground.js";
 import { SimpleBackground } from "../../../environment/background/SimpleBackground.js";
 import { Camera } from "../../../environment/camera/Camera.js";
 import { PolyhedralBoundedSolidModeler } from "../../../environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
@@ -1169,6 +1170,18 @@ export class ReaderMitScene extends FilePersistenceElement {
                 if (this.currentNormalMapRef === null) fail("ReaderMitScene: could not read the bump map file");
             } else if (cmd === "nobumpmap") {
                 this.currentNormalMapRef = null;
+            } else if (cmd === "backgroundspheremap") {
+                const fileName = [""];
+                const path =
+                    sscanf(javaLine, "%*s %511s", fileName) === 1
+                        ? ReaderMitScene.unquote(fileName[0]!)
+                        : "../../spheremaps/courtyard.png";
+                const image = this.providerRef.importRGBA(this.resolveResource(path));
+                if (!image || image.getXSize() <= 0 || image.getYSize() <= 0)
+                    fail("ReaderMitScene: could not read the sphere map");
+                outSceneRef.addImage(image);
+                outSceneRef.addBackground(new SphereMapBackground(camera, image));
+                outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
             } else if (cmd === "backgroundcubemap") {
                 const directoryStr = [""];
                 let directory = "../../cubemaps/dorise1";
@@ -1191,7 +1204,7 @@ export class ReaderMitScene extends FilePersistenceElement {
                 }
                 for (let i = 0; i < 6; ++i) outSceneRef.addImage(faces[i]!);
                 outSceneRef.addBackground(
-                    new CubemapBackground(camera, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!),
+                    new CubeMapBackground(camera, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!),
                 );
                 outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
             } else fail("ReaderMitScene: unsupported command");

@@ -1,9 +1,11 @@
+import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
 import {
     ImageNotRecognizedException,
     ImagePersistence,
     IndexedColorImageUncompressed,
     Logger,
-    RGBAImageCompressed,
+    ImagePersistenceDds,
+    type RGBAImageHDRUncompressed,
     RGBAImageUncompressed,
     RGBImageUncompressed,
     RGBPixel,
@@ -50,7 +52,13 @@ export class WebImagePersistence {
         const type = WebImagePersistence.extractExtensionFromUrl(imageUrl);
 
         if (type === "dds") {
-            return WebImagePersistence.importDDSCompressed(imageUrl);
+            return WebImagePersistence.recognized(
+                ImagePersistenceDds.importImage(
+                    new FilePersistenceElement(await WebImagePersistence.readAllBytes(imageUrl)),
+                    imageUrl,
+                ),
+                imageUrl,
+            );
         }
 
         const bitmap = await WebImagePersistence.decodeWithPlatformDecoder(imageUrl);
@@ -65,7 +73,7 @@ export class WebImagePersistence {
 
     /**
     The alpha-preserving flavor of {@link importRGB}. As in Java, a DDS
-    resource is read by the DXT reader and every other format goes to the
+    resource is read by `ImagePersistenceDds` and every other format goes to the
     platform decoder.
 
     @param imageUrl The URL of the resource containing the image
@@ -75,7 +83,13 @@ export class WebImagePersistence {
         const type = WebImagePersistence.extractExtensionFromUrl(imageUrl);
 
         if (type === "dds") {
-            return WebImagePersistence.importDDSCompressed(imageUrl);
+            return WebImagePersistence.recognized(
+                ImagePersistenceDds.importRGBA(
+                    new FilePersistenceElement(await WebImagePersistence.readAllBytes(imageUrl)),
+                    imageUrl,
+                ),
+                imageUrl,
+            );
         }
 
         const bitmap = await WebImagePersistence.decodeWithPlatformDecoder(imageUrl);
@@ -90,8 +104,8 @@ export class WebImagePersistence {
 
     /**
     The `importRGB` of an image already in memory, such as a file that a
-    host received through a socket instead of a URL. A DDS image goes to the
-    DXT reader; any other one to the platform decoder, which recognizes it
+    host received through a socket instead of a URL. A DDS image goes to
+    `ImagePersistenceDds`; any other one to the platform decoder, which recognizes it
     from its content.
 
     @param bytes the whole image file
@@ -101,7 +115,10 @@ export class WebImagePersistence {
     */
     public static async importRGBFromBytes(bytes: Uint8Array, mediaType: string, name = "image"): Promise<Image> {
         if (mediaType === "image/vnd-ms.dds" || WebImagePersistence.extractExtensionFromUrl(name) === "dds") {
-            return ImagePersistence.importDDSCompressed(bytes, name);
+            return WebImagePersistence.recognized(
+                ImagePersistenceDds.importImage(new FilePersistenceElement(bytes), name),
+                name,
+            );
         }
         const copy = new Uint8Array(bytes.length);
         copy.set(bytes);
@@ -138,9 +155,34 @@ export class WebImagePersistence {
         return ImagePersistence.importIndexedColor(fileData, imageUrl);
     }
 
-    private static async importDDSCompressed(imageUrl: string): Promise<RGBAImageCompressed> {
-        const fileData = await WebImagePersistence.readAllBytes(imageUrl);
-        return ImagePersistence.importDDSCompressed(fileData, imageUrl);
+    /**
+    @return the picture, as `ImagePersistenceDds` gives it
+    @throws ImageNotRecognizedException instead of its null
+    */
+    /// OWN: `image`: the caller holds it.
+    private static recognized<T extends Image>(image: T | null, name: string): T {
+        if (image === null) {
+            throw new ImageNotRecognizedException("Image not recognized", name);
+        }
+        return image;
+    }
+
+    /**
+    Imports an image whose components are half precision floating point
+    numbers: only `.exr` resources (see `ImagePersistenceExr`).
+    */
+    /// OWN (return): new object, or null if it can not be read (reported to the `Logger`); the caller holds it.
+    public static async importRGBAHDR(imageUrl: string): Promise<RGBAImageHDRUncompressed | null> {
+        if (this.extractExtensionFromUrl(imageUrl) !== "exr") {
+            Logger.reportMessage(
+                null,
+                VSDK.ERROR,
+                "WebImagePersistence.importRGBAHDR",
+                "Not an OpenEXR image: " + imageUrl,
+            );
+            return null;
+        }
+        return ImagePersistence.importRGBAHDR(await this.readAllBytes(imageUrl), imageUrl);
     }
 
     private static async readAllBytes(imageUrl: string): Promise<Uint8Array> {

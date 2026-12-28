@@ -1,3 +1,6 @@
+import { ImagePersistenceExr } from "./exr/ImagePersistenceExr.js";
+import type { RGBAImageHDRUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageHDRUncompressed";
+import { ImagePersistenceDds } from "./dds/ImagePersistenceDds.js";
 import { deflateSync } from "node:zlib";
 import {
     HudIcon,
@@ -68,6 +71,58 @@ an NPM dependency of this package, never of `@vitral/base`.
 PPM stays hand-written and dependency-free, as in the Java and C++ ports.
 */
 export class ImagePersistence extends ImagePersistenceBase {
+    /**
+    @return the picture, as `ImagePersistenceDds` gives it
+    @throws ImageNotRecognizedException instead of its null
+    */
+    /// OWN: `image`: the caller holds it.
+    private static recognized<T extends Image>(image: T | null, inImageFd: File): T {
+        if (image === null) {
+            throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toString());
+        }
+        return image;
+    }
+
+    /**
+    Imports an image whose components are half precision floating point
+    numbers: only `.exr` files (see `ImagePersistenceExr`).
+    */
+    /// OWN (return): new object, or null if it can not be read (reported to the `Logger`); the caller holds it.
+    public static override importRGBAHDR(source: Uint8Array, name: string): RGBAImageHDRUncompressed | null;
+    public static override importRGBAHDR(file: File): RGBAImageHDRUncompressed | null;
+    public static override importRGBAHDR(source: File | Uint8Array, name = "EXR"): RGBAImageHDRUncompressed | null {
+        if (source instanceof Uint8Array) return ImagePersistenceBase.importRGBAHDR(source, name);
+        if (FilePersistenceElement.extractExtensionFromFile(source) !== "exr") {
+            Logger.reportMessage(
+                null,
+                VSDK.ERROR,
+                "ImagePersistence.importRGBAHDR",
+                "Not an OpenEXR image: " + source.getPath().toString(),
+            );
+            return null;
+        }
+        return ImagePersistenceExr.importRGBAHDR(source);
+    }
+
+    /**
+    Generic image import that may return compressed or uncompressed images
+    depending on format support. The `.dds` images stay compressed, unless
+    their file has plain colors (see `ImagePersistenceDds.importImage`). The
+    targa images keep the components of their file (see
+    `ImagePersistenceTarga.importImage`).
+    */
+    /// OWN (return): new object; the caller holds it.
+    public static importImage(inImageFd: File): Image {
+        const type = FilePersistenceElement.extractExtensionFromFile(inImageFd);
+        if (type === "dds") {
+            return ImagePersistence.recognized(ImagePersistenceDds.importImage(inImageFd), inImageFd);
+        }
+        const targa = new ImagePersistenceTarga();
+        return targa.rgbFormatSupported(type)
+            ? targa.importImage(inImageFd)
+            : ImagePersistence.importRGB<Image>(inImageFd);
+    }
+
     private static fileHelpers(): ImagePersistenceFileHelper[] {
         return ImagePersistence.getHelpers().filter(
             (h): h is ImagePersistenceFileHelper => h instanceof ImagePersistenceFileHelper,
@@ -103,10 +158,7 @@ export class ImagePersistence extends ImagePersistenceBase {
         const type = FilePersistenceElement.extractExtensionFromFile(inImageFd);
 
         if (type === "dds") {
-            return ImagePersistenceBase.importDDSCompressed(
-                ImagePersistence.readAllBytes(inImageFd),
-                inImageFd.getPath().toString(),
-            );
+            return ImagePersistence.recognized(ImagePersistenceDds.importImage(inImageFd), inImageFd);
         }
 
         if (ImagePersistence.RASTER_TYPES.includes(type)) {
@@ -157,41 +209,10 @@ export class ImagePersistence extends ImagePersistenceBase {
 
         if (type === "dds") {
             //delete retImage;
-            return ImagePersistence.importDDSRGBA(inImageFd);
+            return ImagePersistence.recognized(ImagePersistenceDds.importRGBA(inImageFd), inImageFd);
         }
 
         throw new ImageNotRecognizedException("Image not recognized", inImageFd.getPath().toString());
-    }
-
-    private static importDDSRGBA(inImageFd: File): RGBAImageUncompressed {
-        try {
-            const helpers = ImagePersistence.fileHelpers();
-            let i: number;
-            for (i = 0; i < helpers.length; i++) {
-                if (helpers[i]!.rgbaFormatSupported("dds")) {
-                    return helpers[i]!.importRGBAFromFile(inImageFd);
-                }
-            }
-        } catch {
-            // Java ignores the exception
-        }
-        return ImagePersistence.createNotAvailableImageRGBA();
-    }
-
-    /** Java's private `importDDSRGB`, which no Java method calls. */
-    protected static importDDSRGB(inImageFd: File): RGBImageUncompressed {
-        try {
-            const helpers = ImagePersistence.fileHelpers();
-            let i: number;
-            for (i = 0; i < helpers.length; i++) {
-                if (helpers[i]!.rgbFormatSupported("dds")) {
-                    return helpers[i]!.importRGBFromFile(inImageFd);
-                }
-            }
-        } catch {
-            // Java ignores the exception
-        }
-        return ImagePersistence.createNotAvailableImageRGB();
     }
 
     /**

@@ -6,7 +6,7 @@ import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/sur
 import { TriangleMeshGroup } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { Sphere } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/Sphere";
-import { CubemapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubemapBackground";
+import { CubeMapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubeMapBackground";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { IOException } from "@vitral/base/java/io/IOException";
 import { ImagePersistence } from "../../../../../main/vsdk/toolkit/io/image/ImagePersistence.js";
@@ -195,8 +195,8 @@ describe("EnvironmentPersistenceTest", () => {
         EnvironmentPersistence.importEnvironment(file, scene);
 
         // Assert
-        expect(scene.getActiveBackground()).toBeInstanceOf(CubemapBackground);
-        const cubemap = scene.getActiveBackground() as CubemapBackground;
+        expect(scene.getActiveBackground()).toBeInstanceOf(CubeMapBackground);
+        const cubemap = scene.getActiveBackground() as CubeMapBackground;
         for (let i = 0; i < 6; i++) {
             expect(cubemap.getImages()[i]).not.toBeNull();
             expect(cubemap.getImages()[i]!.getXSize()).toBeGreaterThan(0);

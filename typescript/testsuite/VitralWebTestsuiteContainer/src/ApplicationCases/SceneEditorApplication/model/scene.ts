@@ -2,7 +2,7 @@ import {
   ArrayList,
   Camera,
   ColorRgb,
-  CubemapBackground,
+  CubeMapBackground,
   DepthBufferMode,
   FixedBackground,
   JavaMath,
@@ -82,7 +82,7 @@ export class Scene {
 
   //- 3. Background ------------------------------------------------------
   simpleBackground: SimpleBackground;
-  cubemapBackground: CubemapBackground | null;
+  cubeMapBackground: CubeMapBackground | null;
   fixedBackground: FixedBackground | null;
   selectedBackground: number;
 
@@ -139,7 +139,7 @@ export class Scene {
     this.simpleBackground = new SimpleBackground();
     this.simpleBackground.setColor(0.49, 0.49, 0.49);
 
-    this.cubemapBackground = null;
+    this.cubeMapBackground = null;
     this.fixedBackground = null;
 
     this.selectedBackground = 0;
@@ -187,7 +187,7 @@ export class Scene {
       const up: RGBAImageUncompressed = await files.importRGBA(folder + 'entorno5.jpg');
       console.log(progress + ' OK!');
 
-      this.cubemapBackground = new CubemapBackground(
+      this.cubeMapBackground = new CubeMapBackground(
         this.camera,
         front,
         right,
@@ -306,12 +306,12 @@ export class Scene {
     let currentBackground: Background = this.simpleBackground;
     switch (this.selectedBackground) {
       case 2:
-        if (this.cubemapBackground === null) {
+        if (this.cubeMapBackground === null) {
           await this.buildCubemap();
         }
-        if (this.cubemapBackground !== null) {
-          this.cubemapBackground.setCamera(this.activeCamera);
-          currentBackground = this.cubemapBackground;
+        if (this.cubeMapBackground !== null) {
+          this.cubeMapBackground.setCamera(this.activeCamera);
+          currentBackground = this.cubeMapBackground;
         }
         break;
       case 1:
@@ -372,7 +372,7 @@ export class Scene {
 
     this.camera = this.scene.getActiveCamera();
     this.activeCamera = this.camera;
-    this.cubemapBackground = null;
+    this.cubeMapBackground = null;
     this.fixedBackground = null;
     this.importedMitScene = true;
     this.importedSceneBackground = !this.scene.getBackgrounds().isEmpty();
@@ -446,7 +446,7 @@ export class Scene {
       // The importer made it the active one
       this.importedSceneBackground = true;
       const background = this.scene.getActiveBackground();
-      if (background instanceof CubemapBackground) {
+      if (background instanceof CubeMapBackground) {
         background.setCamera(this.activeCamera);
       }
     }
@@ -549,11 +549,11 @@ export class Scene {
     } else
       switch (this.selectedBackground) {
         case 2:
-          if (this.cubemapBackground === null) {
+          if (this.cubeMapBackground === null) {
             await this.buildCubemap();
           }
           activeBackground =
-            this.cubemapBackground !== null ? this.cubemapBackground : this.simpleBackground;
+            this.cubeMapBackground !== null ? this.cubeMapBackground : this.simpleBackground;
           break;
         case 1:
           if (this.fixedBackground === null) {

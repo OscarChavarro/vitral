@@ -1,3 +1,7 @@
+import { ImagePersistenceExr } from "./exr/ImagePersistenceExr.js";
+import type { RGBAImageHDRUncompressed } from "../../media/image/RGBAImageHDRUncompressed.js";
+import { ImagePersistenceDds } from "./dds/ImagePersistenceDds.js";
+import { ByteArrayInputStream } from "../../../../java/io/ByteArrayInputStream.js";
 import { InputStream } from "../../../../java/io/InputStream.js";
 import { Throwable } from "../../../../java/lang/Throwable.js";
 import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
@@ -385,23 +389,6 @@ export class ImagePersistence extends FilePersistenceElement {
     }
 
     /**
-    Reads a DXT-compressed DDS file and keeps its blocks compressed, exactly as
-    `ImagePersistence.importDDSCompressed(File)` does in Java. The compressed
-    blocks are never decoded here: they travel to the GPU as they are.
-
-    Port note: Java receives a `java.io.File`, reads it with
-    `Files.readAllBytes`, and reports the offending file inside
-    `ImageNotRecognizedException`. Reading the bytes is the only
-    file-system-bound step, and DDS parsing itself is pure byte arithmetic, so
-    this flavor receives the already-read bytes plus the resource name used for
-    the diagnostics. `@vitral/fs` and the browser adapter each supply the
-    reading step for their own runtime.
-
-    @param fileData The complete contents of the DDS file
-    @param sourceName The name of the read resource, for diagnostics
-    @return An RGBAImageCompressed entity holding the compressed blocks
-    */
-    /**
     Java's `importIndexedColor(File)`, over the bytes of the resource.
 
     Java first offers the file to every registered helper that claims the
@@ -453,75 +440,46 @@ export class ImagePersistence extends FilePersistenceElement {
         return tokens[tokens.length - 1]!;
     }
 
+    /**
+    Imports an image whose components are half precision floating point
+    numbers, over the bytes of an `.exr` resource (see `ImagePersistenceExr`).
+
+    @param fileContent The complete contents of the image file
+    @param sourceName The name of the read resource, for diagnostics
+    */
+    /// OWN (return): new object, or null if it can not be read (reported to the `Logger`); the caller owns it
+    public static importRGBAHDR(fileContent: Uint8Array, sourceName: string): RGBAImageHDRUncompressed | null {
+        const element = new FilePersistenceElement(new ByteArrayInputStream(fileContent));
+        try {
+            return ImagePersistenceExr.importRGBAHDR(element, sourceName);
+        } finally {
+            element.close();
+        }
+    }
+
+    /**
+    Reads a DXT-compressed DDS file and keeps its blocks compressed, as Java's
+    `ImagePersistence.importImage(File)` does through `ImagePersistenceDds`.
+    The compressed blocks are never decoded here: they travel to the GPU as
+    they are.
+
+    Port note: Java receives a `java.io.File`. Reading the bytes is the only
+    file-system-bound step, so this flavor receives the already-read bytes plus
+    the resource name used for the diagnostics.
+
+    @param fileData The complete contents of the DDS file
+    @param sourceName The name of the read resource, for diagnostics
+    @return An RGBAImageCompressed entity holding the compressed blocks
+    */
     /// OWN (return): new object; the caller owns it
     public static importDDSCompressed(fileData: Uint8Array, sourceName: string | null): RGBAImageCompressed {
-        if (fileData.length < 128) {
-            throw new ImageNotRecognizedException("DDS file too short", sourceName);
-        }
-        if (
-            fileData[0] !== 0x44 /* 'D' */ ||
-            fileData[1] !== 0x44 /* 'D' */ ||
-            fileData[2] !== 0x53 /* 'S' */ ||
-            fileData[3] !== 0x20 /* ' ' */
-        ) {
-            throw new ImageNotRecognizedException("DDS signature not recognized", sourceName);
-        }
-
-        const headerSize = ImagePersistence.readIntLE(fileData, 4);
-        if (headerSize !== 124) {
-            throw new ImageNotRecognizedException("DDS header size not recognized", sourceName);
-        }
-
-        const height = ImagePersistence.readIntLE(fileData, 12);
-        const width = ImagePersistence.readIntLE(fileData, 16);
-        const pixelFormatFlags = ImagePersistence.readIntLE(fileData, 80);
-        let fourCC: string;
-        fourCC = String.fromCharCode(fileData[84]!, fileData[85]!, fileData[86]!, fileData[87]!);
-
-        if ((pixelFormatFlags & 0x04) === 0) {
-            throw new ImageNotRecognizedException("DDS file does not use a FourCC compressed format", sourceName);
-        }
-
-        const compressionFormat = ImagePersistence.ddsFourCCToCompressionFormat(fourCC);
-        if (compressionFormat === RGBAImageCompressed.COMPRESSION_UNKNOWN) {
-            throw new ImageNotRecognizedException("DDS compressed format not supported: " + fourCC, sourceName);
-        }
-
-        const dataOffset = 128;
-        const dataSize = fileData.length - dataOffset;
-        let compressedData: Uint8Array;
-        compressedData = new Uint8Array(dataSize);
-        compressedData.set(fileData.subarray(dataOffset, dataOffset + dataSize), 0);
-
-        /// OWN: returned to the caller
-        let image: RGBAImageCompressed;
-        image = new RGBAImageCompressed();
-        if (!image.initCompressed(width, height, compressionFormat, compressedData)) {
-            throw new ImageNotRecognizedException("Could not initialize compressed DDS image", sourceName);
+        const image = ImagePersistenceDds.importImage(
+            new FilePersistenceElement(new ByteArrayInputStream(fileData)),
+            sourceName ?? "DDS",
+        );
+        if (!(image instanceof RGBAImageCompressed)) {
+            throw new ImageNotRecognizedException("Image not recognized", sourceName);
         }
         return image;
-    }
-
-    private static ddsFourCCToCompressionFormat(fourCC: string): number {
-        if (fourCC === "DXT1") {
-            return RGBAImageCompressed.COMPRESSION_DXT1;
-        }
-        if (fourCC === "DXT3") {
-            return RGBAImageCompressed.COMPRESSION_DXT3;
-        }
-        if (fourCC === "DXT5") {
-            return RGBAImageCompressed.COMPRESSION_DXT5;
-        }
-        return RGBAImageCompressed.COMPRESSION_UNKNOWN;
-    }
-
-    /// BORROW: `dataRef`: valid during the call
-    private static readIntLE(dataRef: Uint8Array, offset: number): number {
-        return (
-            (dataRef[offset]! & 0xff) |
-            ((dataRef[offset + 1]! & 0xff) << 8) |
-            ((dataRef[offset + 2]! & 0xff) << 16) |
-            ((dataRef[offset + 3]! & 0xff) << 24)
-        );
     }
 }

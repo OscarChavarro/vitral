@@ -75,15 +75,22 @@ export class WebGLImageRenderer {
         await WebGLRendererConfigurationShaderSelector.selectShaderProgram(gl, WebGLImageRenderer.TEXTURE_QUALITY);
     }
 
-    public static activate(gl: WebGL2RenderingContext, img: Image | null): WebGLTexture | null {
+    /**
+    The texture of the image, with its mipmap, is the one that the programs
+    read from a unit, which is left as the active one. It is made the first
+    time, and it lives until `unload`: for textures without their image in
+    memory, see `WebGLImageUploader`.
+    @return the texture, or null if it can not be made
+    */
+    public static activate(gl: WebGL2RenderingContext, img: Image | null, unit = 0): WebGLTexture | null {
         if (img instanceof RGBAImageCompressed) {
-            return WebGLRGBAImageCompressedRenderer.activate(gl, img);
+            return WebGLRGBAImageCompressedRenderer.activate(gl, img, unit);
         }
         if (img instanceof RGBAImageUncompressed) {
-            return WebGLRGBAImageUncompressedRenderer.activate(gl, img);
+            return WebGLRGBAImageUncompressedRenderer.activate(gl, img, unit);
         }
         if (img instanceof RGBImageUncompressed) {
-            return WebGLRGBImageUncompressedRenderer.activate(gl, img);
+            return WebGLRGBImageUncompressedRenderer.activate(gl, img, unit);
         }
         return null;
     }

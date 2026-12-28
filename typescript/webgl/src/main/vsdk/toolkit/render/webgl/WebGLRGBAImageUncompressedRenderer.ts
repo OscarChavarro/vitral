@@ -1,5 +1,6 @@
-import { RGBAImageUncompressed } from "@vitral/base";
+import { Logger, RGBAImageUncompressed, VSDK } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
+import { Mipmaps, WebGLImageUploader } from "./WebGLImageUploader.js";
 import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
@@ -10,7 +11,19 @@ boundaries documented in {@link WebGLRGBImageUncompressedRenderer}.
 export class WebGLRGBAImageUncompressedRenderer {
     private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBAImageUncompressed, WebGLTexture>>();
 
-    public static activate(gl: WebGL2RenderingContext, img: RGBAImageUncompressed | null): WebGLTexture | null {
+    /**
+    @param unit the one from which the programs read the texture; it is left
+    as the active one
+    @param mipmaps where the smaller levels come from when the texture is made
+    @return the texture, made the first time that the image is activated, or
+    null if it can not be made
+    */
+    public static activate(
+        gl: WebGL2RenderingContext,
+        img: RGBAImageUncompressed | null,
+        unit = 0,
+        mipmaps = Mipmaps.HARDWARE,
+    ): WebGLTexture | null {
         if (img === null) {
             return null;
         }
@@ -18,11 +31,15 @@ export class WebGLRGBAImageUncompressedRenderer {
         const compiledImages = WebGLRGBAImageUncompressedRenderer.getCompiledImages(gl);
         let texture = compiledImages.get(img);
         if (texture === undefined) {
-            texture = WebGLRGBAImageUncompressedRenderer.upload(gl, img);
+            const uploaded = WebGLRGBAImageUncompressedRenderer.upload(gl, img, mipmaps);
+            if (uploaded === null) {
+                return null;
+            }
+            texture = uploaded;
             compiledImages.set(img, texture);
         }
 
-        gl.activeTexture(gl.TEXTURE0);
+        gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         return texture;
     }
@@ -64,37 +81,24 @@ export class WebGLRGBAImageUncompressedRenderer {
         gl.enable(gl.DEPTH_TEST);
     }
 
-    private static upload(gl: WebGL2RenderingContext, img: RGBAImageUncompressed): WebGLTexture {
-        const texture = gl.createTexture();
+    private static upload(
+        gl: WebGL2RenderingContext,
+        img: RGBAImageUncompressed,
+        mipmaps: Mipmaps,
+    ): WebGLTexture | null {
+        const texture = WebGLImageUploader.createTexture(gl, img, mipmaps);
         if (texture === null) {
-            throw new Error("Failed to create texture");
+            Logger.reportMessage(
+                null,
+                VSDK.ERROR,
+                "WebGLRGBAImageUncompressedRenderer.upload",
+                "RGBAImageUncompressed has no raw image data",
+            );
+            return null;
         }
-
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-
-        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-        gl.texImage2D(
-            gl.TEXTURE_2D,
-            0,
-            gl.RGBA8,
-            img.getXSize(),
-            img.getYSize(),
-            0,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            img.getRawImageDirectBuffer(),
-        );
-        gl.generateMipmap(gl.TEXTURE_2D);
-
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, WebGLImageRenderer.magFilterParam(gl));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, WebGLImageRenderer.minFilterParam(gl));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-
-        gl.bindTexture(gl.TEXTURE_2D, null);
-
-        return texture;
+        texture.setFilters(gl, WebGLImageRenderer.minFilterParam(gl), WebGLImageRenderer.magFilterParam(gl));
+        texture.deactivate(gl, 0);
+        return texture.detach();
     }
 
     private static getCompiledImages(gl: WebGL2RenderingContext): WeakMap<RGBAImageUncompressed, WebGLTexture> {

@@ -58,6 +58,10 @@ for scheme in "${schemes[@]}"; do
 done
 check() {
   local mode="$1" scheme="$2" scene="$3"
+  if [[ ! -f "${GOLDEN_DIR}/${scheme}/${scene}.png" ]]; then
+    echo "FAIL ${mode} ${scheme} ${scene}: it has no golden image, make it in the C++ port with --update ${scene}"
+    return
+  fi
   local flags=()
   [[ "${mode}" == parallel ]] && flags+=(--parallel)
   local log="${LOG_DIR}/${mode}-${scheme}-${scene}.log"

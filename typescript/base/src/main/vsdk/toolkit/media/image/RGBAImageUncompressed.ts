@@ -131,6 +131,10 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
         pRef.setB(q.getB());
         pRef.setA(q.getA());
     }
+    public override getBytesPerPixel(): number {
+        return 4;
+    }
+
     public getXSize(): number {
         return this.xSize;
     }
@@ -148,7 +152,7 @@ export class RGBAImageUncompressed extends Image implements Cloneable {
     public getRawImageSizeInBytes(): number {
         return Math.imul(Math.imul(this.xSize, this.ySize), 4);
     }
-    public getRawImageDirectBuffer(): Uint8Array {
+    public override getRawImageDirectBuffer(): Uint8Array {
         return this.data!;
     }
     /// BORROW: `dataRef`: valid during the call

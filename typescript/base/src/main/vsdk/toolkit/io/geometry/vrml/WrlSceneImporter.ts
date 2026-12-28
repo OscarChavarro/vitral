@@ -6,7 +6,7 @@ import { Box } from "../../../environment/geometry/volume/Box.js";
 import { Camera } from "../../../environment/camera/Camera.js";
 import { ColorRgb } from "../../../common/color/ColorRgb.js";
 import { Cone } from "../../../environment/geometry/volume/Cone.js";
-import { CubemapBackground } from "../../../environment/background/CubemapBackground.js";
+import { CubeMapBackground } from "../../../environment/background/CubeMapBackground.js";
 import { DirectionalLight } from "../../../environment/light/DirectionalLight.js";
 import type { Geometry } from "../../../environment/geometry/Geometry.js";
 import { IOException } from "../../../../../java/io/IOException.js";
@@ -53,7 +53,7 @@ body as its affine placement. A geometry node used by several shapes
 gives one geometry, owned by the scene (`SimpleScene.addGeometry`).
 - Materials and lights map as the plan of the package says (6.4, 6.5);
 each Viewpoint gives a camera, the first one active, and the first
-Background the background: a `CubemapBackground` when its six panorama
+Background the background: a `CubeMapBackground` when its six panorama
 images can be had, else a `SimpleBackground`.
 - `Inline` files, `ImageTexture` images and the panorama come from the
 `WrlResourceProvider`, by URLs resolved against the file that names
@@ -642,7 +642,7 @@ export class WrlSceneImporter {
     /// BORROW: `nodeRef`: valid during the call
     /// OWN (return): new background, or null; the caller gives it to the scene; its images belong to the scene
     private importPanorama(nodeRef: WrlNode): Background | null {
-        // In the order of the CubemapBackground constructor: front, right, back, left, down, up
+        // In the order of the CubeMapBackground constructor: front, right, back, left, down, up
         let urls: string[] = ["frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl"];
         let given: number = 0;
         for (let i: number = 0; i < 6; i++) {
@@ -678,7 +678,7 @@ export class WrlSceneImporter {
         // The camera is only kept by the cube map; getActiveCamera does not check for an empty list
         /// BORROW: result of `SimpleScene.getActiveCamera`; valid in this function
         let cameraRef: Camera | null = this.sceneRef.getCameras().isEmpty() ? null : this.sceneRef.getActiveCamera();
-        return new CubemapBackground(cameraRef!, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!);
+        return new CubeMapBackground(cameraRef!, faces[0]!, faces[1]!, faces[2]!, faces[3]!, faces[4]!, faces[5]!);
     }
 
     /**

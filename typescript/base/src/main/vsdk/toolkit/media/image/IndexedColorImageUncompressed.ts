@@ -61,12 +61,31 @@ export class IndexedColorImageUncompressed extends Image {
         }
     }
 
+    public override getBytesPerPixel(): number {
+        return 1;
+    }
+
     public getXSize(): number {
         return this.xSize;
     }
 
     public getYSize(): number {
         return this.ySize;
+    }
+
+    /** @return true: the first row in memory is the top one */
+    public override isRawImageFromTop(): boolean {
+        return true;
+    }
+
+    /**
+    The pixels themselves (no copy), in the order of `getRawImage`: to read
+    or modify the image without copying it. Null if not initialized.
+    */
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    public override getRawImageDirectBuffer(): Uint8Array | null {
+        const data = this.data;
+        return data ? new Uint8Array(data.buffer, data.byteOffset, data.length) : null;
     }
 
     /// BORROW (return): attribute `data`; valid until the image is made again

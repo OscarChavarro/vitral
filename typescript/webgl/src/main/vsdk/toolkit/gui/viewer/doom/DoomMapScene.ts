@@ -1,6 +1,6 @@
 import {
     ArrayList,
-    CubemapBackground,
+    CubeMapBackground,
     DoomMapDynamicState,
     DoomMapSurfaces,
     DoomSkyFaces,
@@ -10,7 +10,7 @@ import {
     type DoomMapThing,
     type RendererConfiguration,
 } from "@vitral/base";
-import { WebGLCubemapBackgroundRenderer } from "../../../render/webgl/WebGLCubemapBackgroundRenderer.js";
+import { WebGLCubeMapBackgroundRenderer } from "../../../render/webgl/WebGLCubeMapBackgroundRenderer.js";
 import { WebGLDoomRenderer } from "../../../render/webgl/doom/WebGLDoomRenderer.js";
 
 /**
@@ -18,7 +18,7 @@ import { WebGLDoomRenderer } from "../../../render/webgl/doom/WebGLDoomRenderer.
  *
  * A map that the viewer shows: the map and its things, its state, which does
  * not change (the doors stay closed and the lifts up: there is no game), and
- * what is drawn of it, as a chain of renderers: its sky, a `CubemapBackground`
+ * what is drawn of it, as a chain of renderers: its sky, a `CubeMapBackground`
  * made from the sky texture (`DoomSkyFaces`), and then its surfaces with their
  * images (`WebGLDoomRenderer`, a chain of the walls, the floors and the
  * ceilings, none of them movable nor outlined).
@@ -33,8 +33,8 @@ export class DoomMapScene {
     private readonly state: DoomMapDynamicState;
     private readonly renderer: WebGLDoomRenderer;
     private readonly skyFaces: DoomSkyFaces;
-    private readonly background: CubemapBackground;
-    private readonly backgroundRenderer: WebGLCubemapBackgroundRenderer;
+    private readonly background: CubeMapBackground;
+    private readonly backgroundRenderer: WebGLCubeMapBackgroundRenderer;
 
     /**
      * @param media the images of the map, taken by the scene
@@ -54,7 +54,7 @@ export class DoomMapScene {
             null,
         );
         this.skyFaces = new DoomSkyFaces(media.getSky(), media.getPalette(), DoomMapScene.SKY_FACE_SIZE);
-        this.background = new CubemapBackground(
+        this.background = new CubeMapBackground(
             camera,
             this.skyFaces.getFace(DoomSkyFaces.FRONT),
             this.skyFaces.getFace(DoomSkyFaces.RIGHT),
@@ -63,7 +63,7 @@ export class DoomMapScene {
             this.skyFaces.getFace(DoomSkyFaces.DOWN),
             this.skyFaces.getFace(DoomSkyFaces.UP),
         );
-        this.backgroundRenderer = new WebGLCubemapBackgroundRenderer(this.background, this.renderer);
+        this.backgroundRenderer = new WebGLCubeMapBackgroundRenderer(this.background, this.renderer);
     }
 
     /** A list of flags, all of them false */

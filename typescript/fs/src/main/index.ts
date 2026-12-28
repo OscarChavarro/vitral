@@ -44,3 +44,6 @@ export { WrlFileResourceProvider } from "./vsdk/toolkit/io/geometry/vrml/WrlFile
 export { GZIPInputStream } from "./java/util/zip/GZIPInputStream.js";
 export { ReaderAse } from "./vsdk/toolkit/io/geometry/ReaderAse.js";
 export { Reader3ds } from "./vsdk/toolkit/io/geometry/max3ds/Reader3ds.js";
+export { ImagePersistenceRaw } from "./vsdk/toolkit/io/image/ImagePersistenceRaw.js";
+export { ImagePersistenceExr } from "./vsdk/toolkit/io/image/exr/ImagePersistenceExr.js";
+export { ImagePersistenceDds } from "./vsdk/toolkit/io/image/dds/ImagePersistenceDds.js";

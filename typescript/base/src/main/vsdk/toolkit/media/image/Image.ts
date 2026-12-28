@@ -27,6 +27,41 @@ export abstract class Image extends MediaEntity {
 
     public abstract init(w: number, h: number): boolean;
     public abstract initNoFill(w: number, h: number): boolean;
+
+    /**
+    How many bytes each pixel has in the buffer of `getRawImageDirectBuffer`:
+    1 for `IndexedColorImageUncompressed`, 2 for
+    `GrayAlphaImageUncompressed`, 3 for `RGBImageUncompressed` and 4 for
+    `RGBAImageUncompressed`.
+    @return the bytes of a pixel, or 0 if the image does not keep its pixels
+    as whole bytes (i.e. the compressed ones)
+    */
+    public getBytesPerPixel(): number {
+        return 0;
+    }
+
+    /**
+    Tells the order of the rows in the buffer of `getRawImageDirectBuffer`.
+    The images of colors begin with the bottom row, as OpenGL expects, and
+    `IndexedColorImageUncompressed` begins with the top one.
+    @return true if the first row in memory is the top one (y = 0)
+    */
+    public isRawImageFromTop(): boolean {
+        return false;
+    }
+
+    /**
+    The buffer of the image itself, without copying it, to read or modify many
+    pixels at once. It is the way to handle an image whose class is not
+    known, together with `getBytesPerPixel` and `isRawImageFromTop`.
+    @return the buffer, or null if the image is empty or it has no array of
+    bytes
+    */
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends.
+    public getRawImageDirectBuffer(): Uint8Array | null {
+        return null;
+    }
+
     public abstract getXSize(): number;
     public abstract getYSize(): number;
     /// BORROW: `pRef`: valid during the call

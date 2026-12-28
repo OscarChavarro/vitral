@@ -26,7 +26,8 @@ import { HeightFieldSolid } from "@vitral/base/vsdk/toolkit/environment/geometry
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import { ReaderMitScene } from "../../../../../../main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.js";
 import { TEMP_DIR, VITRAL_REPOSITORY_ROOT } from "../../../ReaderTestPaths.js";
-import { CubemapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubemapBackground";
+import { CubeMapBackground } from "@vitral/base/vsdk/toolkit/environment/background/CubeMapBackground";
+import { SphereMapBackground } from "@vitral/base/vsdk/toolkit/environment/background/SphereMapBackground";
 import { QuadMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/QuadMesh";
 import { Box } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/Box";
 import { Cone } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/Cone";
@@ -139,6 +140,16 @@ describe("ReaderMitSceneTest", () => {
         expectEq(1, scene.getSimpleBodies().size());
     });
 
+    it("SphereMapIsReadAsTheActiveBackground", () => {
+        const scene = new SimpleScene();
+        new ReaderMitScene().importEnvironment(VITRAL_REPOSITORY_ROOT + "/etc/geometry/mitscenes/spheremap.ray", scene);
+        const background = scene.getActiveBackground();
+        expectTrue(background instanceof SphereMapBackground);
+        if (background instanceof SphereMapBackground) {
+            expectTrue(background.getImage().getXSize() === 512 && background.getImage().getYSize() === 512);
+        }
+    });
+
     it("ClassicPrimitivesRotationAndCubemapAreRead", () => {
         // 1. Arrange
         const scene = new SimpleScene();
@@ -160,7 +171,7 @@ describe("ReaderMitSceneTest", () => {
             Math.abs(bodies.get(1).getRotation().get(0, 2)) + Math.abs(bodies.get(1).getRotation().get(2, 0)),
             0.1,
         );
-        expectTrue(scene.getActiveBackground() instanceof CubemapBackground);
+        expectTrue(scene.getActiveBackground() instanceof CubeMapBackground);
         // The six cubemap faces are scene resources.
         expectEq(6, scene.getImages().size());
     });

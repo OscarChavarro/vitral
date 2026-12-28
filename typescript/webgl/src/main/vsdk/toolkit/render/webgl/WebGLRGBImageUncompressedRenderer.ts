@@ -1,5 +1,6 @@
-import { RGBImageUncompressed, NormalMapTexture } from "@vitral/base";
+import { Logger, NormalMapTexture, RGBImageUncompressed, VSDK } from "@vitral/base";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
+import { Mipmaps, WebGLImageUploader } from "./WebGLImageUploader.js";
 import { _WebGLContextCache } from "./_WebGLContextCache.js";
 
 /**
@@ -15,7 +16,19 @@ object rather than an int, so Java's `textureId <= 0` failure sentinel is
 export class WebGLRGBImageUncompressedRenderer {
     private static readonly compiledImages = new _WebGLContextCache<WeakMap<RGBImageUncompressed, WebGLTexture>>();
 
-    public static activate(gl: WebGL2RenderingContext, img: RGBImageUncompressed | null): WebGLTexture | null {
+    /**
+    @param unit the one from which the programs read the texture; it is left
+    as the active one
+    @param mipmaps where the smaller levels come from when the texture is made
+    @return the texture, made the first time that the image is activated, or
+    null if it can not be made
+    */
+    public static activate(
+        gl: WebGL2RenderingContext,
+        img: RGBImageUncompressed | null,
+        unit = 0,
+        mipmaps = Mipmaps.HARDWARE,
+    ): WebGLTexture | null {
         if (img === null) {
             return null;
         }
@@ -23,11 +36,15 @@ export class WebGLRGBImageUncompressedRenderer {
         const compiledImages = WebGLRGBImageUncompressedRenderer.getCompiledImages(gl);
         let texture = compiledImages.get(img);
         if (texture === undefined) {
-            texture = WebGLRGBImageUncompressedRenderer.upload(gl, img);
+            const uploaded = WebGLRGBImageUncompressedRenderer.upload(gl, img, mipmaps);
+            if (uploaded === null) {
+                return null;
+            }
+            texture = uploaded;
             compiledImages.set(img, texture);
         }
 
-        gl.activeTexture(gl.TEXTURE0);
+        gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, texture);
         return texture;
     }
@@ -66,7 +83,30 @@ export class WebGLRGBImageUncompressedRenderer {
         gl.enable(gl.DEPTH_TEST);
     }
 
-    private static upload(gl: WebGL2RenderingContext, img: RGBImageUncompressed): WebGLTexture {
+    private static upload(
+        gl: WebGL2RenderingContext,
+        img: RGBImageUncompressed,
+        mipmaps: Mipmaps,
+    ): WebGLTexture | null {
+        if (img instanceof NormalMapTexture) {
+            return WebGLRGBImageUncompressedRenderer.uploadNormalMap(gl, img);
+        }
+        const texture = WebGLImageUploader.createTexture(gl, img, mipmaps);
+        if (texture === null) {
+            Logger.reportMessage(
+                null,
+                VSDK.ERROR,
+                "WebGLRGBImageUncompressedRenderer.upload",
+                "RGBImageUncompressed has no raw image data",
+            );
+            return null;
+        }
+        texture.setFilters(gl, WebGLImageRenderer.minFilterParam(gl), WebGLImageRenderer.magFilterParam(gl));
+        texture.deactivate(gl, 0);
+        return texture.detach();
+    }
+
+    private static uploadNormalMap(gl: WebGL2RenderingContext, img: NormalMapTexture): WebGLTexture {
         const texture = gl.createTexture();
         if (texture === null) {
             throw new Error("Failed to create texture");
@@ -78,31 +118,21 @@ export class WebGLRGBImageUncompressedRenderer {
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         // WebGL 2 requires OES_texture_float_linear to filter RGB32F.
         // RGB16F retains linear filtering on contexts without the extension.
-        const normalFormat =
-            img instanceof NormalMapTexture && gl.getExtension("OES_texture_float_linear") ? gl.RGB32F : gl.RGB16F;
+        const normalFormat = gl.getExtension("OES_texture_float_linear") ? gl.RGB32F : gl.RGB16F;
         gl.texImage2D(
             gl.TEXTURE_2D,
             0,
-            img instanceof NormalMapTexture ? normalFormat : gl.RGB8,
+            normalFormat,
             img.getXSize(),
             img.getYSize(),
             0,
             gl.RGB,
-            img instanceof NormalMapTexture ? gl.FLOAT : gl.UNSIGNED_BYTE,
-            img instanceof NormalMapTexture ? img.getFloatSamples() : img.getRawImageDirectBuffer(),
+            gl.FLOAT,
+            img.getFloatSamples(),
         );
-        if (!(img instanceof NormalMapTexture)) gl.generateMipmap(gl.TEXTURE_2D);
 
-        gl.texParameteri(
-            gl.TEXTURE_2D,
-            gl.TEXTURE_MAG_FILTER,
-            img instanceof NormalMapTexture ? gl.LINEAR : WebGLImageRenderer.magFilterParam(gl),
-        );
-        gl.texParameteri(
-            gl.TEXTURE_2D,
-            gl.TEXTURE_MIN_FILTER,
-            img instanceof NormalMapTexture ? gl.LINEAR : WebGLImageRenderer.minFilterParam(gl),
-        );
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
 

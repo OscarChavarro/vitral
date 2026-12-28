@@ -49,33 +49,40 @@ TypeScript port has no file system: its `LogFile` only opens streams. The C++
 ports delete the stream that they make for a file name, and Turbo C++ 3.0,
 without exceptions, does not see a failed write.
 
-Update of 2026-12-28: `cpp` alone has more of the images and of their
-textures, taken from the project nvidiaDemos, and the other ports lack it:
-`Image::getBytesPerPixel`, `isRawImageFromTop` and a virtual
-`getRawImageDirectBuffer`; `GrayAlphaImageUncompressed`; `ImageOperations`,
-`MipmapSizes` and `HalfFloatMipmaps`; Targa images of gray levels, or read
-from any `PersistenceElement`; `ImagePersistenceRaw`; `ImagePersistenceExr`
-(with the OpenEXR library when it is there, `WITH_OPENEXR`), also as
-`ImagePersistence::importRGBAHDR`;
-and `ImagePersistenceDds` (all the levels of a `.dds`, and the only reader of
-`ImagePersistence` for them, whose `importRGBA` decompresses the images of
-blocks; it takes plain colors and grays too); and, in `opengl4`,
-`OpenGL4Texture`, `OpenGL4ImageUploader` (mipmaps made by the graphics card,
-made here, or read from the file) and the texture unit of
-`OpenGL4ImageRenderer::activate`.
-`NormalMap` has there heights that repeat without a seam (`importBumpMap`) and
-the colors around 128 of the first graphics cards (`ColorEncoding::CENTERED`).
+Update of 2026-12-28: the Java, Turbo C++ and TypeScript ports now share the
+image operations, mipmap sizes, half-float conversions, gray-alpha images,
+RAW and Targa readers, DDS levels, and OpenEXR scanline readers of the C++
+port. The `NormalMap` options for repeating heights and centered colors are
+available in all four ports. The defaults retain the original edge handling
+and full-range encoding.
 
-Update of 2026-12-28 (later): `cpp` renamed `CubemapBackground` to
-`CubeMapBackground`, and `OpenGL4CubemapBackgroundRenderer` to
-`OpenGL4CubeMapBackgroundRenderer`, whose faces can have any of the mipmaps of
-`OpenGL4ImageUploader`; the other ports keep the old names. Only `cpp` has
-`CubeMapBackground::sampleInsideImage` and `createCubeMapFace`,
-`OpenGL4ImageUploader::createCubeMap` of a background, `SphereMapBackground`
-(also in the raytracer of Vulkan) and the command `backgroundspheremap` of
-`ReaderMitScene`. The scene `etc/geometry/mitscenes/spheremap.ray` needs it, so
-the ports without it can not read that scene, and their `checkGoldenImages.sh`,
-which goes through all the scenes, fails in it.
+- Java exposes the pixel bytes through `ByteBuffer`, including views over
+  byte arrays. The HDR image uses a separate array of 16-bit components.
+  `turboc` keeps its `RGBAPixelHDR` elements, so its HDR image has no
+  `getRawImageDirectBuffer`.
+  TypeScript uses typed arrays and keeps file access in `@vitral/fs` and
+  the browser adapter. Its `ImagePersistenceTarga` lives in `@vitral/fs`.
+- The three ports read half-float OpenEXR scanlines with no compression or
+  PIZ. Their optional library reader reports unavailable. The C++ build
+  with `WITH_OPENEXR` supports the additional encodings.
+- JOGL4 and WebGL2 support hardware mipmaps and the two CPU rounding modes.
+  WebGL2 expands gray and gray-alpha pixels to RGBA because it lacks texture
+  swizzles, and a compressed texture of a single level has no mipmap there
+  because WebGL can not make it. `OpenGL4Texture` is `WebGLImageTexture` (the
+  browser has a type named `WebGLTexture`), and the overloads of the uploader
+  have names of their own: `createEmptyTexture`, `createTextureOfLevels`,
+  `writeLevels` and `createCubeMapOfBackground`. The OpenGL 1, JOGL2 and Android renderers use their existing
+  texture paths. The 16-bit DOS scene selection excludes images that exceed
+  its memory limits.
+
+The background class and its renderers now use the spelling
+`CubeMapBackground`. All ports support `sampleInsideImage`, `createCubeMapFace`,
+`SphereMapBackground` and the MIT command `backgroundspheremap`. A `.dds` or
+Targa image that can not be read is a null in `cpp` and `turboc`, and an
+`ImageNotRecognizedException` in `java` and `typescript`. The TypeScript
+snapshot transfers the sphere map image to the raytracer workers. The Vulkan
+raytracer belongs to the C++ port. The software rasterization checks use Mesa
+llvmpipe by default and accept `--hardware` for the display driver.
 
 ## 1. How the comparison was made
 
@@ -210,7 +217,6 @@ Columns show the port where the class is absent.
 | `io/image` | `ImageNotRecognizedException` | absent | absent |  |
 | `io/image` | `ImagePersistenceHelper` | absent | absent |  |
 | `io/image` | `ImagePersistenceSGI` | absent | absent |  |
-| `io/image` | `ImagePersistenceTarga` |  |  | absent |
 | `io/image` | `NativeImageReaderWrapper` | absent | absent | absent |
 | `io/image` | `_NativeImageReaderWrapperHeaderInfo` | absent | absent | absent |
 | `io/metadata` | `ShapeDescriptorPersistence` | absent | absent | absent |
@@ -461,7 +467,7 @@ to `jogl4`, so no port has them either:
 - Stereo: `Jogl2StereoStrategyRenderer` and its eight strategies (anaglyph,
   autostereogram, cyclopean z-buffer, interlace, multiview, pbuffer, quad
   buffer, wiggle).
-- Backgrounds: `Jogl2CubemapBackgroundRenderer`,
+- Backgrounds: `Jogl2CubeMapBackgroundRenderer`,
   `Jogl2FixedBackgroundRenderer`, `Jogl2SimpleBackgroundRenderer`.
 - Widgets and HUD: `Jogl2HudIconRenderer`,
   `Jogl2PercentageWheelWidgetRenderer`, `Jogl2ProgressMonitorRenderer`,
@@ -580,7 +586,7 @@ No external library is needed for any of these.
 | STL (`StlWriter` and helpers) | present | port | present |
 | STEP reader | present | port | present |
 | STEP writer (`StepWriter` and its emitters) | port | port | port |
-| Targa, SGI (`ImagePersistenceTarga`, `ImagePersistenceSGI`) | port SGI (Targa present) | port SGI (Targa present) | port Targa (SGI present) |
+| Targa, SGI (`ImagePersistenceTarga`, `ImagePersistenceSGI`) | port SGI (Targa present) | port SGI (Targa present) | both present (Targa in `@vitral/fs`) |
 | Image helpers and BMP / PNM export (`ImagePersistenceHelper`, `exportBMP`, `exportPNM`) | port | port | helper present; port the export methods |
 | GTS, VTK readers | port | port | port |
 | Curves and patches persistence | present | present | port |

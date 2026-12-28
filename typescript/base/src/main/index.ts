@@ -240,7 +240,8 @@ export { ToneMappingContext } from "./vsdk/toolkit/common/color/toneMapping/Tone
 export { TumblinRushmeierToneMap } from "./vsdk/toolkit/common/color/toneMapping/TumblinRushmeierToneMap.js";
 export { WardToneMap } from "./vsdk/toolkit/common/color/toneMapping/WardToneMap.js";
 export { Background } from "./vsdk/toolkit/environment/background/Background.js";
-export { CubemapBackground } from "./vsdk/toolkit/environment/background/CubemapBackground.js";
+export { CubeMapBackground } from "./vsdk/toolkit/environment/background/CubeMapBackground.js";
+export { SphereMapBackground } from "./vsdk/toolkit/environment/background/SphereMapBackground.js";
 export { FixedBackground } from "./vsdk/toolkit/environment/background/FixedBackground.js";
 export { SimpleBackground } from "./vsdk/toolkit/environment/background/SimpleBackground.js";
 export { Camera, ClippedLine3DResult } from "./vsdk/toolkit/environment/camera/Camera.js";
@@ -326,7 +327,7 @@ export { GeometryMetadata } from "./vsdk/toolkit/media/shapeDescriptor/GeometryM
 export { GrayScalePalette } from "./vsdk/toolkit/media/palette/GrayScalePalette.js";
 export { Image } from "./vsdk/toolkit/media/image/Image.js";
 export { IndexedColorImageUncompressed } from "./vsdk/toolkit/media/image/IndexedColorImageUncompressed.js";
-export { NormalMap } from "./vsdk/toolkit/media/image/NormalMap.js";
+export { NormalMap, ColorEncoding } from "./vsdk/toolkit/media/image/NormalMap.js";
 export { PrimitiveCountShapeDescriptor } from "./vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.js";
 export { RGBAImageCompressed } from "./vsdk/toolkit/media/image/RGBAImageCompressed.js";
 export { RGBAImageUncompressed } from "./vsdk/toolkit/media/image/RGBAImageUncompressed.js";
@@ -1224,3 +1225,10 @@ export { DoomMapThingPainter } from "./vsdk/toolkit/render/doom/DoomMapThingPain
 export { DoomMapThingShape } from "./vsdk/toolkit/render/doom/DoomMapThingShape.js";
 export { DoomMapVertexPainter } from "./vsdk/toolkit/render/doom/DoomMapVertexPainter.js";
 export { DoomSectorMeshGroups } from "./vsdk/toolkit/render/doom/DoomSectorMeshGroups.js";
+export { GrayAlphaImageUncompressed } from "./vsdk/toolkit/media/image/GrayAlphaImageUncompressed.js";
+export { MipmapSizes } from "./vsdk/toolkit/media/image/MipmapSizes.js";
+export { HalfFloatMipmaps } from "./vsdk/toolkit/media/image/HalfFloatMipmaps.js";
+export { ImageOperations, Rounding } from "./vsdk/toolkit/media/image/ImageOperations.js";
+export { ImagePersistenceRaw } from "./vsdk/toolkit/io/image/ImagePersistenceRaw.js";
+export { ImagePersistenceDds } from "./vsdk/toolkit/io/image/dds/ImagePersistenceDds.js";
+export { ImagePersistenceExr } from "./vsdk/toolkit/io/image/exr/ImagePersistenceExr.js";
