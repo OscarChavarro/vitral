@@ -254,6 +254,24 @@ TEST(NormalMapTest, given_normals_when_exported_then_directionsAreColors) {
     }
 }
 
+/// C++ only. Each component goes from [-1, 1] to [1, 255], and 0 is 128
+TEST(NormalMapTest, given_normals_when_exportedCentered_then_zeroIsTheMiddle) {
+    // 1. Arrange
+    NormalMap map = mapOf({Vector3Dd(0, 0, 5), Vector3Dd(2, 0, 0),
+        Vector3Dd(-1, 0, 0), Vector3Dd(0, -3, 0), Vector3Dd(-1, 0, 1)});
+    const char *expected[] = {
+        "<128, 128, 255>", "<255, 128, 128>", "<1, 128, 128>", "<128, 1, 128>", "<38, 128, 217>"};
+
+    // Action
+    const std::unique_ptr<RGBImageUncompressed> image(
+        map.exportToRgbImage(NormalMap::ColorEncoding::CENTERED));
+
+    // Assert
+    for ( int i = 0; i < 5; i++ ) {
+        EXPECT_EQ(text(image->getPixel(i, 0)), expected[i]);
+    }
+}
+
 /// The level is 1 - cos(angle with the z axis)
 TEST(NormalMapTest, given_normals_when_gradientIsExported_then_levelGrowsWithTheInclination) {
     // 1. Arrange
@@ -353,4 +371,54 @@ TEST(NormalMapTest, given_map_when_cloned_then_theCopyIsIndependent) {
     EXPECT_EQ(copy->getYSize(), map.getYSize());
     EXPECT_EQ(take(copy->getNormal(0, 0)), Vector3Dd(1, 2, 3));
     EXPECT_EQ(take(copy->getBumpMapScale()), Vector3Dd(2, 3, 4));
+}
+
+/// C++ only: the border that repeats
+TEST(NormalMapTest, given_repeatedHeights_when_importBumpMap_then_bordersLookAtTheOtherSide) {
+    // 1. Arrange
+    const double slope = 3.0;
+    const double diagonal = std::sqrt(1.0 + slope * slope);
+    const Vector3Dd flat = Vector3Dd(0, 0, 1);
+    const Vector3Dd up = Vector3Dd(-slope / diagonal, 0, 1 / diagonal);
+    const Vector3Dd down = Vector3Dd(slope / diagonal, 0, 1 / diagonal);
+    const Vector3Dd upInY = Vector3Dd(0, slope / diagonal, 1 / diagonal);
+    const Vector3Dd downInY = Vector3Dd(0, -slope / diagonal, 1 / diagonal);
+    // A line of height 1 in the first column, or in the first row
+    const Vector3Dd expectedOfColumn[] = {flat, down, flat, up};
+    const Vector3Dd expectedOfRow[] = {flat, downInY, flat, upInY};
+    IndexedColorImageUncompressed column;
+    IndexedColorImageUncompressed row;
+    column.init(4, 4);
+    row.init(4, 4);
+    for ( int i = 0; i < 4; i++ ) {
+        column.putPixel(0, i, (char)255);
+        row.putPixel(i, 0, (char)255);
+    }
+    NormalMap mapOfColumn;
+    NormalMap mapOfRow;
+
+    // Action
+    mapOfColumn.importBumpMap(&column, Vector3Dd(2 * slope, 2 * slope, 1), true);
+    mapOfRow.importBumpMap(&row, Vector3Dd(2 * slope, 2 * slope, 1), true);
+
+    // Assert
+    for ( int y = 0; y < 4; y++ ) {
+        for ( int x = 0; x < 4; x++ ) {
+            expectVector(take(mapOfColumn.getNormal(x, y)), expectedOfColumn[x]);
+            expectVector(take(mapOfRow.getNormal(x, y)), expectedOfRow[y]);
+        }
+    }
+}
+
+TEST(NormalMapTest, given_repeatedImageOfOnePixel_when_importBumpMap_then_mapIsFlat) {
+    // 1. Arrange
+    IndexedColorImageUncompressed image;
+    plane(image, 1, 1, 0, 0);
+    NormalMap map;
+
+    // Action
+    map.importBumpMap(&image, UNIT_SCALE, true);
+
+    // Assert
+    expectVector(take(map.getNormal(0, 0)), Vector3Dd(0, 0, 1));
 }

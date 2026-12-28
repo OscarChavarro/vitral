@@ -167,7 +167,7 @@ Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {
     return FVAL;
 }
 
-RGBImageUncompressed* NormalMap::exportToRgbImage() const
+RGBImageUncompressed* NormalMap::exportToRgbImage(ColorEncoding encoding) const
 {
     /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed* output = new RGBImageUncompressed();
@@ -186,6 +186,15 @@ RGBImageUncompressed* NormalMap::exportToRgbImage() const
             }
             Vector3Dd nn = n->normalized();
             delete n;
+            if (encoding == ColorEncoding::CENTERED) {
+                output->putPixel(
+                    x,
+                    y,
+                    (char)(unsigned char)(nn.x() * 127.0 + 128.0),
+                    (char)(unsigned char)(nn.y() * 127.0 + 128.0),
+                    (char)(unsigned char)(nn.z() * 127.0 + 128.0));
+                continue;
+            }
             Vector3Dd mapped((nn.x() + 1.0) * 0.5, (nn.y() + 1.0) * 0.5, (nn.z() + 1.0) * 0.5);
             int rr = (int)(mapped.x() * 255.0);
             int gg = (int)(mapped.y() * 255.0);
@@ -204,7 +213,27 @@ RGBImageUncompressed* NormalMap::exportToRgbImage() const
     return output;
 }
 
-Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale)
+/// The normal of a pixel, from the heights of its two neighbors in each direction
+static Vector3Dd computeBumpNormal(const IndexedColorImageUncompressed& heights,
+    int left, int right, int above, int below, int u, int v, const Vector3Dd& scale)
+{
+    int a = (unsigned char)heights.getPixel(right, v);
+    int b = (unsigned char)heights.getPixel(left, v);
+    int c = (unsigned char)heights.getPixel(u, below);
+    int d = (unsigned char)heights.getPixel(u, above);
+
+    Vector3Dd df_du(2, 0, ((double)(a - b)) / 255.0);
+    Vector3Dd df_dv(0, 2, ((double)(d - c)) / 255.0);
+
+    Vector3Dd normal = df_du.crossProduct(df_dv);
+    return Vector3Dd(
+        normal.x() * scale.x(),
+        normal.y() * scale.y(),
+        normal.z() * scale.z()).normalized();
+}
+
+Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale,
+    bool repeated)
 {
     if (inBumpmapRef == nullptr) {
         return Vector3Dd(1.0, 1.0, 1.0);
@@ -226,6 +255,17 @@ Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, 
     setBumpMapScale(scale);
     init(xxSize, yySize);
 
+    if (repeated) {
+        for (int v = 0; v < yySize; v++) {
+            for (int u = 0; u < xxSize; u++) {
+                putNormal(u, v, computeBumpNormal(*inBumpmapRef,
+                    positiveMod(u - 1, xxSize), positiveMod(u + 1, xxSize),
+                    positiveMod(v - 1, yySize), positiveMod(v + 1, yySize), u, v, scale));
+            }
+        }
+        return scale;
+    }
+
     if (xxSize < 3 || yySize < 3) {
         // There are no inner pixels with derivatives: the map is flat
         for (int i = 0; i < xxSize; i++) {
@@ -238,20 +278,7 @@ Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, 
 
     for (int u = 1; u < xxSize - 1; u++) {
         for (int v = 1; v < yySize - 1; v++) {
-            int a = (unsigned char)inBumpmapRef->getPixel(u + 1, v);
-            int b = (unsigned char)inBumpmapRef->getPixel(u - 1, v);
-            int c = (unsigned char)inBumpmapRef->getPixel(u, v + 1);
-            int d = (unsigned char)inBumpmapRef->getPixel(u, v - 1);
-
-            Vector3Dd df_du(2, 0, ((double)(a - b)) / 255.0);
-            Vector3Dd df_dv(0, 2, ((double)(d - c)) / 255.0);
-
-            Vector3Dd normal = df_du.crossProduct(df_dv);
-            normal = Vector3Dd(
-                normal.x() * scale.x(),
-                normal.y() * scale.y(),
-                normal.z() * scale.z()).normalized();
-            putNormal(u, v, normal);
+            putNormal(u, v, computeBumpNormal(*inBumpmapRef, u - 1, u + 1, v - 1, v + 1, u, v, scale));
         }
     }
 

@@ -15,6 +15,16 @@ pixel position.
 */
 class NormalMap : public MediaEntity {
 
+public:
+    /// How a component of a normal, from -1 to 1, is kept in a byte
+    enum class ColorEncoding {
+        /// From 0 to 255, rounded down: 0 is 127, a little less than its place
+        FULL_RANGE,
+        /// From 1 to 255, around 128: 0 is 128, as in the maps of normals for the register
+        /// combiners and the texture combiners (`GL_DOT3_RGB`) of the first graphics cards
+        CENTERED
+    };
+
 private:
     int xSize;
     int ySize;
@@ -73,7 +83,7 @@ public:
     Vector3Dd* getNormalBiLinear(double u, double v) const;
 
     /// OWN (return): new object; the caller deletes it.
-    RGBImageUncompressed* exportToRgbImage() const;
+    RGBImageUncompressed* exportToRgbImage(ColorEncoding encoding = ColorEncoding::FULL_RANGE) const;
 
     /**
     Similar to exportToRgbImage, but each pixel is equivalent to a magnitude
@@ -92,8 +102,21 @@ public:
     */
     /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* exportToRgbaImageGradient() const;
+
+    /**
+    The normals of an image of heights, from the difference between the two
+    neighbors of each pixel: with a scale of (2s, 2s, 1), a difference of 1
+    (0 to 255) gives a slope of s
+    @param inScale one with a component that is not positive is replaced by
+    the proportions of the image
+    @param repeated true for heights that repeat without a seam, as the ones
+    of a texture with `GL_REPEAT`: the neighbors of the last column (or row)
+    are in the first one. If false, the borders copy the normals beside them
+    @return the scale used
+    */
     /// BORROW: `inBumpmapRef`: valid during the call; never deleted here.
-    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale);
+    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale,
+        bool repeated = false);
     /// OWN (return): new object; the caller deletes it.
     NormalMap* clone() const;
 };
