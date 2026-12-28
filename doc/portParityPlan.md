@@ -49,6 +49,17 @@ TypeScript port has no file system: its `LogFile` only opens streams. The C++
 ports delete the stream that they make for a file name, and Turbo C++ 3.0,
 without exceptions, does not see a failed write.
 
+Update of 2026-12-28: `cpp` alone has more of the images and of their
+textures, taken from the project nvidiaDemos, and the other ports lack it:
+`Image::getBytesPerPixel`, `isRawImageFromTop` and a virtual
+`getRawImageDirectBuffer`; `GrayAlphaImageUncompressed`; `ImageOperations`,
+`MipmapSizes` and `HalfFloatMipmaps`; Targa images of gray levels, or read
+from any `PersistenceElement`; `ImagePersistenceRaw`, `ImagePersistenceExr`
+and `ImagePersistenceDds` (all the levels of a `.dds`); and, in `opengl4`,
+`OpenGL4Texture`, `OpenGL4ImageUploader` (mipmaps made by the graphics card,
+made here, or read from the file) and the texture unit of
+`OpenGL4ImageRenderer::activate`.
+
 ## 1. How the comparison was made
 
 - Production code only (`src/main` and the applications); tests are not

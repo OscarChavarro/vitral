@@ -16,7 +16,14 @@ public:
         NEAREST
     };
 
-    static int activate(Image* img);
+    /**
+    The texture of the image, with its mipmap, is the one that the programs
+    read from a unit, which is left as the active one. It is made the first
+    time, and it lives until `unload`: for textures without their image in
+    memory, see `OpenGL4ImageUploader`.
+    @return the identifier of the texture, or -1 if it can not be made
+    */
+    static int activate(Image* img, int unit = 0);
     static void deactivate(Image* img);
     static void unload(Image* img);
     /**

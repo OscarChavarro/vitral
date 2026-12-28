@@ -7,7 +7,13 @@ class RGBImageUncompressed;
 
 class OpenGL4RGBImageUncompressedRenderer {
 public:
-    static int activate(RGBImageUncompressed* img);
+    /**
+    @param unit the one from which the programs read the texture; it is left
+    as the active one
+    @return the identifier of the texture, made the first time that the image
+    is activated, or -1 if it can not be made
+    */
+    static int activate(RGBImageUncompressed* img, int unit = 0);
     static void deactivate(RGBImageUncompressed* img);
     static void unload(RGBImageUncompressed* img);
     static void draw(RGBImageUncompressed* img);

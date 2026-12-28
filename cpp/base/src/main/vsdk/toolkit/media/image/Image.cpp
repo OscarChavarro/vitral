@@ -26,6 +26,26 @@ int Image::positiveMod(int value, int modulus) {
     return result;
 }
 
+int Image::getBytesPerPixel() const
+{
+    return 0;
+}
+
+bool Image::isRawImageFromTop() const
+{
+    return false;
+}
+
+char *Image::getRawImageDirectBuffer()
+{
+    return nullptr;
+}
+
+const char *Image::getRawImageDirectBuffer() const
+{
+    return nullptr;
+}
+
 char Image::getPixel8bitGrayScale(int x, int y) const {
     /// OWN: deleted in this function.
     RGBPixel* rgb = getPixelRgb(x, y);

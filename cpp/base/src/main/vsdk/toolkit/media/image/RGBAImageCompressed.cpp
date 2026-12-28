@@ -130,6 +130,10 @@ char* RGBAImageCompressed::getRawImage() const {
     return copy;
 }
 
+char* RGBAImageCompressed::getRawImageDirectBuffer() {
+    return data;
+}
+
 const char* RGBAImageCompressed::getRawImageDirectBuffer() const {
     return data;
 }

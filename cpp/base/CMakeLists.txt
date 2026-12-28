@@ -791,7 +791,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/ImagePersistence.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceGif.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceRgbe.cpp
+    src/main/vsdk/toolkit/io/image/ImagePersistenceRaw.cpp
     src/main/vsdk/toolkit/io/image/ImagePersistenceTarga.cpp
+    src/main/vsdk/toolkit/io/image/dds/ImagePersistenceDds.cpp
+    src/main/vsdk/toolkit/io/image/exr/ImagePersistenceExr.cpp
+    src/main/vsdk/toolkit/io/image/exr/_ExrHuffmanDecoder.cpp
+    src/main/vsdk/toolkit/io/image/exr/_ExrWaveletDecoder.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/vsdk/toolkit/media/MediaEntity.h
     src/main/vsdk/toolkit/media/solidTexture/TextureUtils.cpp
@@ -809,6 +814,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/palette/RGBProceduralColorPalette.cpp
     src/main/vsdk/toolkit/media/palette/GrayScalePalette.cpp
     src/main/vsdk/toolkit/media/image/Image.cpp
+    src/main/vsdk/toolkit/media/image/GrayAlphaImageUncompressed.cpp
+    src/main/vsdk/toolkit/media/image/HalfFloatMipmaps.cpp
+    src/main/vsdk/toolkit/media/image/ImageOperations.cpp
+    src/main/vsdk/toolkit/media/image/MipmapSizes.cpp
     src/main/vsdk/toolkit/media/image/RGBImageUncompressed.cpp
     src/main/vsdk/toolkit/media/image/RGBImageFloatUncompressed.cpp
     src/main/vsdk/toolkit/media/image/RGBAImageUncompressed.cpp
@@ -1752,6 +1761,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
+    src/test/vsdk/toolkit/io/image/ImageReadersTest.cpp
     src/test/java/net/http/_WebSocketConnectionTest.cpp
     src/test/vsdk/toolkit/io/json/JsonWriterTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpDispatcherTest.cpp
@@ -1765,6 +1775,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp
     src/test/vsdk/toolkit/media/palette/GrayScalePaletteTest.cpp
     src/test/vsdk/toolkit/media/palette/RGBAColorPaletteTest.cpp
+    src/test/vsdk/toolkit/media/image/ImageOperationsTest.cpp
     src/test/vsdk/toolkit/media/image/ImageTest.cpp
     src/test/vsdk/toolkit/media/image/IndexedColorImageHDRUncompressedTest.cpp
     src/test/vsdk/toolkit/media/image/IndexedColorImageUncompressedTest.cpp

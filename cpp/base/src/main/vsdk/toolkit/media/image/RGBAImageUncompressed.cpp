@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBAPixel.h"
@@ -162,6 +163,18 @@ char* RGBAImageUncompressed::getRawImage() const {
         copy[i] = data.get(i);
     }
     return copy;
+}
+
+int RGBAImageUncompressed::getBytesPerPixel() const {
+    return BYTES_PER_PIXEL;
+}
+
+char* RGBAImageUncompressed::getRawImageDirectBuffer() {
+    return ArrayListStorage::data(data);
+}
+
+const char* RGBAImageUncompressed::getRawImageDirectBuffer() const {
+    return ArrayListStorage::data(data);
 }
 
 void RGBAImageUncompressed::setRawImage(int width, int height, char* imageDataRef) {

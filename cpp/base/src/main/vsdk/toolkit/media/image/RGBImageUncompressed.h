@@ -8,9 +8,12 @@ class RGBAImageUncompressed;
 
 /**
 Current class is a specific low level implementation of an uncompressed
-24 bits per pixel RGB image over a byte array (ordered in a sequential array
-of RGB bytes, row by row from upper left pixel, and left to right on each
-row).
+24 bits per pixel RGB image over a byte array.
+
+Pixel coordinates have their origin on the upper left corner. In memory, as in
+`RGBAImageUncompressed`, rows are ordered from the bottom one to the top one,
+and from left to right on each row: `getRawImage`, `getRawImageDirectBuffer`
+and `setRawImage` use that order.
 */
 class RGBImageUncompressed : public Image {
 
@@ -63,11 +66,16 @@ public:
     /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
 
+    virtual int getBytesPerPixel() const override;
+
     // The pixels themselves (no copy), in the order of `getRawImage`: to read
     // or modify the image without copying it. Null if not initialized.
     /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
     /// never deleted by the caller.
-    char* getRawImageDirectBuffer();
+    virtual char* getRawImageDirectBuffer() override;
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
+    virtual const char* getRawImageDirectBuffer() const override;
 
     /// BORROW: `dataRef`: valid during the call; never deleted here.
     void setRawImage(int xSize, int ySize, char* dataRef);

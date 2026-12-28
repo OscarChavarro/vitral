@@ -1,36 +1,38 @@
 #include <cstdio>
 
-#include <java/lang/Math.h>
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/media/image/ImageOperations.h"
+#include "vsdk/toolkit/media/image/MipmapSizes.h"
 #include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
-#include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ImageUploader.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RGBAImageCompressedRenderer.h"
-#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#ifndef GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
-#define GL_COMPRESSED_RGBA_S3TC_DXT1_EXT 0x83F1
-#endif
-#ifndef GL_COMPRESSED_RGBA_S3TC_DXT3_EXT
-#define GL_COMPRESSED_RGBA_S3TC_DXT3_EXT 0x83F2
-#endif
-#ifndef GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
-#define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT 0x83F3
-#endif
 java::HashMap<RGBAImageCompressed*, GLuint> OpenGL4RGBAImageCompressedRenderer::compiledImages;
 static java::ArrayList<GLuint> compiledTextureIds;
 
-int OpenGL4RGBAImageCompressedRenderer::activate(RGBAImageCompressed* img) {
-    if (img == nullptr) {
+int OpenGL4RGBAImageCompressedRenderer::activate(RGBAImageCompressed* img, int unit) {
+    java::ArrayList<RGBAImageCompressed*> levels;
+    if (img != nullptr) {
+        levels.add(img);
+    }
+    return activate(levels, unit);
+}
+
+int OpenGL4RGBAImageCompressedRenderer::activate(
+    const java::ArrayList<RGBAImageCompressed*>& levels, int unit) {
+    if (levels.isEmpty() || levels.get(0) == nullptr) {
         return -1;
     }
+    RGBAImageCompressed* img = levels.get(0);
 
     GLuint textureId = 0;
     if (compiledImages.containsKey(img)) {
         textureId = *compiledImages.get(img);
     }
     else {
-        textureId = upload(img);
+        textureId = upload(levels);
         if (textureId == 0) {
             return -1;
         }
@@ -38,7 +40,7 @@ int OpenGL4RGBAImageCompressedRenderer::activate(RGBAImageCompressed* img) {
         compiledTextureIds.add(textureId);
     }
 
-    glActiveTexture(GL_TEXTURE0);
+    glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
     glBindTexture(GL_TEXTURE_2D, textureId);
     return static_cast<int>(textureId);
 }
@@ -108,86 +110,71 @@ void OpenGL4RGBAImageCompressedRenderer::draw(RGBAImageCompressed* img) {
     glEnable(GL_DEPTH_TEST);
 }
 
-GLuint OpenGL4RGBAImageCompressedRenderer::upload(RGBAImageCompressed* img) {
-    if (img == nullptr) {
-        return 0;
+/// A mipmap of a single level is completed by the graphics card
+OpenGL4Texture* OpenGL4RGBAImageCompressedRenderer::createCompressed(
+    const java::ArrayList<RGBAImageCompressed*>& levels) {
+    if (levels.size() > 1) {
+        return OpenGL4ImageUploader::createTexture(levels);
     }
+    const RGBAImageCompressed& image = *levels.get(0);
+    const GLenum format = OpenGL4ImageUploader::findCompressedFormat(image.getCompressionFormat());
+    if (format == 0) {
+        return nullptr;
+    }
+    /// OWN: returned to the caller.
+    OpenGL4Texture* texture = new OpenGL4Texture(GL_TEXTURE_2D, format, image.getXSize(), image.getYSize(), 1,
+        MipmapSizes::computeLevelCount(image.getXSize(), image.getYSize()));
+    OpenGL4ImageUploader::write(levels, 0, *texture);
+    texture->makeLevels();
+    return texture;
+}
 
-    int imageSize = img->getCompressedDataSize();
-    if (imageSize <= 0) {
+OpenGL4Texture* OpenGL4RGBAImageCompressedRenderer::createDecompressed(
+    const java::ArrayList<RGBAImageCompressed*>& levels) {
+    fprintf(stderr, "Warning: S3TC extension not available; decoding compressed texture in CPU.\n");
+    /// OWN: returned to the caller.
+    OpenGL4Texture* texture = nullptr;
+    for (int i = 0; i < levels.size(); i++) {
+        /// OWN: deleted here.
+        const RGBAImageUncompressed* image = ImageOperations::decompress(*levels.get(i));
+        if (image->getRawImageDirectBuffer() == nullptr) {
+            delete image;
+            delete texture;
+            return nullptr;
+        }
+        if (levels.size() == 1) {
+            texture = OpenGL4ImageUploader::createTexture(*image, OpenGL4ImageUploader::Mipmaps::HARDWARE);
+        }
+        else {
+            if (texture == nullptr) {
+                texture = new OpenGL4Texture(GL_TEXTURE_2D, GL_RGBA8, image->getXSize(), image->getYSize(), 1,
+                    static_cast<int>(levels.size()));
+            }
+            texture->write(i, 0, GL_RGBA, GL_UNSIGNED_BYTE, image->getRawImageDirectBuffer());
+        }
+        delete image;
+    }
+    return texture;
+}
+
+GLuint OpenGL4RGBAImageCompressedRenderer::upload(const java::ArrayList<RGBAImageCompressed*>& levels) {
+    if (levels.get(0)->getCompressedDataSize() <= 0) {
         fprintf(stderr, "Error: invalid compressed texture size\n");
         return 0;
     }
-
-    const bool s3tcAvailable =
-        OpenGL4Loader::isExtensionSupported("GL_EXT_texture_compression_s3tc") ||
-        OpenGL4Loader::isExtensionSupported("GL_ANGLE_texture_compression_dxt1") ||
-        OpenGL4Loader::isExtensionSupported("GL_ANGLE_texture_compression_dxt3") ||
-        OpenGL4Loader::isExtensionSupported("GL_ANGLE_texture_compression_dxt5");
-
-    int internalFormat = toOpenGlInternalFormat(img->getCompressionFormat());
-
-    GLuint textureId = 0;
-    glGenTextures(1, &textureId);
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, textureId);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-
-    if (s3tcAvailable && internalFormat != 0) {
-        glCompressedTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            static_cast<GLenum>(internalFormat),
-            img->getXSize(),
-            img->getYSize(),
-            0,
-            imageSize,
-            img->getRawImageDirectBuffer());
-        glGenerateMipmap(GL_TEXTURE_2D);
+    /// OWN: deleted here, once its identifier is taken.
+    OpenGL4Texture* texture = OpenGL4ImageUploader::isCompressionSupported() ? createCompressed(levels) : nullptr;
+    if (texture == nullptr) {
+        texture = createDecompressed(levels);
     }
-    else {
-        fprintf(stderr, "Warning: S3TC extension not available; decoding compressed texture in CPU.\n");
-        java::ArrayList<unsigned char> rgba = img->decompressToRgba();
-        if (rgba.size() == 0) {
-            glDeleteTextures(1, &textureId);
-            glBindTexture(GL_TEXTURE_2D, 0);
-            return 0;
-        }
-
-        glTexImage2D(
-            GL_TEXTURE_2D,
-            0,
-            GL_RGBA8,
-            img->getXSize(),
-            img->getYSize(),
-            0,
-            GL_RGBA,
-            GL_UNSIGNED_BYTE,
-            ArrayListStorage::data(rgba));
-        glGenerateMipmap(GL_TEXTURE_2D);
+    if (texture == nullptr) {
+        return 0;
     }
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, OpenGL4ImageRenderer::magFilterParam());
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, OpenGL4ImageRenderer::minFilterParam());
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-    glBindTexture(GL_TEXTURE_2D, 0);
+    texture->setFilters(OpenGL4ImageRenderer::minFilterParam(), OpenGL4ImageRenderer::magFilterParam());
+    texture->deactivate(0);
+    const GLuint textureId = texture->detach();
+    delete texture;
     return textureId;
-}
-
-int OpenGL4RGBAImageCompressedRenderer::toOpenGlInternalFormat(int compressionFormat) {
-    if (compressionFormat == RGBAImageCompressed::COMPRESSION_DXT1) {
-        return GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-    }
-    if (compressionFormat == RGBAImageCompressed::COMPRESSION_DXT3) {
-        return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
-    }
-    if (compressionFormat == RGBAImageCompressed::COMPRESSION_DXT5) {
-        return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
-    }
-    return 0;
 }
 
 void OpenGL4RGBAImageCompressedRenderer::disposeAll() {

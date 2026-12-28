@@ -19,24 +19,24 @@ GLuint OpenGL4ImageRenderer::shaderProgramId = 0;
 GLint OpenGL4ImageRenderer::mvpUniformLocation = -1;
 java::String OpenGL4ImageRenderer::shaderBasePath = "../etc/glslShaders";
 
-int OpenGL4ImageRenderer::activate(Image* img) {
+int OpenGL4ImageRenderer::activate(Image* img, int unit) {
     if (img == nullptr) {
         return -1;
     }
 
     RGBAImageUncompressed* rgbaUncomp = dynamic_cast<RGBAImageUncompressed*>(img);
     if (rgbaUncomp != nullptr) {
-        return OpenGL4RGBAImageUncompressedRenderer::activate(rgbaUncomp);
+        return OpenGL4RGBAImageUncompressedRenderer::activate(rgbaUncomp, unit);
     }
 
     RGBAImageCompressed* rgbaComp = dynamic_cast<RGBAImageCompressed*>(img);
     if (rgbaComp != nullptr) {
-        return OpenGL4RGBAImageCompressedRenderer::activate(rgbaComp);
+        return OpenGL4RGBAImageCompressedRenderer::activate(rgbaComp, unit);
     }
 
     RGBImageUncompressed* rgbUncomp = dynamic_cast<RGBImageUncompressed*>(img);
     if (rgbUncomp != nullptr) {
-        return OpenGL4RGBImageUncompressedRenderer::activate(rgbUncomp);
+        return OpenGL4RGBImageUncompressedRenderer::activate(rgbUncomp, unit);
     }
 
     return -1;

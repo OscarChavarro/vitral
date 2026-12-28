@@ -64,7 +64,10 @@ public:
     char* getRawImage() const;
     /// BORROW (return): array of this image; valid until it changes or ends; never deleted by the
     /// caller.
-    const char* getRawImageDirectBuffer() const;
+    virtual const char* getRawImageDirectBuffer() const override;
+    /// BORROW (return): array of this image; valid until it changes or ends; never deleted by the
+    /// caller.
+    virtual char* getRawImageDirectBuffer() override;
 
     /// BORROW: `pRef`: valid during the call; never deleted here.
     virtual void putPixelRgb(int x, int y, RGBPixel* pRef) override;

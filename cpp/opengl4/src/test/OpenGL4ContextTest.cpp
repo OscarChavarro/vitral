@@ -1,5 +1,6 @@
 #include <memory>
 #include <set>
+#include <vector>
 #include <gtest/gtest.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -18,7 +19,13 @@
 #include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/ImageOperations.h"
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ImageUploader.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4RGBAImageCompressedRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4Texture.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RGBImageUncompressedRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RGBAImageUncompressedRenderer.h"
 
@@ -321,5 +328,164 @@ TEST_F(OpenGL4ContextTest, RgbaTextureDrawProducesExpectedPixels)
     OpenGL4RGBAImageUncompressedRenderer::unload(&image);
     OpenGL4ImageRenderer::dispose();
     OpenGL4ImageRenderer::dispose();
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+namespace {
+/// The components that a level of the active texture has, four by pixel
+std::vector<int> readLevel(GLenum target, int level, int pixelCount)
+{
+    std::vector<unsigned char> bytes(static_cast<size_t>(4 * pixelCount));
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glGetTexImage(target, level, GL_RGBA, GL_UNSIGNED_BYTE, bytes.data());
+    return std::vector<int>(bytes.begin(), bytes.end());
+}
+
+GLuint boundTexture(int unit)
+{
+    GLint id = 0;
+    glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &id);
+    return static_cast<GLuint>(id);
+}
+
+/// Two rows of two gray pixels, from the top: 10 11 and 12 13, whose mean is 11.5
+std::unique_ptr<Image> createGray()
+{
+    std::unique_ptr<Image> image(ImageOperations::createImage(1, 2, 2));
+    for (int i = 0; i < 4; ++i) image->getRawImageDirectBuffer()[i] = static_cast<char>(10 + i);
+    return image;
+}
+
+/// 4 x 4, 2 x 2 and 1 x 1 pixels of one color each: the first of its two colors
+RGBAImageCompressed* createBlock(int size, unsigned char low, unsigned char high)
+{
+    char block[8] = {static_cast<char>(low), static_cast<char>(high), 0, 0, 0, 0, 0, 0};
+    RGBAImageCompressed* image = new RGBAImageCompressed();
+    image->initCompressed(size, size, RGBAImageCompressed::COMPRESSION_DXT1, block, 8);
+    return image;
+}
+}
+
+TEST_F(OpenGL4ContextTest, given_aTexture_when_activated_then_onlyItsUnitChanges)
+{
+    OpenGL4Texture first(GL_TEXTURE_2D, GL_RGBA8, 4, 2, 1, 3);
+    OpenGL4Texture second(GL_TEXTURE_2D, GL_RGBA8, 1, 1);
+    first.activate(3);
+    second.activate(5);
+    GLint unit = 0;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &unit);
+    EXPECT_EQ(GL_TEXTURE5, unit);
+    EXPECT_EQ(first.getIdentifier(), boundTexture(3));
+    EXPECT_EQ(second.getIdentifier(), boundTexture(5));
+    first.deactivate(3);
+    EXPECT_EQ(0u, boundTexture(3));
+    EXPECT_EQ(second.getIdentifier(), boundTexture(5));
+    second.deactivate(5);
+    const GLuint left = first.detach();
+    EXPECT_TRUE(glIsTexture(left));
+    glDeleteTextures(1, &left);
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_anImage_when_uploadedWithEachMipmap_then_theLevelsAreTheAskedOnes)
+{
+    using Mipmaps = OpenGL4ImageUploader::Mipmaps;
+    const std::unique_ptr<Image> image = createGray();
+    const std::unique_ptr<OpenGL4Texture> none(OpenGL4ImageUploader::createTexture(*image, Mipmaps::NONE));
+    const std::unique_ptr<OpenGL4Texture> down(OpenGL4ImageUploader::createTexture(*image, Mipmaps::ROUNDED_DOWN));
+    const std::unique_ptr<OpenGL4Texture> nearest(OpenGL4ImageUploader::createTexture(*image, Mipmaps::ROUNDED_NEAREST));
+    const std::unique_ptr<OpenGL4Texture> hardware(OpenGL4ImageUploader::createTexture(*image, Mipmaps::HARDWARE));
+    EXPECT_EQ(1, none->getLevelCount());
+    EXPECT_EQ(2, down->getLevelCount());
+    // The bottom row is the first one of the texture
+    down->activate(0);
+    const std::vector<int> whole = readLevel(GL_TEXTURE_2D, 0, 4);
+    EXPECT_EQ(12, whole[0]); EXPECT_EQ(13, whole[4]); EXPECT_EQ(10, whole[8]); EXPECT_EQ(11, whole[12]);
+    EXPECT_EQ(11, readLevel(GL_TEXTURE_2D, 1, 1)[0]);
+    GLint swizzle[4] = {};
+    glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, swizzle);
+    EXPECT_EQ(GL_RED, swizzle[1]); EXPECT_EQ(GL_RED, swizzle[2]); EXPECT_EQ(GL_ONE, swizzle[3]);
+    nearest->activate(0);
+    EXPECT_EQ(12, readLevel(GL_TEXTURE_2D, 1, 1)[0]);
+    hardware->activate(0);
+    EXPECT_NEAR(12, readLevel(GL_TEXTURE_2D, 1, 1)[0], 1);
+    const std::unique_ptr<OpenGL4Texture> fromTop(OpenGL4ImageUploader::createTexture(*image, Mipmaps::NONE, true));
+    fromTop->activate(0);
+    EXPECT_EQ(10, readLevel(GL_TEXTURE_2D, 0, 4)[0]);
+    RGBAImageUncompressed empty;
+    EXPECT_EQ(nullptr, OpenGL4ImageUploader::createTexture(empty, Mipmaps::NONE));
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_sixSides_when_theCubeIsMade_then_eachOneHasItsLevels)
+{
+    using Mipmaps = OpenGL4ImageUploader::Mipmaps;
+    std::vector<std::unique_ptr<Image>> owned;
+    const Image* sides[6] = {};
+    for (int i = 0; i < 6; ++i) {
+        owned.emplace_back(ImageOperations::createImage(3, 2, 2));
+        for (int j = 0; j < 12; ++j) owned.back()->getRawImageDirectBuffer()[j] = static_cast<char>(10 * i);
+        sides[i] = owned.back().get();
+    }
+    for (Mipmaps mipmaps : {Mipmaps::ROUNDED_NEAREST, Mipmaps::HARDWARE}) {
+        const std::unique_ptr<OpenGL4Texture> cube(OpenGL4ImageUploader::createCubeMap(sides, mipmaps));
+        ASSERT_NE(nullptr, cube);
+        cube->activate(0);
+        for (int i = 0; i < 6; ++i) {
+            const GLenum side = GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(i);
+            EXPECT_EQ(10 * i, readLevel(side, 0, 4)[0]);
+            EXPECT_EQ(10 * i, readLevel(side, 1, 1)[1]);
+        }
+    }
+    const std::unique_ptr<Image> other(ImageOperations::createImage(3, 1, 1));
+    sides[4] = other.get();
+    EXPECT_EQ(nullptr, OpenGL4ImageUploader::createCubeMap(sides, Mipmaps::NONE));
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_compressedLevels_when_uploaded_then_theyAreKept)
+{
+    if (!OpenGL4ImageUploader::isCompressionSupported()) GTEST_SKIP() << "S3TC textures are unavailable";
+    // In 5, 6 and 5 bits: red, green and blue
+    java::ArrayList<RGBAImageCompressed*> levels;
+    levels.add(createBlock(4, 0x00, 0xf8));
+    levels.add(createBlock(2, 0xe0, 0x07));
+    levels.add(createBlock(1, 0x1f, 0x00));
+    {
+        const std::unique_ptr<OpenGL4Texture> texture(OpenGL4ImageUploader::createTexture(levels));
+        ASSERT_NE(nullptr, texture);
+        EXPECT_EQ(3, texture->getLevelCount());
+        texture->activate(2);
+        EXPECT_EQ(255, readLevel(GL_TEXTURE_2D, 0, 16)[0]);
+        EXPECT_EQ(255, readLevel(GL_TEXTURE_2D, 1, 4)[1]);
+        EXPECT_EQ(255, readLevel(GL_TEXTURE_2D, 2, 1)[2]);
+    }
+    const int id = OpenGL4RGBAImageCompressedRenderer::activate(levels, 4);
+    ASSERT_GT(id, 0);
+    EXPECT_EQ(static_cast<GLuint>(id), boundTexture(4));
+    EXPECT_EQ(id, OpenGL4RGBAImageCompressedRenderer::activate(levels, 1));
+    EXPECT_EQ(static_cast<GLuint>(id), boundTexture(1));
+    EXPECT_EQ(255, readLevel(GL_TEXTURE_2D, 2, 1)[2]);
+    EXPECT_EQ(nullptr, OpenGL4ImageUploader::createTexture(java::ArrayList<RGBAImageCompressed*>()));
+    OpenGL4RGBAImageCompressedRenderer::unload(levels.get(0));
+    EXPECT_FALSE(glIsTexture(static_cast<GLuint>(id)));
+    for (long i = 0; i < levels.size(); ++i) delete levels.get(i);
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL4ContextTest, given_anImage_when_activatedInAUnit_then_itIsThereWithMipmaps)
+{
+    RGBAImageUncompressed image;
+    ASSERT_TRUE(image.init(4, 4));
+    const int id = OpenGL4ImageRenderer::activate(&image, 6);
+    ASSERT_GT(id, 0);
+    EXPECT_EQ(static_cast<GLuint>(id), boundTexture(6));
+    GLint width = 0;
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 2, GL_TEXTURE_WIDTH, &width);
+    EXPECT_EQ(1, width);
+    EXPECT_EQ(id, OpenGL4ImageRenderer::activate(&image));
+    EXPECT_EQ(static_cast<GLuint>(id), boundTexture(0));
+    OpenGL4RGBAImageUncompressedRenderer::unload(&image);
     EXPECT_EQ(GL_NO_ERROR, glGetError());
 }

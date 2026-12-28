@@ -47,7 +47,8 @@ public:
 
     /**
     Generic image import that may return compressed or uncompressed images
-    depending on format support.
+    depending on format support. The targa images keep the components of their
+    file (see `ImagePersistenceTarga::importImage`).
     */
     /// OWN (return): new object; the caller deletes it.
     static Image* importImage(const java::File& inImageFd);

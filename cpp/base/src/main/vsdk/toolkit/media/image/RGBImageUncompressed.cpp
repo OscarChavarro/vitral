@@ -147,8 +147,16 @@ char* RGBImageUncompressed::getRawImage() const {
     return copy;
 }
 
+int RGBImageUncompressed::getBytesPerPixel() const {
+    return BYTES_PER_PIXEL;
+}
+
 char* RGBImageUncompressed::getRawImageDirectBuffer() {
-    return data.size() > 0 ? ArrayListStorage::data(data) : nullptr;
+    return ArrayListStorage::data(data);
+}
+
+const char* RGBImageUncompressed::getRawImageDirectBuffer() const {
+    return ArrayListStorage::data(data);
 }
 
 void RGBImageUncompressed::setRawImage(int width, int height, char* imageDataRef) {

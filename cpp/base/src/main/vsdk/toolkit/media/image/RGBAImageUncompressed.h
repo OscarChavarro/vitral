@@ -71,6 +71,17 @@ public:
     /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     char* getRawImage() const;
 
+    virtual int getBytesPerPixel() const override;
+
+    // The pixels themselves (no copy), in the order of `getRawImage`: to read
+    // or modify the image without copying it. Null if not initialized.
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
+    virtual char* getRawImageDirectBuffer() override;
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
+    virtual const char* getRawImageDirectBuffer() const override;
+
     /// BORROW: `dataRef`: valid during the call; never deleted here.
     void setRawImage(int xSize, int ySize, char* dataRef);
 

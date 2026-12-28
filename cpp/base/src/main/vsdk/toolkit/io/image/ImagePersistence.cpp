@@ -737,9 +737,10 @@ Image* ImagePersistence::importImage(const java::File& inImageFd) {
         delete type;
         return ddsImage;
     }
-
+    ImagePersistenceTarga targa;
+    const bool isTarga = targa.rgbFormatSupported(*type);
     delete type;
-    return importRGB(inImageFd);
+    return isTarga ? targa.importImage(inImageFd) : importRGB(inImageFd);
 }
 
 bool ImagePersistence::exportPPM(const java::File& fd, Image* imgRef) {

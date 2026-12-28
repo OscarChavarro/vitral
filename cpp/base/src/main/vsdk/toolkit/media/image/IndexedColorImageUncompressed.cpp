@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
@@ -160,6 +161,22 @@ char* IndexedColorImageUncompressed::getRawImage() const {
         copy[i] = data.get(i);
     }
     return copy;
+}
+
+int IndexedColorImageUncompressed::getBytesPerPixel() const {
+    return 1;
+}
+
+char* IndexedColorImageUncompressed::getRawImageDirectBuffer() {
+    return ArrayListStorage::data(data);
+}
+
+const char* IndexedColorImageUncompressed::getRawImageDirectBuffer() const {
+    return ArrayListStorage::data(data);
+}
+
+bool IndexedColorImageUncompressed::isRawImageFromTop() const {
+    return true;
 }
 
 void IndexedColorImageUncompressed::setRawImage(int width, int height, char* imageDataRef) {
