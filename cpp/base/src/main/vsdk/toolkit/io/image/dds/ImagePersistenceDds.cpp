@@ -1,13 +1,17 @@
 #include "vsdk/toolkit/io/image/dds/ImagePersistenceDds.h"
 
+#include <cstring>
+
 #include "java/io/File.h"
 #include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/media/image/ImageOperations.h"
 #include "vsdk/toolkit/media/image/MipmapSizes.h"
 #include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 const int ImagePersistenceDds::COLORS;
 const int ImagePersistenceDds::GRAY;
@@ -63,6 +67,7 @@ bool
 ImagePersistenceDds::readHeader()
 {
     const int wordCount = 32;
+    const unsigned int headerSize = 124;
     const unsigned int signature = 'D' | 'D' << 8 | 'S' << 16 | static_cast<unsigned int>(' ') << 24;
     const unsigned int withCode = 4;
     const unsigned int withAlpha = 1;
@@ -73,7 +78,7 @@ ImagePersistenceDds::readHeader()
             return false;
         }
     }
-    if ( words[0] != signature || words[3] < 1 || words[4] < 1 ||
+    if ( words[0] != signature || words[1] != headerSize || words[3] < 1 || words[4] < 1 ||
         words[3] > static_cast<unsigned int>(LARGEST_SIDE) || words[4] > static_cast<unsigned int>(LARGEST_SIDE) ||
         words[7] > static_cast<unsigned int>(LARGEST_LEVEL_COUNT) ) {
         return false;
@@ -117,15 +122,20 @@ ImagePersistenceDds::open(PersistenceElement *newElement, const java::String &na
     return true;
 }
 
-bool
-ImagePersistenceDds::open(const java::File &file)
+PersistenceElement *
+ImagePersistenceDds::openFile(const java::File &file)
 {
-    /// OWN: passed to the other `open`.
     PersistenceElement *opened = FilePersistenceElement::open(file.getPath().c_str(), FilePersistenceElement::OPEN_READ);
     if ( opened == nullptr ) {
         Logger::reportMessage("ImagePersistenceDds", Logger::ERROR, "open", java::String("Can not open ") + file.getPath());
     }
-    return open(opened, file.getPath());
+    return opened;
+}
+
+bool
+ImagePersistenceDds::open(const java::File &file)
+{
+    return open(openFile(file), file.getPath());
 }
 
 int
@@ -227,11 +237,56 @@ ImagePersistenceDds::readLevel(java::ArrayList<unsigned char> &bytes)
     return true;
 }
 
-java::ArrayList<RGBAImageCompressed *>
-ImagePersistenceDds::importLevels(PersistenceElement *newElement, const java::String &name)
+RGBAImageCompressed *
+ImagePersistenceDds::readCompressedLevel()
 {
     const int compressions[] = {RGBAImageCompressed::COMPRESSION_DXT1, RGBAImageCompressed::COMPRESSION_DXT3,
         RGBAImageCompressed::COMPRESSION_DXT5};
+    const int levelWidth = MipmapSizes::computeSide(width, level);
+    const int levelHeight = MipmapSizes::computeSide(height, level);
+    java::ArrayList<unsigned char> bytes;
+    if ( !readLevel(bytes) ) {
+        return nullptr;
+    }
+    /// OWN: returned to the caller, or deleted here.
+    RGBAImageCompressed *image = new RGBAImageCompressed();
+    if ( !image->initCompressed(levelWidth, levelHeight, compressions[format - BLOCKS_1],
+             reinterpret_cast<char *>(ArrayListStorage::data(bytes)), static_cast<int>(bytes.size())) ) {
+        delete image;
+        return nullptr;
+    }
+    return image;
+}
+
+RGBAImageUncompressed *
+ImagePersistenceDds::readColorLevel()
+{
+    const int levelWidth = MipmapSizes::computeSide(width, level);
+    const int levelHeight = MipmapSizes::computeSide(height, level);
+    java::ArrayList<unsigned char> bytes;
+    if ( !readLevel(bytes) ) {
+        return nullptr;
+    }
+    /// OWN: returned to the caller.
+    RGBAImageUncompressed *image = new RGBAImageUncompressed();
+    image->init(levelWidth, levelHeight);
+    char *const pixelsRef = image->getRawImageDirectBuffer();
+    if ( format == COLORS ) {
+        std::memcpy(pixelsRef, ArrayListStorage::data(bytes), static_cast<size_t>(bytes.size()));
+        return image;
+    }
+    for ( long i = 0; i < bytes.size(); i++ ) {
+        for ( int j = 0; j < 3; j++ ) {
+            pixelsRef[4 * i + j] = static_cast<char>(bytes.get(i));
+        }
+        pixelsRef[4 * i + 3] = static_cast<char>(255);
+    }
+    return image;
+}
+
+java::ArrayList<RGBAImageCompressed *>
+ImagePersistenceDds::importLevels(PersistenceElement *newElement, const java::String &name)
+{
     java::ArrayList<RGBAImageCompressed *> levels;
     ImagePersistenceDds reader;
     if ( !reader.open(newElement, name) ) {
@@ -241,24 +296,55 @@ ImagePersistenceDds::importLevels(PersistenceElement *newElement, const java::St
         Logger::reportMessage("ImagePersistenceDds", Logger::ERROR, "importLevels", name + " is not compressed");
         return levels;
     }
-    java::ArrayList<unsigned char> bytes;
-    bool correct = true;
-    for ( int i = 0; i < reader.levelCount && correct; i++ ) {
-        correct = reader.readLevel(bytes);
-        if ( correct ) {
-            /// OWN: moved to the list, which goes to the caller.
-            RGBAImageCompressed *image = new RGBAImageCompressed();
-            levels.add(image);
-            correct = image->initCompressed(MipmapSizes::computeSide(reader.width, i),
-                MipmapSizes::computeSide(reader.height, i), compressions[reader.format - BLOCKS_1],
-                reinterpret_cast<char *>(ArrayListStorage::data(bytes)), static_cast<int>(bytes.size()));
+    for ( int i = 0; i < reader.levelCount; i++ ) {
+        /// OWN: moved to the list, which goes to the caller.
+        RGBAImageCompressed *image = reader.readCompressedLevel();
+        if ( image == nullptr ) {
+            for ( long j = 0; j < levels.size(); j++ ) {
+                delete levels.get(j);
+            }
+            levels.clear();
+            return levels;
         }
-    }
-    if ( !correct ) {
-        for ( long i = 0; i < levels.size(); i++ ) {
-            delete levels.get(i);
-        }
-        levels.clear();
+        levels.add(image);
     }
     return levels;
+}
+
+java::ArrayList<RGBAImageCompressed *>
+ImagePersistenceDds::importLevels(const java::File &file)
+{
+    /// OWN: deleted by the other `importLevels`.
+    PersistenceElement *opened = openFile(file);
+    return opened == nullptr ? java::ArrayList<RGBAImageCompressed *>() : importLevels(opened, file.getPath());
+}
+
+Image *
+ImagePersistenceDds::importImage(const java::File &file)
+{
+    ImagePersistenceDds reader;
+    if ( !reader.open(file) ) {
+        return nullptr;
+    }
+    if ( reader.isCompressed() ) {
+        return reader.readCompressedLevel();
+    }
+    if ( reader.format == COLORS || reader.format == GRAY ) {
+        return reader.readColorLevel();
+    }
+    Logger::reportMessage("ImagePersistenceDds", Logger::ERROR, "importImage", file.getPath() + " is of floats");
+    return nullptr;
+}
+
+RGBAImageUncompressed *
+ImagePersistenceDds::importRGBA(const java::File &file)
+{
+    Image *image = importImage(file);
+    const RGBAImageCompressed *compressedRef = dynamic_cast<const RGBAImageCompressed *>(image);
+    if ( compressedRef == nullptr ) {
+        return dynamic_cast<RGBAImageUncompressed *>(image);
+    }
+    RGBAImageUncompressed *decompressed = ImageOperations::decompress(*compressedRef);
+    delete image;
+    return decompressed;
 }

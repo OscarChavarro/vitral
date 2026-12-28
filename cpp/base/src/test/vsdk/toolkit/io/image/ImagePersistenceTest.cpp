@@ -946,6 +946,72 @@ TEST(ImagePersistenceTest, given_filesOfOtherFormats_when_importingAnImage_then_
     delete plain;
 }
 
+TEST(ImagePersistenceTest, given_compressedDds_when_importingRgba_then_itsFirstRowIsTheFirstOneInMemory) {
+    // 1. Arrange: the first row of the block has its first color, red, and the others the second one, blue
+    std::vector<unsigned char> content = ddsFile();
+    content[128] = 0x00;
+    content[129] = 0xf8;
+    content[130] = 0x1f;
+    content[131] = 0x00;
+    content[132] = 0x00;
+    content[133] = content[134] = content[135] = 0x55;
+    TestFile file("rows.dds", content);
+
+    // Action
+    RGBAImageUncompressed *image = ImagePersistence::importRGBA(file.file());
+    RGBAImageUncompressed *missing = ImagePersistence::importRGBA(java::File(pathOf("missing.dds")));
+
+    // Assert
+    ASSERT_NE(nullptr, image);
+    EXPECT_EQ(4, image->getXSize());
+    EXPECT_EQ(4, image->getYSize());
+    const char *pixels = image->getRawImageDirectBuffer();
+    const std::vector<unsigned char> first(pixels, pixels + 4);
+    const std::vector<unsigned char> second(pixels + 16, pixels + 20);
+    EXPECT_EQ((std::vector<unsigned char>{255, 0, 0, 255}), first);
+    EXPECT_EQ((std::vector<unsigned char>{0, 0, 255, 255}), second);
+    EXPECT_EQ(nullptr, missing);
+    delete image;
+}
+
+TEST(ImagePersistenceTest, given_ddsOfPlainColorsOrGrays_when_importing_then_isNotCompressed) {
+    // 1. Arrange: 2 x 1 pixels of blue, green, red and alpha, and of 8 bits
+    std::vector<unsigned char> colors = ddsFile();
+    colors[12] = 1;
+    colors[16] = 2;
+    colors[80] = 0x41;
+    std::vector<unsigned char> grays = colors;
+    colors[88] = 32;
+    colors[94] = 0xff;
+    colors[97] = 0xff;
+    colors[100] = 0xff;
+    colors[107] = 0xff;
+    grays[88] = 8;
+    for ( int i = 0; i < 8; i++ ) {
+        colors[128 + i] = static_cast<unsigned char>(i + 1);
+        grays[128 + i] = static_cast<unsigned char>(i + 1);
+    }
+    TestFile colorFile("colors.dds", colors);
+    TestFile grayFile("grays.dds", grays);
+
+    // Action
+    Image *generic = ImagePersistence::importImage(colorFile.file());
+    RGBAImageUncompressed *gray = ImagePersistence::importRGBA(grayFile.file());
+
+    // Assert
+    RGBAImageUncompressed *color = dynamic_cast<RGBAImageUncompressed *>(generic);
+    ASSERT_NE(nullptr, color);
+    ASSERT_NE(nullptr, gray);
+    const char *colorPixels = color->getRawImageDirectBuffer();
+    const char *grayPixels = gray->getRawImageDirectBuffer();
+    EXPECT_EQ((std::vector<unsigned char>{3, 2, 1, 4, 7, 6, 5, 8}),
+        std::vector<unsigned char>(colorPixels, colorPixels + 8));
+    EXPECT_EQ((std::vector<unsigned char>{1, 1, 1, 255, 2, 2, 2, 255}),
+        std::vector<unsigned char>(grayPixels, grayPixels + 8));
+    delete generic;
+    delete gray;
+}
+
 TEST(ImagePersistenceTest, given_noImageOrNoPlaceForIt_when_exporting_then_writesNothing) {
     // 1. Arrange
     RGBImageUncompressed image;

@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
+#include "vsdk/toolkit/io/image/exr/_ExrLibraryReader.h"
 #include "vsdk/toolkit/io/image/exr/_ExrWaveletDecoder.h"
 #include "vsdk/toolkit/media/image/HalfFloatMipmaps.h"
 #include "vsdk/toolkit/media/image/RGBAImageHDRUncompressed.h"
@@ -108,7 +109,9 @@ ImagePersistenceExr::readHeader()
             return false;
         }
     }
-    return width > 0 && !channels.isEmpty() &&
+    // Without them it is of grays, or of luminance and chroma
+    const bool colored = channels.contains(0) || channels.contains(1) || channels.contains(2);
+    return width > 0 && colored &&
         (compression == NO_COMPRESSION || compression == PIZ_COMPRESSION);
 }
 
@@ -238,15 +241,27 @@ ImagePersistenceExr::readImage()
     return image;
 }
 
+bool
+ImagePersistenceExr::isLibraryAvailable()
+{
+    return _ExrLibraryReader::isAvailable();
+}
+
 RGBAImageHDRUncompressed *
 ImagePersistenceExr::importRGBAHDR(PersistenceElement &element, const java::String &name)
 {
+    long start = 0;
+    java::String reason("The file can not be read twice");
+    const bool placed = element.position(&start) == PERSISTENCE_OK;
     ImagePersistenceExr reader(element);
     /// OWN: returned to the caller.
     RGBAImageHDRUncompressed *image = reader.readImage();
+    if ( image == nullptr && placed && element.seek(start) == PERSISTENCE_OK ) {
+        image = _ExrLibraryReader::readImage(element, name, &reason);
+    }
     if ( image == nullptr ) {
         Logger::reportMessage("ImagePersistenceExr", Logger::ERROR, "importRGBAHDR",
-            java::String("It is damaged, or it is not an OpenEXR picture of 16 bits in rows: ") + name);
+            java::String("It is damaged, or it is not an OpenEXR picture of a known kind: ") + name + " (" + reason + ")");
     }
     return image;
 }

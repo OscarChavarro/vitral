@@ -4,7 +4,9 @@
 #include "java/io/File.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
+class Image;
 class RGBAImageCompressed;
+class RGBAImageUncompressed;
 
 /**
 Reads the pictures of `.dds` files level by level, from the largest one to the smallest one, so that only one of them is
@@ -47,8 +49,14 @@ class ImagePersistenceDds {
     ImagePersistenceDds(const ImagePersistenceDds &other);
     ImagePersistenceDds &operator=(const ImagePersistenceDds &other);
 
+    /// OWN (return): new object, or null if it can not be opened (reported to the `Logger`); the caller deletes it.
+    static PersistenceElement *openFile(const java::File &file);
     static int findFormat(unsigned int code);
     bool readHeader();
+    /// OWN (return): new object, or null if it can not be read; the caller deletes it.
+    RGBAImageCompressed *readCompressedLevel();
+    /// OWN (return): new object, or null if it can not be read; the caller deletes it.
+    RGBAImageUncompressed *readColorLevel();
     static unsigned char takeColor(unsigned int pixel, unsigned int mask, unsigned char otherwise);
 
   public:
@@ -85,6 +93,22 @@ class ImagePersistenceDds {
     /// OWN: `newElement`: deleted here.
     /// OWN (return): new elements; the caller deletes them.
     static java::ArrayList<RGBAImageCompressed *> importLevels(PersistenceElement *newElement, const java::String &name);
+    static java::ArrayList<RGBAImageCompressed *> importLevels(const java::File &file);
+
+    /**
+    The picture without its smaller versions, or the first side of a cube, as it is in the file.
+    @return a `RGBAImageCompressed`, or a `RGBAImageUncompressed` if the file has plain colors or grays; null if it
+    has floats or it can not be read (reported to the `Logger`)
+    */
+    /// OWN (return): new object, or null; the caller deletes it.
+    static Image *importImage(const java::File &file);
+
+    /**
+    The same picture, decompressed here if it was compressed. The first row of the file is at the start of the memory,
+    so a texture made of it has the same coordinates as one made of the picture of `importImage`.
+    */
+    /// OWN (return): new object, or null; the caller deletes it.
+    static RGBAImageUncompressed *importRGBA(const java::File &file);
 };
 
 #endif

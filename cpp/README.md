@@ -46,7 +46,7 @@ The C++ port includes:
   over `base/` without an operating system (see its README)
 - **Testsuite** (`testsuite/`): the scene editor (`ApplicationCases`),
   offline examples, OpenGL 4 and VGA examples, API tests and tools
-- **Native library integration**: optional libpng, libjpeg and FreeType in
+- **Native library integration**: optional libpng, libjpeg, OpenEXR and FreeType in
   the core; OpenCV and Open CASCADE Technology (OCCT) only in tools of the
   testsuite (the marker detector server and the boolean comparison tool)
 
@@ -80,6 +80,9 @@ cmake -DWITH_JPEG=ON -DWITH_PNG=ON -DVITRAL_BUILD_TESTS=ON ..
 
 - `WITH_JPEG` (ON/OFF): Enable JPEG image format support
 - `WITH_PNG` (ON/OFF): Enable PNG image format support
+- `WITH_OPENEXR` (ON by default): Read every kind of OpenEXR image (`.exr`) with the OpenEXR library, 2 or 3
+  (`sudo apt-get install libopenexr-dev`). When it is OFF, or the library is not found, only the images of
+  16 bits in rows, without compression or with PIZ, are read
 - `VITRAL_BUILD_TESTS` (ON/OFF): Build test suites
 - `VITRAL_COVERAGE` (OFF by default): Instrument the libraries and their tests for gcov
 

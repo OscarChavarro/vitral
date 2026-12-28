@@ -54,8 +54,12 @@ textures, taken from the project nvidiaDemos, and the other ports lack it:
 `Image::getBytesPerPixel`, `isRawImageFromTop` and a virtual
 `getRawImageDirectBuffer`; `GrayAlphaImageUncompressed`; `ImageOperations`,
 `MipmapSizes` and `HalfFloatMipmaps`; Targa images of gray levels, or read
-from any `PersistenceElement`; `ImagePersistenceRaw`, `ImagePersistenceExr`
-and `ImagePersistenceDds` (all the levels of a `.dds`); and, in `opengl4`,
+from any `PersistenceElement`; `ImagePersistenceRaw`; `ImagePersistenceExr`
+(with the OpenEXR library when it is there, `WITH_OPENEXR`), also as
+`ImagePersistence::importRGBAHDR`;
+and `ImagePersistenceDds` (all the levels of a `.dds`, and the only reader of
+`ImagePersistence` for them, whose `importRGBA` decompresses the images of
+blocks; it takes plain colors and grays too); and, in `opengl4`,
 `OpenGL4Texture`, `OpenGL4ImageUploader` (mipmaps made by the graphics card,
 made here, or read from the file) and the texture unit of
 `OpenGL4ImageRenderer::activate`.

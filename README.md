@@ -101,7 +101,8 @@ The core of each port is meant to be "pure", with these current exceptions:
 - `java/base` depends on `jackson-databind` (JSON) and uses `org.w3c.dom` /
   `javax.xml` for the XML importer; optional JNI libraries (`pkgs/`) are
   loaded when present.
-- `cpp/base` and `turboc/base` optionally link libpng, libjpeg and FreeType.
+- `cpp/base` and `turboc/base` optionally link libpng, libjpeg and FreeType, and
+  `cpp/base` also OpenEXR.
 - `@vitral/base` has no Node imports; file access is in `@vitral/fs`.
 
 Known deviations from the design rules, defects and technical debt of the

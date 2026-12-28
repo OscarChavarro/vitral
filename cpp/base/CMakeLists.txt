@@ -25,6 +25,7 @@ option(WITH_JPEG "Enable JPEG image format support" OFF)
 option(WITH_PNG "Enable PNG image format support" ON)
 option(WITH_ZLIB "Enable reading gzip-compressed files (GzipPersistenceElement)" ON)
 option(WITH_FREETYPE "Enable TrueType font reading through FreeType 2" ON)
+option(WITH_OPENEXR "Enable reading every kind of OpenEXR image, with the OpenEXR library" ON)
 option(WITH_POSIX_THREADS "Enable POSIX thread based java.util.concurrent emulation" ON)
 
 # The codecs: the system's libjpeg, libpng and zlib, or Vitral's own ones
@@ -89,12 +90,30 @@ if(WITH_FREETYPE)
     endif()
 endif()
 
+# The OpenEXR library, of version 2 (IlmImf) or 3. Without it, only the
+# simplest images are read (ImagePersistenceExr).
+set(VITRAL_OPENEXR_TARGET "")
+if(WITH_OPENEXR)
+    find_package(OpenEXR CONFIG QUIET)
+    foreach(_target OpenEXR::OpenEXR OpenEXR::IlmImf)
+        if(NOT VITRAL_OPENEXR_TARGET AND TARGET ${_target})
+            set(VITRAL_OPENEXR_TARGET ${_target})
+        endif()
+    endforeach()
+    if(NOT VITRAL_OPENEXR_TARGET)
+        message(STATUS "OpenEXR library not found (libopenexr-dev): only .exr images of 16 bits in rows, "
+                       "without compression or with PIZ, will be read.")
+        set(WITH_OPENEXR OFF)
+    endif()
+endif()
+
 # Print configuration summary
 message(STATUS "Vitral C++ Base Configuration:")
 message(STATUS "  JPEG Support: ${WITH_JPEG} (own: ${VITRAL_OWN_JPEG})")
 message(STATUS "  PNG Support:  ${WITH_PNG} (own: ${VITRAL_OWN_PNG})")
 message(STATUS "  gzip Support: ${WITH_ZLIB} (own: ${VITRAL_OWN_ZLIB})")
 message(STATUS "  FreeType Support: ${WITH_FREETYPE}")
+message(STATUS "  OpenEXR library: ${WITH_OPENEXR}")
 message(STATUS "  POSIX Threads: ${WITH_POSIX_THREADS}")
 
 # Source files for the base library
@@ -796,6 +815,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/image/dds/ImagePersistenceDds.cpp
     src/main/vsdk/toolkit/io/image/exr/ImagePersistenceExr.cpp
     src/main/vsdk/toolkit/io/image/exr/_ExrHuffmanDecoder.cpp
+    src/main/vsdk/toolkit/io/image/exr/_ExrLibraryReader.cpp
     src/main/vsdk/toolkit/io/image/exr/_ExrWaveletDecoder.cpp
     src/main/java/io/BufferedOutputStream.cpp
     src/main/vsdk/toolkit/media/MediaEntity.h
@@ -1265,6 +1285,12 @@ elseif(WITH_ZLIB)
     target_link_libraries(vitral_base PRIVATE ZLIB::ZLIB)
     target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_ZLIB)
     message(STATUS "gzip support enabled: ${ZLIB_LIBRARIES}")
+endif()
+
+if(WITH_OPENEXR)
+    target_link_libraries(vitral_base PRIVATE ${VITRAL_OPENEXR_TARGET})
+    target_compile_definitions(vitral_base PRIVATE VITRAL_WITH_OPENEXR)
+    message(STATUS "OpenEXR library enabled: ${VITRAL_OPENEXR_TARGET} ${OpenEXR_VERSION}")
 endif()
 
 if(WITH_POSIX_THREADS)
@@ -1762,6 +1788,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImageReadersTest.cpp
+    src/test/vsdk/toolkit/io/image/exr/ImagePersistenceExrTest.cpp
     src/test/java/net/http/_WebSocketConnectionTest.cpp
     src/test/vsdk/toolkit/io/json/JsonWriterTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpDispatcherTest.cpp
@@ -2065,6 +2092,11 @@ if(VITRAL_BUILD_TESTS)
   # Tests that read gzip files expect them inflated when zlib is built in.
   if(WITH_ZLIB)
     target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_ZLIB)
+  endif()
+  # The tests write the OpenEXR images that they read.
+  if(WITH_OPENEXR)
+    target_link_libraries(vitral_base_tests PRIVATE ${VITRAL_OPENEXR_TARGET})
+    target_compile_definitions(vitral_base_tests PRIVATE VITRAL_WITH_OPENEXR)
   endif()
   include(GoogleTest)
   gtest_discover_tests(vitral_base_tests DISCOVERY_TIMEOUT 60)

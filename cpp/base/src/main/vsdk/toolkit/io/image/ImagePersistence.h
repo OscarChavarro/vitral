@@ -8,7 +8,7 @@ class Image;
 class RGBImageFloatUncompressed;
 class RGBImageUncompressed;
 class RGBAImageUncompressed;
-class RGBAImageCompressed;
+class RGBAImageHDRUncompressed;
 class IndexedColorImageUncompressed;
 
 /**
@@ -37,7 +37,8 @@ public:
     /**
     Given the filename of an input data file which contains an image, this
     method tries to recognize the file format and load the contents of it
-    to the image.
+    to the image. The `.dds` images are decompressed (see
+    `ImagePersistenceDds::importRGBA`, which says the order of their rows).
 
     @param inImageFd - The file containing the image
     @return An RGBAImageUncompressed entity that contains the image loaded in memory.
@@ -47,8 +48,10 @@ public:
 
     /**
     Generic image import that may return compressed or uncompressed images
-    depending on format support. The targa images keep the components of their
-    file (see `ImagePersistenceTarga::importImage`).
+    depending on format support. The `.dds` images stay compressed, unless
+    their file has plain colors (see `ImagePersistenceDds::importImage`). The
+    targa images keep the components of their file (see
+    `ImagePersistenceTarga::importImage`).
     */
     /// OWN (return): new object; the caller deletes it.
     static Image* importImage(const java::File& inImageFd);
@@ -104,6 +107,17 @@ public:
     */
     /// OWN (return): new object; the caller deletes it.
     static RGBImageFloatUncompressed* importRGBE(const java::File& inImageFd);
+
+    /**
+    Loads a high dynamic range image of four components of 16 bits by pixel,
+    half precision floating point numbers, from an OpenEXR file (`.exr`, see
+    `ImagePersistenceExr`).
+    @param inImageFd - The file containing the image
+    @return the image, or nullptr if the file is of another format or it could
+    not be read (reported to the `Logger`)
+    */
+    /// OWN (return): new object; the caller deletes it.
+    static RGBAImageHDRUncompressed* importRGBAHDR(const java::File& inImageFd);
 
     /**
     This method writes the contents of the specified image to a file in

@@ -10,10 +10,14 @@
 class RGBAImageHDRUncompressed;
 
 /**
-Reads the OpenEXR pictures (`.exr`) of one part, in rows, with channels of 16 bits (`R`, `G`, `B`, and
-perhaps `A`, or the picture is opaque), without compression or with the one that is called PIZ. It takes a
-block of rows at a time. The components of the images are half precision floating point numbers (see
-`HalfFloatMipmaps`).
+Reads the OpenEXR pictures (`.exr`). The components of the images are half precision floating point numbers (see
+`HalfFloatMipmaps`), and an image without the channel `A` is opaque. The image has the pixels that the file has
+(its data window), whatever their place in the picture (its display window).
+
+This class itself reads the pictures of one part, in rows, with channels of 16 bits (`R`, `G`, `B` and perhaps
+`A`), without compression or with the one that is called PIZ, a block of rows at a time. All the others need the
+OpenEXR library (`isLibraryAvailable`): other compressions, tiles, several parts (the first one is read), channels
+of 32 bits, which are rounded to 16, grays, or luminance and chroma.
 */
 class ImagePersistenceExr {
   private:
@@ -57,8 +61,12 @@ class ImagePersistenceExr {
     RGBAImageHDRUncompressed *readImage();
 
   public:
+    /// @return true if Vitral was compiled with the OpenEXR library (the option `WITH_OPENEXR` of CMake)
+    static bool isLibraryAvailable();
+
     /// OWN (return): new object, or null if it is damaged or of another kind (reported to the `Logger`); the caller
     /// deletes it.
+    /// @param element at the start of the picture; it has to be seekable
     /// @param name of the picture, for the message
     static RGBAImageHDRUncompressed *importRGBAHDR(PersistenceElement &element, const java::String &name);
     /// OWN (return): new object, or null if it is damaged or of another kind (reported to the `Logger`); the caller
