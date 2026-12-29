@@ -4186,7 +4186,6 @@ base/src/main/java/util/regex/PatternSyntaxException.h,BASE/SRC/MAIN/JAVA/UTIL/R
 base/src/main/java/util/zip/GZIPInputStream.cpp,BASE/SRC/MAIN/JAVA/UTIL/ZIP/GZIINPST.CPP,GZIPInputStream.cpp,GZIINPST.CPP
 base/src/main/java/util/zip/GZIPInputStream.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/GZIINPST.H,GZIPInputStream.h,GZIINPST.H
 base/src/main/java/util/zip/ZipException.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/ZIPEXCEP.H,ZipException.h,ZIPEXCEP.H
-base/src/main/java/util/zip/_GzipInflater.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/GZIPINFL.H,_GzipInflater.h,GZIPINFL.H
 base/src/main/vsdk/toolkit/io/json/JsonWriter.cpp,BASE/SRC/MAIN/V/T/IO/JSON/JSONWRIT.CPP,JsonWriter.cpp,JSONWRIT.CPP
 base/src/main/vsdk/toolkit/io/json/JsonWriter.h,BASE/SRC/MAIN/V/T/IO/JSON/JSONWRIT.H,JsonWriter.h,JSONWRIT.H
 base/src/test/java/io/JdkStreamsApiTest.cpp,BASE/SRC/TEST/JAVA/IO/JDSTAPTE.CPP,JdkStreamsApiTest.cpp,JDSTAPTE.CPP
@@ -4234,3 +4233,14 @@ base/src/test/vsdk/toolkit/media/image/ImageOperationsTest.cpp,BASE/SRC/TEST/V/T
 base/src/test/vsdk/toolkit/io/image/ImageReadersTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/IMGREADT.CPP,ImageReadersTest.cpp,IMGREADT.CPP
 base/src/test/vsdk/toolkit/environment/background/CubeMapBackgroundTest.cpp,BASE/SRC/TEST/V/T/ENVI/BACKGROU/CUBBACTE.CPP,CubeMapBackgroundTest.cpp,CUBBACTE.CPP
 base/src/test/vsdk/toolkit/io/image/exr/ImagePersistenceExrTest.cpp,BASE/SRC/TEST/V/T/IO/IMAGE/EXR/IMPEXRTE.CPP,ImagePersistenceExrTest.cpp,IMPEXRTE.CPP
+base/src/main/java/util/zip/CRC32.cpp,BASE/SRC/MAIN/JAVA/UTIL/ZIP/CRC32.CPP,CRC32.cpp,CRC32.CPP
+base/src/main/java/util/zip/CRC32.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/CRC32.H,CRC32.h,CRC32.H
+base/src/main/java/util/zip/Checksum.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/CHECKSUM.H,Checksum.h,CHECKSUM.H
+base/src/main/java/util/zip/DataFormatException.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/DATFOREX.H,DataFormatException.h,DATFOREX.H
+base/src/main/java/util/zip/Inflater.cpp,BASE/SRC/MAIN/JAVA/UTIL/ZIP/INFLATER.CPP,Inflater.cpp,INFLATER.CPP
+base/src/main/java/util/zip/Inflater.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/INFLATER.H,Inflater.h,INFLATER.H
+base/src/main/java/util/zip/InflaterInputStream.cpp,BASE/SRC/MAIN/JAVA/UTIL/ZIP/INFINPST.CPP,InflaterInputStream.cpp,INFINPST.CPP
+base/src/main/java/util/zip/InflaterInputStream.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/INFINPST.H,InflaterInputStream.h,INFINPST.H
+base/src/test/java/util/zip/CRC32Test.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/CRC32TE.CPP,CRC32Test.cpp,CRC32TE.CPP
+base/src/test/java/util/zip/InflaterInputStreamTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/ININSTTE.CPP,InflaterInputStreamTest.cpp,ININSTTE.CPP
+base/src/test/java/util/zip/InflaterTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/INFLATTE.CPP,InflaterTest.cpp,INFLATTE.CPP

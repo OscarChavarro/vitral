@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 368 | value or `Box` |
+| `OWN` | 371 | value or `Box` |
 | `ARENA` | 189 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 456 | `&` / `&mut` |
+| `BORROW` | 457 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -452,18 +452,20 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 ## java/util/zip
 
-### `GZIPInputStream` (GZIPInputStream.h)
+### `Inflater` (Inflater.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `inputRef` | BORROW | `&` / `&mut` | stream of the caller, null once closed; must outlive this one; never deleted here. |
-| `inflater` | OWN | value or `Box` | deleted in the destructor, or in the constructor when it throws. |
+| `stream` | OWN | value or `Box` | deleted in `end`, called by the destructor; null after it. |
+| `inputBufferRef` | BORROW | `&` / `&mut` | buffer of the caller, or null with an array; must outlive its use as input; never deleted here. |
 
-### `_GzipInflater` (_GzipInflater.h)
+### `InflaterInputStream` (InflaterInputStream.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this object; never deleted here. |
+| `ownInflater` | OWN | value or `Box` | deleted in the destructor; null when the caller gave one. |
+| `inputRef` | BORROW | `&` / `&mut` | stream of the caller; must outlive this one, which closes it but never deletes it. |
+| `inflaterRef` | BORROW | `&` / `&mut` | the one of the caller, that must outlive this object, or `ownInflater`; never deleted by it. |
 
 ## javax/xml/transform
 
@@ -2749,6 +2751,13 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `solidTextureStatisticsRef` | BORROW | `&` / `&mut` | counters of the caller, or null; must outlive this object; never deleted here. |
 
 ## vsdk/toolkit/media/sound
+
+### `AudioStreamSource` (AudioStreamSource.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `decoder` | OWN | value or `Box` | deleted in the destructor. |
+| `audio` | OWN | value or `Box` | deleted in the destructor. |
 
 ### `BlockingSoundDevice` (BlockingSoundDevice.h)
 

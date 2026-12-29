@@ -108,10 +108,10 @@ the least code that does the job, first for the minimal kernel
 subset of the real library's API that Vitral's C++ code calls, so that code
 compiles unchanged against either:
 
-- `zlib`: inflation of zlib (RFC 1950) and gzip (RFC 1952) streams of
-  deflate data (RFC 1951), in one call (`uncompress`) or in pieces
-  (`inflateInit2`, `inflate`, `inflateReset`, `inflateEnd`), and the CRC-32
-  and Adler-32 checksums. No compression.
+- `zlib`: inflation of deflate data (RFC 1951), alone or in zlib (RFC 1950)
+  and gzip (RFC 1952) streams, in one call (`uncompress`) or in pieces
+  (`inflateInit2`, `inflate`, `inflateSetDictionary`, `inflateReset`,
+  `inflateEnd`), and the CRC-32 and Adler-32 checksums. No compression.
 - `libpng`: reading of non interlaced PNG images of 8 bits, gray, RGB,
   palette (without its transparency) or RGBA, with the transformations
   `ImagePersistence` asks for (to 8 bit RGB or RGBA), and writing of 8 bit

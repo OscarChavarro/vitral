@@ -1,4 +1,4 @@
-// Inflate (RFC 1951) inside the zlib (RFC 1950) or gzip (RFC 1952) framing, written for the least code. The decoder
+// Inflate (RFC 1951), alone or inside the zlib (RFC 1950) or gzip (RFC 1952) framing, written for the least code. The decoder
 // is a state machine that stops wherever the input or the output runs out and goes on in the next call: a step reads
 // the bits it needs into a 64 bit buffer, filled one byte at a time only when they are missing, and takes them out of
 // the buffer only when the whole step can be done (a literal, or a length with its distance), so a step that lacks
@@ -10,7 +10,8 @@
 
 class ZlibHuffmanTable {
 public:
-    bool build(const unsigned char *lengths, int count);
+    // With `loneCode`, a set with a single code of one bit is accepted, as the other incomplete ones are not.
+    bool build(const unsigned char *lengths, int count, bool loneCode);
     // Decodes the code that starts at bit `offset` of the buffer: 1 with the symbol and its length in bits, 0 when
     // more input is needed, -1 for a code that the table does not have.
     int decode(z_streamp stream, int offset, int *symbol, int *length) const;
@@ -24,12 +25,13 @@ private:
 
 struct ZlibInflateState {
     enum Mode {
-        ZLIB_HEADER, GZIP_HEADER, GZIP_FIELDS, GZIP_EXTRA_LENGTH, GZIP_EXTRA, GZIP_NAME, GZIP_COMMENT, GZIP_HEADER_CRC,
+        ZLIB_HEADER, DICTIONARY_CHECK, DICTIONARY, GZIP_HEADER, GZIP_FIELDS, GZIP_EXTRA_LENGTH, GZIP_EXTRA, GZIP_NAME, GZIP_COMMENT, GZIP_HEADER_CRC,
         BLOCK, STORED, STORED_BYTES, TABLE, CODE_LENGTH_LENGTHS, CODE_LENGTHS, CODES, COPY, TRAILER, DONE, BAD
     };
     static const unsigned int WINDOW_SIZE = 32768;
 
     bool gzip;
+    bool raw;
     Mode mode;
     unsigned long long hold;
     int bits;
@@ -49,6 +51,8 @@ struct ZlibInflateState {
     unsigned char window[WINDOW_SIZE];
     unsigned int windowPosition;
     unsigned long output;
+    // How many bytes of the window can be copied, up to its size
+    unsigned int history;
     unsigned long check;
 };
 
@@ -121,13 +125,27 @@ void put(z_streamp stream, unsigned char value) {
     stream->total_out++;
     state->window[state->windowPosition] = value;
     state->windowPosition = (state->windowPosition + 1) & (ZlibInflateState::WINDOW_SIZE - 1);
+    if (state->history < ZlibInflateState::WINDOW_SIZE) {
+        state->history++;
+    }
     state->output++;
+    if (state->raw) {
+        return;
+    }
     if (state->gzip) {
         state->check = crcTable[(state->check ^ value) & 0xFFUL] ^ (state->check >> 8);
     } else {
         unsigned long low = ((state->check & 0xFFFFUL) + value) % ADLER_MODULUS;
         unsigned long high = ((state->check >> 16) + low) % ADLER_MODULUS;
         state->check = high << 16 | low;
+    }
+}
+
+// Tells the caller the checksum
+void keepCheck(z_streamp stream) {
+    const ZlibInflateState *state = stream->state;
+    if (!state->raw) {
+        stream->adler = state->gzip ? state->check ^ 0xFFFFFFFFUL : state->check;
     }
 }
 
@@ -142,11 +160,12 @@ void buildFixedTables(ZlibInflateState *state) {
     for (int symbol = 0; symbol < 288; symbol++) {
         lengths[symbol] = symbol < 144 ? 8 : symbol < 256 ? 9 : symbol < 280 ? 7 : 8;
     }
-    state->literals.build(lengths, 288);
-    for (int symbol = 0; symbol < DISTANCE_CODES; symbol++) {
+    state->literals.build(lengths, 288, false);
+    // The last two have codes, but no meaning
+    for (int symbol = 0; symbol < 32; symbol++) {
         lengths[symbol] = 5;
     }
-    state->distances.build(lengths, DISTANCE_CODES);
+    state->distances.build(lengths, 32, false);
 }
 
 // The steps of the machine; each one answers 1 to go on, 0 when the input or the output ran out, or an error code.
@@ -159,16 +178,30 @@ int header(z_streamp stream) {
         }
         unsigned int method = peek(state, 0, 8);
         unsigned int flags = peek(state, 8, 8);
-        if ((method & 15U) != 8 || (method >> 4) > 7 || (method * 256 + flags) % 31 != 0) {
+        if ((method * 256 + flags) % 31 != 0) {
             return fail(stream, "incorrect header check");
         }
-        if ((flags & 0x20U) != 0) {
-            return fail(stream, "preset dictionaries are not supported");
+        if ((method & 15U) != 8) {
+            return fail(stream, "unknown compression method");
+        }
+        if ((method >> 4) > 7) {
+            return fail(stream, "invalid window size");
         }
         drop(state, 16);
-        state->mode = ZlibInflateState::BLOCK;
+        state->mode = (flags & 0x20U) != 0 ? ZlibInflateState::DICTIONARY_CHECK : ZlibInflateState::BLOCK;
         return 1;
     }
+    case ZlibInflateState::DICTIONARY_CHECK:
+        if (!need(stream, 32)) {
+            return 0;
+        }
+        state->check = 0;
+        for (int i = 0; i < 4; i++) {
+            state->check = state->check << 8 | peek(state, 8 * i, 8);
+        }
+        drop(state, 32);
+        state->mode = ZlibInflateState::DICTIONARY;
+        return 1;
     case ZlibInflateState::GZIP_HEADER:
         if (!need(stream, 32)) {
             return 0;
@@ -319,7 +352,7 @@ int table(z_streamp stream) {
         for (; state->have < CODE_LENGTH_CODES; state->have++) {
             state->lengths[CODE_LENGTH_ORDER[state->have]] = 0;
         }
-        if (!state->codeLengths.build(state->lengths, CODE_LENGTH_CODES)) {
+        if (!state->codeLengths.build(state->lengths, CODE_LENGTH_CODES, false)) {
             return fail(stream, "invalid code lengths set");
         }
         state->have = 0;
@@ -358,9 +391,14 @@ int table(z_streamp stream) {
             state->lengths[state->have++] = value;
         }
     }
-    if (state->lengths[256] == 0 || !state->literals.build(state->lengths, state->literalCount) ||
-        !state->distances.build(state->lengths + state->literalCount, state->distanceCount)) {
-        return fail(stream, "invalid literal/lengths or distances set");
+    if (state->lengths[256] == 0) {
+        return fail(stream, "invalid code -- missing end-of-block");
+    }
+    if (!state->literals.build(state->lengths, state->literalCount, true)) {
+        return fail(stream, "invalid literal/lengths set");
+    }
+    if (!state->distances.build(state->lengths + state->literalCount, state->distanceCount, true)) {
+        return fail(stream, "invalid distances set");
     }
     state->mode = ZlibInflateState::CODES;
     return 1;
@@ -373,6 +411,10 @@ int codes(z_streamp stream) {
             for (; state->copyLength > 0; state->copyLength--) {
                 if (stream->avail_out == 0) {
                     return 0;
+                }
+                // Not before there is space for the output, as zlib does
+                if (state->copyDistance > state->history) {
+                    return fail(stream, "invalid distance too far back");
                 }
                 put(stream, state->window[(state->windowPosition - state->copyDistance) &
                                           (ZlibInflateState::WINDOW_SIZE - 1)]);
@@ -423,9 +465,6 @@ int codes(z_streamp stream) {
             return 0;
         }
         unsigned int distance = DISTANCE_BASE[distanceSymbol] + peek(state, offset + distanceLength, distanceExtra);
-        if (distance > state->output || distance > ZlibInflateState::WINDOW_SIZE) {
-            return fail(stream, "invalid distance too far back");
-        }
         drop(state, offset + distanceLength + distanceExtra);
         state->copyLength = copyLength;
         state->copyDistance = distance;
@@ -436,6 +475,10 @@ int codes(z_streamp stream) {
 // The buffer starts at a byte boundary here
 int trailer(z_streamp stream) {
     ZlibInflateState *state = stream->state;
+    if (state->raw) {
+        state->mode = ZlibInflateState::DONE;
+        return 1;
+    }
     if (state->gzip) {
         // CRC-32 then the size modulo 2^32, both least significant byte first
         if (!need(stream, 64)) {
@@ -471,9 +514,10 @@ int trailer(z_streamp stream) {
 }
 
 // Builds the canonical code of the given code lengths (0 for an unused symbol). An over-subscribed set of lengths
-// is rejected; an incomplete one is accepted, and its missing codes are rejected by decode.
+// is rejected, and also an incomplete one, but the ones that zlib accepts: no codes, or one of one bit. The codes
+// that they lack are rejected by decode.
 bool
-ZlibHuffmanTable::build(const unsigned char *lengths, int count) {
+ZlibHuffmanTable::build(const unsigned char *lengths, int count, bool loneCode) {
     for (int length = 0; length <= MAXIMUM_BITS; length++) {
         counts[length] = 0;
     }
@@ -486,6 +530,11 @@ ZlibHuffmanTable::build(const unsigned char *lengths, int count) {
         if (left < 0) {
             return false;
         }
+    }
+    bool isEmpty = counts[0] == count;
+    bool isLoneCode = counts[1] == 1 && counts[0] == count - 1;
+    if (left > 0 && !isEmpty && !(loneCode && isLoneCode)) {
+        return false;
     }
     short offsets[MAXIMUM_BITS + 1];
     offsets[1] = 0;
@@ -531,7 +580,9 @@ inflateReset(z_streamp stream) {
         return Z_STREAM_ERROR;
     }
     ZlibInflateState *state = stream->state;
-    state->mode = state->gzip ? ZlibInflateState::GZIP_HEADER : ZlibInflateState::ZLIB_HEADER;
+    state->mode = state->raw    ? ZlibInflateState::BLOCK
+                  : state->gzip ? ZlibInflateState::GZIP_HEADER
+                                : ZlibInflateState::ZLIB_HEADER;
     state->hold = 0;
     state->bits = 0;
     state->flags = 0;
@@ -539,7 +590,11 @@ inflateReset(z_streamp stream) {
     state->copyLength = 0;
     state->windowPosition = 0;
     state->output = 0;
+    state->history = 0;
     state->check = state->gzip ? 0xFFFFFFFFUL : 1UL;
+    if (!state->raw) {
+        stream->adler = state->gzip ? 0UL : 1UL;
+    }
     stream->total_in = 0;
     stream->total_out = 0;
     stream->msg = Z_NULL;
@@ -552,7 +607,8 @@ inflateInit2(z_streamp stream, int windowBits) {
         return Z_STREAM_ERROR;
     }
     bool gzip = windowBits >= 16;
-    int bits = gzip ? windowBits - 16 : windowBits;
+    bool raw = windowBits < 0;
+    int bits = gzip ? windowBits - 16 : raw ? -windowBits : windowBits;
     if (bits < 8 || bits > MAX_WBITS) {
         return Z_STREAM_ERROR;
     }
@@ -564,7 +620,34 @@ inflateInit2(z_streamp stream, int windowBits) {
         return Z_MEM_ERROR;
     }
     stream->state->gzip = gzip;
+    stream->state->raw = raw;
     return inflateReset(stream);
+}
+
+int
+inflateSetDictionary(z_streamp stream, const Bytef *dictionary, uInt length) {
+    if (stream == Z_NULL || stream->state == Z_NULL || (dictionary == Z_NULL && length != 0)) {
+        return Z_STREAM_ERROR;
+    }
+    ZlibInflateState *state = stream->state;
+    if (!state->raw) {
+        if (state->mode != ZlibInflateState::DICTIONARY) {
+            return Z_STREAM_ERROR;
+        }
+        if (adler32(1UL, dictionary, length) != state->check) {
+            return Z_DATA_ERROR;
+        }
+        state->check = 1UL;
+        state->mode = ZlibInflateState::BLOCK;
+    }
+    for (uInt i = 0; i < length; i++) {
+        state->window[state->windowPosition] = dictionary[i];
+        state->windowPosition = (state->windowPosition + 1) & (ZlibInflateState::WINDOW_SIZE - 1);
+        if (state->history < ZlibInflateState::WINDOW_SIZE) {
+            state->history++;
+        }
+    }
+    return Z_OK;
 }
 
 int
@@ -610,8 +693,12 @@ inflate(z_streamp stream, int flush) {
             stream->avail_in += (uInt)back;
             stream->total_in -= back;
             drop(state, state->bits);
+            keepCheck(stream);
             return Z_STREAM_END;
         }
+        case ZlibInflateState::DICTIONARY:
+            keepCheck(stream);
+            return Z_NEED_DICT;
         case ZlibInflateState::BAD:
             return Z_DATA_ERROR;
         default:
@@ -619,6 +706,7 @@ inflate(z_streamp stream, int flush) {
             break;
         }
     }
+    keepCheck(stream);
     if (result < 0) {
         return result;
     }

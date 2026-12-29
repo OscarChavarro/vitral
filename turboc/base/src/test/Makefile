@@ -92,7 +92,10 @@ TESTS = \
     java/util/TreeSetTest \
     java/util/concurrent/ExecutorsTest \
     java/util/concurrent/CompletionStageTest \
+    java/util/zip/CRC32Test \
     java/util/zip/GZIPInputStreamTest \
+    java/util/zip/InflaterInputStreamTest \
+    java/util/zip/InflaterTest \
     java/util/concurrent/atomic/AtomicsTest \
     java/util/concurrent/locks/ReentrantLockTest \
     java/util/concurrent/locks/ReentrantReadWriteLockTest \

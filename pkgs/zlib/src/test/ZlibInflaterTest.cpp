@@ -178,3 +178,36 @@ TEST(ZlibInflaterTest, fullOutputIsABufferError) {
     uLongf length = output.size();
     EXPECT_EQ(Z_BUF_ERROR, uncompress(output.data(), &length, DYNAMIC, sizeof(DYNAMIC)));
 }
+
+TEST(ZlibInflaterTest, inflatesDeflateDataWithoutFraming) {
+    // FIXED without its header and its checksum
+    std::vector<unsigned char> input(FIXED + 2, FIXED + sizeof(FIXED) - 4);
+    size_t pieces[] = {1, 512};
+    for (size_t piece : pieces) {
+        int status;
+        EXPECT_EQ(VECTOR_TEXT, inflateInPieces(input, -MAX_WBITS, piece, &status));
+        EXPECT_EQ(Z_STREAM_END, status);
+    }
+}
+
+TEST(ZlibInflaterTest, asksForTheDictionaryOfAZlibStream) {
+    // "hello world hello world" with the dictionary "world hello" (Java's Deflater)
+    const unsigned char input[] = {120, 187, 26, 131, 4, 93, 3, 19, 10, 229, 8, 1, 8, 27, 0, 105, 231, 8, 217};
+    const Bytef *dictionary = (const Bytef *)"world hello";
+    unsigned char buffer[64];
+    z_stream stream;
+    std::memset(&stream, 0, sizeof(stream));
+    ASSERT_EQ(Z_OK, inflateInit2(&stream, MAX_WBITS));
+    stream.next_in = input;
+    stream.avail_in = sizeof(input);
+    stream.next_out = buffer;
+    stream.avail_out = sizeof(buffer);
+    EXPECT_EQ(Z_STREAM_ERROR, inflateSetDictionary(&stream, dictionary, 11));
+    EXPECT_EQ(Z_NEED_DICT, inflate(&stream, Z_NO_FLUSH));
+    EXPECT_EQ(adler32(1, dictionary, 11), stream.adler);
+    EXPECT_EQ(Z_DATA_ERROR, inflateSetDictionary(&stream, dictionary, 5));
+    EXPECT_EQ(Z_OK, inflateSetDictionary(&stream, dictionary, 11));
+    EXPECT_EQ(Z_STREAM_END, inflate(&stream, Z_NO_FLUSH));
+    EXPECT_EQ("hello world hello world", std::string((const char *)buffer, stream.total_out));
+    EXPECT_EQ(Z_OK, inflateEnd(&stream));
+}

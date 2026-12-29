@@ -171,7 +171,10 @@ SOURCES = \
     src/main/java/util/_HashMapTable.cpp \
     src/main/java/util/StringTokenizer.cpp \
     src/main/java/util/Date.cpp \
+    src/main/java/util/zip/CRC32.cpp \
     src/main/java/util/zip/GZIPInputStream.cpp \
+    src/main/java/util/zip/Inflater.cpp \
+    src/main/java/util/zip/InflaterInputStream.cpp \
     src/main/java/util/regex/Pattern.cpp \
     src/main/java/util/concurrent/Executors.cpp \
     src/main/vsdk/toolkit/gui/KeyEvent.cpp \

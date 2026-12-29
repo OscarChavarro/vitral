@@ -1,8 +1,9 @@
 #ifndef __VITRAL_ZLIB_ZLIB__
 #define __VITRAL_ZLIB_ZLIB__
 
-// The part of the zlib API that Vitral uses: decompression of zlib (RFC 1950) and gzip (RFC 1952) streams of deflate
-// data (RFC 1951), in one call (uncompress) or in pieces (inflate), and the two checksums. There is no compression.
+// The part of the zlib API that Vitral uses: decompression of deflate data (RFC 1951), alone or in zlib (RFC 1950) and
+// gzip (RFC 1952) streams, in one call (uncompress) or in pieces (inflate), and the two checksums. There is no
+// compression.
 // The symbols have a vitral_ prefix, so a program can also load the real zlib (a GUI toolkit does) without a clash.
 typedef unsigned char Bytef;
 typedef unsigned int uInt;
@@ -15,6 +16,7 @@ typedef void *voidpf;
 #define Z_FINISH 4
 #define Z_OK 0
 #define Z_STREAM_END 1
+#define Z_NEED_DICT 2
 #define Z_STREAM_ERROR (-2)
 #define Z_DATA_ERROR (-3)
 #define Z_MEM_ERROR (-4)
@@ -37,13 +39,17 @@ typedef struct z_stream_s {
     alloc_func zalloc;
     free_func zfree;
     voidpf opaque;
+    // Of a zlib stream: the checksum of the output, or the one of the dictionary that is needed
+    uLong adler;
 } z_stream;
 typedef z_stream *z_streamp;
 
-// windowBits 8 to 15: zlib framing; 16 more: gzip framing. A 32 KiB window is always kept.
+// windowBits 8 to 15: zlib framing; 16 more: gzip framing; negative: no framing. A 32 KiB window is always kept.
 int inflateInit2(z_streamp stream, int windowBits) __asm__("vitral_inflateInit2");
 // The flush argument is not used: every call inflates as much as the input and the output allow.
 int inflate(z_streamp stream, int flush) __asm__("vitral_inflate");
+// After Z_NEED_DICT, the bytes that the compressor had as dictionary; without framing, at any moment
+int inflateSetDictionary(z_streamp stream, const Bytef *dictionary, uInt length) __asm__("vitral_inflateSetDictionary");
 int inflateReset(z_streamp stream) __asm__("vitral_inflateReset");
 int inflateEnd(z_streamp stream) __asm__("vitral_inflateEnd");
 int uncompress(Bytef *dest, uLongf *destLen, const Bytef *source, uLong sourceLen) __asm__("vitral_uncompress");

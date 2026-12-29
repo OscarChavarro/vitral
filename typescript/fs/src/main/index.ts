@@ -41,7 +41,6 @@ export { ReaderGts } from "./vsdk/toolkit/io/geometry/gts/ReaderGts.js";
 export { ReaderVtk } from "./vsdk/toolkit/io/geometry/vtk/ReaderVtk.js";
 export { ReaderBinNeedForSpeed } from "./vsdk/toolkit/io/geometry/ReaderBinNeedForSpeed.js";
 export { WrlFileResourceProvider } from "./vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.js";
-export { GZIPInputStream } from "./java/util/zip/GZIPInputStream.js";
 export { ReaderAse } from "./vsdk/toolkit/io/geometry/ReaderAse.js";
 export { Reader3ds } from "./vsdk/toolkit/io/geometry/max3ds/Reader3ds.js";
 export { ImagePersistenceRaw } from "./vsdk/toolkit/io/image/ImagePersistenceRaw.js";

@@ -346,7 +346,10 @@ set(VITRAL_BASE_SOURCES
     src/main/java/util/_CFormatter.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/Date.cpp
+    src/main/java/util/zip/CRC32.cpp
     src/main/java/util/zip/GZIPInputStream.cpp
+    src/main/java/util/zip/Inflater.cpp
+    src/main/java/util/zip/InflaterInputStream.cpp
     src/main/java/util/regex/Pattern.cpp
     src/main/java/util/concurrent/Executors.cpp
     src/main/vsdk/toolkit/gui/KeyEvent.cpp
@@ -1401,7 +1404,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/javax/xml/XmlDocumentTest.cpp
     src/test/java/util/concurrent/ExecutorsTest.cpp
     src/test/java/util/concurrent/CompletionStageTest.cpp
+    src/test/java/util/zip/CRC32Test.cpp
     src/test/java/util/zip/GZIPInputStreamTest.cpp
+    src/test/java/util/zip/InflaterInputStreamTest.cpp
+    src/test/java/util/zip/InflaterTest.cpp
     src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
     src/test/java/util/regex/PatternTest.cpp
     src/test/vsdk/toolkit/common/EntityTest.cpp

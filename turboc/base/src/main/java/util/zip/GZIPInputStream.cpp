@@ -1,90 +1,66 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "java/io/IOException.h"
-#include "java/lang/IndexOutOfBoundsException.h"
-#include "java/util/zip/GZIPInputStream.h"
-
-#ifdef VITRAL_WITH_ZLIB
-
 #include "java/io/EOFException.h"
+#include "java/util/zip/GZIPInputStream.h"
 #include "java/util/zip/ZipException.h"
-#include "java/util/zip/_GzipInflater.h"
 
-_GzipInflater::_GzipInflater(InputStream *inputRef) :
-    inputRef(inputRef), checksum(0), count(0), headerChecksum(0), memberEnded(FALSE)
+// The bits of the flags of a header
+enum { HEADER_CHECKSUM = 2 };
+enum { EXTRA_FIELD = 4 };
+enum { FILE_NAME = 8 };
+enum { COMMENT = 16 };
+// The trailer of a member, and the smallest header and trailer of another one
+enum { SMALLEST_REST = 26 };
+
+GZIPInputStream::GZIPInputStream(InputStream *inputRef) :
+    InflaterInputStream(inputRef, TRUE, DEFAULT_SIZE), leftover(0), crc(), eos(FALSE)
 {
-    stream.zalloc = Z_NULL;
-    stream.zfree = Z_NULL;
-    stream.opaque = Z_NULL;
-    stream.next_in = Z_NULL;
-    stream.avail_in = 0;
-    // Negative window bits: the data without header, which is read here
-    if ( inflateInit2(&stream, -MAX_WBITS) != Z_OK ) {
-        throw ZipException("zlib can not start");
-    }
-    try {
-        readHeader();
-    }
-#ifndef VSDK_WITHOUT_EXCEPTIONS
-    catch ( ... ) {
-        // The destructor does not run
-        inflateEnd(&stream);
-        throw;
-    }
-#endif
+    readHeader();
 }
 
-_GzipInflater::~_GzipInflater() {
-    inflateEnd(&stream);
-}
-
-/**
-Reads the next compressed bytes when all the others were used.
-@return false at the end of the stream
-*/
-BOOLEAN
-_GzipInflater::fill() {
-    if ( stream.avail_in > 0 ) {
-        return TRUE;
-    }
-    const int length = inputRef->read(input, 0, BLOCK);
-    if ( length <= 0 ) {
-        return FALSE;
-    }
-    stream.next_in = input;
-    stream.avail_in = ((uInt)(length));
-    return TRUE;
+GZIPInputStream::GZIPInputStream(InputStream *inputRef, int size) :
+    InflaterInputStream(inputRef, TRUE, size), leftover(0), crc(), eos(FALSE)
+{
+    readHeader();
 }
 
 int
-_GzipInflater::nextByte() {
-    if ( !fill() ) {
+GZIPInputStream::nextByte() {
+    if ( leftover > 0 ) {
+        const int value = buffer[bufferLength - leftover];
+        leftover--;
+        return value;
+    }
+    const int value = inputRef->read();
+    if ( value == -1 ) {
         throw EOFException();
     }
-    stream.avail_in--;
-    return *stream.next_in++;
-}
-
-int
-_GzipInflater::nextHeaderByte() {
-    const unsigned char value = ((unsigned char)(nextByte()));
-    headerChecksum = crc32(headerChecksum, &value, 1);
     return value;
 }
 
+unsigned int
+GZIPInputStream::nextShort() {
+    const unsigned int low = nextByte();
+    return (((unsigned int)(nextByte())) << 8) | low;
+}
+
 unsigned long
-_GzipInflater::nextTrailerNumber() {
-    unsigned long value = 0;
-    for ( int i = 0; i < 4; i++ ) {
-        value |= ((unsigned long)(nextByte())) << (8 * i);
-    }
+GZIPInputStream::nextNumber() {
+    const unsigned long low = nextShort();
+    return (((unsigned long)(nextShort())) << 16) | low;
+}
+
+int
+GZIPInputStream::nextHeaderByte() {
+    const int value = nextByte();
+    crc.update(value);
     return value;
 }
 
 void
-_GzipInflater::readHeader() {
-    headerChecksum = crc32(0L, Z_NULL, 0);
-    const int first = nextHeaderByte();
-    if ( nextHeaderByte() != 0x8b || first != 0x1f ) {
+GZIPInputStream::readHeader() {
+    crc.reset();
+    const unsigned int first = nextHeaderByte();
+    if ( ((((unsigned int)(nextHeaderByte())) << 8) | first) != ((unsigned int)(GZIP_MAGIC)) ) {
         throw ZipException("Not in GZIP format");
     }
     if ( nextHeaderByte() != 8 ) {
@@ -95,161 +71,79 @@ _GzipInflater::readHeader() {
     for ( int i = 0; i < 6; i++ ) {
         nextHeaderByte();
     }
-    if ( (flags & 4) != 0 ) {
-        // An extra field, with its length
-        const int low = nextHeaderByte();
-        const int length = low + 256 * nextHeaderByte();
-        for ( int j = 0; j < length; j++ ) {
+    if ( (flags & EXTRA_FIELD) != 0 ) {
+        const unsigned int low = nextHeaderByte();
+        const unsigned int length = (((unsigned int)(nextHeaderByte())) << 8) | low;
+        for ( unsigned int j = 0; j < length; j++ ) {
             nextHeaderByte();
         }
     }
-    // The name of the file and a comment, both ended by a zero
-    for ( int flag = 8; flag <= 16; flag *= 2 ) {
-        if ( (flags & flag) != 0 ) {
-            while ( nextHeaderByte() != 0 ) {
-            }
+    // Both end with a zero
+    for ( int flag = FILE_NAME; flag <= COMMENT; flag *= 2 ) {
+        while ( (flags & flag) != 0 && nextHeaderByte() != 0 ) {
         }
     }
-    if ( (flags & 2) != 0 ) {
-        const unsigned long expected = headerChecksum & 0xFFFF;
-        const int low = nextByte();
-        if ( ((unsigned long)(low + 256 * nextByte())) != expected ) {
+    if ( (flags & HEADER_CHECKSUM) != 0 ) {
+        const unsigned int expected = ((unsigned int)(crc.getValue() & 0xFFFFUL));
+        if ( nextShort() != expected ) {
             throw ZipException("Corrupt GZIP header");
         }
     }
-    checksum = crc32(0L, Z_NULL, 0);
-    count = 0;
+    crc.reset();
 }
 
 /**
 Checks the end of a member.
-@return true when another one follows; other bytes are ignored, as in Java
+@return true when no other one follows; other bytes are ignored, as in Java
 */
 BOOLEAN
-_GzipInflater::readTrailer() {
-    const unsigned long expectedChecksum = nextTrailerNumber();
-    const unsigned long expectedCount = nextTrailerNumber();
-    if ( expectedChecksum != checksum || expectedCount != (count & 0xFFFFFFFFUL) ) {
+GZIPInputStream::readTrailer() {
+    const int remaining = inflaterRef->getRemaining();
+    leftover = remaining;
+    // The checksum and the size, modulo 2^32
+    if ( nextNumber() != crc.getValue() || nextNumber() != (((unsigned long)(inflaterRef->getBytesWritten())) & 0xFFFFFFFFUL) ) {
         throw ZipException("Corrupt GZIP trailer");
     }
-    if ( stream.avail_in == 0 && inputRef->available() <= 0 ) {
-        return FALSE;
+    if ( inputRef->available() <= 0 && remaining <= SMALLEST_REST ) {
+        return TRUE;
     }
     try {
         readHeader();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const IOException & ) {
-        return FALSE;
+        return TRUE;
     }
 #endif
-    inflateReset(&stream);
-    return TRUE;
-}
-
-int
-_GzipInflater::read(unsigned char *bufferRef, int length) {
-    while ( TRUE ) {
-        if ( memberEnded ) {
-            memberEnded = FALSE;
-            if ( !readTrailer() ) {
-                return -1;
-            }
-        }
-        if ( !fill() ) {
-            throw EOFException("Unexpected end of ZLIB input stream");
-        }
-        stream.next_out = bufferRef;
-        stream.avail_out = ((uInt)(length));
-        const int status = inflate(&stream, Z_NO_FLUSH);
-        const int written = length - ((int)(stream.avail_out));
-        checksum = crc32(checksum, bufferRef, ((uInt)(written)));
-        count += ((unsigned long)(written));
-        memberEnded = status == Z_STREAM_END;
-        if ( status == Z_DATA_ERROR ) {
-            throw ZipException(stream.msg != Z_NULL ? stream.msg : "Invalid ZLIB data format");
-        }
-        if ( status != Z_OK && status != Z_STREAM_END && status != Z_BUF_ERROR ) {
-            throw ZipException("zlib can not inflate");
-        }
-        if ( written > 0 ) {
-            return written;
-        }
+    inflaterRef->reset();
+    if ( leftover > 0 ) {
+        inflaterRef->setInput(buffer, bufferLength - leftover, leftover);
+        leftover = 0;
     }
-}
-
-GZIPInputStream::GZIPInputStream(InputStream *inputRef) :
-    inputRef(inputRef), inflater(new _GzipInflater(inputRef)), ended(FALSE)
-{
-}
-
-GZIPInputStream::~GZIPInputStream() {
-    delete inflater;
-}
-
-int
-GZIPInputStream::read(unsigned char *bufferRef, int offset, int length) {
-    requireOpen();
-    if ( offset < 0 || length < 0 ) {
-        throw IndexOutOfBoundsException();
-    }
-    if ( ended ) {
-        return -1;
-    }
-    if ( length == 0 ) {
-        return 0;
-    }
-    const int count = inflater->read(bufferRef + offset, length);
-    ended = count < 0;
-    return count;
-}
-
-#else
-
-#include "java/lang/UnsupportedOperationException.h"
-
-GZIPInputStream::GZIPInputStream(InputStream *inputRef) : inputRef(inputRef), inflater(NULL), ended(TRUE) {
-    throw UnsupportedOperationException("Vitral was built without zlib");
-}
-
-GZIPInputStream::~GZIPInputStream() {
-}
-
-int
-GZIPInputStream::read(unsigned char *, int, int) {
-    return -1;
-}
-
-#endif
-
-void
-GZIPInputStream::requireOpen() const {
-    if ( inputRef == NULL ) {
-        throw IOException("Stream closed");
-    }
+    return FALSE;
 }
 
 int
 GZIPInputStream::read() {
-    unsigned char value = 0;
-    return read(&value, 0, 1) == 1 ? value : -1;
+    return InflaterInputStream::read();
 }
 
 int
-GZIPInputStream::available() {
-    requireOpen();
-    return ended ? 0 : 1;
+GZIPInputStream::read(unsigned char *bufferRef, int offset, int length) {
+    ensureOpen();
+    while ( !eos ) {
+        const int count = InflaterInputStream::read(bufferRef, offset, length);
+        if ( count != -1 ) {
+            crc.update(bufferRef, offset, count);
+            return count;
+        }
+        eos = readTrailer();
+    }
+    return -1;
 }
 
 void
 GZIPInputStream::close() {
-    if ( inputRef == NULL ) {
-        return;
-    }
-    inputRef->close();
-    inputRef = NULL;
-}
-
-void
-GZIPInputStream::dispose() {
+    InflaterInputStream::close();
+    eos = TRUE;
 }
