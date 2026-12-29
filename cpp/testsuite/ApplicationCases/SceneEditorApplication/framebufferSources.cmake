@@ -14,6 +14,7 @@ set(SCENE_EDITOR_FRAMEBUFFER_SOURCES
     application/commands/GuiEventExecutor.cpp
     gui/DrawingAreaInteractionTechniques.cpp
     gui/PointerCursor.cpp
+    gui/SdfRenderMenu.cpp
     gui/SelectedBodyMapToggles.cpp
     gui/history/InteractionEditRecorder.cpp
     gui/history/UndoRedoInteractionTechnique.cpp

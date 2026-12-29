@@ -11,7 +11,9 @@ class Background;
 class CubeMapBackground;
 class FixedBackground;
 class Geometry;
+#include "vsdk/toolkit/render/raymarching/RaymarchingConfiguration.h"
 class GpuSceneRaytracer;
+class ParallelRaymarcher;
 class ParallelRaytracer;
 class Ray;
 class RayHit;
@@ -48,12 +50,18 @@ private:
 
     /// Shared by all scenes: its threads (one per processor) are reused
     static ParallelRaytracer* getRaytracer();
+    static ParallelRaymarcher* getRaymarcher();
     /// Shared by all scenes, or null in the editors without one
     static GpuSceneRaytracer* gpuRaytracer;
-    /// Raytrace in the GPU, and the content generation of the scene
-    bool gpuRaytracing;
+    static RaymarchingConfiguration raymarchingConfiguration;
+    /// Who computes the images (`Viewport::RENDER_MODE_*`), and the content
+    /// generation of the scene
+    int imageRenderMode;
     long long gpuGeneration;
     java::String gpuFailure;
+    /// Last list told of the bodies that raymarching does not draw
+    java::String bodiesNotMarched;
+    void reportBodiesNotMarched(const java::ArrayList<SimpleBody*>& bodies);
     void raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
                   bool interactiveReport);
     /// Bodies hidden by the user (i.e. from the scene selector): they are
@@ -197,20 +205,30 @@ public:
                           ZBuffer* outDepth);
 
     /**
-    @param raytracer raytracer for `setGpuRaytracing` (owned by the
+    @param raytracer raytracer for `setImageRenderMode` (owned by the
     application), or null
     */
     static void setGpuRaytracer(GpuSceneRaytracer* raytracer);
     static GpuSceneRaytracer* getGpuRaytracer();
 
+    /** How the rays of the raymarching mode advance, in all the scenes */
+    static void setRaymarchingMethod(RaymarchingMethod method);
+    static RaymarchingMethod getRaymarchingMethod();
+
+    /** Levels of the regions that simplify the constructive solids in raymarching, or 0 without them */
+    static void setRaymarchingRegionLevels(int levels);
+    static int getRaymarchingRegionLevels();
+
     /**
-    Selects who computes the next raytraced images. A scene that the GPU can
-    not raytrace is raytraced by the processor, telling it in the console.
-    @param gpu true for the `GpuSceneRaytracer`, false for the processor
+    Selects who computes the next images of the scene. A scene that the GPU
+    can not raytrace is raytraced by the processor, telling it in the
+    console, and so are the bodies that raymarching can not draw.
+    @param renderMode an image mode of `Viewport`; the other ones, and that of
+    the GPU without a `GpuSceneRaytracer`, give raytracing in the processor
     @param generation see `GpuSceneRaytracer::execute`
     */
-    void setGpuRaytracing(bool gpu, long long generation);
-    bool isGpuRaytracing() const;
+    void setImageRenderMode(int renderMode, long long generation);
+    int getImageRenderMode() const;
 
 private:
     void optimizeRendererConfigurationForImportedScene();

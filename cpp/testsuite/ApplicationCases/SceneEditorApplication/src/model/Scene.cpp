@@ -30,6 +30,10 @@
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/ZBuffer.h"
+#include "vsdk/toolkit/gui/viewport/Viewport.h"
+#include "vsdk/toolkit/render/raymarching/RaymarchingIntersector.h"
+#include "vsdk/toolkit/render/raymarching/ParallelRaymarcher.h"
+#include "vsdk/toolkit/render/raymarching/SimpleRaymarcher.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 #include "vsdk/toolkit/render/raytracing/ParallelRaytracer.h"
 
@@ -80,7 +84,34 @@ ParallelRaytracer* Scene::getRaytracer()
     return &raytracer;
 }
 
+ParallelRaymarcher* Scene::getRaymarcher()
+{
+    static ParallelRaymarcher raymarcher;
+    return &raymarcher;
+}
+
 GpuSceneRaytracer* Scene::gpuRaytracer = nullptr;
+RaymarchingConfiguration Scene::raymarchingConfiguration;
+
+void Scene::setRaymarchingMethod(RaymarchingMethod method)
+{
+    raymarchingConfiguration.setMethod(method);
+}
+
+RaymarchingMethod Scene::getRaymarchingMethod()
+{
+    return raymarchingConfiguration.getMethod();
+}
+
+void Scene::setRaymarchingRegionLevels(int levels)
+{
+    raymarchingConfiguration.setRegionLevels(levels);
+}
+
+int Scene::getRaymarchingRegionLevels()
+{
+    return raymarchingConfiguration.getRegionLevels();
+}
 
 void Scene::setGpuRaytracer(GpuSceneRaytracer* raytracer)
 {
@@ -92,20 +123,49 @@ GpuSceneRaytracer* Scene::getGpuRaytracer()
     return gpuRaytracer;
 }
 
-void Scene::setGpuRaytracing(bool gpu, long long generation)
+void Scene::setImageRenderMode(int renderMode, long long generation)
 {
-    gpuRaytracing = gpu && gpuRaytracer != nullptr;
+    const bool possible = Viewport::isImageRenderMode(renderMode) &&
+        ((renderMode != Viewport::RENDER_MODE_GPU_RAYTRACING &&
+          renderMode != Viewport::RENDER_MODE_GPU_SDF) ||
+         gpuRaytracer != nullptr);
+    imageRenderMode = possible ? renderMode :
+        renderMode == Viewport::RENDER_MODE_GPU_SDF ?
+            Viewport::RENDER_MODE_CPU_SDF : Viewport::RENDER_MODE_RAYTRACING;
     gpuGeneration = generation;
 }
 
-bool Scene::isGpuRaytracing() const
+int Scene::getImageRenderMode() const
 {
-    return gpuRaytracing;
+    return imageRenderMode;
+}
+
+/**
+Tells in the console the bodies without a signed distance, once per list.
+*/
+void Scene::reportBodiesNotMarched(const java::ArrayList<SimpleBody*>& bodies)
+{
+    java::String names;
+    for ( long i = 0; i < bodies.size(); i++ ) {
+        if ( !RaymarchingIntersector::canMarch(*bodies.get(i)) ) {
+            // The bodies of an imported scene may have no name
+            const java::String& name = bodies.get(i)->getName();
+            names = names + (names.isEmpty() ? "" : ", ") +
+                (name.isEmpty() ? java::String("body ") +
+                    java::String::valueOf((int)i) : name);
+        }
+    }
+    if ( !names.isEmpty() && !names.equals(bodiesNotMarched) ) {
+        java::System::err.println((java::String(
+            "Not drawn by raymarching, without a signed distance: ") +
+            names).c_str());
+    }
+    bodiesNotMarched = names;
 }
 
 Scene::Scene() : acumObject(1), importedMitScene(false),
     importedSceneBackground(false), lightGizmoScale(1.0),
-    gpuRaytracing(false), gpuGeneration(0)
+    imageRenderMode(Viewport::RENDER_MODE_RAYTRACING), gpuGeneration(0)
 {
     scene = new SimpleScene();
 
@@ -618,22 +678,38 @@ void Scene::raytrace(RGBImageUncompressed* outViewport, ZBuffer* outDepth,
         visibleBodies, scene->getLights(), activeBackground, cameraSnapshot);
     long long initialTime = java::System::currentTimeMillis();
     bool raytraced = false;
-    if ( gpuRaytracing ) {
-        raytraced = gpuRaytracer->execute(outViewport, outDepth,
-            qualityTemplate, sceneSnapshot, gpuGeneration);
+    const bool raymarched = imageRenderMode == Viewport::RENDER_MODE_CPU_SDF ||
+        imageRenderMode == Viewport::RENDER_MODE_GPU_SDF;
+    if ( raymarched ) {
+        SimpleRaymarcher::prepareSignedDistances(visibleBodies, raymarchingConfiguration);
+        reportBodiesNotMarched(visibleBodies);
+    }
+    if ( imageRenderMode == Viewport::RENDER_MODE_GPU_RAYTRACING ||
+         imageRenderMode == Viewport::RENDER_MODE_GPU_SDF ) {
+        raytraced = raymarched ?
+            gpuRaytracer->raymarch(outViewport, outDepth, qualityTemplate,
+                raymarchingConfiguration, sceneSnapshot, gpuGeneration) :
+            gpuRaytracer->execute(outViewport, outDepth, qualityTemplate,
+                sceneSnapshot, gpuGeneration);
         java::String failure =
             raytraced ? java::String("") : gpuRaytracer->getFailure();
         if ( !raytraced && !failure.equals(gpuFailure) ) {
             java::System::err.println((java::String(
-                "Raytracing in the processor, not in the GPU: ") +
+                "Rendering in the processor, not in the GPU: ") +
                 failure).c_str());
         }
         gpuFailure = failure;
     }
+    const DepthBufferMode depthMode = outDepth != nullptr ?
+        DepthBufferMode::OPENGL_DEPTH : DepthBufferMode::NONE;
+    if ( raymarched && !raytraced ) {
+        getRaymarcher()->setConfiguration(raymarchingConfiguration);
+        getRaymarcher()->execute(outViewport, qualityTemplate, sceneSnapshot,
+            interactiveReport, outDepth, depthMode);
+        raytraced = true;
+    }
     if ( !raytraced ) {
-        getRaytracer()->execute(outViewport, outDepth,
-            outDepth != nullptr ? DepthBufferMode::OPENGL_DEPTH :
-                                  DepthBufferMode::NONE,
+        getRaytracer()->execute(outViewport, outDepth, depthMode,
             qualityTemplate, sceneSnapshot, interactiveReport);
     }
     long long finalTime = java::System::currentTimeMillis();

@@ -257,6 +257,7 @@ set(SCENE_EDITOR_SHARED_SOURCES
     src/application/TangibleInterfaceConnection.cpp
     src/gui/DrawingAreaInteractionTechniques.cpp
     src/gui/GpuRaytracingMenu.cpp
+    src/gui/SdfRenderMenu.cpp
     src/gui/PointerCursor.cpp
     src/gui/PopupDismissClickFilter.cpp
     src/gui/SelectedBodyMapToggles.cpp
@@ -323,6 +324,7 @@ if(SCENE_EDITOR_IS_GTK4)
         src/application/TangibleInterfaceConnection.cpp
         src/gui/DrawingAreaInteractionTechniques.cpp
         src/gui/GpuRaytracingMenu.cpp
+        src/gui/SdfRenderMenu.cpp
         src/gui/PointerCursor.cpp
         src/gui/SelectedBodyMapToggles.cpp
         src/gui/history/InteractionEditRecorder.cpp

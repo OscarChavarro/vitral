@@ -78,6 +78,15 @@ public:
     /// BORROW: string constant; never deleted.
     static constexpr const char* IDV_RENDER_MODE_GPU_RAYTRACING =
         "IDV_VIEWPORT_SET_RENDER_MODE_GPU_RAYTRACING";
+    /// Raymarching of signed distances in the processor, added to the popup
+    /// in the same way
+    /// BORROW: string constant; never deleted.
+    static constexpr const char* IDV_RENDER_MODE_CPU_SDF =
+        "IDV_VIEWPORT_SET_RENDER_MODE_CPU_SDF";
+    /// The same in the GPU
+    /// BORROW: string constant; never deleted.
+    static constexpr const char* IDV_RENDER_MODE_GPU_SDF =
+        "IDV_VIEWPORT_SET_RENDER_MODE_GPU_SDF";
 
     /// BORROW: string constant; never deleted.
     static constexpr const char* POPUP_RENDER_TECHNOLOGY =

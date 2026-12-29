@@ -4,6 +4,7 @@
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgRegionGrid.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
 #include "application/mcp/MCPJson.h"
@@ -12,6 +13,7 @@
 #include "model/DrawingArea.h"
 #include "model/InteractionMode.h"
 #include "model/RenderTechnology.h"
+#include "model/Scene.h"
 
 namespace {
 
@@ -22,6 +24,12 @@ int renderModeFromName(const java::String& name)
     if ( name.equalsIgnoreCase("gpu_raytracing") ) {
         return Viewport::RENDER_MODE_GPU_RAYTRACING;
     }
+    if ( name.equalsIgnoreCase("cpu_sdf") ) {
+        return Viewport::RENDER_MODE_CPU_SDF;
+    }
+    if ( name.equalsIgnoreCase("gpu_sdf") ) {
+        return Viewport::RENDER_MODE_GPU_SDF;
+    }
     if ( name.equalsIgnoreCase("hidden_lines") ) {
         return Viewport::RENDER_MODE_HIDDEN_LINES;
     }
@@ -29,7 +37,7 @@ int renderModeFromName(const java::String& name)
         return Viewport::RENDER_MODE_HIDDEN_SURFACES;
     }
     throw java::IllegalArgumentException(
-        "renderMode must be gpu, cpu, gpu_raytracing, hidden_lines or hidden_surfaces");
+        "renderMode must be gpu, cpu, gpu_raytracing, cpu_sdf, gpu_sdf, hidden_lines or hidden_surfaces");
 }
 
 const char* renderModeName(int mode)
@@ -37,6 +45,8 @@ const char* renderModeName(int mode)
     switch ( mode ) {
       case Viewport::RENDER_MODE_RAYTRACING: return "cpu";
       case Viewport::RENDER_MODE_GPU_RAYTRACING: return "gpu_raytracing";
+      case Viewport::RENDER_MODE_CPU_SDF: return "cpu_sdf";
+      case Viewport::RENDER_MODE_GPU_SDF: return "gpu_sdf";
       case Viewport::RENDER_MODE_HIDDEN_LINES: return "hidden_lines";
       case Viewport::RENDER_MODE_HIDDEN_SURFACES: return "hidden_surfaces";
       default: return "gpu";
@@ -183,7 +193,7 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
     java::String algorithm = MCPJson::stringProperty(request, "algorithm", "");
     if ( algorithm.isEmpty() ) {
         throw java::IllegalArgumentException(
-            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing or gpu_raytracing");
+            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing, gpu_raytracing, cpu_sdf or gpu_sdf");
     }
     int mode;
     if ( algorithm.equalsIgnoreCase("gpu") ) {
@@ -201,6 +211,12 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
               algorithm.equalsIgnoreCase("vulkan") ) {
         mode = Viewport::RENDER_MODE_GPU_RAYTRACING;
     }
+    else if ( algorithm.equalsIgnoreCase("cpu_sdf") ) {
+        mode = Viewport::RENDER_MODE_CPU_SDF;
+    }
+    else if ( algorithm.equalsIgnoreCase("gpu_sdf") ) {
+        mode = Viewport::RENDER_MODE_GPU_SDF;
+    }
     else if ( algorithm.equalsIgnoreCase("raytracing") ||
               algorithm.equalsIgnoreCase("raytrace") ||
               algorithm.equalsIgnoreCase("cpu") ) {
@@ -208,12 +224,39 @@ java::String MCPViewportTools::setSelectedRendering(const java::String& request)
     }
     else {
         throw java::IllegalArgumentException(
-            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing or gpu_raytracing");
+            "algorithm must be gpu, hidden_lines, hidden_surfaces, raytracing, gpu_raytracing, cpu_sdf or gpu_sdf");
     }
     if ( !set->isRenderModeAvailable(mode) ) {
         throw java::IllegalArgumentException((java::String("algorithm ") +
             algorithm + " is not available with " + RenderTechnology::getName(
                 model->getDrawingArea()->getRenderTechnology())).c_str());
+    }
+    const java::String method = MCPJson::stringProperty(request, "raymarchingMethod", "");
+    if ( !method.isEmpty() ) {
+        bool known = false;
+        for ( int i = 0; i < RaymarchingMethodUtil::COUNT; i++ ) {
+            if ( method.equals(RaymarchingMethodUtil::name(static_cast<RaymarchingMethod>(i))) ) {
+                Scene::setRaymarchingMethod(static_cast<RaymarchingMethod>(i));
+                model->getDrawingArea()->markContentChanged();
+                known = true;
+            }
+        }
+        if ( !known ) {
+            throw java::IllegalArgumentException(
+                "raymarchingMethod must be fixed-step, unbounding-spheres, "
+                "guaranteed-intersections, interval-arithmetic, "
+                "sphere-tracing, enhanced-sphere-tracing, "
+                "planar-sphere-tracing, segment-tracing or analytic-voxels");
+        }
+    }
+    const int regions = (int)MCPJson::numberProperty(request, "raymarchingRegions",
+        Scene::getRaymarchingRegionLevels());
+    if ( regions < 0 || regions > CsgRegionGrid::MAXIMUM_LEVELS ) {
+        throw java::IllegalArgumentException("raymarchingRegions must be from 0 to 3");
+    }
+    if ( regions != Scene::getRaymarchingRegionLevels() ) {
+        Scene::setRaymarchingRegionLevels(regions);
+        model->getDrawingArea()->markContentChanged();
     }
     set->getViewport(index)->setRenderMode(mode);
     return describeRendererConfigurations(java::String("{\"viewport\":") +

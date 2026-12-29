@@ -11,6 +11,7 @@
 #include "model/Scene.h"
 #include "render/DrawingAreaHost.h"
 #include "gui/GpuRaytracingMenu.h"
+#include "gui/SdfRenderMenu.h"
 #include "render/RaytracedViewportFrames.h"
 #include "render/opengl1/OpenGL1DrawingAreaRenderer.h"
 #include "render/opengl1/XtOpenGL1SceneBridge.h"
@@ -576,6 +577,17 @@ XtOpenGL1SceneBridge::getViewportMenuItems() const
         items.add(separator);
     }
     items.addAll(renderModes);
+    const java::ArrayList<SdfRenderMenu::Item> sdfItems =
+        SdfRenderMenu::getItems(impl->model, viewport);
+    for ( long i = 0; i < sdfItems.size(); i++ ) {
+        ViewportMenuItem item;
+        item.label = sdfItems.get(i).label;
+        item.command = sdfItems.get(i).command;
+        item.separator = false;
+        item.current = sdfItems.get(i).checked;
+        item.enabled = sdfItems.get(i).enabled;
+        items.add(item);
+    }
     const java::ArrayList<GpuRaytracingMenu::Item> gpuItems =
         GpuRaytracingMenu::getItems(impl->model, viewport);
     for ( long i = 0; i < gpuItems.size(); i++ ) {
@@ -597,8 +609,10 @@ void XtOpenGL1SceneBridge::executeViewportCommand(const java::String& command)
         return;
     }
     java::String message;
-    const bool processed = GpuRaytracingMenu::processCommand(
-        impl->model, viewport, command, message);
+    const bool processed =
+        SdfRenderMenu::processCommand(impl->model, command, message) ||
+        GpuRaytracingMenu::processCommand(impl->model, viewport, command,
+            message);
     if ( !message.isEmpty() ) {
         impl->showStatusMessage(message);
     }

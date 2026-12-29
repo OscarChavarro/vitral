@@ -327,12 +327,14 @@ void FramebufferDrawingAreaRenderer::drawView(Framebuffer& surface,
     scene->activeCamera = camera;
     scene->qualityTemplate->cloneFrom(*quality);
     bool raytraced =
-        viewport->getRenderMode() == Viewport::RENDER_MODE_RAYTRACING;
+        Viewport::isImageRenderMode(viewport->getRenderMode());
     bool hiddenSurfaces =
         viewport->getRenderMode() == Viewport::RENDER_MODE_HIDDEN_SURFACES;
 
     if ( raytraced ) {
         scene->activateSelectedBackground();
+        scene->setImageRenderMode(viewport->getRenderMode(),
+            model->getDrawingArea()->getContentGeneration());
         model->setRaytracedImageWidth(width);
         model->setRaytracedImageHeight(height);
         host->raytraceImage();

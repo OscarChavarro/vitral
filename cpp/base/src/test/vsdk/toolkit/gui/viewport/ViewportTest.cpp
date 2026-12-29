@@ -315,3 +315,34 @@ TEST(ViewportTest, given_theGpuRaytracingCommand_when_selected_then_theModeAndIt
     EXPECT_EQ(viewport.getRenderMode(), static_cast<int>(Viewport::RENDER_MODE_GPU_RAYTRACING));
     EXPECT_STREQ(viewport.getRenderModeCommand().c_str(), ViewportSetCommands::IDV_RENDER_MODE_GPU_RAYTRACING);
 }
+
+TEST(ViewportTest, given_theSdfCommand_when_selected_then_theModeAndItsCommandMatch)
+{
+    // Arrange
+    Viewport viewport;
+
+    // Action
+    const bool selected = viewport.selectRenderMode(ViewportSetCommands::IDV_RENDER_MODE_CPU_SDF);
+
+    // Assert
+    EXPECT_TRUE(selected);
+    EXPECT_EQ(viewport.getRenderMode(), static_cast<int>(Viewport::RENDER_MODE_CPU_SDF));
+    EXPECT_STREQ(viewport.getRenderModeCommand().c_str(), ViewportSetCommands::IDV_RENDER_MODE_CPU_SDF);
+    EXPECT_TRUE(Viewport::isImageRenderMode(viewport.getRenderMode()));
+    EXPECT_FALSE(Viewport::isImageRenderMode(Viewport::RENDER_MODE_HIDDEN_LINES));
+}
+
+TEST(ViewportTest, given_theGpuSdfCommand_when_selected_then_theModeAndItsCommandMatch)
+{
+    // Arrange
+    Viewport viewport;
+
+    // Action
+    const bool selected = viewport.selectRenderMode(ViewportSetCommands::IDV_RENDER_MODE_GPU_SDF);
+
+    // Assert
+    EXPECT_TRUE(selected);
+    EXPECT_EQ(viewport.getRenderMode(), static_cast<int>(Viewport::RENDER_MODE_GPU_SDF));
+    EXPECT_STREQ(viewport.getRenderModeCommand().c_str(), ViewportSetCommands::IDV_RENDER_MODE_GPU_SDF);
+    EXPECT_TRUE(Viewport::isImageRenderMode(viewport.getRenderMode()));
+}

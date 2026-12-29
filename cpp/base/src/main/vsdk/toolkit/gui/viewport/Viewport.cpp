@@ -441,7 +441,19 @@ java::String Viewport::commandForRenderMode(int renderMode)
     if ( renderMode == RENDER_MODE_GPU_RAYTRACING ) {
         return ViewportSetCommands::IDV_RENDER_MODE_GPU_RAYTRACING;
     }
+    if ( renderMode == RENDER_MODE_CPU_SDF ) {
+        return ViewportSetCommands::IDV_RENDER_MODE_CPU_SDF;
+    }
+    if ( renderMode == RENDER_MODE_GPU_SDF ) {
+        return ViewportSetCommands::IDV_RENDER_MODE_GPU_SDF;
+    }
     return ViewportSetCommands::IDV_RENDER_MODE_GPU;
+}
+
+bool Viewport::isImageRenderMode(int renderMode)
+{
+    return renderMode == RENDER_MODE_RAYTRACING || renderMode == RENDER_MODE_GPU_RAYTRACING ||
+        renderMode == RENDER_MODE_CPU_SDF || renderMode == RENDER_MODE_GPU_SDF;
 }
 
 int Viewport::renderModeForCommand(const java::String& command)
@@ -449,6 +461,8 @@ int Viewport::renderModeForCommand(const java::String& command)
     if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_GPU) ) return RENDER_MODE_Z_BUFFER;
     if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU) ) return RENDER_MODE_RAYTRACING;
     if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_GPU_RAYTRACING) ) return RENDER_MODE_GPU_RAYTRACING;
+    if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU_SDF) ) return RENDER_MODE_CPU_SDF;
+    if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_GPU_SDF) ) return RENDER_MODE_GPU_SDF;
     if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_LINES) ) return RENDER_MODE_HIDDEN_LINES;
     if ( command.equals(ViewportSetCommands::IDV_RENDER_MODE_CPU_HIDDEN_SURFACES) ) {
         return RENDER_MODE_HIDDEN_SURFACES;

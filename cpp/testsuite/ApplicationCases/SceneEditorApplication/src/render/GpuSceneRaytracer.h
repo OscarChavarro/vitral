@@ -3,16 +3,17 @@
 
 #include "java/lang/String.h"
 
+class RaymarchingConfiguration;
 class RendererConfiguration;
 class RGBImageUncompressed;
 class SimpleSceneSnapshot;
 class ZBuffer;
 
 /**
-The raytracer of the viewports in the mode
-`Viewport::RENDER_MODE_GPU_RAYTRACING`, without naming its technology: the
-variants of the editor built without one simply have none (see
-`Scene::setGpuRaytracer`).
+The raytracer of the viewports in the modes
+`Viewport::RENDER_MODE_GPU_RAYTRACING` and `Viewport::RENDER_MODE_GPU_SDF`,
+without naming its technology: the variants of the editor built without one
+simply have none (see `Scene::setGpuRaytracer`).
 */
 class GpuSceneRaytracer {
 public:
@@ -38,6 +39,10 @@ public:
     it is not available
     */
     virtual java::String getStatus() const = 0;
+    /**
+    @return the same for `raymarch`
+    */
+    virtual java::String getRaymarchingStatus() const = 0;
 
     /**
     @param method the method wanted: without the hardware, the hardware one
@@ -64,7 +69,20 @@ public:
                          long long generation) = 0;
 
     /**
-    @return why the last `execute` failed
+    Renders a scene by raymarching, with the parameters of `execute`. It is
+    always done by compute shaders. The bodies without a signed distance are
+    left out.
+    @param marching how the rays advance
+    @return false if the device failed: see `getFailure`
+    */
+    virtual bool raymarch(RGBImageUncompressed* image, ZBuffer* depth,
+                          const RendererConfiguration* configuration,
+                          const RaymarchingConfiguration& marching,
+                          SimpleSceneSnapshot* snapshot,
+                          long long generation) = 0;
+
+    /**
+    @return why the last `execute` or `raymarch` failed
     */
     virtual java::String getFailure() const = 0;
 };

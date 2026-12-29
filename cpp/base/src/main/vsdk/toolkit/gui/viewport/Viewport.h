@@ -37,6 +37,13 @@ public:
     static const int RENDER_MODE_HIDDEN_SURFACES = 4;
     /// The images of `RENDER_MODE_RAYTRACING`, computed by the GPU
     static const int RENDER_MODE_GPU_RAYTRACING = 5;
+    /// Raymarching of the signed distances of the solids, in the processor
+    static const int RENDER_MODE_CPU_SDF = 6;
+    /// The images of `RENDER_MODE_CPU_SDF`, computed by the GPU
+    static const int RENDER_MODE_GPU_SDF = 7;
+
+    /** @return true if the mode gives an image of the scene, and not lines or polygons to draw */
+    static bool isImageRenderMode(int renderMode);
 
 private:
     int requestedSizeXInPixels;

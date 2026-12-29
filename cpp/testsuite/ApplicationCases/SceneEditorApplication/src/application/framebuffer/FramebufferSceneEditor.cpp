@@ -9,6 +9,7 @@
 
 #include "application/commands/GuiEventExecutor.h"
 #include "gui/DrawingAreaInteractionTechniques.h"
+#include "gui/SdfRenderMenu.h"
 #include "io/GuiI18nContextBuilder.h"
 #include "java/io/File.h"
 #include "java/io/FileReader.h"
@@ -211,6 +212,7 @@ FramebufferSceneEditor::FramebufferSceneEditor(Framebuffer& target,
     modes.add(Viewport::RENDER_MODE_HIDDEN_LINES);
     modes.add(Viewport::RENDER_MODE_RAYTRACING);
     modes.add(Viewport::RENDER_MODE_HIDDEN_SURFACES);
+    modes.add(Viewport::RENDER_MODE_CPU_SDF);
     model->getDrawingArea()->getViewportSet()->setAvailableRenderModes(modes);
     status = message("IDM_INTRO_MESSAGE");
 }
@@ -628,6 +630,14 @@ void FramebufferSceneEditor::postViewportMenu()
             viewportMenu->addChild(item);
         }
     }
+    const java::ArrayList<SdfRenderMenu::Item> sdfItems = SdfRenderMenu::getItems(model, menuViewport);
+    for ( long i = 0; i < sdfItems.size(); i++ ) {
+        WidgetMenuItem* item = new WidgetMenuItem(context);
+        item->setName(sdfItems.get(i).label);
+        item->setCommandName(sdfItems.get(i).command);
+        item->addModifier(sdfItems.get(i).checked ? "CHECKED" : "UNCHECKED");
+        viewportMenu->addChild(item);
+    }
     menuBar.popup(viewportMenu, popupX, popupY);
     viewportMenuPosted = true;
 }
@@ -966,7 +976,10 @@ void FramebufferSceneEditor::executeViewportCommand(const java::String& command)
     if ( menuViewport == nullptr || !isKnownViewport(menuViewport) ) {
         return;
     }
-    techniques->processViewportCommand(command, menuViewport);
+    java::String message; // Only the GPU modes, which it does not have, give one
+    if ( !SdfRenderMenu::processCommand(model, command, message) ) {
+        techniques->processViewportCommand(command, menuViewport);
+    }
     repaintPending = true;
 }
 

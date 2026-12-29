@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 #include "vsdk/toolkit/render/vulkan14/debug/VulkanError.h"
+#include "vsdk/toolkit/render/vulkan14/simpleRaymarcher/VulkanSimpleRaymarcher.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanSimpleRaytracer.h"
 
 const char* const VulkanSceneRaytracer::SHADER_FOLDER =
@@ -40,14 +41,14 @@ public:
 };
 
 VulkanSceneRaytracer::VulkanSceneRaytracer()
-    : session(nullptr), raytracer(nullptr), sessionTried(false),
-      method(METHOD_AUTO), deviceFailed(false), heldSceneValid(false), heldGeneration(0),
-      heldBackground(nullptr)
+    : session(nullptr), raytracer(nullptr), raymarcher(nullptr),
+      sessionTried(false), method(METHOD_AUTO), deviceFailed(false)
 {
 }
 
 VulkanSceneRaytracer::~VulkanSceneRaytracer()
 {
+    delete raymarcher;
     delete raytracer;
     delete session;
 }
@@ -58,6 +59,7 @@ void VulkanSceneRaytracer::openDevice()
     session->getSpirvReader().addSearchPath(SHADER_FOLDER);
     if ( session->init(true) ) {
         raytracer = new VulkanSimpleRaytracer(*session);
+        raymarcher = new VulkanSimpleRaymarcher(*session);
         setMethod(method);
     }
     else {
@@ -73,8 +75,10 @@ could fail again: they are left to the end of the process.
 void VulkanSceneRaytracer::abandonDevice(const java::String& reason)
 {
     raytracer = nullptr;
+    raymarcher = nullptr;
     session = nullptr;
-    heldSceneValid = false;
+    raytracedScene.valid = false;
+    raymarchedScene.valid = false;
     deviceFailed = true;
     failure = reason;
 }
@@ -104,12 +108,21 @@ java::String VulkanSceneRaytracer::getStatus() const
     return session->getDeviceName() + (hardware ? ", rtx" : ", gpu-compute");
 }
 
+java::String VulkanSceneRaytracer::getRaymarchingStatus() const
+{
+    return raymarcher == nullptr ? getStatus() :
+        session->getDeviceName() + ", gpu-compute";
+}
+
 void VulkanSceneRaytracer::setMethod(Method method)
 {
     this->method = method;
-    heldSceneValid = false;
+    raytracedScene.valid = false;
+    raymarchedScene.valid = false;
     if ( raytracer != nullptr ) {
         raytracer->setHardwareRayTracing(method != METHOD_COMPUTE);
+        // Only for the voxels, with the method that solves them
+        raymarcher->setHardwareRayTracing(method != METHOD_COMPUTE);
     }
 }
 
@@ -129,7 +142,8 @@ bool VulkanSceneRaytracer::execute(RGBImageUncompressed* image, ZBuffer* depth,
     }
     const VulkanErrorsAsExceptions errors;
     try {
-        return raytrace(image, depth, configuration, snapshot, generation);
+        return render(*raytracer, raytracedScene, image, depth, configuration,
+            snapshot, generation);
     }
     catch ( const java::Exception& e ) {
         abandonDevice(e.getMessage());
@@ -137,31 +151,60 @@ bool VulkanSceneRaytracer::execute(RGBImageUncompressed* image, ZBuffer* depth,
     }
 }
 
-bool VulkanSceneRaytracer::raytrace(RGBImageUncompressed* image, ZBuffer* depth,
+bool VulkanSceneRaytracer::raymarch(RGBImageUncompressed* image, ZBuffer* depth,
                                     const RendererConfiguration* configuration,
+                                    const RaymarchingConfiguration& marching,
                                     SimpleSceneSnapshot* snapshot,
                                     long long generation)
 {
-    if ( !heldSceneValid || heldGeneration != generation ||
-         heldBackground != snapshot->getBackground() ||
-         heldConfiguration.compareTo(*configuration) != 0 ) {
-        heldSceneValid = raytracer->setScene(*snapshot, *configuration);
-        if ( !heldSceneValid ) {
+    if ( !isAvailable() ) {
+        failure = getStatus();
+        return false;
+    }
+    const VulkanErrorsAsExceptions errors;
+    try {
+        // The shader is specialized with the method, and the regions are in the scene
+        if ( raymarcher->getConfiguration().getMethod() != marching.getMethod() ||
+             raymarcher->getConfiguration().getRegionLevels() != marching.getRegionLevels() ) {
+            raymarchedScene.valid = false;
+        }
+        raymarcher->setConfiguration(marching);
+        return render(*raymarcher, raymarchedScene, image, depth, configuration,
+            snapshot, generation);
+    }
+    catch ( const java::Exception& e ) {
+        abandonDevice(e.getMessage());
+        return false;
+    }
+}
+
+bool VulkanSceneRaytracer::render(VulkanSimpleRaytracer& renderer,
+                                  HeldScene& held,
+                                  RGBImageUncompressed* image, ZBuffer* depth,
+                                  const RendererConfiguration* configuration,
+                                  SimpleSceneSnapshot* snapshot,
+                                  long long generation)
+{
+    if ( !held.valid || held.generation != generation ||
+         held.background != snapshot->getBackground() ||
+         held.configuration.compareTo(*configuration) != 0 ) {
+        held.valid = renderer.setScene(*snapshot, *configuration);
+        if ( !held.valid ) {
             const java::ArrayList<java::String> missing =
-                raytracer->getUnsupportedFeatures();
+                renderer.getUnsupportedFeatures();
             failure = missing.size() > 0 ? missing.get(0) :
                 java::String("the device could not load the scene");
             return false;
         }
-        heldGeneration = generation;
-        heldBackground = snapshot->getBackground();
-        heldConfiguration.cloneFrom(*configuration);
+        held.generation = generation;
+        held.background = snapshot->getBackground();
+        held.configuration.cloneFrom(*configuration);
     }
-    if ( !raytracer->execute(*snapshot->getCameraSnapshot(), *image,
+    if ( !renderer.execute(*snapshot->getCameraSnapshot(), *image,
              depth != nullptr ? DepthBufferMode::OPENGL_DEPTH :
                                 DepthBufferMode::NONE, depth) ) {
-        failure = "the device could not raytrace the image";
-        heldSceneValid = false;
+        failure = "the device could not render the image";
+        held.valid = false;
         return false;
     }
     return true;

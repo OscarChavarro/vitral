@@ -174,8 +174,13 @@ shared memory instead of the X connection, an order of magnitude faster
 on large windows; `--no-shared-memory` turns it off (for comparisons, or for servers
 that advertise it but cannot use it).
 
-The viewports are rendered in CPU (hidden lines, raytracing or hidden
-surfaces chosen from the menu of the viewport title); there is no OpenGL.
+The viewports are rendered in CPU (hidden lines, raytracing, raymarching or
+hidden surfaces chosen from the menu of the viewport title); there is no OpenGL.
+The raymarching mode ("CPU: Raymarching (signed distances)", also in the XLIB
+canvas of the Xt variants) draws the solids that have a signed distance, and
+lists the other ones in the console; the Xt variants built with Vulkan 1.4 have it
+in the GPU too. Its methods and state are in
+[doc/sdf.md](../../../../doc/sdf.md).
 The hidden surfaces mode fills the visible polygons of the solids that are
 (or export to) a `PolyhedralBoundedSolid`, flat shaded, computed by Weiler
 and Atherton's polygon area sorting (`vsdk/toolkit/render/hiddenSurface`),
