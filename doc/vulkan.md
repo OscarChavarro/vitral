@@ -27,6 +27,13 @@ SimpleSceneSnapshot                         etc/vulkanShaders/
   -> VulkanSimpleRaytracer                      softwareQueries.glsl, hardwareQueries.glsl
 ```
 
+`VulkanSimpleRaymarcher` is `VulkanSimpleRaytracer` with other rays: it finds the
+bodies with their signed distances, by the modules of `etc/vulkanShaders/sdf`
+(one per solid, whose contract is in `distanceDispatch.glsl`) and
+`integrators/simpleRaymarcher`. It is always made by compute shaders. The bodies
+without a distance, such as the meshes, are left out and reported. See
+[sdf.md](sdf.md), phase 12.
+
 The simulated CRT of `CrtSimulator` and of `Sketchpad` is apart: the package
 `crt` draws the frames of `CrtDisplay` (`cpp/base`, `vsdk/toolkit/media/crt`), and
 `VulkanCrtRenderer::setSurround` puts an image, such as a panel, around the
@@ -153,9 +160,11 @@ after an edit.
 
 Without a Vulkan 1.4 device the items are disabled and the first one tells the
 reason; a scene that the GPU can not trace, or an error of the device, falls
-back to the CPU with a message. The Vulkan loader must be installed to run an
+back to the CPU with a message. The mode *GPU: Raymarching (signed distances,
+Vulkan 1.4)* works in the same way (`SdfRenderMenu`), with the marching method of
+the CPU mode. The Vulkan loader must be installed to run an
 editor that was built with the SDK. The GTK 4, framebuffer and kernel variants
-do not have the mode.
+do not have these modes.
 
 ## Verification
 
