@@ -6,8 +6,8 @@ class PcmSound;
 
 /**
 A decoder of compressed sounds, which each adapter gives with the library of
-its platform (libvorbisfile, the Web Audio API...), so that `base` depends on
-none. None is written yet (`doc/audio.md`, section 5).
+its platform (libvorbis, libmpg123...), so that `base` depends on none
+(`doc/audio.md`, section 5).
 */
 class AudioDecoder
 {

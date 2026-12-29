@@ -1153,6 +1153,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/AudioCompressed.cpp
     src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
     src/main/vsdk/toolkit/media/sound/AudioStreamDecoder.cpp
+    src/main/vsdk/toolkit/media/sound/AudioStreamSource.cpp
     src/main/vsdk/toolkit/media/sound/BlockingSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
@@ -2044,6 +2045,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/music/synthesis/OplSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/music/synthesis/SampledSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
+    src/test/vsdk/toolkit/media/sound/AudioStreamSourceTest.cpp
     src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
     src/test/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundConverterTest.cpp

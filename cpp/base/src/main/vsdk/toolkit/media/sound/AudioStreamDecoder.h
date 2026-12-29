@@ -4,7 +4,8 @@
 /**
 A decoder of a compressed sound that is heard while it is decoded, such as the
 music of a game: it takes the bytes little by little and gives the samples that
-they have. An `AudioDecoder` decodes a whole sound at once.
+they have. An `AudioDecoder` decodes a whole sound at once. `AudioStreamSource`
+plays it in a `SoundMixer`.
 
 Each adapter gives it with the library of its platform, so that `base` depends
 on none.

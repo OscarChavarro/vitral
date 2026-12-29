@@ -7,8 +7,8 @@
 #   vitral_use_shared_libraries(base glfw opengl4)
 #
 # Each name is a module (base, glfw, glut, opengl1, opengl4, vulkan14, xlib, cocoa,
-# alsa, oss, coreaudio, mpg123, avcodec), or audio or window, the sound and the window
-# libraries of the platform; it gives the target vitral_<name> (and, for the
+# alsa, oss, coreaudio, mpg123, vorbis, avcodec), or audio or window, the sound and the
+# window libraries of the platform; it gives the target vitral_<name> (and, for the
 # library of the platform, vitral_audio or vitral_window, as add_subdirectory
 # of its module does). Inside the
 # shared tree the targets exist and nothing is imported. Outside it:

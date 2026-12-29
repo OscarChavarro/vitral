@@ -320,7 +320,8 @@ sustain and a fade, and plays it.
 
 ## 5. Compressed formats
 
-Prepared, and not implemented nor tested with real files: no decoder exists.
+The C++ port decodes MP3 and Ogg Vorbis. The other ports have the models and
+the interface `AudioDecoder`, and no decoder yet.
 
 - `AudioCompressed` keeps the bytes of a file as they are, with its format
   (`COMPRESSION_OGG_VORBIS`, `COMPRESSION_MP3`), and `formatOf` tells it from
@@ -331,24 +332,39 @@ Prepared, and not implemented nor tested with real files: no decoder exists.
   `decode(audio)`, which gives a `PcmSound`. `AudioCompressed.decompress`
   checks the format and calls it. In TypeScript it gives a `Promise`.
 
+- `AudioStreamDecoder` (C++) is the interface of a decoder that takes the bytes
+  little by little (`feed`) and gives the samples that they have (`read`).
+- `AudioStreamSource` (C++) is a `SoundSource` over any of them: it plays an
+  `AudioCompressed` as the music or as an effect of a `SoundMixer`, and decodes
+  it in the thread of the device while it is heard. A long piece of music starts
+  at once, and its samples are never whole in memory.
+
+```cpp
+AudioStreamSource *music = new AudioStreamSource(new VorbisStreamDecoder(), audio);
+mixer.open(music->getSampleRate(), framesPerPeriod);
+music->setDeviceRate(mixer.getSampleRate());
+music->start();
+mixer.addEffect(music);
+```
+
 A decoder is an adapter, as a device is: it goes in a module with its library,
 never in `base`.
 
 | Port | Ogg Vorbis | MP3 |
 |---|---|---|
-| cpp | libvorbisfile (chocolate-doom already uses it: `OggMusicDecoder`) | to be chosen: libmpg123 or minimp3 |
+| cpp | `cpp/vorbis`, library `vitral_vorbis`, over libvorbis and libogg (`libvorbis-dev`): `VorbisAudioDecoder`, `VorbisStreamDecoder` | `cpp/mpg123`, library `vitral_mpg123`, over libmpg123 (`libmpg123-dev`): `Mpg123AudioDecoder`, `Mpg123StreamDecoder` |
 | typescript | `AudioContext.decodeAudioData` (not in every browser) | `AudioContext.decodeAudioData` |
 | java | a service provider of Java Sound, or a library to be chosen | the same |
 
-Steps for the first one:
+Each module is built when its library is installed. Both give samples of 16
+bits, in one or two channels. The Vorbis one uses libvorbis itself and not
+libvorbisfile, which reads a file by itself and cannot take its bytes little by
+little; the samples are the same.
 
-1. The module (`cpp/vorbis`, library `vitral_vorbis`) with its `AudioDecoder`,
-   optional in CMake as the others.
-2. The reader of the headers in `base` (the identification header of Vorbis in
-   the first page of Ogg, the header of the first frame of an MP3), so that
-   the sample rate and the channels are known without decoding.
-3. A long piece of music should not be decoded whole: add a `SoundSource` that
-   decodes while it sounds. The layers of section 2 stay as they are.
+What is left: the reader of the headers in `base` (the identification header of
+Vorbis in the first page of Ogg, the header of the first frame of an MP3), so
+that the sample rate and the channels are known without decoding; and the
+decoders of the other ports.
 
 ## 6. chocolate-doom, the consumer of the C++ port
 
