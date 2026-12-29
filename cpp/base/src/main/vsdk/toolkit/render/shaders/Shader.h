@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 class RayHit;
 class Light;
-class PreparedSimpleScene;
+class SceneIntersector;
 class SurfaceAppearance;
 class TraceWorkspace;
 
@@ -30,7 +30,7 @@ public:
     Light that leaves a surface point towards the viewer, without the
     reflected and transmitted rays.
     @param infoRef the point: position, normal, tangent and texture coordinates
-    @param scene the bodies that cast shadows
+    @param scene finds the bodies that cast shadows
     @param surface material and maps of the point; the material is not null
     */
     /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner); never deleted here.
@@ -41,7 +41,7 @@ public:
         double viewY,
         double viewZ,
         java::ArrayList<Light*>& lights,
-        const PreparedSimpleScene& scene,
+        const SceneIntersector& scene,
         const SurfaceAppearance& surface,
         TraceWorkspace* workspaceRef) = 0;
 };

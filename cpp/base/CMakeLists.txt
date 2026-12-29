@@ -403,6 +403,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/light/SpotLight.cpp
     src/main/vsdk/toolkit/environment/scene/PreparedScene.cpp
     src/main/vsdk/toolkit/render/sampling/WeightedChoice.cpp
+    src/main/vsdk/toolkit/environment/scene/PreparedSceneIntersector.cpp
     src/main/vsdk/toolkit/environment/scene/PreparedSimpleScene.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleScene.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleSceneSnapshot.cpp
@@ -1938,6 +1939,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/RaytracerDepthBufferTest.cpp
     src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
     src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
+    src/test/vsdk/toolkit/render/raytracing/SceneIntersectorRenderTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
     src/test/vsdk/toolkit/render/illumination/ConstantAmbientProviderTest.cpp

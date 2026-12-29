@@ -9,7 +9,8 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/light/Light.h"
-#include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
+#include "vsdk/toolkit/environment/scene/SceneIntersector.h"
+#include "vsdk/toolkit/environment/scene/SurfaceAppearance.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/shaders/CookTorranceShader.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
@@ -129,7 +130,7 @@ static double shadowTransmittance(
     const RayHit* infoRef,
     double lightDirX, double lightDirY, double lightDirZ,
     double maxShadowDistance,
-    const PreparedSimpleScene& scene,
+    const SceneIntersector& scene,
     TraceWorkspace* workspaceRef)
 {
     if ( maxShadowDistance <= VSDK::EPSILON ) return 0.0;
@@ -176,7 +177,7 @@ CookTorranceShader::CookTorranceShader(bool textureEnabledIn, bool bumpMapEnable
 {
 }
 
-Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* infoRef,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspaceRef)
+Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* infoRef,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const SceneIntersector& scene,const SurfaceAppearance& surface,TraceWorkspace* workspaceRef)
 {
     /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted
     /// here.

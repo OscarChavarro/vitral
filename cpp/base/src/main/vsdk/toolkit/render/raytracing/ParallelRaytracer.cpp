@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.h"
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorEvent.h"
@@ -66,6 +67,11 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
     /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
     /// here.
     RenderRayStatistics* rayStatisticsRef; // This worker's slot, read after the join
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    RaymarchingStatistics* marchingStatisticsRef; // As `rayStatisticsRef`
+    /// BORROW: raytracer of the parallel call, which waits for its workers; never deleted here.
+    const ParallelRaytracer* settingsRef;
 
   public:
     /// BORROW: `pendingTilesRef`: kept in attribute `pendingTilesRef` (see its owner); never
@@ -84,6 +90,9 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
     /// never deleted here.
     /// BORROW: `rayStatisticsRef`: kept in attribute `rayStatisticsRef` (see its owner); never
     /// deleted here.
+    /// BORROW: `marchingStatisticsRef`: kept in attribute `marchingStatisticsRef` (see its owner);
+    /// never deleted here.
+    /// BORROW: `settingsRef`: kept in attribute `settingsRef` (see its owner); never deleted here.
     ParallelRaytracerTileWorker(java::ConcurrentLinkedQueue<RasterTileArea>* pendingTilesRef,
                RGBImageUncompressed* resultingImageRef,
                ZBuffer* depthBufferRef,
@@ -91,7 +100,9 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
                const RendererConfiguration* rendererConfigurationRef,
                SimpleSceneSnapshot* sceneSnapshotRef,
                ProgressMonitor* progressReporterRef,
-               RenderRayStatistics* rayStatisticsRef)
+               RenderRayStatistics* rayStatisticsRef,
+               RaymarchingStatistics* marchingStatisticsRef,
+               const ParallelRaytracer* settingsRef)
         : pendingTilesRef(pendingTilesRef),
           resultingImageRef(resultingImageRef),
           depthBufferRef(depthBufferRef),
@@ -99,7 +110,9 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
           rendererConfigurationRef(rendererConfigurationRef),
           sceneSnapshotRef(sceneSnapshotRef),
           progressReporterRef(progressReporterRef),
-          rayStatisticsRef(rayStatisticsRef)
+          rayStatisticsRef(rayStatisticsRef),
+          marchingStatisticsRef(marchingStatisticsRef),
+          settingsRef(settingsRef)
     {
     }
 
@@ -108,7 +121,10 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
     {
         RasterTileArea tile(resultingImageRef, 0, 0,
             resultingImageRef->getXSize(), resultingImageRef->getYSize());
-        SimpleRaytracer raytracer;
+        SimpleRaytracer raytracer(settingsRef->getIntersectorFactory());
+        raytracer.setShadowsEnabled(settingsRef->areShadowsEnabled());
+        raytracer.setReflectionEnabled(settingsRef->isReflectionEnabled());
+        raytracer.setRefractionEnabled(settingsRef->isRefractionEnabled());
 
         while ( pendingTilesRef->poll(&tile) ) {
             raytracer.execute(resultingImageRef,
@@ -123,6 +139,7 @@ class ParallelRaytracerTileWorker : public java::Callable<java::Void*> {
                               tile.getEndY());
         }
         *rayStatisticsRef = raytracer.getRayStatistics();
+        *marchingStatisticsRef = raytracer.getMarchingStatistics();
         return nullptr;
     }
 };
@@ -134,7 +151,12 @@ ParallelRaytracer::ParallelRaytracer()
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
       depthBuffer(0),
-      rayStatistics()
+      rayStatistics(),
+      marchingStatistics(),
+      intersectorFactoryRef(0),
+      shadowsEnabled(true),
+      reflectionEnabled(true),
+      refractionEnabled(true)
 {
 }
 
@@ -145,7 +167,12 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
       depthBuffer(0),
-      rayStatistics()
+      rayStatistics(),
+      marchingStatistics(),
+      intersectorFactoryRef(0),
+      shadowsEnabled(true),
+      reflectionEnabled(true),
+      refractionEnabled(true)
 {
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "ParallelRaytracer",
@@ -214,6 +241,51 @@ int ParallelRaytracer::getNumberOfThreads() const
 const RenderRayStatistics& ParallelRaytracer::getRayStatistics() const
 {
     return rayStatistics;
+}
+
+const RaymarchingStatistics& ParallelRaytracer::getMarchingStatistics() const
+{
+    return marchingStatistics;
+}
+
+void ParallelRaytracer::setIntersectorFactory(const SceneIntersectorFactory* newIntersectorFactoryRef)
+{
+    intersectorFactoryRef = newIntersectorFactoryRef;
+}
+
+const SceneIntersectorFactory* ParallelRaytracer::getIntersectorFactory() const
+{
+    return intersectorFactoryRef;
+}
+
+void ParallelRaytracer::setShadowsEnabled(bool enabled)
+{
+    shadowsEnabled = enabled;
+}
+
+bool ParallelRaytracer::areShadowsEnabled() const
+{
+    return shadowsEnabled;
+}
+
+void ParallelRaytracer::setReflectionEnabled(bool enabled)
+{
+    reflectionEnabled = enabled;
+}
+
+bool ParallelRaytracer::isReflectionEnabled() const
+{
+    return reflectionEnabled;
+}
+
+void ParallelRaytracer::setRefractionEnabled(bool enabled)
+{
+    refractionEnabled = enabled;
+}
+
+bool ParallelRaytracer::isRefractionEnabled() const
+{
+    return refractionEnabled;
 }
 
 java::ExecutorService* ParallelRaytracer::getExecutorService()
@@ -338,14 +410,18 @@ void ParallelRaytracer::executeWithEncoder(
     }
 
     // Built here, before the workers start: their own calls only read.
+    RaytraceStatistics::isEnabled(); // Its first call decides the answer
     SimpleRaytracer::prepareAccelerationStructures(
         sceneSnapshotRef->getSimpleBodies(), rendererConfigurationRef);
     sceneSnapshotRef->prepare();
 
     rayStatistics.clear();
+    marchingStatistics.clear();
     java::ArrayList<RenderRayStatistics> workerRayStatistics;
+    java::ArrayList<RaymarchingStatistics> workerMarchingStatistics;
     for ( int i = 0; i < numberOfThreads; i++ ) {
         workerRayStatistics.add(RenderRayStatistics());
+        workerMarchingStatistics.add(RaymarchingStatistics());
     }
 
     java::ArrayList<java::Future<java::Void*> > futures;
@@ -358,7 +434,9 @@ void ParallelRaytracer::executeWithEncoder(
             rendererConfigurationRef,
             sceneSnapshotRef,
             progressReporterRef,
-            &workerRayStatistics.get(i))));
+            &workerRayStatistics.get(i),
+            &workerMarchingStatistics.get(i),
+            this)));
     }
 
     bool failed = false;
@@ -377,6 +455,7 @@ void ParallelRaytracer::executeWithEncoder(
 
     for ( int i = 0; i < numberOfThreads; i++ ) {
         rayStatistics.add(workerRayStatistics.get(i));
+        marchingStatistics.add(workerMarchingStatistics.get(i));
     }
 
     if ( reportProgress ) {

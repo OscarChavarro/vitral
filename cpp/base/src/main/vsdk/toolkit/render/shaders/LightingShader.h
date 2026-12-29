@@ -33,7 +33,7 @@ public:
         double viewY,
         double viewZ,
         java::ArrayList<Light*>& lights,
-        const PreparedSimpleScene& scene,
+        const SceneIntersector& scene,
         const SurfaceAppearance& surface,
         TraceWorkspace* workspaceRef) override;
 };

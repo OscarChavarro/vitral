@@ -11,6 +11,7 @@
 #include "vsdk/toolkit/environment/material/MicroFacetedMaterial.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/scene/PreparedSceneIntersector.h"
 #include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SurfaceAppearance.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
@@ -63,7 +64,7 @@ public:
 
     Shader::LocalShadingResult shade(Shader& shader, const SurfaceAppearance& surface)
     {
-        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSimpleScene(noBodies), surface, &workspace);
+        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSceneIntersector(PreparedSimpleScene(noBodies)), surface, &workspace);
     }
 };
 

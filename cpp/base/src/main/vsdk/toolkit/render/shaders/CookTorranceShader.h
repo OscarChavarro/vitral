@@ -16,7 +16,7 @@ public:
         const IndirectIlluminationComposition& indirectIllumination);
     /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner); never deleted here.
     /// BORROW: `workspaceRef`: valid during the call; never deleted here.
-    virtual LocalShadingResult shadeLocal(RayHit* infoRef,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspaceRef) override;
+    virtual LocalShadingResult shadeLocal(RayHit* infoRef,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const SceneIntersector& scene,const SurfaceAppearance& surface,TraceWorkspace* workspaceRef) override;
 };
 
 #endif

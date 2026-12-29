@@ -25,7 +25,10 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
 #include "vsdk/toolkit/environment/light/Light.h"
+#include "vsdk/toolkit/environment/scene/PreparedSceneIntersector.h"
 #include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
+#include "vsdk/toolkit/environment/scene/SceneIntersector.h"
+#include "vsdk/toolkit/environment/scene/SceneIntersectorFactory.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
@@ -41,25 +44,47 @@ class RenderPassResources {
   private:
     /// OWN: tables built by the call, or null; deleted in the destructor.
     PreparedSimpleScene* scene;
+    /// OWN: intersector of the call; deleted in the destructor.
+    SceneIntersector* intersector;
     /// OWN: shader of the render context; deleted in the destructor.
     Shader* shader;
 
   public:
-    /// OWN: `scene`, `shader`: ownership passes to this object; deleted in the destructor.
-    RenderPassResources(PreparedSimpleScene* scene, Shader* shader) : scene(scene), shader(shader) {}
+    /// OWN: `scene`, `intersector`, `shader`: ownership passes to this object; deleted in the destructor.
+    RenderPassResources(PreparedSimpleScene* scene, SceneIntersector* intersector, Shader* shader)
+        : scene(scene), intersector(intersector), shader(shader) {}
     RenderPassResources(const RenderPassResources&) = delete;
     RenderPassResources& operator=(const RenderPassResources&) = delete;
     ~RenderPassResources()
     {
         delete shader;
+        delete intersector;
         delete scene;
     }
 };
 
 }
 
-SimpleRaytracer::SimpleRaytracer() : workspace(MAX_RECURSION_LEVEL)
+SimpleRaytracer::SimpleRaytracer() : SimpleRaytracer(nullptr)
 {
+}
+
+SimpleRaytracer::SimpleRaytracer(const SceneIntersectorFactory* intersectorFactoryRef)
+    : workspace(MAX_RECURSION_LEVEL), intersectorFactoryRef(intersectorFactoryRef), reflectionEnabled(true),
+      refractionEnabled(true)
+{
+}
+
+void SimpleRaytracer::setShadowsEnabled(bool enabled) { workspace.setShadowsEnabled(enabled); }
+bool SimpleRaytracer::areShadowsEnabled() const { return workspace.areShadowsEnabled(); }
+void SimpleRaytracer::setReflectionEnabled(bool enabled) { reflectionEnabled = enabled; }
+bool SimpleRaytracer::isReflectionEnabled() const { return reflectionEnabled; }
+void SimpleRaytracer::setRefractionEnabled(bool enabled) { refractionEnabled = enabled; }
+bool SimpleRaytracer::isRefractionEnabled() const { return refractionEnabled; }
+
+const RaymarchingStatistics& SimpleRaytracer::getMarchingStatistics()
+{
+    return workspace.getRayQuery().getRaymarchingStatistics();
 }
 
 const RenderRayStatistics& SimpleRaytracer::getRayStatistics() const
@@ -70,6 +95,7 @@ const RenderRayStatistics& SimpleRaytracer::getRayStatistics() const
 void SimpleRaytracer::clearRayStatistics()
 {
     workspace.getRayStatistics().clear();
+    workspace.getRayQuery().getRaymarchingStatistics().clear();
 }
 
 bool SimpleRaytracer::hasNonAmbientLights(java::ArrayList<Light*>& lights)
@@ -104,9 +130,10 @@ int SimpleRaytracer::buildSurfaceDetailMask(const SurfaceAppearance& appearance,
     return detailMask;
 }
 
-SimpleRaytracer::RenderPass::RenderPass(const PreparedSimpleScene* sceneRef, java::ArrayList<Light*>* lightsRef,
-    Background* backgroundRef, const RenderContext& context)
-    : sceneRef(sceneRef), lightsRef(lightsRef), backgroundRef(backgroundRef), context(context)
+SimpleRaytracer::RenderPass::RenderPass(const PreparedSimpleScene* sceneRef,
+    const SceneIntersector* intersectorRef, java::ArrayList<Light*>* lightsRef, Background* backgroundRef,
+    const RenderContext& context)
+    : sceneRef(sceneRef), intersectorRef(intersectorRef), lightsRef(lightsRef), backgroundRef(backgroundRef), context(context)
 {
     for ( int i = 0; i < sceneRef->getNumberOfBodies(); i++ ) {
         detailMasks.add(buildSurfaceDetailMask(sceneRef->getBodyAppearance(i), context));
@@ -126,13 +153,13 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* infoRef,double viewX
     /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted
     /// here.
     SimpleMaterial* materialRef = surface.getMaterial();
-    Shader::LocalShadingResult localShading = pass.context.getLocalShader()->shadeLocal(infoRef, viewX, viewY, viewZ, *pass.lightsRef, *pass.sceneRef, surface, &workspace);
+    Shader::LocalShadingResult localShading = pass.context.getLocalShader()->shadeLocal(infoRef, viewX, viewY, viewZ, *pass.lightsRef, *pass.intersectorRef, surface, &workspace);
     Vector3Dd surfaceNormal = localShading.getNormal();
     double outR = localShading.getColor().r(), outG = localShading.getColor().g(), outB = localShading.getColor().b();
     double nx = surfaceNormal.x(), ny = surfaceNormal.y(), nz = surfaceNormal.z();
 
     double kr = materialRef->getReflectionCoefficient();
-    if ( kr > 0 && recursions > 0 ) {
+    if ( kr > 0 && recursions > 0 && reflectionEnabled ) {
         double t = viewX*nx + viewY*ny + viewZ*nz;
         if ( t > 0 ) {
             double twoT = 2*t;
@@ -147,7 +174,7 @@ ColorRgb SimpleRaytracer::evaluateIlluminationModel(RayHit* infoRef,double viewX
     }
 
     double kt = materialRef->getRefractionCoefficient();
-    if ( kt > 0 && recursions > 0 ) {
+    if ( kt > 0 && recursions > 0 && refractionEnabled ) {
         ColorRgb tcolor = shadeTransmission(infoRef, viewX, viewY, viewZ, surfaceNormal, materialRef, pass, recursions, recursionLevel);
         outR += tcolor.r() * kt; outG += tcolor.g() * kt; outB += tcolor.b() * kt;
     }
@@ -159,7 +186,7 @@ ColorRgb SimpleRaytracer::shadeHit(const Ray& ray,const RayHit& firstHit,const R
 {
     /// BORROW: `get`; valid in this function; never deleted here.
     RayHit* infoRef = &workspace.getShadingHits().get(recursionLevel);
-    pass.sceneRef->resolveSurface(ray.withT(firstHit.getHitDistance()), firstHit, pass.detailMasks.get(firstHit.getInstanceIndex()), infoRef);
+    pass.intersectorRef->resolveSurface(ray.withT(firstHit.getHitDistance()), firstHit, pass.detailMasks.get(firstHit.getInstanceIndex()), infoRef);
     // The maps are only read with the surface data they need
     const SurfaceAppearance& appearance = pass.sceneRef->getAppearance(infoRef->getMaterialIndex());
     const bool hasUv = infoRef->needsTextureCoordinates();
@@ -235,7 +262,7 @@ ColorRgb SimpleRaytracer::shadeTransmission(RayHit* infoRef,double viewX,double 
 bool SimpleRaytracer::findNearestHit(const Ray& ray,const RenderPass& pass,RayHit* outHitRef)
 {
     workspace.getRayStatistics().recordRay();
-    return pass.sceneRef->closestHit(ray, VSDK::EPSILON, outHitRef, &workspace.getTraversalCandidateHit(), &workspace.getRayQuery());
+    return pass.intersectorRef->closestHit(ray, VSDK::EPSILON, outHitRef, &workspace.getTraversalCandidateHit(), &workspace.getRayQuery());
 }
 
 ColorRgb SimpleRaytracer::followRayPath(const Ray& ray,const RenderPass& pass)
@@ -279,8 +306,11 @@ void SimpleRaytracer::execute(RGBImageUncompressed* inoutViewportRef,const Rende
     /// OWN: handed to `resources`, which deletes it at the end of this call.
     PreparedSimpleScene* ownScene = sceneRef == 0 ? new PreparedSimpleScene(bodies) : 0;
     if ( sceneRef == 0 ) sceneRef = ownScene;
-    const RenderPass pass(sceneRef, &sceneSnapshotRef->getLights(), sceneSnapshotRef->getBackground(), buildRenderContext(qRef, sceneSnapshotRef->getLights()));
-    const RenderPassResources resources(ownScene, pass.context.getLocalShader());
+    /// OWN: handed to `resources`, which deletes it at the end of this call.
+    SceneIntersector* intersector = intersectorFactoryRef != 0 ?
+        intersectorFactoryRef->create(*sceneRef) : new PreparedSceneIntersector(*sceneRef);
+    const RenderPass pass(sceneRef, intersector, &sceneSnapshotRef->getLights(), sceneSnapshotRef->getBackground(), buildRenderContext(qRef, sceneSnapshotRef->getLights()));
+    const RenderPassResources resources(ownScene, intersector, pass.context.getLocalShader());
 
     RasterTileGenerator tileGenerator(TILE_STRATEGY, inoutViewportRef, limx1, limy1, limx2 - limx1, limy2 - limy1, TILE_WORKERS_HINT);
     const java::ArrayList<RasterTileArea>& tiles = tileGenerator.getTiles();

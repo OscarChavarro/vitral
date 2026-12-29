@@ -1,6 +1,7 @@
 #ifndef __RAY_QUERY_WORKSPACE__
 #define __RAY_QUERY_WORKSPACE__
 
+#include "vsdk/toolkit/common/statistics/RaymarchingStatistics.h"
 #include "vsdk/toolkit/common/statistics/RaytraceCounters.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h"
@@ -29,6 +30,7 @@ class RayQueryWorkspace {
     BinnedSahTraversalWorkspace binnedSah;
     GridTraversalWorkspace grid;
     SpatialIndexWorkspace spatialIndex;
+    RaymarchingStatistics raymarchingStatistics;
 
   public:
     RayQueryWorkspace();
@@ -46,6 +48,9 @@ class RayQueryWorkspace {
 
     /** @return the statistics counters of the thread */
     RaytraceCounters &getStatistics();
+
+    /** @return the counters of the rays of the thread that advance by steps */
+    RaymarchingStatistics &getRaymarchingStatistics() { return raymarchingStatistics; }
 };
 
 #endif

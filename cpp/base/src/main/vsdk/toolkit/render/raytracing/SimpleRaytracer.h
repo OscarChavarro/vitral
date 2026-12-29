@@ -24,6 +24,9 @@ class SimpleMaterial;
 class Shader;
 class SurfaceAppearance;
 class PreparedSimpleScene;
+class RaymarchingStatistics;
+class SceneIntersector;
+class SceneIntersectorFactory;
 class CameraSnapshot;
 class DepthBufferEncoder;
 
@@ -38,6 +41,8 @@ private:
         /// BORROW: tables of the snapshot or of the `execute` call; valid during the pass; never
         /// deleted here.
         const PreparedSimpleScene* sceneRef;
+        /// BORROW: of the `execute` call; valid during the pass; never deleted here.
+        const SceneIntersector* intersectorRef;
         /// BORROW: of the scene snapshot; valid during the pass; never deleted here.
         java::ArrayList<Light*>* lightsRef;
         /// BORROW: of the scene snapshot; valid during the pass; never deleted here.
@@ -45,14 +50,22 @@ private:
         RenderContext context;
         java::ArrayList<int> detailMasks; // Surface data each body needs
         /// BORROW: `sceneRef`: kept in attribute `sceneRef` (see its owner); never deleted here.
+        /// BORROW: `intersectorRef`: kept in attribute `intersectorRef` (see its owner); never
+        /// deleted here.
         /// BORROW: `lightsRef`: kept in attribute `lightsRef` (see its owner); never deleted here.
         /// BORROW: `backgroundRef`: kept in attribute `backgroundRef` (see its owner); never
         /// deleted here.
-        RenderPass(const PreparedSimpleScene* sceneRef, java::ArrayList<Light*>* lightsRef, Background* backgroundRef,
+        RenderPass(const PreparedSimpleScene* sceneRef, const SceneIntersector* intersectorRef,
+            java::ArrayList<Light*>* lightsRef, Background* backgroundRef,
             const RenderContext& context);
     };
 
     TraceWorkspace workspace;
+    /// BORROW: factory given to the constructor, which must outlive this object, or null; never
+    /// deleted here.
+    const SceneIntersectorFactory* intersectorFactoryRef;
+    bool reflectionEnabled;
+    bool refractionEnabled;
 
     static bool hasNonAmbientLights(java::ArrayList<Light*>& lights);
     /// BORROW: `materialRef`: valid during the call; never deleted here.
@@ -75,8 +88,31 @@ private:
     ColorRgb followRayPath(const Ray& ray,const RenderPass& pass);
 
 public:
+    /**
+    A raytracer: each body solves its intersections.
+    */
     SimpleRaytracer();
+
+    /**
+    @param intersectorFactoryRef creates what finds the bodies, in place of
+    the intersections of the bodies; null for these
+    */
+    /// BORROW: `intersectorFactoryRef`: kept in attribute `intersectorFactoryRef` (see its owner);
+    /// never deleted here.
+    explicit SimpleRaytracer(const SceneIntersectorFactory* intersectorFactoryRef);
     virtual ~SimpleRaytracer() {}
+
+    /**
+    Effects that need secondary rays, all enabled by default. A disabled one
+    traces no rays: without shadows every light arrives, and without
+    reflection or refraction its light is missing.
+    */
+    void setShadowsEnabled(bool enabled);
+    bool areShadowsEnabled() const;
+    void setReflectionEnabled(bool enabled);
+    bool isReflectionEnabled() const;
+    void setRefractionEnabled(bool enabled);
+    bool isRefractionEnabled() const;
 
     /**
     Rays traced by the `execute` calls of this raytracer since it was
@@ -86,6 +122,8 @@ public:
     */
     const RenderRayStatistics& getRayStatistics() const;
     void clearRayStatistics();
+    /** Steps of the same calls, when the intersector advances by steps */
+    const RaymarchingStatistics& getMarchingStatistics();
 
     /**
     Builds (single threaded) the ray acceleration structures of the triangle

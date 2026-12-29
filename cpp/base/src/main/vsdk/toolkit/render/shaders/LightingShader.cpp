@@ -8,7 +8,8 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/light/Light.h"
-#include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
+#include "vsdk/toolkit/environment/scene/SceneIntersector.h"
+#include "vsdk/toolkit/environment/scene/SurfaceAppearance.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/illumination/IndirectIlluminationQuery.h"
 #include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
@@ -84,7 +85,7 @@ LightingShader::LightingShader(bool specularEnabledIn, bool textureEnabledIn, bo
 
 Shader::LocalShadingResult LightingShader::shadeLocal(
     RayHit* infoRef, double viewX, double viewY, double viewZ,
-    java::ArrayList<Light*>& lights, const PreparedSimpleScene& scene,
+    java::ArrayList<Light*>& lights, const SceneIntersector& scene,
     const SurfaceAppearance& surface, TraceWorkspace* workspaceRef)
 {
     /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted

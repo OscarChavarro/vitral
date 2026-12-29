@@ -2,6 +2,7 @@
 #define __PARALLEL_RAYTRACER__
 
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/common/statistics/RaymarchingStatistics.h"
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
@@ -11,6 +12,7 @@ class ExecutorService;
 }
 class RGBImageUncompressed;
 class RendererConfiguration;
+class SceneIntersectorFactory;
 class SimpleSceneSnapshot;
 class ZBuffer;
 class DepthBufferEncoder;
@@ -56,6 +58,14 @@ class ParallelRaytracer {
     ZBuffer* depthBuffer;
     /// Rays of the last `execute` call, summed over the threads
     RenderRayStatistics rayStatistics;
+    RaymarchingStatistics marchingStatistics;
+
+    /// BORROW: given to `setIntersectorFactory`, whose caller keeps it alive while it is set; never
+    /// deleted here.
+    const SceneIntersectorFactory* intersectorFactoryRef;
+    bool shadowsEnabled;
+    bool reflectionEnabled;
+    bool refractionEnabled;
 
     /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
     /// owner); never deleted here.
@@ -111,6 +121,28 @@ class ParallelRaytracer {
     (see `SimpleRaytracer::getRayStatistics`)
     */
     const RenderRayStatistics& getRayStatistics() const;
+
+    /** @return steps of the last `execute` call, when the intersectors advance by steps */
+    const RaymarchingStatistics& getMarchingStatistics() const;
+
+    /**
+    @param newIntersectorFactoryRef creates what finds the bodies, one for each
+    band of the image and from several threads at the same time; null for the
+    intersections of the bodies, as in `SimpleRaytracer`
+    */
+    /// BORROW: `newIntersectorFactoryRef`: kept in attribute `intersectorFactoryRef` (see its
+    /// owner); never deleted here.
+    void setIntersectorFactory(const SceneIntersectorFactory* newIntersectorFactoryRef);
+    /// BORROW (return): attribute `intersectorFactoryRef`; never deleted by the caller.
+    const SceneIntersectorFactory* getIntersectorFactory() const;
+
+    /** Effects of secondary rays, all enabled by default (see `SimpleRaytracer`) */
+    void setShadowsEnabled(bool enabled);
+    bool areShadowsEnabled() const;
+    void setReflectionEnabled(bool enabled);
+    bool isReflectionEnabled() const;
+    void setRefractionEnabled(bool enabled);
+    bool isRefractionEnabled() const;
 
     /**
     Selects whether (and how) the next `execute` calls export a depth buffer.

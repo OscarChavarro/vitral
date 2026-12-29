@@ -7,7 +7,8 @@ TraceWorkspace::TraceWorkspace() : TraceWorkspace(DEFAULT_MAX_RECURSION_LEVEL)
 TraceWorkspace::TraceWorkspace(int maxRecursionLevel)
     : traversalCandidateHit(RayHit::DETAIL_NONE, false),
       nearestHit(RayHit::DETAIL_NONE, false),
-      shadowCandidateHitObj(RayHit::DETAIL_NONE, false)
+      shadowCandidateHitObj(RayHit::DETAIL_NONE, false),
+      shadowsEnabled(true)
 {
     int levels = maxRecursionLevel + 1;
     reflectionHits.ensureCapacity((long int)levels);

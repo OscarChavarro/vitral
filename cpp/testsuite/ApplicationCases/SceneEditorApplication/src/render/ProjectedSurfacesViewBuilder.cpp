@@ -22,6 +22,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/scene/PreparedSceneIntersector.h"
 #include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
@@ -200,7 +201,7 @@ ColorRgb ProjectedSurfacesViewBuilder::shadeFace(
     hit.setNormal(normal);
     java::ArrayList<SimpleBody*> noBodies;
     ColorRgb color = shader.shadeLocal(&hit, toEye.x(), toEye.y(), toEye.z(),
-        lights, PreparedSimpleScene(noBodies), SurfaceAppearance(material), &workspace).getColor();
+        lights, PreparedSceneIntersector(PreparedSimpleScene(noBodies)), SurfaceAppearance(material), &workspace).getColor();
     return ColorRgb(clamp(color.r()), clamp(color.g()), clamp(color.b()));
 }
 

@@ -2,7 +2,7 @@
 #define __SHADOW_TRANSMITTANCE__
 
 class Ray;
-class PreparedSimpleScene;
+class SceneIntersector;
 class TraceWorkspace;
 
 /**
@@ -17,6 +17,9 @@ The shadow ray is not bent at the interfaces (no caustics).
 Each evaluation is one shadow ray of `TraceWorkspace::rayStatistics`;
 `recordStatistics` only selects whether its object tests also reach the
 acceleration profiling counters (`RaytraceStatistics`).
+
+With the shadows of the workspace disabled (`TraceWorkspace::setShadowsEnabled`)
+all the light arrives and no ray is traced.
 */
 class ShadowTransmittance {
 public:
@@ -24,7 +27,7 @@ public:
     static double evaluate(
         const Ray& shadowRay,
         double maxShadowDistance,
-        const PreparedSimpleScene& scene,
+        const SceneIntersector& scene,
         TraceWorkspace* workspaceRef,
         bool recordStatistics);
 };

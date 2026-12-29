@@ -24,6 +24,8 @@ private:
     RayQueryWorkspace rayQuery;
     /** Rays traced with this workspace, by purpose (always counted) */
     RenderRayStatistics rayStatistics;
+    /** False: the lights reach every point, and no shadow ray is traced */
+    bool shadowsEnabled;
 
 public:
 
@@ -49,6 +51,8 @@ public:
     RayQueryWorkspace &getRayQuery() { return rayQuery; }
     const RenderRayStatistics &getRayStatistics() const { return rayStatistics; }
     RenderRayStatistics &getRayStatistics() { return rayStatistics; }
+    bool areShadowsEnabled() const { return shadowsEnabled; }
+    void setShadowsEnabled(bool enabled) { shadowsEnabled = enabled; }
 };
 
 #endif

@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/scene/SurfaceAppearance.h"
 #include "vsdk/toolkit/render/shaders/ConstantTextureShader.h"
 #include "vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.h"
-Shader::LocalShadingResult ConstantTextureShader::shadeLocal(RayHit* infoRef,double,double,double,java::ArrayList<Light*>&,const PreparedSimpleScene&,const SurfaceAppearance& surface,TraceWorkspace*)
+Shader::LocalShadingResult ConstantTextureShader::shadeLocal(RayHit* infoRef,double,double,double,java::ArrayList<Light*>&,const SceneIntersector&,const SurfaceAppearance& surface,TraceWorkspace*)
 {
     /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted
     /// here.

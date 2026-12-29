@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/scene/PreparedSceneIntersector.h"
 #include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
@@ -39,7 +40,7 @@ class Fixture {
 
     ColorRgb shade(Shader& shader)
     {
-        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSimpleScene(noBodies), SurfaceAppearance(&material), &workspace).getColor();
+        return shader.shadeLocal(&hit, 0, 0, 1, lights, PreparedSceneIntersector(PreparedSimpleScene(noBodies)), SurfaceAppearance(&material), &workspace).getColor();
     }
 };
 
