@@ -39,6 +39,29 @@ public final class MatrixNxM extends FundamentalEntity
     }
 
     /**
+    This constructor builds the NxM matrix with a copy of the given values,
+    row by row.
+    */
+    public MatrixNxM(int n, int m, double[] values)
+    {
+        if ( n <= 0 || m <= 0 ) {
+            throw new MatrixDimensionMismatchException(
+                "Invalid matrix size: rows and columns must be > 0");
+        }
+        Objects.requireNonNull(values, "Values of the matrix cannot be null");
+        if ( values.length != n * m ) {
+            throw new MatrixDimensionMismatchException(
+                "A matrix needs as many values as rows by columns");
+        }
+        this.numRows = n;
+        this.numColumns = m;
+        this.m = new double[n][];
+        for ( int row = 0; row < n; row++ ) {
+            this.m[row] = Arrays.copyOfRange(values, row * m, (row + 1) * m);
+        }
+    }
+
+    /**
     Copy constructor.
     */
     public MatrixNxM(MatrixNxM other)

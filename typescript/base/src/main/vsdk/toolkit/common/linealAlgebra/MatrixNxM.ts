@@ -13,8 +13,10 @@ export class MatrixNxM extends FundamentalEntity {
     private readonly columns: number;
     private values: number[][];
     public constructor(rows: number, columns: number);
+    /** Copies the values, given row by row. */
+    public constructor(rows: number, columns: number, values: ArrayLike<number>);
     public constructor(other: MatrixNxM);
-    public constructor(a: number | MatrixNxM, columns?: number) {
+    public constructor(a: number | MatrixNxM, columns?: number, values?: ArrayLike<number>) {
         super();
         if (a === null) throw new NullPointerException("Matrix to copy cannot be null");
         if (a instanceof MatrixNxM) {
@@ -26,7 +28,16 @@ export class MatrixNxM extends FundamentalEntity {
                 throw new MatrixDimensionMismatchException("Invalid matrix size: rows and columns must be > 0");
             this.rows = a;
             this.columns = columns;
-            this.values = MatrixNxM.buildIdentityValues(a, columns);
+            if (values === null) throw new NullPointerException("Values of the matrix cannot be null");
+            if (values === undefined) {
+                this.values = MatrixNxM.buildIdentityValues(a, columns);
+            } else {
+                if (values.length !== a * columns)
+                    throw new MatrixDimensionMismatchException("A matrix needs as many values as rows by columns");
+                this.values = Array.from({ length: a }, (_, i) =>
+                    Array.from({ length: columns }, (_, j) => values[i * columns + j]!),
+                );
+            }
         }
     }
     private static fromValues(values: number[][]): MatrixNxM {

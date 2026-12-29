@@ -28,6 +28,17 @@ MatrixNxM::MatrixNxM(int n, int m)
     for ( i = 0; i < numRows_ && i < numColumns_; ++i ) m_[index(i, i)] = 1.0;
 }
 
+MatrixNxM::MatrixNxM(int n, int m, const double* values)
+{
+    if ( n <= 0 || m <= 0 ) {
+        throw MatrixDimensionMismatchException("Invalid matrix size: rows and columns must be > 0");
+    }
+    numRows_ = n;
+    numColumns_ = m;
+    m_ = new double[numRows_ * numColumns_];
+    for ( int i = 0; i < numRows_ * numColumns_; ++i ) m_[i] = values[i];
+}
+
 MatrixNxM::MatrixNxM(const MatrixNxM& other)
 {
     numRows_ = other.numRows_;

@@ -292,4 +292,26 @@ class MatrixNxMTest
         assertThat(first.hashCode()).isNotEqualTo(new MatrixNxM(2, 3).hashCode());
         assertThat(new MatrixNxM(2, 3).hashCode()).isNotEqualTo(new MatrixNxM(3, 2).hashCode());
     }
+
+    @Test
+    void given_valuesRowByRow_when_constructing_then_matrixHasACopyOfThem()
+    {
+        // Arrange
+        double[] values = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+
+        // Action
+        MatrixNxM matrix = new MatrixNxM(2, 3, values);
+        values[5] = 0.0;
+
+        // Assert
+        assertThat(matrix.getNumRows()).isEqualTo(2);
+        assertThat(matrix.getNumColumns()).isEqualTo(3);
+        assertThat(matrix.getVal(0, 2)).isEqualTo(3.0);
+        assertThat(matrix.getVal(1, 0)).isEqualTo(4.0);
+        assertThat(matrix.getVal(1, 2)).isEqualTo(6.0);
+        assertThatThrownBy(() -> new MatrixNxM(2, 0, values))
+            .isInstanceOf(MatrixDimensionMismatchException.class);
+        assertThatThrownBy(() -> new MatrixNxM(2, 2, values))
+            .isInstanceOf(MatrixDimensionMismatchException.class);
+    }
 }

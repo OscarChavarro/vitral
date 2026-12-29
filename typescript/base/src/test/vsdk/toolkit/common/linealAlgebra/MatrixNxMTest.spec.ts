@@ -99,4 +99,22 @@ describe("MatrixNxMTest", () => {
         // Action / Assert
         expect(() => a.epsilonEquals(b, -1.0)).toThrow(IllegalArgumentException);
     });
+
+    it("given_valuesRowByRow_when_constructing_then_matrixHasACopyOfThem", () => {
+        // Arrange
+        const values = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+
+        // Action
+        const matrix = new MatrixNxM(2, 3, values);
+        values[5] = 0.0;
+
+        // Assert
+        expect(matrix.getNumRows()).toBe(2);
+        expect(matrix.getNumColumns()).toBe(3);
+        expect(matrix.getVal(0, 2)).toBe(3.0);
+        expect(matrix.getVal(1, 0)).toBe(4.0);
+        expect(matrix.getVal(1, 2)).toBe(6.0);
+        expect(() => new MatrixNxM(2, 0, values)).toThrow(MatrixDimensionMismatchException);
+        expect(() => new MatrixNxM(2, 2, values)).toThrow(MatrixDimensionMismatchException);
+    });
 });

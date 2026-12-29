@@ -13,6 +13,12 @@ private:
 
 public:
     MatrixNxM(int n, int m);
+
+    /**
+    Matrix of n rows and m columns with a copy of the n * m values, given row
+    by row
+    */
+    MatrixNxM(int n, int m, const double* values);
     MatrixNxM(const MatrixNxM& other);
     ~MatrixNxM();
     MatrixNxM& operator=(const MatrixNxM& other);

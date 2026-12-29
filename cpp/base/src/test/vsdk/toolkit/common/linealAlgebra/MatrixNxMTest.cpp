@@ -290,3 +290,37 @@ TEST(MatrixNxMTest, given_equalMatrices_when_hashed_then_theyHaveTheSameCode) {
     EXPECT_NE(first.hashCode(), MatrixNxM(2, 3).hashCode());
     EXPECT_NE(MatrixNxM(2, 3).hashCode(), MatrixNxM(3, 2).hashCode());
 }
+
+TEST(MatrixNxMTest, given_valuesRowByRow_when_constructing_then_matrixHasACopyOfThem) {
+    // Arrange
+    double values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+
+    // Action
+    MatrixNxM matrix(2, 3, values);
+    values[5] = 0.0;
+
+    // Assert
+    EXPECT_EQ(matrix.getNumRows(), 2);
+    EXPECT_EQ(matrix.getNumColumns(), 3);
+    EXPECT_EQ(matrix.getVal(0, 2), 3.0);
+    EXPECT_EQ(matrix.getVal(1, 0), 4.0);
+    EXPECT_EQ(matrix.getVal(1, 2), 6.0);
+    EXPECT_THROW(MatrixNxM(2, 0, values), MatrixDimensionMismatchException);
+}
+
+TEST(MatrixNxMTest, given_matrix_when_moved_then_valuesAreHandedOver) {
+    // Arrange
+    const double values[] = {1.0, 2.0, 3.0, 4.0};
+    MatrixNxM source(2, 2, values);
+    MatrixNxM target(3, 1);
+
+    // Action
+    MatrixNxM moved(static_cast<MatrixNxM&&>(source));
+    target = static_cast<MatrixNxM&&>(moved);
+    source = target;
+
+    // Assert
+    EXPECT_TRUE(target == MatrixNxM(2, 2, values));
+    EXPECT_TRUE(source == target);
+    EXPECT_EQ(moved.getNumRows(), 0);
+}

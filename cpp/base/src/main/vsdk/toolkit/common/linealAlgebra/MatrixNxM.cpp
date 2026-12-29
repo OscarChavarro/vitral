@@ -9,9 +9,9 @@
 #include "vsdk/toolkit/common/linealAlgebra/MatrixNxM.h"
 #include "vsdk/toolkit/common/linealAlgebra/exceptions/MatrixExceptions.h"
 #include "vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.h"
-int MatrixNxM::index(int row, int column) const
+void MatrixNxM::throwInvalidPosition()
 {
-    return row * numColumns_ + column;
+    throw MatrixIndexOutOfBoundsException("Invalid matrix position");
 }
 
 MatrixNxM::MatrixNxM(int n, int m)
@@ -24,6 +24,17 @@ MatrixNxM::MatrixNxM(int n, int m)
     m_ = new double[numRows_ * numColumns_];
     for ( int i = 0; i < numRows_ * numColumns_; ++i ) m_[i] = 0.0;
     for ( int i = 0; i < numRows_ && i < numColumns_; ++i ) m_[index(i, i)] = 1.0;
+}
+
+MatrixNxM::MatrixNxM(int n, int m, const double* values)
+{
+    if ( n <= 0 || m <= 0 ) {
+        throw MatrixDimensionMismatchException("Invalid matrix size: rows and columns must be > 0");
+    }
+    numRows_ = n;
+    numColumns_ = m;
+    m_ = new double[numRows_ * numColumns_];
+    for ( int i = 0; i < numRows_ * numColumns_; ++i ) m_[i] = values[i];
 }
 
 MatrixNxM::MatrixNxM(const MatrixNxM& other)
@@ -53,6 +64,27 @@ MatrixNxM& MatrixNxM::operator=(const MatrixNxM& other)
     return *this;
 }
 
+MatrixNxM::MatrixNxM(MatrixNxM&& other) noexcept :
+    numRows_(other.numRows_), numColumns_(other.numColumns_), m_(other.m_)
+{
+    other.numRows_ = 0;
+    other.numColumns_ = 0;
+    other.m_ = nullptr;
+}
+
+MatrixNxM& MatrixNxM::operator=(MatrixNxM&& other) noexcept
+{
+    if ( this == &other ) return *this;
+    delete[] m_;
+    numRows_ = other.numRows_;
+    numColumns_ = other.numColumns_;
+    m_ = other.m_;
+    other.numRows_ = 0;
+    other.numColumns_ = 0;
+    other.m_ = nullptr;
+    return *this;
+}
+
 MatrixNxM MatrixNxM::copyOf(const MatrixNxM& other)
 {
     return MatrixNxM(other);
@@ -65,14 +97,6 @@ MatrixNxM MatrixNxM::identity() const
 
 int MatrixNxM::getNumRows() const { return numRows_; }
 int MatrixNxM::getNumColumns() const { return numColumns_; }
-
-double MatrixNxM::getVal(int row, int column) const
-{
-    if ( row < 0 || row >= numRows_ || column < 0 || column >= numColumns_ ) {
-        throw MatrixIndexOutOfBoundsException("Invalid matrix position");
-    }
-    return m_[index(row, column)];
-}
 
 MatrixNxM MatrixNxM::withVal(int row, int column, double val) const
 {
