@@ -4244,3 +4244,6 @@ base/src/main/java/util/zip/InflaterInputStream.h,BASE/SRC/MAIN/JAVA/UTIL/ZIP/IN
 base/src/test/java/util/zip/CRC32Test.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/CRC32TE.CPP,CRC32Test.cpp,CRC32TE.CPP
 base/src/test/java/util/zip/InflaterInputStreamTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/ININSTTE.CPP,InflaterInputStreamTest.cpp,ININSTTE.CPP
 base/src/test/java/util/zip/InflaterTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/INFLATTE.CPP,InflaterTest.cpp,INFLATTE.CPP
+base/src/main/vsdk/toolkit/common/linealAlgebra/VectorNDd.cpp,BASE/SRC/MAIN/V/T/COMMON/LINEALGE/VECTORND.CPP,VectorNDd.cpp,VECTORND.CPP
+base/src/main/vsdk/toolkit/common/linealAlgebra/VectorNDd.h,BASE/SRC/MAIN/V/T/COMMON/LINEALGE/VECTORND.H,VectorNDd.h,VECTORND.H
+base/src/test/vsdk/toolkit/common/linealAlgebra/VectorNDdTest.cpp,BASE/SRC/TEST/V/T/COMMON/LINEALGE/VECNDTE.CPP,VectorNDdTest.cpp,VECNDTE.CPP

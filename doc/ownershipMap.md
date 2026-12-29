@@ -8,7 +8,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 371 | value or `Box` |
+| `OWN` | 372 | value or `Box` |
 | `ARENA` | 189 | typed index |
 | `SHARED` | 9 | `Arc` |
 | `BORROW` | 457 | `&` / `&mut` |
@@ -629,7 +629,13 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `m_` | OWN | value or `Box` | deleted in `MatrixNxM::operator=`, `MatrixNxM::~MatrixNxM`. |
+| `m_` | OWN | value or `Box` | deleted in `MatrixNxM::operator=`, `MatrixNxM::~MatrixNxM`; a move hands it over. |
+
+### `VectorNDd` (VectorNDd.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `components_` | OWN | value or `Box` | deleted in `VectorNDd::operator=`, `VectorNDd::~VectorNDd`; a move hands it over. |
 
 ## vsdk/toolkit/common/logging
 

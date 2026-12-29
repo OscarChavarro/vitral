@@ -115,6 +115,7 @@ TESTS = \
     vsdk/toolkit/common/linealAlgebra/Vector2DdTest \
     vsdk/toolkit/common/linealAlgebra/Vector2DiTest \
     vsdk/toolkit/common/linealAlgebra/Vector3DdTest \
+    vsdk/toolkit/common/linealAlgebra/VectorNDdTest \
     vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest \
     vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest \
     vsdk/toolkit/common/numerics/FloatingIntervalTest \

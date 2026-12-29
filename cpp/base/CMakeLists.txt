@@ -245,6 +245,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
+    src/main/vsdk/toolkit/common/linealAlgebra/VectorNDd.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
     src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp
@@ -1446,6 +1447,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/linealAlgebra/Vector3DfTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector3DiTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector4DdTest.cpp
+    src/test/vsdk/toolkit/common/linealAlgebra/VectorNDdTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/Vector4DfTest.cpp
     src/test/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest.cpp
     src/test/vsdk/toolkit/common/numerics/FloatingIntervalTest.cpp
