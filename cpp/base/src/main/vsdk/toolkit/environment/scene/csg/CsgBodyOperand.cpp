@@ -30,3 +30,12 @@ bool CsgBodyOperand::isStructuralTraversalSafe() const { return body.isStructura
 
 bool CsgBodyOperand::queryModificationVersion(long long& version) const
 { version=body.getModificationVersion(); return true; }
+
+SignedDistanceQuality CsgBodyOperand::getSignedDistanceQuality() const { return body.getSignedDistanceQuality(); }
+double CsgBodyOperand::signedDistance(const Vector3Dd& point) const { return body.signedDistance(point); }
+bool CsgBodyOperand::isSignedDistanceConvex() const { return body.isSignedDistanceConvex(); }
+double CsgBodyOperand::getSignedDistanceSpread() const { return body.getSignedDistanceSpread(); }
+double CsgBodyOperand::signedAdvance(const Ray& ray, double t, double length) const
+{
+    return body.signedAdvance(ray, t, length);
+}

@@ -1,4 +1,6 @@
 #include <typeinfo>
+#include "java/lang/Double.h"
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/scene/csg/CsgTree.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExpressionEquivalence.h"
@@ -61,3 +63,56 @@ bool CsgTree::isSameSolid(const CsgOperandView& other) const
 { return CsgExpressionEquivalence::same(*this,other); }
 
 bool CsgTree::isStructuralTraversalSafe() const { return typeid(*this)==typeid(CsgTree); }
+
+SignedDistanceQuality CsgTree::getSignedDistanceQuality() const
+{
+    for (long int i = 0; i < operands.size(); ++i) {
+        if (operands.get(i)->getSignedDistanceQuality() == SignedDistanceQuality::Unsupported)
+            return SignedDistanceQuality::Unsupported;
+    }
+    return operands.size() > 0 ? SignedDistanceQuality::Bound : SignedDistanceQuality::Unsupported;
+}
+
+// [HART1996a], equations 16 (union), 17 (complement) and 18 (intersection); a
+// difference is the intersection with the complements of the other operands
+double CsgTree::signedDistance(const Vector3Dd& point) const
+{
+    if (operands.size() == 0) return java::Double::NaN;
+    double result = operands.get(0)->signedDistance(point);
+    for (long int i = 1; i < operands.size(); ++i) {
+        const double other = operands.get(i)->signedDistance(point);
+        if (operation == CsgOperation::UNION) result = java::Math::min(result, other);
+        else result = java::Math::max(result, operation == CsgOperation::DIFFERENCE ? -other : other);
+    }
+    return result;
+}
+
+double CsgTree::signedAdvance(const Ray& ray, double t, double length) const
+{
+    if (operands.size() == 0) return java::Double::NaN;
+    double result = operands.get(0)->signedAdvance(ray, t, length);
+    for (long int i = 1; i < operands.size(); ++i) {
+        const double other = operands.get(i)->signedAdvance(ray, t, length);
+        if (operation == CsgOperation::UNION) result = java::Math::min(result, other);
+        else result = java::Math::max(result, operation == CsgOperation::DIFFERENCE ? -other : other);
+    }
+    return result;
+}
+
+double CsgTree::getSignedDistanceSpread() const
+{
+    double spread = 1;
+    for (long int i = 0; i < operands.size(); ++i)
+        spread = java::Math::max(spread, operands.get(i)->getSignedDistanceSpread());
+    return spread;
+}
+
+// The maximum of convex functions is convex; the minimum and the complement are not
+bool CsgTree::isSignedDistanceConvex() const
+{
+    if (operands.size() == 0 || (operands.size() > 1 && operation != CsgOperation::INTERSECTION)) return false;
+    for (long int i = 0; i < operands.size(); ++i) {
+        if (!operands.get(i)->isSignedDistanceConvex()) return false;
+    }
+    return true;
+}

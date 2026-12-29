@@ -140,6 +140,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/csg/CsgExactTransform.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgExactQuadric.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgSolidEquivalence.cpp
+    src/main/vsdk/toolkit/environment/scene/csg/CsgRegionGrid.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgTree.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgPointClassification.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgPointWorkspace.cpp
@@ -1947,6 +1948,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/IntervalFieldTest.cpp
     src/test/vsdk/toolkit/environment/geometry/LipschitzFieldTest.cpp
     src/test/vsdk/toolkit/environment/geometry/SignedDistanceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/SolidSignedDistanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
     src/test/vsdk/toolkit/render/illumination/ConstantAmbientProviderTest.cpp

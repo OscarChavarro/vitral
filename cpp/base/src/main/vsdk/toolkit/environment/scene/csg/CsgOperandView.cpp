@@ -1,3 +1,4 @@
+#include "java/lang/Double.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidClassification.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExpression.h"
@@ -26,3 +27,9 @@ bool CsgOperandView::isStructuralTraversalSafe() const { return false; }
 bool CsgOperandView::queryModificationVersion(long long&) const { return false; }
 
 void CsgOperandView::getSolidBounds(GeometryBounds& result) const { result.setUnsupported(); }
+
+SignedDistanceQuality CsgOperandView::getSignedDistanceQuality() const { return SignedDistanceQuality::Unsupported; }
+double CsgOperandView::signedDistance(const Vector3Dd&) const { return java::Double::NaN; }
+bool CsgOperandView::isSignedDistanceConvex() const { return false; }
+double CsgOperandView::getSignedDistanceSpread() const { return 1; }
+double CsgOperandView::signedAdvance(const Ray&, double, double) const { return java::Double::NaN; }

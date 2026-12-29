@@ -14,6 +14,11 @@ public:
     void getSolidBounds(GeometryBounds& result) const override;
     RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
+    double getSignedDistanceSpread() const override;
+    double signedAdvance(const Ray& ray, double t, double length) const override;
     bool isSameSolid(const CsgOperandView& other) const override;
     // A body whose geometry is a CSG expression is traversed structurally only
     // when the body denotes exactly that placed geometry.

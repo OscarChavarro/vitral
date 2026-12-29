@@ -1,6 +1,7 @@
 #ifndef __CSG_OPERAND_VIEW__
 #define __CSG_OPERAND_VIEW__
 
+#include "vsdk/toolkit/environment/geometry/element/SignedDistanceQuality.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacementStatus.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
@@ -37,6 +38,15 @@ public:
     // Solid segments of a leaf in this operand's parent coordinates.
     virtual RaySolidQueryStatus classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
+    // Signed distance bound of the operand in its parent coordinates, see
+    // `Geometry::signedDistance`; Unsupported, NaN and not convex by default.
+    virtual SignedDistanceQuality getSignedDistanceQuality() const;
+    virtual double signedDistance(const Vector3Dd& point) const;
+    virtual bool isSignedDistanceConvex() const;
+    // `Geometry::getSignedDistanceSpread` of the operand; 1 by default.
+    virtual double getSignedDistanceSpread() const;
+    // `Geometry::signedAdvance` in the same coordinates; NaN by default.
+    virtual double signedAdvance(const Ray& ray, double t, double length) const;
     // Counter that changes whenever this view's solid or placement is edited
     // through its API; false when the view does not track its edits.
     virtual bool queryModificationVersion(long long& version) const;

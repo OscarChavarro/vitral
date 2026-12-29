@@ -15,21 +15,31 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgPlacedExpression.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRayClassification.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRaySurfaceEvents.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgRegionGrid.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRothRayClassifier.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgSolidBounds.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgTree.h"
 
 CsgBody::CsgBody(CsgOperation rootOperation, CsgBodyEvaluator value)
-    : evaluator(value), membershipTolerance(1.0e-6), nodes(4), operands(4), leaves(4)
+    : evaluator(value), membershipTolerance(1.0e-6), nodes(4), operands(4), leaves(4),
+      regionGrid(nullptr), regionLevels(0)
 {
     nodes.add(new CsgTree(rootOperation));
 }
 
 CsgBody::~CsgBody()
 {
+    discardRegionGrid();
     for (long int i = 0; i < nodes.size(); i++) delete nodes.get(i);
     for (long int i = 0; i < operands.size(); i++) delete operands.get(i);
     for (long int i = 0; i < leaves.size(); i++) delete leaves.get(i);
+}
+
+void CsgBody::discardRegionGrid()
+{
+    delete regionGrid;
+    regionGrid = nullptr;
+    regionLevels = 0;
 }
 
 CsgBodyEvaluator CsgBody::getEvaluator() const { return evaluator; }
@@ -46,6 +56,7 @@ bool CsgBody::setMembershipTolerance(double tolerance)
 long int CsgBody::addNode(long int parentNode, CsgOperation operation)
 {
     if (parentNode < 0 || parentNode >= nodes.size()) return -1;
+    discardRegionGrid();
     /// OWN: handed to list `nodes`, deleted in this function.
     CsgTree* node = new CsgTree(operation);
     if (!nodes.add(node)) { delete node; return -1; }
@@ -61,6 +72,7 @@ long int CsgBody::addNode(long int parentNode, CsgOperation operation)
 bool CsgBody::addLeaf(long int parentNode, SimpleBody* leaf)
 {
     if (leaf == nullptr) return false;
+    discardRegionGrid();
     if (parentNode < 0 || parentNode >= nodes.size() || !leaves.add(leaf)) { delete leaf; return false; }
     /// OWN: handed to list `operands`, deleted in this function.
     CsgBodyOperand* operand = new CsgBodyOperand(*leaf);
@@ -288,4 +300,29 @@ GeometryContainment CsgBody::classifyPointCertified(const Vector3Dd& point, doub
     if (placed.setAffinePlacement(forward, inverse) != AffinePlacementStatus::Valid)
         return GeometryContainment::Indeterminate;
     return CsgCrossingMembershipFilter::classifyOperand(placed, point, distanceTolerance);
+}
+
+SignedDistanceQuality CsgBody::getLocalSignedDistanceQuality() const { return nodes.get(0)->getSignedDistanceQuality(); }
+double CsgBody::localSignedDistance(const Vector3Dd& point) const
+{
+    return regionGrid != nullptr ? regionGrid->signedDistance(point) : nodes.get(0)->signedDistance(point);
+}
+double CsgBody::getSignedDistanceSpread() const { return nodes.get(0)->getSignedDistanceSpread(); }
+bool CsgBody::isLocalSignedDistanceConvex() const { return nodes.get(0)->isSignedDistanceConvex(); }
+double CsgBody::localSignedAdvance(const Ray& ray, double t, double length) const
+{
+    return regionGrid != nullptr ? regionGrid->signedAdvance(ray, t, length) :
+        nodes.get(0)->signedAdvance(ray, t, length);
+}
+
+void CsgBody::prepareSignedDistance(int csgRegionLevels)
+{
+    if (csgRegionLevels == regionLevels) return;
+    discardRegionGrid();
+    if (csgRegionLevels > 0) {
+        GeometryBounds bounds;
+        CsgSolidBounds::query(getExpression(), bounds);
+        regionGrid = CsgRegionGrid::create(getExpression(), bounds, csgRegionLevels);
+        regionLevels = csgRegionLevels;
+    }
 }

@@ -1,3 +1,13 @@
+//= References:                                                             =
+//= [HART1996a] Hart, John C. "Sphere Tracing: A Geometric Method for the   =
+//=     Antialiased Ray Tracing of Implicit Surfaces", The Visual           =
+//=     Computer 12, 1996.                                                  =
+//=     PDF: doc/references/[HART1996a]_*.pdf                               =
+//= [GALI2020] Galin, Eric, Guerin, Eric, Paris, Axel and Peytavie, Adrien. =
+//=     "Segment Tracing Using Local Lipschitz Bounds", Computer Graphics   =
+//=     Forum 39(2), Eurographics 2020, 2020.                               =
+//=     PDF: doc/references/[GALI2020]_*.pdf                                =
+
 #ifndef __CSG_TREE__
 #define __CSG_TREE__
 
@@ -28,6 +38,18 @@ public:
     bool addOperand(const CsgOperandView& operand);
     // Replaces the operation (e.g. a De Morgan complement); a structure edit.
     void setOperation(CsgOperation value);
+    // Of the combined solid; it needs those of all the operands ([HART1996a], section 2.5)
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
+    // The largest one of the operands
+    double getSignedDistanceSpread() const override;
+    // The operators of the distance, on the advances of the operands: in that
+    // part of the ray no operand changes its side. [GALI2020], section 4.2,
+    // combines the fields, and takes the largest bound of the slopes; an
+    // operand far from its surface but steep would then shorten the steps of
+    // the others.
+    double signedAdvance(const Ray& ray, double t, double length) const override;
     bool isSameSolid(const CsgOperandView& other) const override;
     /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
     /// the operand lives; never deleted by the caller.

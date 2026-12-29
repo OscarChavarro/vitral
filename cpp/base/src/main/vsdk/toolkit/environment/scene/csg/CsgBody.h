@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgOperation.h"
 class CsgBodyOperand;
 class CsgExpression;
+class CsgRegionGrid;
 class CsgTree;
 class RayBoundary;
 
@@ -22,6 +23,13 @@ class RayBoundary;
 // after insertion; queries keep no shared scratch state, so concurrent renders
 // are safe.
 class CsgBody : public SimpleBody {
+protected:
+    // Those of the root node
+    SignedDistanceQuality getLocalSignedDistanceQuality() const override;
+    double localSignedDistance(const Vector3Dd& point) const override;
+    bool isLocalSignedDistanceConvex() const override;
+    double localSignedAdvance(const Ray& ray, double t, double length) const override;
+
 private:
     CsgBodyEvaluator evaluator;
     double membershipTolerance;
@@ -31,6 +39,11 @@ private:
     java::ArrayList<CsgBodyOperand*> operands;
     /// OWN: elements deleted in `CsgBody::~CsgBody`.
     java::ArrayList<SimpleBody*> leaves;
+    /// OWN: deleted in `CsgBody::discardRegionGrid`; null without regions, and until
+    /// `prepareSignedDistance`.
+    CsgRegionGrid* regionGrid;
+    int regionLevels; // The ones that were asked for `regionGrid`
+    void discardRegionGrid();
     bool findBoundary(const Ray& localRay, bool firstVisible, double t, RayBoundary& result) const;
     bool toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const;
     bool isLocallyMissed(const Ray& localRay) const;
@@ -38,6 +51,14 @@ private:
     CsgBody(const CsgBody&) = delete;
     CsgBody& operator=(const CsgBody&) = delete;
 public:
+    bool boundsAdvance() const override { return true; }
+    double getSignedDistanceSpread() const override;
+    // Builds the grid of regions, or discards it with 0 levels. It has the
+    // distances of the expression, so it does not depend on the placement.
+    void prepareSignedDistance(int csgRegionLevels) override;
+    /// BORROW (return): grid of the last `prepareSignedDistance`, or null without it; valid until
+    /// the next one or a change of the expression; never deleted by the caller.
+    const CsgRegionGrid* getRegionGrid() const { return regionGrid; }
     CsgBody(CsgOperation rootOperation, CsgBodyEvaluator evaluator);
     ~CsgBody() override;
     CsgBodyEvaluator getEvaluator() const;
