@@ -36,6 +36,11 @@ private:
 
     /// BORROW: `fileNameRef`: valid during the call; never deleted here.
     void resetState(const char* fileNameRef);
+    // Replaces the geometry of a body by a cube of voxels that fills it, as the
+    // volume command of the Scene Editor; false if it is not finite, or if it
+    // fills no voxel (as the solids without a containment test).
+    /// BORROW: `bodyRef`: valid during the call; never deleted here.
+    static bool voxelize(SimpleBody* bodyRef, int voxelsPerAxis);
     bool hasRotation() const;
     // Resolved path of a relative resource, or the path as given when missing.
     java::String resolveResource(const java::String& path) const;

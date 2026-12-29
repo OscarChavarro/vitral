@@ -4,6 +4,7 @@
 
 #include "java/lang/String.h"
 #include "java/lang/Double.h"
+#include "java/lang/Exception.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
@@ -11,7 +12,12 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.h"
+#include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
+#include "vsdk/toolkit/environment/geometry/volume/Tube.h"
+#include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
 #include "vsdk/toolkit/environment/geometry/volume/PlanarHalfSpace.h"
 #include "vsdk/toolkit/environment/geometry/volume/QuadricSurface.h"
 #include "vsdk/toolkit/environment/geometry/volume/PolynomialSurface.h"
@@ -68,6 +74,47 @@ void ReaderMitScene::resetState(const char* fileNameRef)
     textures.clear();
     normalMapKeys.clear();
     normalMaps.clear();
+}
+
+bool ReaderMitScene::voxelize(SimpleBody* bodyRef, int voxelsPerAxis)
+{
+    GeometryBounds bounds;
+    bodyRef->getGeometry()->getBounds(bounds);
+    if ( bounds.getKind() != GeometryBounds::Kind::Finite ) {
+        return false;
+    }
+    const Vector3Dd minimum = bounds.getMinimum();
+    const Vector3Dd maximum = bounds.getMaximum();
+    const double box[6] = {minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()};
+    const Matrix4x4d fromVoxels = VoxelVolume::getTransformFromVoxelFrameToMinMax(box);
+    /// OWN: handed to `bodyRef`.
+    VoxelVolume* volume = new VoxelVolume();
+    volume->init(voxelsPerAxis, voxelsPerAxis, voxelsPerAxis);
+    try {
+        Voxelization::doVoxelization(*bodyRef->getGeometry(), *volume, fromVoxels, nullptr);
+    }
+    catch ( const java::Exception& ) { // The implicit solids do not decide with a tolerance
+        delete volume;
+        return false;
+    }
+    bool filled = false;
+    for ( long int i = 0; i < (long int)voxelsPerAxis * voxelsPerAxis * voxelsPerAxis && !filled; i++ ) {
+        filled = volume->isFilled((int)(i % voxelsPerAxis), (int)(i / voxelsPerAxis % voxelsPerAxis),
+            (int)(i / voxelsPerAxis / voxelsPerAxis));
+    }
+    if ( !filled ) {
+        delete volume;
+        return false;
+    }
+
+    // The cube of the volume has its center in that of the solid, and a uniform scale
+    const Vector3Dd center = fromVoxels.extractTranslation();
+    const Vector3Dd scale = bodyRef->getScale();
+    bodyRef->setPosition(bodyRef->getPosition().add(bodyRef->getRotation().multiply(
+        Vector3Dd(center.x() * scale.x(), center.y() * scale.y(), center.z() * scale.z()))));
+    bodyRef->setScale(scale.multiply(fromVoxels.get(0, 0)));
+    bodyRef->setGeometry(volume);
+    return true;
 }
 
 bool ReaderMitScene::hasRotation() const
@@ -308,6 +355,8 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     // Pending placement of the next primitive or outermost csg block.
     bool hasPlacement = false;
     Matrix4x4d placement;
+    // Voxels along each axis that replace the next primitive, or 0.
+    int voxelsPerAxis = 0;
     // Body that is in no scene and no csg block yet.
     /// BORROW: parameter `body`; valid in this function; never deleted here.
     SimpleBody* unplacedBodyRef = nullptr;
@@ -333,6 +382,11 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     auto attach = [&](SimpleBody* body) {
         unplacedBodyRef = body;
         dressBody(body);
+        if (voxelsPerAxis > 0) {
+            if (csgBody) fail("ReaderMitScene: voxels cannot be a csg operand");
+            if (!voxelize(body, voxelsPerAxis)) fail("ReaderMitScene: voxels requires a finite solid that tells its inner points");
+            voxelsPerAxis = 0;
+        }
         if (!place(body)) fail("ReaderMitScene: transform is not an invertible affine map");
         unplacedBodyRef = nullptr;
         if (csgBody == nullptr) { outSceneRef->addBody(body); return; }
@@ -380,6 +434,11 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
                 {m[8], m[9], m[10], m[11]}, {0, 0, 0, 1}};
             placement = Matrix4x4d(rows);
             hasPlacement = true;
+        }
+        else if ( cmd.equals("voxels") ) {
+            // voxels n: the next primitive becomes a volume of n x n x n voxels
+            if (sscanf(javaLine.c_str(), "%*s %d", &voxelsPerAxis) != 1 || voxelsPerAxis < 2 || voxelsPerAxis > 512)
+                fail("ReaderMitScene: voxels requires a number from 2 to 512");
         }
         else if ( cmd.equals("poly") ) {
             int order = 0;
@@ -770,6 +829,33 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
             body->setMaterial(new SimpleMaterial(*currentMaterial));
             attach(body);
         }
+        else if ( cmd.equals("tube") ) {
+            double x, y, z, internalRadius, externalRadius, height;
+            if (sscanf(javaLine.c_str(), "%*s %lf %lf %lf %lf %lf %lf",
+                    &x, &y, &z, &internalRadius, &externalRadius, &height) != 6 ||
+                !(internalRadius >= 0) || !(externalRadius > internalRadius) || !(height > 0))
+                fail("ReaderMitScene: tube requires a base center, an internal radius, a greater external one and a positive height");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
+            SimpleBody* body = new SimpleBody();
+            body->setGeometry(new Tube(internalRadius, externalRadius, height));
+            body->setPosition(Vector3Dd(x, y, z));
+            body->setMaterial(new SimpleMaterial(*currentMaterial));
+            attach(body);
+        }
+        else if ( cmd.equals("arrow") ) {
+            double x, y, z, baseLength, headLength, baseRadius, headRadius;
+            if (sscanf(javaLine.c_str(), "%*s %lf %lf %lf %lf %lf %lf %lf",
+                    &x, &y, &z, &baseLength, &headLength, &baseRadius, &headRadius) != 7 ||
+                !(baseLength > 0) || !(headLength > 0) || !(baseRadius > 0) || !(headRadius > 0))
+                fail("ReaderMitScene: arrow requires a base center, two positive lengths and two positive radii");
+            if (csgBody) fail("ReaderMitScene: arrow cannot be a csg operand");
+            /// OWN: new body; handed by `attach` to the scene or to the open csg block.
+            SimpleBody* body = new SimpleBody();
+            body->setGeometry(new Arrow(baseLength, headLength, baseRadius, headRadius));
+            body->setPosition(Vector3Dd(x, y, z));
+            body->setMaterial(new SimpleMaterial(*currentMaterial));
+            attach(body);
+        }
         else if ( cmd.equals("prism") ) {
             // prism x y z height n x1 y1 ... xn yn: a simple polygon of n
             // vertices on the plane z = 0 of the body, placed at (x, y, z),
@@ -967,6 +1053,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     if (blob) fail("ReaderMitScene: unterminated blob block");
     if (inPatch) fail("ReaderMitScene: unterminated patch block");
     if (hasPlacement) fail("ReaderMitScene: transform must be followed by a primitive");
+    if (voxelsPerAxis > 0) fail("ReaderMitScene: voxels must be followed by a primitive");
     if (csgBody) fail("ReaderMitScene: unterminated csg block");
     if (inTriangles || inQuads) fail("ReaderMitScene: unterminated mesh block");
 

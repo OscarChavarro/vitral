@@ -1,0 +1,34 @@
+# Glass solids in front of opaque ones: a torus, a box, a biconvex lens (CSG),
+# a hollow sphere (CSG) and a cylinder that is half inside the box
+viewport 640 480
+eye 0 -7 3.2
+up 0 0 1
+lookat 0 0 0.8
+fov 40
+background 0.08 0.12 0.2
+light 0.35 0.35 0.35 ambient
+light 0.9 0.9 0.9 point 4 -5 7
+light 0.35 0.35 0.4 point -6 -2 5
+surface 0.7 0.72 0.75 0.2 0.8 0.2 20 0 0 1
+halfspace 0 0 1 0
+surface 0.9 0.35 0.15 0.2 0.8 0.6 40 0 0 1
+sphere -1.8 2 0.7 0.7
+surface 0.2 0.55 0.9 0.2 0.8 0.6 40 0 0 1
+sphere 0 2.4 0.8 0.8
+surface 0.3 0.75 0.4 0.2 0.8 0.6 40 0 0 1
+sphere 1.8 2 0.7 0.7
+surface 1 1 1 0.02 0.06 0.8 120 0.1 0.85 1.5
+transform 1 0 0 -1.7  0 0.7071068 -0.7071068 0  0 0.7071068 0.7071068 0.8
+torus 0 0 0 0.6 0.22
+transform 0.9238795 -0.3826834 0 0.1  0.3826834 0.9238795 0 -0.8  0 0 1 0.5
+box 0 0 0 0.45 0.45 0.45
+csg intersection
+sphere 1.6 -1.1 0.75 0.9
+sphere 1.6 0.1 0.75 0.9
+end
+csg difference
+sphere 0.3 0.4 1.75 0.6
+sphere 0.3 0.4 1.75 0.45
+end
+surface 0.9 0.9 1 0.02 0.06 0.8 120 0.05 0.9 1.3
+cylinder 0.3 -0.9 0.7 0.15 0.15 0.6

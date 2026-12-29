@@ -25,6 +25,9 @@ Raytracing options:
       Write the image file (--no-save only renders). Default: on.
   --parallel
       Render the tiles in parallel.
+  --threads N
+      Threads of --parallel (0: one per processor). Default: 0.
+        Minimum: 0.
   --mesh-acceleration METHOD
       Ray acceleration of the triangle meshes. Default: wald2007.
         bruteforce  No acceleration structure: every triangle is tested
@@ -42,6 +45,84 @@ Raytracing options:
   --reference FILE
       Image to compare the result with, pixel by pixel; the program ends with
       code 2 when they differ.
+  --[no-]secondary-rays
+      Trace shadows, reflections and refractions. Default: on.
+  --[no-]shadows
+      Trace shadows, when there are secondary rays. Default: on.
+  --[no-]reflection
+      Trace reflections, when there are secondary rays. Default: on.
+  --[no-]refraction
+      Trace refractions, when there are secondary rays. Default: on.
+  --raymarching METHOD
+      Find the bodies by advancing along the rays with their signed distances.
+      The bodies without a distance are not drawn, and are listed. Default:
+      off.
+        off                       Raytracing: each body solves its
+                                  intersections
+        fixed-step                Steps of constant size (Perlin and Hoffert,
+                                  1989)
+        unbounding-spheres        Steps of the size of the distance (Hart,
+                                  Sandin and Kauffman, 1989)
+        guaranteed-intersections  Segments with one crossing, by Lipschitz
+                                  constants (Kalra and Barr, 1989)
+        interval-arithmetic       Segments with one crossing, by interval
+                                  arithmetic (Mitchell, 1990)
+        sphere-tracing            Steps of the size of the distance, up to a
+                                  precision (Hart, 1996)
+        enhanced-sphere-tracing   Longer steps that are checked, up to the size
+                                  of a pixel (Keinert et al., 2014)
+        planar-sphere-tracing     The best steps towards a plane, up to a
+                                  precision (Balint and Valasek, 2018)
+        segment-tracing           Steps by the slope of the field in the next
+                                  segment (Galin et al., 2020)
+        analytic-voxels           As segment-tracing, with the voxels solved in
+                                  their cells (Hansson et al., 2022)
+  --raymarching-step SIZE
+      Size of the steps of fixed-step, in world units (0: from the size of the
+      smallest body). Default: 0.0.
+        Minimum: 0.0.
+  --raymarching-max-steps N
+      Steps after which a ray abandons a body. Default: 10000.
+        Minimum: 1.
+  --raymarching-clarity ALPHA
+      Tolerance of unbounding-spheres and enhanced-sphere-tracing at a distance
+      of 1 from the eye (0: a tenth and a half of a pixel). Default: 0.0.
+        Minimum: 0.0.
+  --raymarching-clarity-exponent DELTA
+      Exponent of the distance to the eye in that tolerance: 0 is constant, 1
+      linear, 2 quadratic. Default: 1.0.
+        Minimum: 0.0.
+  --raymarching-pruning N
+      Initial subdivisions of the box of each body, to discard empty space in
+      guaranteed-intersections and interval-arithmetic. The image does not
+      depend on it. Default: 4.
+        Range: 0 to 7.
+  --raymarching-precision EPSILON
+      Distance to a surface that is a hit in sphere-tracing,
+      planar-sphere-tracing and segment-tracing, at a distance of 1 from the
+      eye. Default: 1.0E-7.
+        Minimum: 0.0.
+  --[no-]raymarching-convexity
+      Make longer steps towards convex solids in sphere-tracing,
+      enhanced-sphere-tracing, planar-sphere-tracing and segment-tracing; the
+      last three also find their exits from outside. Only the image of
+      enhanced-sphere-tracing depends on it. Default: on.
+  --raymarching-relaxation OMEGA
+      Size of the steps of enhanced-sphere-tracing, relative to the distance
+      (1: no relaxation). Default: 1.2.
+        Range: 1.0 to 1.99.
+  --raymarching-planar-relaxation OMEGA
+      Part of the next distance that planar-sphere-tracing adds to a step (0:
+      none). Default: 0.9.
+        Range: 0.0 to 1.0.
+  --raymarching-amplification KAPPA
+      Length of the next segment of segment-tracing, relative to the last step.
+      Default: 2.0.
+        Minimum: 1.01.
+  --raymarching-regions N
+      Levels of the grid that simplifies the constructive solids by regions: 4,
+      16 or 64 cells in the longest side of each one (0: no grid). Default: 0.
+        Range: 0 to 3.
 ```
 
 <!-- End of the generated part -->

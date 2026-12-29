@@ -2,6 +2,10 @@
 #include <cstdio>
 #include <string>
 #include <gtest/gtest.h>
+#include <fstream>
+#include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
+#include "vsdk/toolkit/environment/geometry/volume/Tube.h"
+#include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
 #include "java/lang/Exception.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
@@ -893,6 +897,12 @@ TEST(ReaderMitSceneTest, given_malformedLines_when_reading_then_theErrorTellsWha
         {"torus 0 0 0 0 1\n", "torus requires a center and two positive radii"},
         {"quads\nv 0 0\n", "invalid quad vertex"},
         {"texture\n", "texture requires a file"},
+        {"voxels 1\nsphere 0 0 0 1\n", "voxels requires a number from 2 to 512"},
+        {"voxels 4\nhalfspace 0 0 1 0\n", "voxels requires a finite solid that tells its inner points"},
+        {"voxels 4\ntorus 0 0 0 1 0.3\n", "voxels requires a finite solid that tells its inner points"},
+        {"voxels 4\nblob 0.5\ncomponent 1 1 0 0 0\nend\n", "voxels requires a finite solid that tells its inner points"},
+        {"voxels 4\n", "voxels must be followed by a primitive"},
+        {"csg union\nvoxels 4\nsphere 0 0 0 1\nend\n", "voxels cannot be a csg operand"},
         {"bumpmap file.png 1\n", "bumpmap requires a file and optionally three scale factors"},
         {"backgroundcubemap missingFolder\n", "could not read the cubemap faces"}};
     const std::string path = testing::TempDir() + "reader_mit_error_messages.ray";
@@ -949,4 +959,55 @@ TEST(ReaderMitSceneTest, given_surfacesInsideAQuadsBlock_when_reading_then_eachO
     EXPECT_NE(nullptr, dynamic_cast<QuadMesh*>(scene.getSimpleBodies().get(1)->getGeometry()));
     EXPECT_DOUBLE_EQ(1.0, scene.getSimpleBodies().get(1)->getMaterial()->getDiffuse().r());
     EXPECT_DOUBLE_EQ(0.0, scene.getSimpleBodies().get(1)->getMaterial()->getDiffuse().g());
+}
+
+TEST(ReaderMitSceneTest, given_voxels_when_reading_then_theVolumeTakesThePlaceOfItsPrimitive) {
+    // 1. Arrange
+    const std::string path = testing::TempDir() + "reader_mit_voxels.ray";
+    std::ofstream(path.c_str()) << "voxels 16\nsphere 1 2 3 0.5\nvoxels 10\n"
+        "transform 0 -1 0 5  1 0 0 0  0 0 1 0\ncylinder 0 0 1 0.5 0.5 2\nsphere 0 0 0 1\n";
+    SimpleScene scene;
+    ReaderMitScene reader;
+
+    // Action
+    reader.importEnvironment(path.c_str(), &scene);
+
+    // Assert
+    ASSERT_EQ(3, scene.getSimpleBodies().size());
+    VoxelVolume* sphere = dynamic_cast<VoxelVolume*>(scene.getSimpleBodies().get(0)->getGeometry());
+    VoxelVolume* cylinder = dynamic_cast<VoxelVolume*>(scene.getSimpleBodies().get(1)->getGeometry());
+    ASSERT_NE(nullptr, sphere);
+    ASSERT_NE(nullptr, cylinder);
+    EXPECT_EQ(nullptr, dynamic_cast<VoxelVolume*>(scene.getSimpleBodies().get(2)->getGeometry()));
+    EXPECT_EQ(16, sphere->getXSize());
+    EXPECT_EQ(10, cylinder->getZSize());
+    sphere->prepareSignedDistance();
+    cylinder->prepareSignedDistance();
+    EXPECT_LT(scene.getSimpleBodies().get(0)->signedDistance(Vector3Dd(1.4, 2, 3)), 0);
+    EXPECT_GT(scene.getSimpleBodies().get(0)->signedDistance(Vector3Dd(1.7, 2, 3)), 0);
+    EXPECT_LT(scene.getSimpleBodies().get(1)->signedDistance(Vector3Dd(5, 0, 2.7)), 0);
+    EXPECT_GT(scene.getSimpleBodies().get(1)->signedDistance(Vector3Dd(5, 0, 0.6)), 0);
+}
+
+TEST(ReaderMitSceneTest, given_tubeAndArrow_when_reading_then_bodiesHaveTheirSizes) {
+    // 1. Arrange
+    const std::string path = testing::TempDir() + "reader_mit_tube_arrow.ray";
+    std::ofstream(path.c_str()) << "tube 1 2 3 0.5 0.75 2\narrow 0 0 1 1.5 0.5 0.25 0.375\n";
+    SimpleScene scene;
+    ReaderMitScene reader;
+
+    // Action
+    reader.importEnvironment(path.c_str(), &scene);
+
+    // Assert
+    ASSERT_EQ(2, scene.getSimpleBodies().size());
+    const Tube* tube = dynamic_cast<const Tube*>(scene.getSimpleBodies().get(0)->getGeometry());
+    const Arrow* arrow = dynamic_cast<const Arrow*>(scene.getSimpleBodies().get(1)->getGeometry());
+    ASSERT_NE(nullptr, tube);
+    ASSERT_NE(nullptr, arrow);
+    EXPECT_EQ(2, scene.getSimpleBodies().get(0)->getPosition().y());
+    EXPECT_EQ(0.75, tube->getExternalRadius());
+    EXPECT_EQ(2, tube->getHeight());
+    EXPECT_EQ(1.5, arrow->getBaseLength());
+    EXPECT_EQ(0.375, arrow->getHeadRadius());
 }

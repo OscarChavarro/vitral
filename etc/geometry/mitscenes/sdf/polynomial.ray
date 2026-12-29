@@ -1,0 +1,27 @@
+# A torus as a polynomial of order 4, over a half-space: every body has a signed
+# distance. It is unbounded for Vitral, as any polynomial.
+viewport 640 480
+eye 3 -6 3
+up 0 0 1
+lookat 0 0 0
+fov 45
+background 0.08 0.12 0.2
+surface 0.7 0.72 0.75 0.2 0.8 0.2 20 0 0 1
+halfspace 0 0 1 1
+surface 0.9 0.35 0.15 0.2 0.8 0.7 35 0 0 1
+transform 1 0 0 0  0 0.8660254 -0.5 0  0 0.5 0.8660254 0.2
+poly 4
+term 1 4 0 0
+term 1 0 4 0
+term 1 0 0 4
+term 2 2 2 0
+term 2 2 0 2
+term 2 0 2 2
+term -3.2 2 0 0
+term -3.2 0 2 0
+term 2.56 0 0 2
+term 1.6384 0 0 0
+end
+light 0.35 0.35 0.35 ambient
+light 0.9 0.9 0.9 point 4 -3 6
+light 0.4 0.4 0.4 point -4 1 4

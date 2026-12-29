@@ -1,5 +1,6 @@
 #include "java/lang/Exception.h"
 #include "java/lang/String.h"
+#include "java/lang/Runtime.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -23,6 +24,9 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.h"
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
+#include "vsdk/toolkit/render/raymarching/ParallelRaymarcher.h"
+#include "vsdk/toolkit/render/raymarching/RaymarchingIntersector.h"
+#include "vsdk/toolkit/render/raymarching/SimpleRaymarcher.h"
 #include "vsdk/toolkit/render/raytracing/ParallelRaytracer.h"
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 static const char* SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";
@@ -95,6 +99,26 @@ static void printRayStatistics(const RenderRayStatistics& statistics)
     printf("  Transmitted rays: %12lld\n", statistics.getTransmittedRays());
 }
 
+static void printMarchingStatistics(const RaymarchingStatistics& statistics)
+{
+    const double rays = statistics.getRays() > 0 ? (double)statistics.getRays() : 1.0;
+    printf("Raymarching statistics:\n");
+    printf("  Steps:                %14lld (%.1f per ray)\n", statistics.getSteps(), statistics.getSteps() / rays);
+    printf("  Distance evaluations: %14lld (%.1f per ray)\n", statistics.getDistanceEvaluations(),
+        statistics.getDistanceEvaluations() / rays);
+    printf("  Rays at step limit:   %14lld\n", statistics.getRaysAtStepLimit());
+}
+
+static void printBodiesNotDrawn(SimpleScene* scene)
+{
+    java::ArrayList<SimpleBody*>& bodies = scene->getSimpleBodies();
+    for ( long int i = 0; i < bodies.size(); i++ ) {
+        if ( !RaymarchingIntersector::canMarch(*bodies.get(i)) ) {
+            printf("Not drawn, it has no signed distance: body %ld \"%s\"\n", i, bodies.get(i)->getName().c_str());
+        }
+    }
+}
+
 static void optimizeRendererConfigurationForScene(SimpleScene* scene, RendererConfiguration* rendererConfiguration)
 {
     bool hasTextures = false;
@@ -121,6 +145,12 @@ static void offlineExecution(const java::String& fileName,
                              bool save,
                              const java::String& outputFileName,
                              bool parallel,
+                             int threads,
+                             bool shadows,
+                             bool reflection,
+                             bool refraction,
+                             bool raymarching,
+                             const RaymarchingConfiguration& raymarchingConfiguration,
                              TriangleMeshAccelerationMethod meshAccelerationMethod,
                              int indirectIlluminationModels,
                              const java::String& referenceFileName)
@@ -175,9 +205,37 @@ static void offlineExecution(const java::String& fileName,
     StopWatch clock;
     RenderRayStatistics rayStatistics;
 
+    RaymarchingStatistics marchingStatistics;
+    if ( raymarching ) {
+        SimpleRaymarcher::prepareSignedDistances(scene.getSimpleBodies(), raymarchingConfiguration);
+        printBodiesNotDrawn(&scene);
+    }
+
     clock.start();
-    if ( parallel ) {
-        ParallelRaytracer parallelRaytracer;
+    if ( raymarching && parallel ) {
+        ParallelRaymarcher raymarcher(threads);
+        raymarcher.setConfiguration(raymarchingConfiguration);
+        raymarcher.setShadowsEnabled(shadows);
+        raymarcher.setReflectionEnabled(reflection);
+        raymarcher.setRefractionEnabled(refraction);
+        raymarcher.execute(&resultingImage, &rendererConfiguration, sceneSnapshot, true);
+        rayStatistics = raymarcher.getRayStatistics();
+        marchingStatistics = raymarcher.getMarchingStatistics();
+    }
+    else if ( raymarching ) {
+        SimpleRaymarcher raymarcher(raymarchingConfiguration);
+        raymarcher.setShadowsEnabled(shadows);
+        raymarcher.setReflectionEnabled(reflection);
+        raymarcher.setRefractionEnabled(refraction);
+        raymarcher.execute(&resultingImage, &rendererConfiguration, sceneSnapshot, &reporter);
+        rayStatistics = raymarcher.getRayStatistics();
+        marchingStatistics = raymarcher.getMarchingStatistics();
+    }
+    else if ( parallel ) {
+        ParallelRaytracer parallelRaytracer(threads);
+        parallelRaytracer.setShadowsEnabled(shadows);
+        parallelRaytracer.setReflectionEnabled(reflection);
+        parallelRaytracer.setRefractionEnabled(refraction);
         parallelRaytracer.execute(&resultingImage,
                                   &rendererConfiguration,
                                   sceneSnapshot,
@@ -186,6 +244,9 @@ static void offlineExecution(const java::String& fileName,
         parallelRaytracer.dispose();
     }
     else {
+        visualizationEngine.setShadowsEnabled(shadows);
+        visualizationEngine.setReflectionEnabled(reflection);
+        visualizationEngine.setRefractionEnabled(refraction);
         visualizationEngine.execute(&resultingImage,
                                     &rendererConfiguration,
                                     sceneSnapshot,
@@ -211,6 +272,9 @@ static void offlineExecution(const java::String& fileName,
 
     delete sceneSnapshot;
     printRayStatistics(rayStatistics);
+    if ( raymarching ) {
+        printMarchingStatistics(marchingStatistics);
+    }
 
     if ( !referenceFileName.isEmpty() && !matchesReference(&resultingImage, referenceFileName) ) {
         std::exit(EXIT_CODE_REFERENCE_MISMATCH);
@@ -241,6 +305,13 @@ int main(int argc, char** argv)
                      options.shouldSave(),
                      options.getOutputFile(),
                      options.shouldUseParallelExecutor(),
+                     options.getThreadCount() > 0 ? options.getThreadCount() :
+                         java::Runtime::getRuntime().availableProcessors(),
+                     options.shouldTraceShadows(),
+                     options.shouldTraceReflection(),
+                     options.shouldTraceRefraction(),
+                     options.shouldRaymarch(),
+                     options.getRaymarchingConfiguration(),
                      options.getMeshAccelerationMethod(),
                      options.getIndirectIlluminationModels(),
                      options.getReferenceFile());

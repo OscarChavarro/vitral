@@ -1,0 +1,20 @@
+# Three blobs that merge, with a dimple carved by a negative one, over a
+# half-space: every body has a signed distance.
+viewport 640 480
+eye 0 -6 2
+up 0 0 1
+lookat 0 0 0
+fov 45
+background 0.08 0.12 0.2
+surface 0.7 0.72 0.75 0.2 0.8 0.2 20 0 0 1
+halfspace 0 0 1 1
+surface 0.9 0.35 0.15 0.2 0.8 0.7 35 0 0 1
+blob 0.6
+component 1 1.3 -0.5 0 -0.2
+component 1 1.3 0.5 0 -0.2
+component 1 1.0 0 0 0.7
+component -0.6 0.7 0 -0.9 0
+end
+light 0.35 0.35 0.35 ambient
+light 0.9 0.9 0.9 point 4 -3 6
+light 0.4 0.4 0.4 point -4 1 4

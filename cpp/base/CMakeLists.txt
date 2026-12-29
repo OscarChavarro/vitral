@@ -577,6 +577,14 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/raytracing/SimpleRaytracer.cpp
     src/main/vsdk/toolkit/render/raytracing/SnellRefraction.cpp
     src/main/vsdk/toolkit/environment/geometry/element/LipschitzField.cpp
+    src/main/vsdk/toolkit/render/raymarching/SurfaceOctree.cpp
+    src/main/vsdk/toolkit/render/raymarching/SurfaceOctreeSet.cpp
+    src/main/vsdk/toolkit/render/raymarching/IntervalRaySearch.cpp
+    src/main/vsdk/toolkit/render/raymarching/LipschitzRaySearch.cpp
+    src/main/vsdk/toolkit/render/raymarching/ParallelRaymarcher.cpp
+    src/main/vsdk/toolkit/render/raymarching/RayRootSearch.cpp
+    src/main/vsdk/toolkit/render/raymarching/RaymarchingIntersector.cpp
+    src/main/vsdk/toolkit/render/raymarching/SimpleRaymarcher.cpp
     src/main/vsdk/toolkit/render/AutoStereogramGenerator.cpp
     src/main/vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.cpp
     src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.cpp
@@ -1611,6 +1619,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/volume/SphereTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/TorusTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/TubeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/VoxelCrossingTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/VoxelDistanceFieldTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/VoxelVolumePositionTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/VoxelVolumeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/EulerOperatorSequenceFuzzTest.cpp
@@ -1657,6 +1667,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgBodyOperandTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgBodyTest.cpp
+    src/test/vsdk/toolkit/environment/scene/csg/CsgRegionGridTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgCrossingMembershipFilterTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgCycleTestOperand.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgDyadicTest.cpp
@@ -1947,7 +1958,17 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/SceneIntersectorRenderTest.cpp
     src/test/vsdk/toolkit/environment/geometry/IntervalFieldTest.cpp
     src/test/vsdk/toolkit/environment/geometry/LipschitzFieldTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/GuaranteedIntersectionsTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/SecondaryRayMarchingTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/SphereTracingTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/EnhancedSphereTracingTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/PlanarSphereTracingTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/SegmentTracingTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/ParallelRaymarcherTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/SimpleRaymarcherTest.cpp
+    src/test/vsdk/toolkit/render/raymarching/UnboundingSpheresTest.cpp
     src/test/vsdk/toolkit/environment/geometry/SignedDistanceTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/PolyhedralSignedDistanceTest.cpp
     src/test/vsdk/toolkit/environment/geometry/SolidSignedDistanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
