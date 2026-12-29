@@ -88,6 +88,8 @@ public:
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const override;
     virtual void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
 

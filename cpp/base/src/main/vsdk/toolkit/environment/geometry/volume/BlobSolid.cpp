@@ -288,3 +288,120 @@ void BlobSolid::getBounds(GeometryBounds& result) const
     if (!any) { result.setEmpty(); return; }
     if (!result.setFinite(minimum, maximum)) result.setIndeterminate();
 }
+
+//= Bounds of the field, [KALR1989] ========================================
+
+SignedDistanceQuality BlobSolid::getSignedDistanceQuality() const
+{
+    if ( !java::Double::isFinite(threshold) ) {
+        return SignedDistanceQuality::Unsupported;
+    }
+    for ( long int i = 0; i < components.size(); i++ ) {
+        const BlobComponent& component = components.get(i);
+        if ( component.isDegenerate() || !java::Double::isFinite(component.getStrength()) ||
+             !java::Double::isFinite(component.getRadiusSquared()) ) {
+            return SignedDistanceQuality::Unsupported;
+        }
+    }
+    return SignedDistanceQuality::Bound;
+}
+
+double BlobSolid::signedDistance(const Vector3Dd& point) const
+{
+    return getSignedDistanceQuality() == SignedDistanceQuality::Unsupported ?
+        java::Double::NaN : signedDistanceBound(point);
+}
+
+double BlobSolid::fieldAt(const Vector3Dd& point) const { return threshold - evaluateDensity(point); }
+Vector3Dd BlobSolid::fieldGradientAt(const Vector3Dd& point) const { return gradient(point); }
+
+/**
+The field is a sum, so its bound is the sum of those of its components
+([KALR1989], appendix A.1), and only the components that reach the ball count.
+The slope of strength * (1 - d^2/R^2)^2 is 4 strength d/R^2 (1 - d^2/R^2), with
+its maximum at d = R / sqrt(3).
+*/
+double BlobSolid::lipschitzConstant(const Vector3Dd& center, double radius) const
+{
+    double sum = 0;
+    for ( long int i = 0; i < components.size(); i++ ) {
+        const BlobComponent& component = components.get(i);
+        const double distance = component.getCenter().subtract(center).length();
+        const double nearest = java::Math::max(0.0, distance - radius);
+        const double reach = java::Math::abs(component.getRadius());
+        if ( nearest >= reach ) {
+            continue;
+        }
+        const double steepest = java::Math::min(distance + radius,
+            java::Math::max(nearest, reach / java::Math::sqrt(3.0)));
+        sum += 4 * java::Math::abs(component.getStrength()) * steepest / component.getRadiusSquared() *
+            (1 - steepest * steepest / component.getRadiusSquared());
+    }
+    return java::Math::min(sum, gradient(center).length() + radius * gradientLipschitzConstant(center, radius));
+}
+
+/**
+With u = d^2/R^2, the second derivatives of a component are
+4 strength/R^2 (1 - 3u) along the radius and 4 strength/R^2 (1 - u) across it.
+Both have their largest size at an end of the values of u in the ball. The
+gradient is continuous at u = 1, where the component ends.
+*/
+double BlobSolid::gradientLipschitzConstant(const Vector3Dd& center, double radius) const
+{
+    double sum = 0;
+    for ( long int i = 0; i < components.size(); i++ ) {
+        const BlobComponent& component = components.get(i);
+        const double distance = component.getCenter().subtract(center).length();
+        const double nearest = java::Math::max(0.0, distance - radius);
+        const double farthest = distance + radius;
+        const double first = nearest * nearest / component.getRadiusSquared();
+        if ( first >= 1 ) {
+            continue;
+        }
+        const double last = java::Math::min(1.0, farthest * farthest / component.getRadiusSquared());
+        sum += 4 * java::Math::abs(component.getStrength()) / component.getRadiusSquared() *
+            java::Math::max(1 - first, java::Math::max(java::Math::abs(1 - 3 * first), java::Math::abs(1 - 3 * last)));
+    }
+    return sum;
+}
+
+/**
+The slope of a sum is the sum of slopes ([GALI2020], section 4.2). With
+m(t) = (p(t) - center) . direction, that of a component is
+4 strength/R^2 (1 - d^2/R^2) m(t), the product of its falloff and of the slope of
+the distance to a point (section 4.1). Both factors have known limits in a
+segment: m is linear, and d^2 has its minimum where m is zero. As the paper
+advises, the field comes from the same loop.
+*/
+void BlobSolid::sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+    double& outValue, double& outLowestSlope, double& outHighestSlope) const
+{
+    const Vector3Dd point = origin.add(direction.multiply(t));
+    const double squaredSpeed = direction.dotProduct(direction);
+    outValue = threshold;
+    outLowestSlope = 0;
+    outHighestSlope = 0;
+    for ( long int i = 0; i < components.size(); i++ ) {
+        const BlobComponent& component = components.get(i);
+        const Vector3Dd v = point.subtract(component.getCenter());
+        const double firstM = v.dotProduct(direction);
+        const double lastM = firstM + squaredSpeed * length;
+        const double firstQ = v.dotProduct(v) / component.getRadiusSquared();
+        const double lastQ = firstQ + length * (firstM + lastM) / component.getRadiusSquared();
+        const double nearestQ = firstM < 0 && lastM > 0 ?
+            java::Math::max(0.0, firstQ - firstM * firstM / (squaredSpeed * component.getRadiusSquared())) :
+            java::Math::min(firstQ, lastQ);
+        if ( nearestQ >= 1 ) {
+            continue;
+        }
+        const double largest = 1 - nearestQ;
+        const double smallest = java::Math::max(0.0, 1 - java::Math::max(firstQ, lastQ));
+        const double falloff = java::Math::max(0.0, 1 - firstQ);
+        const double scale = 4 * component.getStrength() / component.getRadiusSquared();
+        const double low = scale * firstM * (firstM < 0 ? largest : smallest);
+        const double high = scale * lastM * (lastM > 0 ? largest : smallest);
+        outValue -= component.getStrength() * falloff * falloff;
+        outLowestSlope += java::Math::min(low, high);
+        outHighestSlope += java::Math::max(low, high);
+    }
+}

@@ -1,6 +1,7 @@
 #ifndef __PLANAR_HALF_SPACE__
 #define __PLANAR_HALF_SPACE__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 class PolyhedralBoundedSolid;
@@ -11,7 +12,7 @@ class PolyhedralBoundedSolid;
 
 // The closed solid n dot p + d <= 0. The plane owns its mathematical
 // coefficients; placement and complement are independent scene operations.
-class PlanarHalfSpace : public Solid {
+class PlanarHalfSpace : public Solid, public IntervalField {
 private:
     InfinitePlane plane;
 
@@ -39,6 +40,23 @@ public:
     void setD(double d) { plane.setD(d); }
     /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override { return true; }
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
+    FloatingInterval encloseField(const FloatingInterval& x, const FloatingInterval& y,
+        const FloatingInterval& z) const override;
+    bool encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y, const FloatingInterval& z,
+        FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const override;
     const InfinitePlane& getBoundaryPlane() const { return plane; }
     InfinitePlane& getBoundaryPlane() { return plane; }
     void getBounds(GeometryBounds& result) const override;

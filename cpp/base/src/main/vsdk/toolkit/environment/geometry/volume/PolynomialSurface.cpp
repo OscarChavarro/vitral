@@ -633,3 +633,90 @@ void PolynomialSurface::getBounds(GeometryBounds& result) const
         if (!java::Double::isFinite(coefficients[i])) { result.setIndeterminate(); return; }
     result.setUnbounded();
 }
+
+//= Bounds of the field, [KALR1989] ========================================
+
+SignedDistanceQuality PolynomialSurface::getSignedDistanceQuality() const
+{
+    for ( int i = 0; i < TERM_COUNTS[order]; i++ ) {
+        if ( !java::Double::isFinite(coefficients[i]) ) {
+            return SignedDistanceQuality::Unsupported;
+        }
+    }
+    return SignedDistanceQuality::Bound;
+}
+
+double PolynomialSurface::signedDistance(const Vector3Dd& point) const
+{
+    return getSignedDistanceQuality() == SignedDistanceQuality::Unsupported ?
+        java::Double::NaN : signedDistanceBound(point);
+}
+
+double PolynomialSurface::fieldAt(const Vector3Dd& point) const { return evaluate(point); }
+Vector3Dd PolynomialSurface::fieldGradientAt(const Vector3Dd& point) const { return gradient(point); }
+
+/**
+Bounds of the first and second derivatives in a ball: the polynomial is a sum
+of terms, so its bound is the sum of theirs ([KALR1989], appendix A.1). The
+largest value of a derivative of a term is at the largest |x|, |y| and |z|.
+*/
+void PolynomialSurface::boundDerivatives(const Vector3Dd& center, double radius, double& outGradient,
+    double& outHessian) const
+{
+    double powers[MAXIMUM_ORDER + 1][3];
+    const double largest[3] = {java::Math::abs(center.x()) + radius, java::Math::abs(center.y()) + radius,
+        java::Math::abs(center.z()) + radius};
+    for ( int axis = 0; axis < 3; axis++ ) {
+        powers[0][axis] = 1;
+        for ( int p = 1; p <= order; p++ ) {
+            powers[p][axis] = powers[p - 1][axis] * largest[axis];
+        }
+    }
+    double first[3] = {0, 0, 0};
+    double second[3] = {0, 0, 0}; // xx, yy, zz
+    double crossed[3] = {0, 0, 0}; // yz, xz, xy
+    for ( int i = 0; i < TERM_COUNTS[order]; i++ ) {
+        const double c = java::Math::abs(coefficients[i]);
+        if ( c == 0 ) {
+            continue;
+        }
+        int e[3];
+        int rest;
+        getTermPowers(order, i, e[0], e[1], e[2], rest);
+        double value[3];
+        double derivative[3];
+        double curvature[3];
+        for ( int axis = 0; axis < 3; axis++ ) {
+            value[axis] = powers[e[axis]][axis];
+            derivative[axis] = e[axis] > 0 ? e[axis] * powers[e[axis] - 1][axis] : 0;
+            curvature[axis] = e[axis] > 1 ? e[axis] * (e[axis] - 1) * powers[e[axis] - 2][axis] : 0;
+        }
+        for ( int axis = 0; axis < 3; axis++ ) {
+            const int a = (axis + 1) % 3;
+            const int b = (axis + 2) % 3;
+            first[axis] += c * derivative[axis] * value[a] * value[b];
+            second[axis] += c * curvature[axis] * value[a] * value[b];
+            crossed[axis] += c * value[axis] * derivative[a] * derivative[b];
+        }
+    }
+    outGradient = java::Math::sqrt(first[0] * first[0] + first[1] * first[1] + first[2] * first[2]);
+    outHessian = java::Math::sqrt(second[0] * second[0] + second[1] * second[1] + second[2] * second[2] +
+        2 * (crossed[0] * crossed[0] + crossed[1] * crossed[1] + crossed[2] * crossed[2]));
+}
+
+double PolynomialSurface::lipschitzConstant(const Vector3Dd& center, double radius) const
+{
+    double gradientBound;
+    double hessianBound;
+    boundDerivatives(center, radius, gradientBound, hessianBound);
+    // The second one is better in small balls, where the terms cancel each other
+    return java::Math::min(gradientBound, gradient(center).length() + radius * hessianBound);
+}
+
+double PolynomialSurface::gradientLipschitzConstant(const Vector3Dd& center, double radius) const
+{
+    double gradientBound;
+    double hessianBound;
+    boundDerivatives(center, radius, gradientBound, hessianBound);
+    return hessianBound;
+}

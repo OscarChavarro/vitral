@@ -4,6 +4,7 @@
 
 #include <cmath>
 
+#include "vsdk/toolkit/environment/geometry/volume/PlanarDistance.h"
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
@@ -851,3 +852,20 @@ Tube::buildPolyhedralBoundedSolid(int nsides)
     }
     return solid;
 }
+
+// A washer (height 0) encloses nothing, so it has no inside
+SignedDistanceQuality Tube::getSignedDistanceQuality() const
+{
+    return hasValidParameters() && height > 0 ? SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+/** The ring between both circles, swept along the axis */
+double Tube::signedDistance(const Vector3Dd& point) const
+{
+    const double rho = java::Math::sqrt(point.x() * point.x() + point.y() * point.y());
+    const double ring = internalRadius > 0 ? java::Math::max(internalRadius - rho, rho - externalRadius) :
+        rho - externalRadius;
+    return PlanarDistance::swept(ring, point.z(), height);
+}
+
+bool Tube::isSignedDistanceConvex() const { return !(internalRadius > 0); }

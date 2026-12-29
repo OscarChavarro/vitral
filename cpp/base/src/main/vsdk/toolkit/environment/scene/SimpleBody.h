@@ -79,6 +79,7 @@ private:
     enum class QueryPlacementStatus { Valid, Invalid, Indeterminate };
     QueryPlacementStatus queryPlacementStatus() const;
     void updateTransformFlags();
+    static double distanceScale(const Matrix4x4d& inverse, bool& uniform);
     void updateDecomposedPlacement();
     /// BORROW: `hitRef`: valid during the call; never deleted here.
     /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
@@ -86,7 +87,10 @@ private:
     bool doIntersectionWithAffinePlacement(const Ray& ray, RayHit* hitRef,
         RayQueryWorkspace* workspaceRef) const;
     /// BORROW: `hitRef`: valid during the call; never deleted here.
-    void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hitRef) const;
+    void doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hitRef,
+        bool ofSignedDistance = false) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void fillSurfaceInformation(RayHit* outDataRef, bool ofSignedDistance) const;
     static bool isIdentityRotation(const Matrix4x4d& matrix);
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
     /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
@@ -213,9 +217,55 @@ public:
     /// call; never deleted here.
     bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
         RayQueryWorkspace* workspaceRef) const override;
+    /**
+    The distance of the geometry times the smallest scale of the placement,
+    which is exact when the placement scales all the directions equally and a
+    bound of the distance otherwise.
+    */
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    /**
+    @return the factor from the distances in the coordinates of the geometry to
+    bounds of those of the world; NaN without a placement that can be inverted
+    */
+    double getSignedDistanceScale() const;
+    /** An affine placement keeps the convexity of a function */
+    bool isSignedDistanceConvex() const override;
+    /** No scale changes the relative error of a distance */
+    double getSignedDistanceSpread() const override;
+
+    /**
+    `Geometry::prepareSignedDistance` for the geometry of this body.
+    @param csgRegionLevels levels of the grid that a constructive solid builds
+    to simplify its distance by regions (see `CsgRegionGrid`), or 0 without it
+    */
+    virtual void prepareSignedDistance(int csgRegionLevels);
+
+    /** `Geometry::signedAdvance` with a ray of the world, whose t is the same in local coordinates */
+    double signedAdvance(const Ray& ray, double t, double length) const override;
+    /** @return true if `signedAdvance` knows more than the distance: with a field, or in a constructive solid */
+    virtual bool boundsAdvance() const;
+
+    /**
+    The ray in the coordinates of the geometry. Its direction is not
+    normalized, so each parameter t is the same point in both rays.
+    @return false if the placement has no inverse
+    */
+    bool localizeRay(const Ray& ray, Vector3Dd& outOrigin, Vector3Dd& outDirection) const;
+
+protected:
+    /** The signed distance in the coordinates of this body, before its placement: that of its geometry */
+    virtual SignedDistanceQuality getLocalSignedDistanceQuality() const;
+    virtual double localSignedDistance(const Vector3Dd& point) const;
+    virtual bool isLocalSignedDistanceConvex() const;
+    virtual double localSignedAdvance(const Ray& ray, double t, double length) const;
+
+public:
     int computeQuantitativeInvisibility(const Vector3Dd& origin, const Vector3Dd& p) const;
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
     void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    void doSignedDistanceInformation(const Ray& ray, double t, RayHit* outDataRef) const override;
 };
 
 #endif

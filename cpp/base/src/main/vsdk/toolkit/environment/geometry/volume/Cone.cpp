@@ -3,9 +3,14 @@
 //=     Computer Science Press, 1988.                                       =
 //= [ROTH1982] Roth Scott D. "Ray Casting for Modeling Solids", Computer    =
 //=     Graphics and Image Processing 18(2), 1982.                          =
+//= [HART1996a] Hart, John C. "Sphere Tracing: A Geometric Method for the   =
+//=     Antialiased Ray Tracing of Implicit Surfaces", The Visual           =
+//=     Computer 12, 1996.                                                  =
+//=     PDF: doc/references/[HART1996a]_*.pdf                               =
 
 #include <cmath>
 
+#include "vsdk/toolkit/environment/geometry/volume/PlanarDistance.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
@@ -829,3 +834,31 @@ PolyhedralBoundedSolid* Cone::buildDiskLaminae(int nsides, bool bottomDisk,
     }
     return solid;
 }
+
+// An open cone encloses nothing, so it has no inside
+SignedDistanceQuality Cone::getSignedDistanceQuality() const
+{
+    return hasValidParameters() && isClosed() ? SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+/**
+[HART1996a], appendix A, measures an infinite cone in the plane of the axis and
+the point (figure 14). The same plane gives the exact distance to a closed
+cone: that to its profile, a segment for the side and one for each disk.
+*/
+double Cone::signedDistance(const Vector3Dd& point) const
+{
+    const double z = point.z();
+    const double rho = java::Math::sqrt(point.x() * point.x() + point.y() * point.y());
+    double distance = PlanarDistance::toSegment(rho, z, bottomRadius, 0, topRadius, height);
+    if ( bottomRadius > 0 ) {
+        distance = java::Math::min(distance, PlanarDistance::toSegment(rho, z, 0, 0, bottomRadius, 0));
+    }
+    if ( topRadius > 0 ) {
+        distance = java::Math::min(distance, PlanarDistance::toSegment(rho, z, 0, height, topRadius, height));
+    }
+    const bool inside = z > 0 && z < height && rho < bottomRadius + (topRadius - bottomRadius) * z / height;
+    return inside ? -distance : distance;
+}
+
+bool Cone::isSignedDistanceConvex() const { return true; }

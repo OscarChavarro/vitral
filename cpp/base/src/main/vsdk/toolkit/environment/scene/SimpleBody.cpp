@@ -448,7 +448,8 @@ bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHi
     return true;
 }
 
-void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hitRef) const
+void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t, RayHit* hitRef,
+    bool ofSignedDistance) const
 {
     const Matrix4x4d& forward = affinePlacement.getForward();
     const Matrix4x4d& inverse = affinePlacement.getInverse();
@@ -457,7 +458,8 @@ void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t,
     const double length = rawDirection.length();
     if (!java::Double::isFinite(length) || length <= VSDK::EPSILON) return;
     const Ray localRay(origin, rawDirection, t*length);
-    geometry->doExtraInformation(localRay, t*length, hitRef);
+    if (ofSignedDistance) geometry->doSignedDistanceInformation(localRay, t*length, hitRef);
+    else geometry->doExtraInformation(localRay, t*length, hitRef);
     if (hitRef->needsPoint()) {
         hitRef->setObjectPoint(hitRef->getPoint());
         hitRef->setPoint(forward.multiply(hitRef->getPoint()));
@@ -565,9 +567,25 @@ int SimpleBody::computeQuantitativeInvisibility(
 
 void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outDataRef) const
 {
+    fillSurfaceInformation(outDataRef, false);
+}
+
+void SimpleBody::doSignedDistanceInformation(const Ray& ray, double t, RayHit* outDataRef) const
+{
+    if ( denotesPlacedGeometry() ) {
+        fillSurfaceInformation(outDataRef, true);
+    }
+    else {
+        doExtraInformation(ray, t, outDataRef);
+    }
+}
+
+void SimpleBody::fillSurfaceInformation(RayHit* outDataRef, bool ofSignedDistance) const
+{
     if ( outDataRef == 0 || geometry == 0 || (!explicitAffinePlacement && !hasInvertibleScale) ) return;
     if (explicitAffinePlacement) {
-        if (outDataRef->getRay()) doExtraInformationWithAffinePlacement(*outDataRef->getRay(), outDataRef->getRay()->getT(), outDataRef);
+        if (outDataRef->getRay()) doExtraInformationWithAffinePlacement(*outDataRef->getRay(), outDataRef->getRay()->getT(), outDataRef,
+            ofSignedDistance);
         return;
     }
 
@@ -602,7 +620,12 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outDataRef) cons
     double localT = worldT * localDirLength;
     Ray localRay(localOrigin, localDirection, localT);
 
-    geometry->doExtraInformation(localRay, localT, outDataRef);
+    if ( ofSignedDistance ) {
+        geometry->doSignedDistanceInformation(localRay, localT, outDataRef);
+    }
+    else {
+        geometry->doExtraInformation(localRay, localT, outDataRef);
+    }
 
     if ( outDataRef->needsPoint() ) {
         outDataRef->setObjectPoint(outDataRef->getPoint());
@@ -697,4 +720,135 @@ Vector3Dd SimpleBody::normalizeIfPossible(const Vector3Dd& vector)
         return vector;
     }
     return vector.normalized();
+}
+
+/**
+A world distance is at least the local one divided by the largest stretch of the
+inverse placement. For an arbitrary map that stretch, its spectral norm, is
+bounded by the norm of its coefficients as a vector.
+@param uniform receives whether the map stretches all the directions equally
+@return the factor from a local distance to a bound of the world one
+*/
+double SimpleBody::distanceScale(const Matrix4x4d& inverse, bool& uniform)
+{
+    const Vector3Dd x(inverse.get(0, 0), inverse.get(0, 1), inverse.get(0, 2));
+    const Vector3Dd y(inverse.get(1, 0), inverse.get(1, 1), inverse.get(1, 2));
+    const Vector3Dd z(inverse.get(2, 0), inverse.get(2, 1), inverse.get(2, 2));
+    const double squared = x.dotProduct(x);
+    const double tolerance = 1e-12 * squared;
+    uniform = std::abs(y.dotProduct(y) - squared) <= tolerance && std::abs(z.dotProduct(z) - squared) <= tolerance &&
+        std::abs(x.dotProduct(y)) <= tolerance && std::abs(y.dotProduct(z)) <= tolerance &&
+        std::abs(z.dotProduct(x)) <= tolerance;
+    return 1.0 / java::Math::sqrt(uniform ? squared : squared + y.dotProduct(y) + z.dotProduct(z));
+}
+
+SignedDistanceQuality SimpleBody::getSignedDistanceQuality() const
+{
+    if ( !explicitAffinePlacement && !hasInvertibleScale ) {
+        return SignedDistanceQuality::Unsupported;
+    }
+    const SignedDistanceQuality quality = getLocalSignedDistanceQuality();
+    bool uniform = std::abs(scale.x()) == std::abs(scale.y()) && std::abs(scale.y()) == std::abs(scale.z());
+    if ( explicitAffinePlacement ) {
+        distanceScale(affinePlacement.getInverse(), uniform);
+    }
+    return quality == SignedDistanceQuality::Exact && !uniform ? SignedDistanceQuality::Bound : quality;
+}
+
+double SimpleBody::getSignedDistanceScale() const
+{
+    if ( explicitAffinePlacement ) {
+        bool uniform;
+        return distanceScale(affinePlacement.getInverse(), uniform);
+    }
+    if ( !hasInvertibleScale ) {
+        return java::Double::NaN;
+    }
+    return java::Math::min(std::abs(scale.x()), java::Math::min(std::abs(scale.y()), std::abs(scale.z())));
+}
+
+double SimpleBody::signedDistance(const Vector3Dd& point) const
+{
+    if ( !explicitAffinePlacement && !hasInvertibleScale ) {
+        return java::Double::NaN;
+    }
+    if ( explicitAffinePlacement ) {
+        return getSignedDistanceScale() * localSignedDistance(affinePlacement.getInverse().multiply(point));
+    }
+    const Vector3Dd translated = point.subtract(position);
+    if ( hasTranslationOnlyTransform ) {
+        return localSignedDistance(translated);
+    }
+    return getSignedDistanceScale() * localSignedDistance(
+        scaleComponents(rotationInverseQuaternion.rotate(translated), inverseScale));
+}
+
+bool SimpleBody::isSignedDistanceConvex() const
+{
+    return (explicitAffinePlacement || hasInvertibleScale) && isLocalSignedDistanceConvex();
+}
+
+double SimpleBody::getSignedDistanceSpread() const
+{
+    return geometry != 0 && denotesPlacedGeometry() ? geometry->getSignedDistanceSpread() : 1;
+}
+
+void SimpleBody::prepareSignedDistance(int)
+{
+    if ( geometry != 0 ) {
+        geometry->prepareSignedDistance();
+    }
+}
+
+SignedDistanceQuality SimpleBody::getLocalSignedDistanceQuality() const
+{
+    return geometry != 0 && denotesPlacedGeometry() ? geometry->getSignedDistanceQuality() :
+        SignedDistanceQuality::Unsupported;
+}
+
+double SimpleBody::localSignedDistance(const Vector3Dd& point) const
+{
+    return geometry != 0 && denotesPlacedGeometry() ? geometry->signedDistance(point) : java::Double::NaN;
+}
+
+bool SimpleBody::isLocalSignedDistanceConvex() const
+{
+    return geometry != 0 && denotesPlacedGeometry() && geometry->isSignedDistanceConvex();
+}
+
+double SimpleBody::signedAdvance(const Ray& ray, double t, double length) const
+{
+    Vector3Dd origin;
+    Vector3Dd direction;
+    return localizeRay(ray, origin, direction) ?
+        localSignedAdvance(Ray::fromAffine(origin, direction), t, length) : java::Double::NaN;
+}
+
+double SimpleBody::localSignedAdvance(const Ray& ray, double t, double length) const
+{
+    return geometry != 0 && denotesPlacedGeometry() ? geometry->signedAdvance(ray, t, length) : java::Double::NaN;
+}
+
+bool SimpleBody::boundsAdvance() const
+{
+    return geometry != 0 && denotesPlacedGeometry() && geometry->getLipschitzField() != nullptr;
+}
+
+bool SimpleBody::localizeRay(const Ray& ray, Vector3Dd& outOrigin, Vector3Dd& outDirection) const
+{
+    if ( explicitAffinePlacement ) {
+        outOrigin = affinePlacement.getInverse().multiply(ray.getOrigin());
+        outDirection = affinePlacement.getInverse().withoutTranslation().multiply(ray.getDirection());
+        return true;
+    }
+    if ( !hasInvertibleScale ) {
+        return false;
+    }
+    outOrigin = ray.getOrigin().subtract(position);
+    outDirection = ray.getDirection();
+    if ( !hasTranslationOnlyTransform ) {
+        outOrigin = scaleComponents(rotationInverseQuaternion.rotate(outOrigin), inverseScale);
+        outDirection = scaleComponents(rotationInverseQuaternion.rotate(outDirection), inverseScale);
+    }
+    return true;
 }

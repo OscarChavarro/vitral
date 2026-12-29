@@ -55,6 +55,8 @@ public:
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
     virtual void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
     /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,

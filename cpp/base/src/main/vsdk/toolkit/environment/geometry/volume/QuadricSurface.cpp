@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/lang/IllegalStateException.h"
@@ -389,4 +390,89 @@ PolyhedralBoundedSolid* QuadricSurface::exportToPolyhedralBoundedSolid(
     return PolyhedralBoundedSolidFieldConstructions::createFromScalarField(
         [this](const Vector3Dd& p) { return evaluate(p); }, minimum, maximum,
         java::Math::max(1, divisions));
+}
+
+//= Bounds of the field, [KALR1989] ========================================
+
+SignedDistanceQuality QuadricSurface::getSignedDistanceQuality() const
+{
+    const double sum = square.dotProduct(square) + mixed.dotProduct(mixed) + linear.dotProduct(linear) + constant;
+    return java::Double::isFinite(sum) ? SignedDistanceQuality::Bound : SignedDistanceQuality::Unsupported;
+}
+
+/**
+The field is its own Taylor expansion of second order, so there is no surface
+closer than the r where |f| = |gradient| r + H r^2 / 2.
+*/
+double QuadricSurface::signedDistance(const Vector3Dd& point) const
+{
+    if ( getSignedDistanceQuality() == SignedDistanceQuality::Unsupported ) {
+        return java::Double::NaN;
+    }
+    const double value = evaluate(point);
+    if ( value == 0 ) {
+        return 0;
+    }
+    const double slope = gradient(point).length();
+    const double magnitude = java::Math::abs(value);
+    const double distance = 2 * magnitude /
+        (slope + java::Math::sqrt(slope * slope + 2 * gradientLipschitzConstant(point, 0) * magnitude));
+    return value < 0 ? -distance : distance;
+}
+
+double QuadricSurface::fieldAt(const Vector3Dd& point) const { return evaluate(point); }
+Vector3Dd QuadricSurface::fieldGradientAt(const Vector3Dd& point) const { return gradient(point); }
+
+double QuadricSurface::lipschitzConstant(const Vector3Dd& center, double radius) const
+{
+    return gradient(center).length() + radius * gradientLipschitzConstant(center, radius);
+}
+
+/**
+The gradient changes by the constant matrix of second derivatives, whose norm
+is not above its largest sum of a row (exact without mixed terms), nor above
+the root of the sum of its squares.
+*/
+double QuadricSurface::gradientLipschitzConstant(const Vector3Dd&, double) const
+{
+    const double xy = java::Math::abs(mixed.x());
+    const double xz = java::Math::abs(mixed.y());
+    const double yz = java::Math::abs(mixed.z());
+    const double rows = java::Math::max(2 * java::Math::abs(square.x()) + xy + xz, java::Math::max(
+        2 * java::Math::abs(square.y()) + xy + yz, 2 * java::Math::abs(square.z()) + xz + yz));
+    return java::Math::min(rows,
+        java::Math::sqrt(4 * square.dotProduct(square) + 2 * mixed.dotProduct(mixed)));
+}
+
+FloatingInterval QuadricSurface::encloseField(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z) const
+{
+    return enclose(x, y, z);
+}
+
+bool QuadricSurface::encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z, FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const
+{
+    const FloatingInterval xy = FloatingInterval::exact(mixed.x());
+    const FloatingInterval xz = FloatingInterval::exact(mixed.y());
+    const FloatingInterval yz = FloatingInterval::exact(mixed.z());
+    gx = FloatingInterval::exact(2 * square.x()).multiply(x).add(xy.multiply(y)).add(xz.multiply(z)).add(
+        FloatingInterval::exact(linear.x()));
+    gy = FloatingInterval::exact(2 * square.y()).multiply(y).add(xy.multiply(x)).add(yz.multiply(z)).add(
+        FloatingInterval::exact(linear.y()));
+    gz = FloatingInterval::exact(2 * square.z()).multiply(z).add(xz.multiply(x)).add(yz.multiply(y)).add(
+        FloatingInterval::exact(linear.z()));
+    return gx.isValid() && gy.isValid() && gz.isValid();
+}
+
+/** Along a ray the field is a polynomial of second degree, whose slope has its limits at the ends of the segment */
+void QuadricSurface::sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+    double& outValue, double& outLowestSlope, double& outHighestSlope) const
+{
+    const Vector3Dd first = origin.add(direction.multiply(t));
+    const double firstSlope = gradient(first).dotProduct(direction);
+    const double lastSlope = gradient(origin.add(direction.multiply(t + length))).dotProduct(direction);
+    outValue = evaluate(first);
+    outLowestSlope = java::Math::min(firstSlope, lastSlope);
+    outHighestSlope = java::Math::max(firstSlope, lastSlope);
 }

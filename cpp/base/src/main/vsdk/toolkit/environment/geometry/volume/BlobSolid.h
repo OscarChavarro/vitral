@@ -1,6 +1,16 @@
+//= References:                                                             =
+//= [KALR1989] Kalra, Devendra and Barr, Alan H. "Guaranteed Ray            =
+//=     Intersections with Implicit Surfaces", Computer Graphics 23(3),     =
+//=     SIGGRAPH '89 Proceedings, 1989.                                     =
+//=     PDF: doc/references/[KALR1989]_*.pdf                                =
+//= [GALI2020] Galin, Eric, Guerin, Eric, Paris, Axel and Peytavie, Adrien. =
+//=     "Segment Tracing Using Local Lipschitz Bounds", Computer Graphics   =
+//=     Forum 39(2), Eurographics 2020, 2020.                               =
+//=     PDF: doc/references/[GALI2020]_*.pdf                                =
 #ifndef __BLOB_SOLID__
 #define __BLOB_SOLID__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include "vsdk/toolkit/environment/geometry/volume/BlobComponent.h"
 #include "vsdk/toolkit/environment/geometry/volume/BlobInfluenceInterval.h"
 #include "vsdk/toolkit/environment/geometry/volume/ImplicitSolid.h"
@@ -12,7 +22,7 @@
 // Sturm sequences. Certified containment encloses the exact field
 // strength * (1 - d^2/radius^2)^2; bounds are the boxes of positive components
 // for a nonnegative threshold, and unbounded for a negative one.
-class BlobSolid : public ImplicitSolid {
+class BlobSolid : public ImplicitSolid, public IntervalField {
 public:
     static constexpr double COEFFICIENT_LIMIT = 1.0e-20;
     static constexpr double SOLVER_EPSILON = 1.0e-10;
@@ -66,5 +76,22 @@ public:
     bool findRayRoots(const Vector3Dd& origin, const Vector3Dd& unitDirection,
         double maximumDistance, java::ArrayList<double>& distances) const override;
     void getBounds(GeometryBounds& result) const override;
+
+    /** `Bound` with finite coefficients */
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    double getSignedDistanceSpread() const override { return DISTANCE_SPREAD; }
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    void sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+        double& outValue, double& outLowestSlope, double& outHighestSlope) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
 };
 #endif

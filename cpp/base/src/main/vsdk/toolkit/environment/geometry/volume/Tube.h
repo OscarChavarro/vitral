@@ -233,6 +233,9 @@ public:
 
     /** Finite bounds: |x|,|y| <= externalRadius and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
     /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 

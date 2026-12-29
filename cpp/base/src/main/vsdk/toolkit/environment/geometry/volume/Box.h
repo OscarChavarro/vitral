@@ -40,6 +40,9 @@ public:
     /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override { return new Box(bounds[0], bounds[1]); }
     void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
     GeometryContainment classifyPoint(const Vector3Dd& p, double tolerance) const override;
     GeometryContainment classifyPointCertified(const Vector3Dd& p, double tolerance) const override;
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;

@@ -451,3 +451,22 @@ PolyhedralBoundedSolid* Box::buildPolyhedralBoundedSolid()
         solid, 1, 1, 5, 6, 8, 4, 6);
     return solid;
 }
+
+SignedDistanceQuality Box::getSignedDistanceQuality() const
+{
+    const Vector3Dd size = getSize();
+    return size.x() > 0 && size.y() > 0 && size.z() > 0 && java::Double::isFinite(size.x() + size.y() + size.z()) ?
+        SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+double Box::signedDistance(const Vector3Dd& point) const
+{
+    const double x = java::Math::max(bounds[0].x() - point.x(), point.x() - bounds[1].x());
+    const double y = java::Math::max(bounds[0].y() - point.y(), point.y() - bounds[1].y());
+    const double z = java::Math::max(bounds[0].z() - point.z(), point.z() - bounds[1].z());
+    const double farthest = java::Math::max(x, java::Math::max(y, z));
+    return farthest <= 0 ? farthest :
+        Vector3Dd(java::Math::max(x, 0.0), java::Math::max(y, 0.0), java::Math::max(z, 0.0)).length();
+}
+
+bool Box::isSignedDistanceConvex() const { return true; }

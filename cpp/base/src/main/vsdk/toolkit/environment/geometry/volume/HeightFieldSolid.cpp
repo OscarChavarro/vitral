@@ -1,3 +1,9 @@
+//= References:                                                             =
+//= [HART1996a] Hart, John C. "Sphere Tracing: A Geometric Method for the   =
+//=     Antialiased Ray Tracing of Implicit Surfaces", The Visual           =
+//=     Computer 12, 1996.                                                  =
+//=     PDF: doc/references/[HART1996a]_*.pdf                               =
+
 #include <cmath>
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
@@ -53,7 +59,7 @@ HeightFieldSolid::HeightFieldSolid(long columnCount, long rowCount, const Vector
     columns(columnCount < 2 ? 2 : columnCount), rows(rowCount < 2 ? 2 : rowCount), heights(),
     arrayAllocatorRef(HeapArrayAllocator::getInstance()),
     minimum(minimumCorner), maximum(maximumCorner), blockSize(0), inverseBlockSize(0),
-    blockColumns(0), blockRows(0), blocks(), blocksValid(false)
+    blockColumns(0), blockRows(0), blocks(), blocksValid(false), steepestSlope(0)
 {
     arrayAllocatorRef->allocateFloat32(heights, columns*rows);
 }
@@ -63,7 +69,8 @@ HeightFieldSolid::HeightFieldSolid(const HeightFieldSolid& other) :
     arrayAllocatorRef(other.arrayAllocatorRef),
     minimum(other.minimum), maximum(other.maximum), blockSize(other.blockSize),
     inverseBlockSize(other.inverseBlockSize), blockColumns(other.blockColumns),
-    blockRows(other.blockRows), blocks(other.blocks), blocksValid(other.blocksValid)
+    blockRows(other.blockRows), blocks(other.blocks), blocksValid(other.blocksValid),
+    steepestSlope(other.steepestSlope)
 {
     copyHeights(arrayAllocatorRef, other.heights, heights);
 }
@@ -84,6 +91,7 @@ HeightFieldSolid& HeightFieldSolid::operator=(const HeightFieldSolid& other)
         blockRows = other.blockRows;
         blocks = other.blocks;
         blocksValid = other.blocksValid;
+        steepestSlope = other.steepestSlope;
     }
     return *this;
 }
@@ -155,6 +163,16 @@ void HeightFieldSolid::updateBlocks()
             }
         }
     }
+
+    double steepest = 0;
+    for (int z = 0; z < maxZ; z++) {
+        for (int x = 0; x < maxX; x++) {
+            const double y1 = heightAt(x, z), y2 = heightAt(x + 1, z), y3 = heightAt(x, z + 1), y4 = heightAt(x + 1, z + 1);
+            steepest = maxValue(steepest, (y2 - y1)*(y2 - y1) + (y3 - y1)*(y3 - y1));
+            steepest = maxValue(steepest, (y4 - y3)*(y4 - y3) + (y4 - y2)*(y4 - y2));
+        }
+    }
+    steepestSlope = java::Math::sqrt(steepest);
     blocksValid = true;
 }
 
@@ -1281,4 +1299,24 @@ void HeightFieldSolid::addPolygon(const java::ArrayList<Vector3Dd>& positions,
         }
     }
     polygons.add(polygon);
+}
+
+SignedDistanceQuality HeightFieldSolid::getSignedDistanceQuality() const
+{
+    return blocksValid && isValid() && java::Double::isFinite(steepestSlope) ? SignedDistanceQuality::Bound :
+        SignedDistanceQuality::Unsupported;
+}
+
+/**
+y - h(x, z) changes at most sqrt(1 + slope^2) times what the point does: divided
+by that Lipschitz constant it is a bound ([HART1996a], theorem 1). The solid is
+its intersection with the box (theorem 3), whose nearest column gives the height
+to the points outside.
+*/
+double HeightFieldSolid::signedDistance(const Vector3Dd& point) const
+{
+    const double x = minValue(maxValue(point.x(), minimum.x()), maximum.x());
+    const double z = minValue(maxValue(point.z(), minimum.z()), maximum.z());
+    const double toSurface = (point.y() - evaluateHeight(x, z)) / java::Math::sqrt(1 + steepestSlope*steepestSlope);
+    return maxValue(toSurface, Box(minimum, maximum).signedDistance(point));
 }

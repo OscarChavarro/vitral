@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingSupport.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
+#include "vsdk/toolkit/environment/geometry/element/SignedDistanceQuality.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryDistanceStatus.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacement.h"
 class RayQueryWorkspace;
@@ -162,11 +163,29 @@ public:
         RayQueryWorkspace* workspaceRef) const;
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const = 0;
+    /** `Geometry::doSignedDistanceInformation` of the solid of this body */
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doSignedDistanceInformation(const Ray& ray, double t, RayHit* outDataRef) const
+    {
+        doExtraInformation(ray, t, outDataRef);
+    }
     virtual RayCrossingSupport emitRayCrossings(
         const Ray&, const RayCrossingQuery&, RayCrossingSink&) const;
     // Zero tolerance classifies the mapped local point. Positive world-space
     // tolerance uses the certified classification below.
     virtual GeometryContainment classifyPoint(const Vector3Dd& point, double distanceTolerance) const;
+    /**
+    `Geometry::signedDistance` of the solid of this body, for a point and a
+    distance in the parent coordinates. `Unsupported` and NaN by default.
+    */
+    virtual SignedDistanceQuality getSignedDistanceQuality() const;
+    virtual double signedDistance(const Vector3Dd& point) const;
+    /** @return `Geometry::isSignedDistanceConvex` for this body; false by default */
+    virtual bool isSignedDistanceConvex() const;
+    /** @return `Geometry::getSignedDistanceSpread` for this body; 1 by default */
+    virtual double getSignedDistanceSpread() const;
+    /** `Geometry::signedAdvance` for this body, with a ray in the parent coordinates; NaN by default */
+    virtual double signedAdvance(const Ray& ray, double t, double length) const;
     // Numerical estimate for placed spheres; estimatedError is not certified.
     // On failure both output arguments remain unchanged.
     virtual GeometryDistanceStatus estimateBoundaryDistance(const Vector3Dd& point,

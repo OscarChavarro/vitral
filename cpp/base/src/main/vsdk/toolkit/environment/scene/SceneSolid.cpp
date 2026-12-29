@@ -469,3 +469,11 @@ void SceneSolid::setGeometryReference(Geometry* gRef)
     geometryTestsBounds = SurfaceRayIntersection::testsBounds(geometry);
     markModified();
 }
+
+SignedDistanceQuality SceneSolid::getSignedDistanceQuality() const { return SignedDistanceQuality::Unsupported; }
+
+double SceneSolid::signedDistance(const Vector3Dd&) const { return java::Double::NaN; }
+
+bool SceneSolid::isSignedDistanceConvex() const { return false; }
+double SceneSolid::getSignedDistanceSpread() const { return 1; }
+double SceneSolid::signedAdvance(const Ray&, double, double) const { return java::Double::NaN; }

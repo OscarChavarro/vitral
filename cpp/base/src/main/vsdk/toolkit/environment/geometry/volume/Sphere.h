@@ -1,13 +1,14 @@
 #ifndef __SPHERE__
 #define __SPHERE__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include <cmath>
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 class Ray;
 class RayHit;
 class PolyhedralBoundedSolid;
 
-class Sphere : public Solid {
+class Sphere : public Solid, public IntervalField {
 private:
     double radius;
     double radiusSquared;
@@ -65,6 +66,25 @@ public:
     /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override { return true; }
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    void sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+        double& outValue, double& outLowestSlope, double& outHighestSlope) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
+    FloatingInterval encloseField(const FloatingInterval& x, const FloatingInterval& y,
+        const FloatingInterval& z) const override;
+    bool encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y, const FloatingInterval& z,
+        FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const override;
     double getRadius() const;
     // Borrowed reference to this object's intrinsic radius; valid while it lives.
     const double& getRadiusReference() const { return radius; }

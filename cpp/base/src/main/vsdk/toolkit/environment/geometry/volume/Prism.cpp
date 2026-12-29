@@ -6,6 +6,7 @@
 
 #include <cmath>
 
+#include "vsdk/toolkit/environment/geometry/volume/PlanarDistance.h"
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
@@ -23,7 +24,7 @@
 //= Construction and parameters ==========================================
 
 Prism::Prism(int numberOfSides, double circumradius, double height) :
-    height(height), validBase(false), minX(0), minY(0), maxX(0), maxY(0)
+    height(height), validBase(false), convexBase(false), minX(0), minY(0), maxX(0), maxY(0)
 {
     int n = numberOfSides < 3 ? 3 : numberOfSides;
     java::ArrayList<Vector2Dd> polygon;
@@ -37,7 +38,7 @@ Prism::Prism(int numberOfSides, double circumradius, double height) :
 }
 
 Prism::Prism(const java::ArrayList<Vector2Dd>& base, double height) :
-    height(height), validBase(false), minX(0), minY(0), maxX(0), maxY(0)
+    height(height), validBase(false), convexBase(false), minX(0), minY(0), maxX(0), maxY(0)
 {
     setBase(base);
     addControlSpecifications();
@@ -204,6 +205,7 @@ Prism::updateBaseCache()
 {
     long int n = base.size();
     validBase = n >= 3;
+    convexBase = false;
     minX = minY = java::Double::POSITIVE_INFINITY;
     maxX = maxY = java::Double::NEGATIVE_INFINITY;
     for ( long int i = 0; i < n; i++ ) {
@@ -264,6 +266,13 @@ Prism::updateBaseCache()
                 break;
             }
         }
+    }
+    convexBase = validBase;
+    for ( long int i = 0; i < n && convexBase; i++ ) {
+        const Vector2Dd& a = base.get(i);
+        const Vector2Dd& b = base.get((i + 1) % n);
+        const Vector2Dd& c = base.get((i + 2) % n);
+        convexBase = cross(b.x() - a.x(), b.y() - a.y(), c.x() - b.x(), c.y() - b.y()) >= 0;
     }
 }
 
@@ -979,3 +988,17 @@ Prism::buildPolyhedralBoundedSolid()
         solid, solid->findFace(1), t);
     return solid;
 }
+
+SignedDistanceQuality Prism::getSignedDistanceQuality() const
+{
+    return hasValidParameters() ? SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+double Prism::signedDistance(const Vector3Dd& point) const
+{
+    int edge;
+    const double toWalls = distanceToBaseBoundary(point.x(), point.y(), edge);
+    return PlanarDistance::swept(classifyBasePoint(point.x(), point.y()) > 0 ? -toWalls : toWalls, point.z(), height);
+}
+
+bool Prism::isSignedDistanceConvex() const { return convexBase; }

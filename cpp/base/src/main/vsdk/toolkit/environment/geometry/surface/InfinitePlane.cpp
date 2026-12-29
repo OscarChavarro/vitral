@@ -1,3 +1,4 @@
+#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
 #include <cmath>
 
 #include "java/lang/String.h"
@@ -328,4 +329,46 @@ QuadMesh* InfinitePlane::exportToQuadMesh(const Vector3Dd& near, double size,
         }
     }
     return mesh;
+}
+
+SignedDistanceQuality InfinitePlane::getSignedDistanceQuality() const
+{
+    const double length = Vector3Dd(a, b, c).length();
+    return length > 0 && java::Double::isFinite(length) && java::Double::isFinite(d) ?
+        SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+double InfinitePlane::signedDistance(const Vector3Dd& point) const
+{
+    return pointDistance(point) / Vector3Dd(a, b, c).length();
+}
+
+double InfinitePlane::fieldAt(const Vector3Dd& point) const { return signedDistance(point); }
+Vector3Dd InfinitePlane::fieldGradientAt(const Vector3Dd&) const { return Vector3Dd(a, b, c).normalized(); }
+double InfinitePlane::lipschitzConstant(const Vector3Dd&, double) const { return 1; }
+double InfinitePlane::gradientLipschitzConstant(const Vector3Dd&, double) const { return 0; }
+
+FloatingInterval InfinitePlane::encloseField(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z) const
+{
+    FloatingInterval gx;
+    FloatingInterval gy;
+    FloatingInterval gz;
+    if ( !encloseFieldGradient(x, y, z, gx, gy, gz) ) {
+        return FloatingInterval();
+    }
+    const FloatingInterval length = FloatingInterval::exact(a).square().add(FloatingInterval::exact(b).square()).add(
+        FloatingInterval::exact(c).square()).squareRoot();
+    return FloatingInterval::exact(a).multiply(x).add(FloatingInterval::exact(b).multiply(y)).add(
+        FloatingInterval::exact(c).multiply(z)).add(FloatingInterval::exact(d)).divide(length);
+}
+bool InfinitePlane::encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z, FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const
+{
+    const FloatingInterval length = FloatingInterval::exact(a).square().add(FloatingInterval::exact(b).square()).add(
+        FloatingInterval::exact(c).square()).squareRoot();
+    gx = FloatingInterval::exact(a).divide(length);
+    gy = FloatingInterval::exact(b).divide(length);
+    gz = FloatingInterval::exact(c).divide(length);
+    return x.isValid() && y.isValid() && z.isValid() && gx.isValid() && gy.isValid() && gz.isValid();
 }

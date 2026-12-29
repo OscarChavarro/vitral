@@ -45,6 +45,8 @@ private:
     double height;
     /// Cached from the base: true when it is a simple polygon of non-zero area
     bool validBase;
+    /// Cached from the base: true when it is a valid convex polygon
+    bool convexBase;
     double minX;
     double minY;
     double maxX;
@@ -229,6 +231,9 @@ public:
 
     /** Finite bounds: the box of the base, and 0 <= z <= height. */
     void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
     /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const override;
 

@@ -8,6 +8,7 @@ class Ray;
 class RayHit;
 class Matrix4x4d;
 class PolyhedralBoundedSolid;
+class VoxelDistanceField;
 
 class VoxelVolume : public Solid {
 
@@ -32,6 +33,9 @@ private:
     int ySize;
     int zSize;
     int threshold;
+    /// OWN: deleted in `VoxelVolume::discardDistanceField`; null until `prepareSignedDistance`, and
+    /// after a change of the voxels.
+    VoxelDistanceField* distanceField;
     // Allocates the voxels of the slices (not owned)
     /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
     /// object; never deleted here.
@@ -49,6 +53,7 @@ private:
         int side;
     };
 
+    void discardDistanceField();
     bool traceFirstFilledVoxel(const Ray& ray, VoxelFaceHit& outHit) const;
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
     static void fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
@@ -126,6 +131,21 @@ public:
     virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
     virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
+
+    /** @return the field of the last `prepareSignedDistance`, or null */
+    /// BORROW (return): attribute `distanceField`; never deleted by the caller.
+    const VoxelDistanceField* getVoxelDistanceField() const override { return distanceField; }
+
+    /**
+    The distance of `VoxelDistanceField`, whose surface smooths the voxels. The
+    ray intersections above are with the faces of the voxels instead.
+    `Unsupported` until `prepareSignedDistance`, and after a change of a voxel.
+    */
+    virtual SignedDistanceQuality getSignedDistanceQuality() const override;
+    virtual double signedDistance(const Vector3Dd& point) const override;
+    virtual void prepareSignedDistance() override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doSignedDistanceInformation(const Ray& ray, double t, RayHit* outHitRef) const override;
 
     /// BORROW: `minmaxRef`: valid during the call; never deleted here.
     static Matrix4x4d getTransformFromVoxelFrameToMinMax(const double minmaxRef[6]);

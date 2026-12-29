@@ -917,6 +917,8 @@ TEST(GeometryTest, given_aGeometryWithoutQueries_when_asked_then_nothingIsSuppor
     EXPECT_EQ(GeometryContainment::Unsupported, base.classifyPoint(Vector3Dd(), 0));
     EXPECT_EQ(GeometryContainment::Unsupported, base.classifyPointCertified(Vector3Dd(), 0));
     EXPECT_EQ(GeometryContainment::Unsupported, base.classifyBoxCertified(Vector3Dd(), Vector3Dd(1, 1, 1)));
+    EXPECT_EQ(SignedDistanceQuality::Unsupported, base.getSignedDistanceQuality());
+    EXPECT_TRUE(java::Double::isNaN(base.signedDistance(Vector3Dd(1, 2, 3))));
     EXPECT_FALSE(base.doIntersectionFirstHit(ray, &hit, &workspace));
     EXPECT_EQ(nullptr, base.copyGeometry());
     EXPECT_EQ(0, geometry.computeQuantitativeInvisibility(Vector3Dd(), Vector3Dd(1, 0, 0)));

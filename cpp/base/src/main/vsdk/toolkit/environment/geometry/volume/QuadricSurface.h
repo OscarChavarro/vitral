@@ -1,6 +1,12 @@
+//= References:                                                             =
+//= [KALR1989] Kalra, Devendra and Barr, Alan H. "Guaranteed Ray            =
+//=     Intersections with Implicit Surfaces", Computer Graphics 23(3),     =
+//=     SIGGRAPH '89 Proceedings, 1989.                                     =
+//=     PDF: doc/references/[KALR1989]_*.pdf                                =
 #ifndef __QUADRIC_SURFACE__
 #define __QUADRIC_SURFACE__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/numerics/FloatingInterval.h"
@@ -8,7 +14,7 @@ class PolyhedralBoundedSolid;
 
 // F(x,y,z) = square dot (x*x,y*y,z*z) + mixed dot (xy,xz,yz)
 //              + linear dot (x,y,z) + constant; the solid is F <= 0.
-class QuadricSurface : public Solid {
+class QuadricSurface : public Solid, public IntervalField {
 private:
     Vector3Dd square;
     Vector3Dd mixed;
@@ -88,6 +94,26 @@ public:
         return true;
     }
     void getBounds(GeometryBounds& result) const override;
+
+    /** `Bound` with finite coefficients */
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    void sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+        double& outValue, double& outLowestSlope, double& outHighestSlope) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
+    FloatingInterval encloseField(const FloatingInterval& x, const FloatingInterval& y,
+        const FloatingInterval& z) const override;
+    bool encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y, const FloatingInterval& z,
+        FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const override;
     GeometryContainment classifyPoint(const Vector3Dd& point, double tolerance) const override;
     // Sign enclosures of F over the ball's bounding box prove Inside/Outside;
     // Boundary requires two certified points of opposite sign within the ball.

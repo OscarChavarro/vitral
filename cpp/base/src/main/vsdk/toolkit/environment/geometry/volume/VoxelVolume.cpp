@@ -6,6 +6,11 @@
 //=     Algorithm for Ray Tracing", Eurographics '87, 1987.                 =
 //= [SNYD1987] Snyder, John. Barr, Alan. "Ray Tracing Complex Models       =
 //=     Containing Surface Tessellations", SIGGRAPH '87, p. 119-128, 1987.  =
+//= [FRIS2000] Frisken, Sarah F., Perry, Ronald N., Rockwood, Alyn P. and   =
+//=     Jones, Thouis R. "Adaptively Sampled Distance Fields: A General     =
+//=     Representation of Shape for Computer Graphics", SIGGRAPH 2000       =
+//=     Proceedings, 2000.                                                  =
+//=     PDF: doc/references/[FRIS2000]_*.pdf                                =
 
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
@@ -20,16 +25,19 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/geometry/volume/VoxelDistanceField.h"
 #include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.h"
 const double VoxelVolume::PARALLEL_EPSILON = 1.0e-12;
 
 VoxelVolume::VoxelVolume()
     : data(nullptr), xSize(0), ySize(0), zSize(0), threshold(DEFAULT_THRESHOLD),
+    distanceField(nullptr),
     arrayAllocatorRef(HeapArrayAllocator::getInstance())
 {}
 
 VoxelVolume::~VoxelVolume() {
+    discardDistanceField();
     if (data != nullptr) {
         for (int z = 0; z < zSize; z++) {
             delete data[z];
@@ -50,6 +58,7 @@ int VoxelVolume::getThreshold() const
 void VoxelVolume::setThreshold(int threshold)
 {
     this->threshold = threshold;
+    discardDistanceField();
 }
 
 bool VoxelVolume::isFilled(int x, int y, int z) const
@@ -84,11 +93,12 @@ int VoxelVolume::getSizeInBytes() const
             size += POINTER_SIZE_IN_BYTES + data[z]->getSizeInBytes();
         }
     }
-    return size;
+    return size + (distanceField != nullptr ? distanceField->getSizeInBytes() : 0);
 }
 
 bool VoxelVolume::init(int xs, int ys, int zs) {
     if (xs <= 0 || ys <= 0 || zs <= 0) return false;
+    discardDistanceField();
 
     if (data != nullptr) {
         for (int z = 0; z < zSize; z++) delete data[z];
@@ -117,6 +127,7 @@ void VoxelVolume::putVoxel(int x, int y, int z, char val) {
     if (data == nullptr) return;
     if (x < 0 || x >= xSize || y < 0 || y >= ySize || z < 0 || z >= zSize) return;
     data[z]->putPixel(x, y, val);
+    if (distanceField != nullptr) discardDistanceField();
 }
 
 int VoxelVolume::getVoxel(int x, int y, int z) const {
@@ -401,6 +412,59 @@ void VoxelVolume::fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
     }
     if ( outDataRef->needsTangent() ) {
         outDataRef->setTangent(Vector3Dd(tangent[0], tangent[1], tangent[2]));
+    }
+}
+
+void VoxelVolume::discardDistanceField()
+{
+    delete distanceField;
+    distanceField = nullptr;
+}
+
+SignedDistanceQuality VoxelVolume::getSignedDistanceQuality() const
+{
+    return distanceField != nullptr ? SignedDistanceQuality::Bound : SignedDistanceQuality::Unsupported;
+}
+
+double VoxelVolume::signedDistance(const Vector3Dd& point) const
+{
+    return distanceField != nullptr ? distanceField->signedDistance(point) : java::Double::NaN;
+}
+
+void VoxelVolume::prepareSignedDistance()
+{
+    if ( distanceField == nullptr && data != nullptr ) {
+        distanceField = new VoxelDistanceField(*this);
+    }
+}
+
+/**
+The normal is that of [HANS2022], section 3.2, continuous across the cells. The texture coordinates and the tangent are those of the face of a
+voxel with the nearest direction.
+*/
+void VoxelVolume::doSignedDistanceInformation(const Ray& ray, double t, RayHit* outHitRef) const
+{
+    if ( distanceField == nullptr || outHitRef == nullptr ) {
+        return;
+    }
+    const Vector3Dd gradient = distanceField->normalAt(ray.getOrigin().add(ray.getDirection().multiply(t)));
+    const double length = gradient.length();
+    const Vector3Dd normal = length > 0 ? gradient.normalized() : ray.getDirection().multiply(-1).normalized();
+    const double components[3] = {normal.x(), normal.y(), normal.z()};
+    VoxelFaceHit face = {t, 0, 1};
+    for ( int axis = 1; axis < 3; axis++ ) {
+        if ( java::Math::abs(components[axis]) > java::Math::abs(components[face.axis]) ) {
+            face.axis = axis;
+        }
+    }
+    face.side = components[face.axis] < 0 ? -1 : 1;
+    fillSurfaceData(ray, face, outHitRef);
+    if ( outHitRef->needsNormal() ) {
+        outHitRef->setNormal(normal);
+    }
+    if ( outHitRef->needsTangent() ) {
+        const Vector3Dd tangent = outHitRef->getTangent();
+        outHitRef->setTangent(tangent.subtract(normal.multiply(normal.dotProduct(tangent))).normalized());
     }
 }
 

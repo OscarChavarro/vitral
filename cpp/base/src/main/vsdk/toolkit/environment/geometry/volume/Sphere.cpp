@@ -509,3 +509,51 @@ RayFirstHitStatus Sphere::queryFirstHit(const Ray& ray, const RayCrossingQuery& 
     }
     return RayFirstHitStatus::Hit;
 }
+
+SignedDistanceQuality Sphere::getSignedDistanceQuality() const
+{
+    return java::Double::isFinite(radius) && radius > 0 ? SignedDistanceQuality::Exact : SignedDistanceQuality::Unsupported;
+}
+
+double Sphere::signedDistance(const Vector3Dd& point) const { return point.length() - radius; }
+
+// x^2 - r^2 and not the distance: the gradient of the distance has no bound at the center
+double Sphere::fieldAt(const Vector3Dd& point) const { return point.dotProduct(point) - radius * radius; }
+Vector3Dd Sphere::fieldGradientAt(const Vector3Dd& point) const { return point.multiply(2); }
+double Sphere::lipschitzConstant(const Vector3Dd& center, double ballRadius) const
+{
+    return 2 * (center.length() + ballRadius);
+}
+double Sphere::gradientLipschitzConstant(const Vector3Dd&, double) const { return 2; }
+
+FloatingInterval Sphere::encloseField(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z) const
+{
+    return x.square().add(y.square()).add(z.square()).subtract(FloatingInterval::exact(radius).square());
+}
+bool Sphere::encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y, const FloatingInterval& z,
+    FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const
+{
+    gx = x.add(x);
+    gy = y.add(y);
+    gz = z.add(z);
+    return gx.isValid() && gy.isValid() && gz.isValid();
+}
+
+/**
+The distance, and not the field: far away its slope says more. The slope is the
+cosine between the ray and the radius, which only grows along the ray
+([GALI2020], section 4.1, figure 6).
+*/
+void Sphere::sampleSegment(const Vector3Dd& origin, const Vector3Dd& direction, double t, double length,
+    double& outValue, double& outLowestSlope, double& outHighestSlope) const
+{
+    const Vector3Dd first = origin.add(direction.multiply(t));
+    const Vector3Dd last = origin.add(direction.multiply(t + length));
+    const double firstDistance = first.length();
+    const double lastDistance = last.length();
+    const double speed = direction.length();
+    outValue = firstDistance - radius;
+    outLowestSlope = firstDistance > 0 ? first.dotProduct(direction) / firstDistance : -speed;
+    outHighestSlope = lastDistance > 0 ? last.dotProduct(direction) / lastDistance : speed;
+}

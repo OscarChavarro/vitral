@@ -241,3 +241,40 @@ PolyhedralBoundedSolid* PlanarHalfSpace::exportToPolyhedralBoundedSolid(
     }
     return solid;
 }
+
+SignedDistanceQuality PlanarHalfSpace::getSignedDistanceQuality() const { return plane.getSignedDistanceQuality(); }
+
+double PlanarHalfSpace::signedDistance(const Vector3Dd& point) const { return plane.signedDistance(point); }
+
+double PlanarHalfSpace::fieldAt(const Vector3Dd& point) const { return signedDistance(point); }
+Vector3Dd PlanarHalfSpace::fieldGradientAt(const Vector3Dd&) const
+{
+    return Vector3Dd(plane.getA(), plane.getB(), plane.getC()).normalized();
+}
+double PlanarHalfSpace::lipschitzConstant(const Vector3Dd&, double) const { return 1; }
+double PlanarHalfSpace::gradientLipschitzConstant(const Vector3Dd&, double) const { return 0; }
+
+FloatingInterval PlanarHalfSpace::encloseField(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z) const
+{
+    FloatingInterval gx;
+    FloatingInterval gy;
+    FloatingInterval gz;
+    if ( !encloseFieldGradient(x, y, z, gx, gy, gz) ) {
+        return FloatingInterval();
+    }
+    const FloatingInterval length = FloatingInterval::exact(plane.getA()).square().add(FloatingInterval::exact(plane.getB()).square()).add(
+        FloatingInterval::exact(plane.getC()).square()).squareRoot();
+    return FloatingInterval::exact(plane.getA()).multiply(x).add(FloatingInterval::exact(plane.getB()).multiply(y)).add(
+        FloatingInterval::exact(plane.getC()).multiply(z)).add(FloatingInterval::exact(plane.getD())).divide(length);
+}
+bool PlanarHalfSpace::encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y,
+    const FloatingInterval& z, FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const
+{
+    const FloatingInterval length = FloatingInterval::exact(plane.getA()).square().add(FloatingInterval::exact(plane.getB()).square()).add(
+        FloatingInterval::exact(plane.getC()).square()).squareRoot();
+    gx = FloatingInterval::exact(plane.getA()).divide(length);
+    gy = FloatingInterval::exact(plane.getB()).divide(length);
+    gz = FloatingInterval::exact(plane.getC()).divide(length);
+    return x.isValid() && y.isValid() && z.isValid() && gx.isValid() && gy.isValid() && gz.isValid();
+}

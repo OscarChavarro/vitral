@@ -243,6 +243,9 @@ public:
     virtual double* getMinMax() const override;
     // Finite solid bounds: |x|,|y| <= max radius and 0 <= z <= height.
     void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override;
 
     /**
     @return a new boundary representation of the cone with the default

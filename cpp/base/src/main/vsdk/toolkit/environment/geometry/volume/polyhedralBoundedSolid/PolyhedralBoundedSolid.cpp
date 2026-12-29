@@ -17,6 +17,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicates.h"
+#include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralDistanceField.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
@@ -159,12 +160,14 @@ PolyhedralBoundedSolid::PolyhedralBoundedSolid()
       queryPlaneCache(0),
       queryFaceAabb(0),
       queryNumericContext(0),
-      queryFaceCount(0)
+      queryFaceCount(0),
+      distanceField(0)
 {
 }
 
 PolyhedralBoundedSolid::~PolyhedralBoundedSolid()
 {
+    delete distanceField;
     clearVisibilityQueryCache();
     for (long int i = 0; i < polygonsList.size(); ++i) delete polygonsList.get(i);
     for (long int i = 0; i < edgesList.size(); ++i) delete edgesList.get(i);
@@ -471,6 +474,44 @@ double* PolyhedralBoundedSolid::getMinMax() const
     minMax[4] = maxY;
     minMax[5] = maxZ;
     return minMax;
+}
+
+void PolyhedralBoundedSolid::prepareSignedDistance()
+{
+    if ( distanceField == 0 || !distanceField->describes(*this) ) {
+        delete distanceField;
+        distanceField = 0;
+        distanceField = new PolyhedralDistanceField(*this);
+    }
+}
+
+SignedDistanceQuality PolyhedralBoundedSolid::getSignedDistanceQuality() const
+{
+    return distanceField != 0 && distanceField->isClosed() ? SignedDistanceQuality::Exact :
+        SignedDistanceQuality::Unsupported;
+}
+
+double PolyhedralBoundedSolid::signedDistance(const Vector3Dd& point) const
+{
+    return distanceField != 0 ? distanceField->signedDistance(point) : java::Double::NaN;
+}
+
+bool PolyhedralBoundedSolid::isSignedDistanceConvex() const
+{
+    return distanceField != 0 && distanceField->isConvex();
+}
+
+/**
+The data of `doExtraInformation`, for the nearest face to the point instead of
+the first one of the ray, which can be the one that the ray leaves.
+*/
+void PolyhedralBoundedSolid::doSignedDistanceInformation(const Ray& ray, double t, RayHit* outHitRef) const
+{
+    if ( distanceField == 0 || outHitRef == 0 ) {
+        return;
+    }
+    const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
+    InfinitePlane(distanceField->normalAt(point, ray.getDirection()), point).doExtraInformation(ray, t, outHitRef);
 }
 
 bool PolyhedralBoundedSolid::isValid() const { return modelIsValid; }

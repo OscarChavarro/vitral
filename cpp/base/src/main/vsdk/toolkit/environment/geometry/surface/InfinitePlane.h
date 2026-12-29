@@ -1,6 +1,7 @@
 #ifndef __INFINITE_PLANE__
 #define __INFINITE_PLANE__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include "java/lang/Double.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/environment/geometry/surface/HalfSpace.h"
@@ -8,7 +9,7 @@ class QuadMesh;
 class Ray;
 class RayHit;
 
-class InfinitePlane : public HalfSpace {
+class InfinitePlane : public HalfSpace, public IntervalField {
 private:
     // Plane equation ax + by + cz + d = 0.
     double a;
@@ -29,6 +30,24 @@ public:
     /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override { return new InfinitePlane(*this); }
     void getBounds(GeometryBounds& result) const override;
+    /** The plane bounds the half-space n.p + d <= 0: its points have a negative distance */
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    bool isSignedDistanceConvex() const override { return true; }
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
+    FloatingInterval encloseField(const FloatingInterval& x, const FloatingInterval& y,
+        const FloatingInterval& z) const override;
+    bool encloseFieldGradient(const FloatingInterval& x, const FloatingInterval& y, const FloatingInterval& z,
+        FloatingInterval& gx, FloatingInterval& gy, FloatingInterval& gz) const override;
     RayCrossingSupport emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const override;
     /// BORROW: `hitRef`: valid during the call; never deleted here.

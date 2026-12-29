@@ -510,6 +510,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/Torus.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Tube.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Prism.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/VoxelCellSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/VoxelDistanceField.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/VoxelVolume.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.cpp
@@ -520,6 +522,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidPredicates.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralDistanceField.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditing.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidRepair.cpp
@@ -572,6 +575,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/raytracing/RasterTileGenerator.cpp
     src/main/vsdk/toolkit/render/raytracing/SimpleRaytracer.cpp
     src/main/vsdk/toolkit/render/raytracing/SnellRefraction.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/LipschitzField.cpp
     src/main/vsdk/toolkit/render/AutoStereogramGenerator.cpp
     src/main/vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.cpp
     src/main/vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.cpp
@@ -1940,6 +1944,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
     src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
     src/test/vsdk/toolkit/render/raytracing/SceneIntersectorRenderTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/IntervalFieldTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/LipschitzFieldTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/SignedDistanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
     src/test/vsdk/toolkit/render/illumination/ConstantAmbientProviderTest.cpp

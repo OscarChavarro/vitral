@@ -85,9 +85,12 @@ class PreparedSimpleScene {
     @param hitRay the traced ray, with the distance of the hit
     @param detailMask data to compute (`RayHit::DETAIL_*`)
     @param outHitRef receives the data, with a material index of this scene
+    @param ofSignedDistance true for a hit on the surface that
+    `Geometry::signedDistance` describes
     */
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
-    void resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask, RayHit* outHitRef) const;
+    void resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask, RayHit* outHitRef,
+        bool ofSignedDistance = false) const;
 
     /**
     Fraction of the light that crosses the bodies found between two distances

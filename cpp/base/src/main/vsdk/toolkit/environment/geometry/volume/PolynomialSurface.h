@@ -1,6 +1,12 @@
+//= References:                                                             =
+//= [KALR1989] Kalra, Devendra and Barr, Alan H. "Guaranteed Ray            =
+//=     Intersections with Implicit Surfaces", Computer Graphics 23(3),     =
+//=     SIGGRAPH '89 Proceedings, 1989.                                     =
+//=     PDF: doc/references/[KALR1989]_*.pdf                                =
 #ifndef __POLYNOMIAL_SURFACE__
 #define __POLYNOMIAL_SURFACE__
 
+#include "vsdk/toolkit/environment/geometry/element/IntervalField.h"
 #include "vsdk/toolkit/environment/geometry/volume/ImplicitSolid.h"
 
 // Implicit solid F(x,y,z) < 0 of a polynomial of order 2 to 7 in x, y and z.
@@ -10,7 +16,7 @@
 // indices and powers. Ray roots come from the Sturm-sequence solver, or for
 // quartics from the closed-form solver unless Sturm sequences are requested.
 // The surface is generally unbounded; bound it by composition when needed.
-class PolynomialSurface : public ImplicitSolid {
+class PolynomialSurface : public ImplicitSolid, public IntervalField {
 public:
     static constexpr int MINIMUM_ORDER = 2;
     static constexpr int MAXIMUM_ORDER = 7;
@@ -39,6 +45,7 @@ private:
         double minimumDistance, double* depthsRef) const;
     Vector3Dd quarticGradient(const Vector3Dd& point) const;
     static FloatingInterval power(const FloatingInterval& value, int exponent);
+    void boundDerivatives(const Vector3Dd& center, double radius, double& gradient, double& hessian) const;
 public:
     // All coefficients start at zero. Throws java::IllegalArgumentException
     // for an order outside [MINIMUM_ORDER, MAXIMUM_ORDER].
@@ -88,5 +95,20 @@ public:
     bool findRayRoots(const Vector3Dd& origin, const Vector3Dd& unitDirection,
         double maximumDistance, java::ArrayList<double>& distances) const override;
     void getBounds(GeometryBounds& result) const override;
+
+    /** `Bound` with finite coefficients */
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
+    double getSignedDistanceSpread() const override { return DISTANCE_SPREAD; }
+
+    // Bounds of the field, see `LipschitzField` and `IntervalField`
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const LipschitzField* getLipschitzField() const override { return this; }
+    double fieldAt(const Vector3Dd& point) const override;
+    Vector3Dd fieldGradientAt(const Vector3Dd& point) const override;
+    double lipschitzConstant(const Vector3Dd& center, double radius) const override;
+    double gradientLipschitzConstant(const Vector3Dd& center, double radius) const override;
+    /// BORROW (return): this geometry; never deleted by the caller.
+    const IntervalField* getIntervalField() const override { return this; }
 };
 #endif

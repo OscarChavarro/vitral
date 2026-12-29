@@ -1,5 +1,12 @@
+//= References:                                                             =
+//= [HART1996a] Hart, John C. "Sphere Tracing: A Geometric Method for the   =
+//=     Antialiased Ray Tracing of Implicit Surfaces", The Visual           =
+//=     Computer 12, 1996.                                                  =
+//=     PDF: doc/references/[HART1996a]_*.pdf                               =
+
 #include <cmath>
 
+#include "vsdk/toolkit/environment/geometry/volume/PlanarDistance.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
@@ -224,4 +231,30 @@ PolyhedralBoundedSolid* Arrow::buildPolyhedralBoundedSolid(
         Vector3Dd(0.0, 0.0, baseLength + headLength));
 
     return solid;
+}
+
+SignedDistanceQuality Arrow::getSignedDistanceQuality() const
+{
+    return baseLength > 0 && headLength > 0 && baseRadius > 0 && headRadius > 0 ? SignedDistanceQuality::Exact :
+        SignedDistanceQuality::Unsupported;
+}
+
+/**
+The outline of both parts in the plane of the axis and the point. The minimum
+of the distances of the parts would be zero also where they touch, inside the
+arrow, and a bound there ([HART1996a], section 2.5).
+*/
+double Arrow::signedDistance(const Vector3Dd& point) const
+{
+    const double z = point.z();
+    const double rho = java::Math::sqrt(point.x() * point.x() + point.y() * point.y());
+    const double tip = baseLength + headLength;
+    const double distance = java::Math::min(
+        java::Math::min(PlanarDistance::toSegment(rho, z, 0, 0, baseRadius, 0),
+            PlanarDistance::toSegment(rho, z, baseRadius, 0, baseRadius, baseLength)),
+        java::Math::min(PlanarDistance::toSegment(rho, z, baseRadius, baseLength, headRadius, baseLength),
+            PlanarDistance::toSegment(rho, z, headRadius, baseLength, 0, tip)));
+    const bool inside = (z > 0 && z <= baseLength && rho < baseRadius) ||
+        (z >= baseLength && z < tip && rho < headRadius * (tip - z) / headLength);
+    return inside ? -distance : distance;
 }

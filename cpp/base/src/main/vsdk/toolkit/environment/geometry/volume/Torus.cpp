@@ -1,3 +1,9 @@
+//= References:                                                             =
+//= [HART1996a] Hart, John C. "Sphere Tracing: A Geometric Method for the   =
+//=     Antialiased Ray Tracing of Implicit Surfaces", The Visual           =
+//=     Computer 12, 1996.                                                  =
+//=     PDF: doc/references/[HART1996a]_*.pdf                               =
+
 #include "java/lang/Math.h"
 #include <cmath>
 
@@ -320,4 +326,20 @@ double* Torus::getMinMax() const {
     m[0] = -ext; m[1] = -ext; m[2] = -minorRadius;
     m[3] =  ext; m[4] =  ext; m[5] =  minorRadius;
     return m;
+}
+
+// The inner sheet of a torus that crosses itself is inside the solid, so there the distance is a bound
+SignedDistanceQuality Torus::getSignedDistanceQuality() const
+{
+    if ( !(majorRadius >= 0) || !(minorRadius > 0) ) {
+        return SignedDistanceQuality::Unsupported;
+    }
+    return majorRadius >= minorRadius ? SignedDistanceQuality::Exact : SignedDistanceQuality::Bound;
+}
+
+/** [HART1996a], appendix A, equation 27 */
+double Torus::signedDistance(const Vector3Dd& point) const
+{
+    const double toCircle = java::Math::sqrt(point.x() * point.x() + point.y() * point.y()) - majorRadius;
+    return java::Math::sqrt(toCircle * toCircle + point.z() * point.z()) - minorRadius;
 }

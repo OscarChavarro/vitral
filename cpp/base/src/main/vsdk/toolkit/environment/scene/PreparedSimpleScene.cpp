@@ -298,7 +298,7 @@ bool PreparedSimpleScene::closestHit(const Ray& ray, double minimumDistance, Ray
 }
 
 void PreparedSimpleScene::resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask,
-    RayHit* outHitRef) const
+    RayHit* outHitRef, bool ofSignedDistance) const
 {
     const int body = firstHit.getInstanceIndex();
     outHitRef->reset(detailMask);
@@ -307,7 +307,12 @@ void PreparedSimpleScene::resolveSurface(const Ray& hitRay, const RayHit& firstH
     outHitRef->setMeshIndex(firstHit.getMeshIndex());
     outHitRef->setTriangleIndex(firstHit.getTriangleIndex());
     if ( detailMask != RayHit::DETAIL_NONE ) {
-        bodies.get(body)->doExtraInformation(hitRay, hitRay.getT(), outHitRef);
+        if ( ofSignedDistance ) {
+            bodies.get(body)->doSignedDistanceInformation(hitRay, hitRay.getT(), outHitRef);
+        }
+        else {
+            bodies.get(body)->doExtraInformation(hitRay, hitRay.getT(), outHitRef);
+        }
         outHitRef->setRay(hitRay);
     }
     outHitRef->setInstanceIndex(body);

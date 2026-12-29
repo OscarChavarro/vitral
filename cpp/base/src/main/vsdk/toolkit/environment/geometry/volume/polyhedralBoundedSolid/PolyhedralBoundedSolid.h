@@ -9,6 +9,7 @@ class Ray;
 class RayHit;
 class Vector3Dd;
 class InfinitePlane;
+class PolyhedralDistanceField;
 class _PolyhedralBoundedSolidFace;
 class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidVertex;
@@ -51,6 +52,9 @@ private:
     /// OWN: deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`.
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext* queryNumericContext;
     int queryFaceCount;
+
+    /// OWN: deleted in the destructor and when `prepareSignedDistance` replaces it; null until then.
+    PolyhedralDistanceField* distanceField;
 
     /// BORROW: `faceRef`: valid during the call; never deleted here.
     void computeFaceAabb(_PolyhedralBoundedSolidFace* faceRef, int index);
@@ -124,6 +128,22 @@ public:
     virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const override;
+
+    /** @return the field of the last `prepareSignedDistance`, or null */
+    /// BORROW (return): attribute `distanceField`; never deleted by the caller.
+    const PolyhedralDistanceField* getDistanceField() const { return distanceField; }
+
+    /**
+    The distance of `PolyhedralDistanceField`, for the solid of the last
+    `prepareSignedDistance`: the faces, edges and vertices do not notify their
+    changes. `Unsupported` before it, and if the faces do not enclose a volume.
+    */
+    virtual SignedDistanceQuality getSignedDistanceQuality() const override;
+    virtual double signedDistance(const Vector3Dd& point) const override;
+    virtual bool isSignedDistanceConvex() const override;
+    virtual void prepareSignedDistance() override;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doSignedDistanceInformation(const Ray& ray, double t, RayHit* outHitRef) const override;
 
     bool isValid() const;
     void setValidationState(bool flag);

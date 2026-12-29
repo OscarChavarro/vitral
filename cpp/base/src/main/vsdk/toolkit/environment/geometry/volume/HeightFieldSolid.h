@@ -43,6 +43,8 @@ private:
     long blockRows;
     java::ArrayList<HeightFieldBlock> blocks;
     bool blocksValid;
+    /// Largest slope of the triangles, computed with the blocks
+    double steepestSlope;
 
     static double minValue(double x, double y) { return (x > y) ? y : x; }
     static double maxValue(double x, double y) { return (x < y) ? y : x; }
@@ -109,11 +111,14 @@ public:
     void setHeight(long x, long z, double height);
     const Vector3Dd& getMinimum() const { return minimum; }
     const Vector3Dd& getMaximum() const { return maximum; }
+    /** @return the largest slope of the triangles of the surface */
+    double getSteepestSlope() const { return steepestSlope; }
     void setBounds(const Vector3Dd& minimum, const Vector3Dd& maximum);
     // Grid, finite heights and an ordered box inside the grid domain.
     bool isValid() const;
     // Rebuilds the traversal blocks; heights below the box are counted at its
     // floor.
+    // They also give the slope that the signed distance needs.
     void updateBlocks();
     bool hasCurrentBlocks() const { return blocksValid; }
     // Interpolated height, NaN outside the grid.
@@ -133,6 +138,8 @@ public:
     /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const override;
     void getBounds(GeometryBounds& result) const override;
+    SignedDistanceQuality getSignedDistanceQuality() const override;
+    double signedDistance(const Vector3Dd& point) const override;
     GeometryContainment classifyPoint(const Vector3Dd& point, double tolerance) const override;
     GeometryContainment classifyPointCertified(const Vector3Dd& point, double tolerance) const override;
     GeometryContainment classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const override;
