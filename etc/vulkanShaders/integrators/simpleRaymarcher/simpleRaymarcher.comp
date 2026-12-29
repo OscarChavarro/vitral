@@ -1,0 +1,51 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+
+// variant: double DOUBLE_PRECISION
+// variant: rtx HARDWARE_RAYS
+// variant: rtx.double HARDWARE_RAYS DOUBLE_PRECISION
+#ifdef HARDWARE_RAYS
+#extension GL_EXT_ray_query : require
+#endif
+//
+// `SimpleRaymarcher`: the illumination model of `SimpleRaytracer` over the
+// bodies that raymarching finds with their signed distances.
+
+#include "geometry/geometryTables.glsl"
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(push_constant) uniform TileConstants {
+    ivec2 origin;
+    ivec2 size;
+    ivec2 imageSize;
+} tile;
+
+#include "sdf/raymarching.glsl"
+
+#define BODY_INTERSECT_CLOSEST bodyMarchClosest
+#define BODY_INTERSECT_ANY bodyMarchAny
+
+#include "integrators/simpleRaytracer/softwareQueries.glsl"
+
+// A ray that the step limit ended, and that found no body, has its hit where it
+// was nearest to one ([KEIN2014], section 3.2, see `sdf/raymarching.glsl`)
+bool marchClosestHit(rvec3 o, rvec3 d, real tMin, inout BodyHit hit)
+{
+    marchCandidateError = REAL_MAX;
+    if ( closestHit(o, d, tMin, hit) ) return true;
+    if ( marchCandidateError == REAL_MAX ) return false;
+    hit = marchCandidateHit;
+    return true;
+}
+
+#define closestHit marchClosestHit
+#include "integrators/simpleRaytracer/whitted.glsl"
+
+void main()
+{
+    ivec2 local = ivec2(gl_GlobalInvocationID.xy);
+    if ( any(greaterThanEqual(local, tile.size)) ) return;
+    ivec2 pixel = tile.origin + local;
+    writePixel(pixel, tile.imageSize, renderPixel(pixel, tile.imageSize));
+}

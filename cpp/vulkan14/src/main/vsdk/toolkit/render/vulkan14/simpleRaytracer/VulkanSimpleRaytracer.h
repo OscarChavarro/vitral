@@ -56,14 +56,15 @@ class VulkanSimpleRaytracer : private VulkanRowRecorder {
     bool pipelineCreated;
     bool pipelineWithHardware;
     bool pipelineWithDoubles;
+    bool pipelineWithRayQueries;
     int pipelineCsgBodies;
     uint32_t pipelineGeometryTypes;
+    uint32_t pipelineVariant;
     bool ready;
     double preparationTime;
     double uploadTime;
     double traceTime;
 
-    bool isHardwareUsed() const;
     bool ensurePipeline();
     bool createPipeline();
     template <class T>
@@ -76,6 +77,38 @@ class VulkanSimpleRaytracer : private VulkanRowRecorder {
     bool readDepth(
         const CameraSnapshot &camera, DepthBufferMode depthMode, ZBuffer &outDepth);
     void destroyBuffer(VulkanBufferResource &buffer);
+
+  protected:
+    //- What a renderer with other rays over the same tables changes ---------
+
+    virtual bool isHardwareUsed() const;
+    /**
+    Fills the tables of the geometry.
+    @param snapshot prepared
+    @return false when the scene has something that cannot be rendered
+    */
+    virtual bool prepareGeometry(SimpleSceneSnapshot &snapshot,
+        const RendererConfiguration &configuration, VulkanPreparedScene &outScene);
+    /** Before the snapshot is prepared */
+    virtual void prepareBodies(SimpleSceneSnapshot &snapshot);
+    /** The compute shader, "simpleRaytracer.comp" */
+    virtual java::String getComputeStage() const;
+    /** Value of the specialization constant 2 of the compute shader */
+    virtual uint32_t getComputeVariant() const;
+    /**
+    Also asked for a scene that `prepareGeometry` prepared.
+    @return true to use the variant of the compute shader that has ray queries,
+    over the structure of `buildRayQueryStructure`
+    */
+    virtual bool isRayQueryUsed() const;
+    /** With the tables of the scene */
+    virtual bool buildRayQueryStructure(const VulkanGeometryTables &tables);
+    virtual VkAccelerationStructureKHR getRayQueryStructure() const;
+    /** @return the value of `setHardwareRayTracing` */
+    bool isHardwareRayTracingWanted() const;
+    VulkanSession &getSession();
+    /** Appends the numbers of `frame[]` after those of the camera */
+    virtual void addFrameNumbers(const CameraSnapshot &camera, java::ArrayList<double> &inoutNumbers);
 
   public:
     /** @param inSession initialized; it must outlive this object */

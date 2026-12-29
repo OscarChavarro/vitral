@@ -10,6 +10,8 @@ uses:
   without a window through `VulkanSimpleRaytracer`, which gives the images of
   the raytracer of the CPU. `--compare DIR` also renders them with the CPU,
   writes both images and their difference, and prints how much they differ.
+  `--raymarching METHOD` finds the bodies by their signed distances, in the GPU
+  and in the CPU ([doc/sdf.md](../../../../doc/sdf.md)).
 
 ```bash
 ./run.sh
@@ -80,6 +82,35 @@ Raytracer options:
   --polygonal
       Scene files: trace the solids that can be exported as polygons as those
       polygons, not by their own surfaces.
+  --raymarching METHOD
+      Scene files: find the bodies by advancing along the rays with their
+      signed distances, in compute shaders. The bodies without a distance are
+      not drawn, and are listed. Default: off.
+        off                       Raytracing: each body solves its
+                                  intersections
+        fixed-step                Steps of constant size (Perlin and Hoffert,
+                                  1989)
+        unbounding-spheres        Steps of the size of the distance (Hart,
+                                  Sandin and Kauffman, 1989)
+        guaranteed-intersections  Segments with one crossing, by Lipschitz
+                                  constants (Kalra and Barr, 1989)
+        interval-arithmetic       Segments with one crossing, by interval
+                                  arithmetic (Mitchell, 1990)
+        sphere-tracing            Steps of the size of the distance, up to a
+                                  precision (Hart, 1996)
+        enhanced-sphere-tracing   Longer steps that are checked, up to the size
+                                  of a pixel (Keinert et al., 2014)
+        planar-sphere-tracing     The best steps towards a plane, up to a
+                                  precision (Balint and Valasek, 2018)
+        segment-tracing           Steps by the slope of the field in the next
+                                  segment (Galin et al., 2020)
+        analytic-voxels           As segment-tracing, with the voxels solved in
+                                  their cells (Hansson et al., 2022)
+  --raymarching-regions N
+      Levels of the grid that simplifies the constructive solids by regions,
+      with --raymarching: 4, 16 or 64 cells in the longest side of each one (0:
+      no grid). Default: 0.
+        Range: 0 to 3.
 
 Window system options:
   -display NAME

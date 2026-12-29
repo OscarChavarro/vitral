@@ -24,5 +24,9 @@ const int GEOMETRY_POLYGON_MESH = 18;
 const int GEOMETRY_POLYHEDRAL_SOLID = 19;
 const int GEOMETRY_EXTRUSION = 20;
 const int GEOMETRY_ELEVATION_GRID = 21;
+// Only in the scenes with signed distances: the samples of a VoxelVolume, and
+// the pseudonormals of a PolyhedralBoundedSolid
+const int GEOMETRY_VOXEL_DISTANCE = 22;
+const int GEOMETRY_POLYHEDRAL_DISTANCE = 23;
 
 #endif

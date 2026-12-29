@@ -77,5 +77,7 @@ VulkanHeightFieldPacker::pack(const Geometry &geometry, VulkanGeometryTables &ta
         level++;
     }
     tables.setInteger(levels, level);
+    tables.addInteger(static_cast<int>(tables.getNumbers().size()) - firstNumber);
+    tables.addNumber(field->getSteepestSlope());
     return true;
 }

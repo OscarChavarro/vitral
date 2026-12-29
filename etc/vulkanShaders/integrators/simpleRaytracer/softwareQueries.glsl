@@ -15,7 +15,7 @@ bool closestHit(rvec3 o, rvec3 d, real tMin, inout BodyHit hit)
 // the ray crosses it
 real bodyTransmission(int body, rvec3 o, rvec3 d, real tMin, real tMax)
 {
-    if ( !bodyIntersectAny(body, o, d, tMin, tMax) ) return real(1.0);
+    if ( !BODY_INTERSECT_ANY(body, o, d, tMin, tMax) ) return real(1.0);
     return max(real(0),
         shadingNumbers[materialNumbers(bodyRecords[body].appearance) + MATERIAL_REFRACTION]);
 }

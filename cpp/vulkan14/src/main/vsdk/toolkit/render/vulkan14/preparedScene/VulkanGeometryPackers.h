@@ -12,6 +12,12 @@ class VulkanGeometryPackers {
     @return the index of its record, or -1 when no module traces it
     */
     static int pack(const Geometry &geometry, VulkanGeometryTables &tables);
+    /**
+    Writes a geometry for the distance modules of `etc/vulkanShaders/sdf`.
+    @param geometry its distance is prepared (`Geometry::prepareSignedDistance`)
+    @return the index of its record, or -1 when it has no signed distance
+    */
+    static int packSignedDistance(const Geometry &geometry, VulkanGeometryTables &tables);
 };
 
 #endif

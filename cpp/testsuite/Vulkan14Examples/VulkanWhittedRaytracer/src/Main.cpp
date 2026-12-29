@@ -317,6 +317,9 @@ Main::renderSceneFiles(const VulkanWhittedRaytracerOptions &options)
     }
     sceneRenderer.setDoublePrecision(options.isDoublePrecision());
     sceneRenderer.setPolygonal(options.isPolygonal());
+    if (options.shouldRaymarch()) {
+        sceneRenderer.setRaymarching(options.getRaymarchingMethod(), options.getRaymarchingRegions());
+    }
     sceneRenderer.setTimingFrames(options.getTimingFrames());
     int exitCode = 0;
     for (long int i = 0; i < options.getSceneFiles().size(); i++) {

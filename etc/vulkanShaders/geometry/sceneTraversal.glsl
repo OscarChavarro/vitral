@@ -11,6 +11,14 @@
 // and number of the bodies without bounds, which are tested one by one.
 // The leaves of the hierarchy are ranges of integers[] with body indices.
 
+// An includer may define who tests a body, with other functions that have the
+// parameters of the ones of `body.glsl` (see `sdf/raymarching.glsl`).
+
+#ifndef BODY_INTERSECT_CLOSEST
+#define BODY_INTERSECT_CLOSEST bodyIntersectClosest
+#define BODY_INTERSECT_ANY bodyIntersectAny
+#endif
+
 const int SCENE_BODY_COUNT = 0;
 const int SCENE_ROOT = 1;
 const int SCENE_UNBOUNDED = 2;
@@ -20,7 +28,7 @@ const int SCENE_UNBOUNDED_COUNT = 3;
 void testBody(int body, rvec3 o, rvec3 d, real tMin, inout real best, inout bool found, inout BodyHit hit)
 {
     BodyHit candidate;
-    if ( !bodyIntersectClosest(body, o, d, tMin, best, candidate) ) return;
+    if ( !BODY_INTERSECT_CLOSEST(body, o, d, tMin, best, candidate) ) return;
     best = candidate.hit.t;
     found = true;
     hit = candidate;
@@ -30,41 +38,37 @@ bool sceneIntersectClosest(rvec3 o, rvec3 d, real tMin, real tMax, inout BodyHit
 {
     real best = tMax;
     bool found = false;
-    int unbounded = integers[SCENE_UNBOUNDED];
-    int unboundedEnd = unbounded + integers[SCENE_UNBOUNDED_COUNT];
-    for ( int i = unbounded; i < unboundedEnd; i++ ) {
-        testBody(integers[i], o, d, tMin, best, found, hit);
-    }
-    int node = integers[SCENE_ROOT];
-    if ( node < 0 ) return found;
     rvec3 inverse = inverseDirection(d);
-    if ( enterNode(node, o, inverse, tMin, best) == REAL_MAX ) return found;
     int stack[HIERARCHY_STACK_SIZE];
     int stackSize = 0;
+    if ( integers[SCENE_ROOT] >= 0 ) stack[stackSize++] = integers[SCENE_ROOT];
+    // The bodies without bounds are one more leaf, the first one. All the
+    // leaves are tested from here: the drivers expand each call, with all the
+    // geometries inside.
+    int first = integers[SCENE_UNBOUNDED];
+    int end = first + integers[SCENE_UNBOUNDED_COUNT];
     while ( true ) {
-        int count = hierarchyNodes[node].count;
-        int first = hierarchyNodes[node].leftOrFirst;
-        if ( count > 0 ) {
-            for ( int i = first; i < first + count; i++ ) {
-                testBody(integers[i], o, d, tMin, best, found, hit);
-            }
+        for ( int i = first; i < end; i++ ) {
+            testBody(integers[i], o, d, tMin, best, found, hit);
         }
-        else {
-            real a = enterNode(first, o, inverse, tMin, best);
-            real b = enterNode(first + 1, o, inverse, tMin, best);
-            int near = b < a ? first + 1 : first;
-            if ( min(a, b) < REAL_MAX ) {
-                if ( max(a, b) < REAL_MAX && stackSize < HIERARCHY_STACK_SIZE ) {
-                    stack[stackSize++] = 2 * first + 1 - near;
-                }
-                node = near;
-                continue;
-            }
-        }
-        do {
+        int node = -1;
+        while ( node < 0 ) {
             if ( stackSize == 0 ) return found;
             node = stack[--stackSize];
-        } while ( enterNode(node, o, inverse, tMin, best) == REAL_MAX );
+            if ( enterNode(node, o, inverse, tMin, best) == REAL_MAX ) node = -1;
+            while ( node >= 0 && hierarchyNodes[node].count == 0 ) {
+                int child = hierarchyNodes[node].leftOrFirst;
+                real a = enterNode(child, o, inverse, tMin, best);
+                real b = enterNode(child + 1, o, inverse, tMin, best);
+                int near = b < a ? child + 1 : child;
+                if ( max(a, b) < REAL_MAX && stackSize < HIERARCHY_STACK_SIZE ) {
+                    stack[stackSize++] = 2 * child + 1 - near;
+                }
+                node = min(a, b) < REAL_MAX ? near : -1;
+            }
+        }
+        first = hierarchyNodes[node].leftOrFirst;
+        end = first + hierarchyNodes[node].count;
     }
     return found;
 }

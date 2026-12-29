@@ -8,9 +8,11 @@
 // given at the integer points of a grid, with two triangles per cell that
 // meet at its diagonal from (x + 1, z) to (x, z + 1).
 // numbers: minimum and maximum corners of the box (6), as `Box`; the heights,
-//     by rows of x; the smallest and greatest height of each node (2)
+//     by rows of x; the smallest and greatest height of each node (2); the
+//     greatest slope of the triangles
 // integers: cells in x, cells in z, greatest level n; for each level from 1
-//     to n the place of its nodes in numbers[] and its number of nodes in x
+//     to n the place of its nodes in numbers[] and its number of nodes in x;
+//     the place of the greatest slope
 // element: a face of the box, as `Box`, or HEIGHT_FIELD_SURFACE + twice the
 //     cell (x + z cells in x) + 0 for the triangle of (x, z), 1 for the other
 //

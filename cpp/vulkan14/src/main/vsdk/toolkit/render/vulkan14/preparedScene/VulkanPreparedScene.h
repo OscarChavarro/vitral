@@ -11,6 +11,7 @@ class CsgExpression;
 class Geometry;
 class PreparedSimpleScene;
 class SimpleBody;
+class Vector3Dd;
 
 /**
 A `PreparedSimpleScene` as the tables of the GLSL geometry modules: body i is
@@ -25,7 +26,7 @@ reported (`getUnsupportedBodies`): the caller decides what to do.
 */
 class VulkanPreparedScene {
   private:
-    static const int CSG_HEADER_SIZE = 5;
+    static const int CSG_HEADER_SIZE = 6;
     static const int CSG_LEAF_SIZE = 3;
     static const int CSG_CONDITION_SIZE = 3;
     static const int CSG_MUST_CONTAIN = 1;
@@ -36,6 +37,10 @@ class VulkanPreparedScene {
     // Limits of `body.glsl`
     static const int USUAL_CSG_LEAVES = 32;
     static const int MAXIMUM_CSG_DEPTH = 32;
+    // Boxes of `bodyDistance.glsl`
+    static const int BOX_FINITE = 0;
+    static const int BOX_EMPTY = 1;
+    static const int BOX_NONE = 2;
 
     VulkanGeometryTables tables;
     java::HashMap<const Geometry *, int> geometryRecords;
@@ -44,6 +49,7 @@ class VulkanPreparedScene {
     java::ArrayList<java::String> unsupportedBodies;
     java::ArrayList<java::String> approximatedBodies;
     bool polygonalApproximation;
+    bool signedDistances;
     int numberOfBodies;
     int maximumCsgLeaves;
 
@@ -52,7 +58,11 @@ class VulkanPreparedScene {
     int packGeometry(const Geometry &geometry, bool isPolygonalAllowed);
     int packAsPolygons(const Geometry &geometry);
     static bool isSolid(const Geometry &geometry);
+    static double largestCoordinate(const Vector3Dd &point);
+    void addDistanceData(const SimpleBody &body);
     bool addCsgBody(const CsgBody &body, int firstAppearance, VulkanBodyRecord &outRecord);
+    /** The regions of a constructive solid, as `bodyDistance.glsl` documents them; -1 without them */
+    int addRegionGrid(const CsgBody &body);
     static int countLeaves(const CsgExpression &expression);
     /** Index in the body of each leaf, in the order of the expression */
     static void collectLeaves(const CsgExpression &expression, const CsgBody &body,
@@ -79,6 +89,14 @@ class VulkanPreparedScene {
     their own surfaces.
     */
     void setPolygonalApproximation(bool value);
+
+    /**
+    Selects, for the next scenes, the tables of the raymarching of
+    `etc/vulkanShaders/sdf` instead of those of the ray intersections. The
+    bodies without a signed distance, or whose distance was not prepared
+    (`Geometry::prepareSignedDistance`), are left out and reported.
+    */
+    void setSignedDistances(bool value);
 
     /** Replaces the tables with those of a scene */
     void build(const PreparedSimpleScene &scene);

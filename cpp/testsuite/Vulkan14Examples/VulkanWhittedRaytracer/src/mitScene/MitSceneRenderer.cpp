@@ -16,11 +16,13 @@
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitScene.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
+#include "vsdk/toolkit/render/raymarching/ParallelRaymarcher.h"
 #include "vsdk/toolkit/render/raytracing/ParallelRaytracer.h"
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
+#include "vsdk/toolkit/render/vulkan14/simpleRaymarcher/VulkanSimpleRaymarcher.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanSimpleRaytracer.h"
 
-MitSceneRenderer::MitSceneRenderer() : doublePrecision(false), polygonal(false), timingFrames(1)
+MitSceneRenderer::MitSceneRenderer() : doublePrecision(false), polygonal(false), raymarched(false), timingFrames(1)
 {
 }
 
@@ -49,6 +51,14 @@ void
 MitSceneRenderer::setPolygonal(bool value)
 {
     polygonal = value;
+}
+
+void
+MitSceneRenderer::setRaymarching(RaymarchingMethod method, int regionLevels)
+{
+    raymarched = true;
+    marching.setMethod(method);
+    marching.setRegionLevels(regionLevels);
 }
 
 void
@@ -89,6 +99,35 @@ MitSceneRenderer::baseName(const java::String &fileName)
     return dot > 0 ? name.substring(0, dot) : name;
 }
 
+/** @return the least time of the repetitions */
+double
+MitSceneRenderer::renderInCpu(const RendererConfiguration &configuration, SimpleSceneSnapshot &snapshot,
+    RGBImageUncompressed &outImage) const
+{
+    if (!raymarched) {
+        SimpleRaytracer::prepareAccelerationStructures(snapshot.getSimpleBodies(), &configuration);
+    }
+    ParallelRaytracer raytracer;
+    ParallelRaymarcher raymarcher;
+    raymarcher.setConfiguration(marching);
+    double cpuTime = 0.0;
+    for (int i = 0; i < timingFrames; i++) {
+        StopWatch watch;
+        watch.start();
+        if (raymarched) {
+            raymarcher.execute(&outImage, &configuration, &snapshot, false);
+        }
+        else {
+            raytracer.execute(&outImage, &configuration, &snapshot, false);
+        }
+        const double time = watch.getElapsedRealTime();
+        cpuTime = i == 0 || time < cpuTime ? time : cpuTime;
+    }
+    raytracer.dispose();
+    raymarcher.dispose();
+    return cpuTime;
+}
+
 bool
 MitSceneRenderer::compare(const java::String &name, const java::String &directory,
     const RendererConfiguration &configuration, SimpleSceneSnapshot &snapshot,
@@ -96,17 +135,7 @@ MitSceneRenderer::compare(const java::String &name, const java::String &director
 {
     RGBImageUncompressed expected;
     expected.init(image.getXSize(), image.getYSize());
-    SimpleRaytracer::prepareAccelerationStructures(snapshot.getSimpleBodies(), &configuration);
-    ParallelRaytracer raytracer;
-    double cpuTime = 0.0;
-    for (int i = 0; i < timingFrames; i++) {
-        StopWatch watch;
-        watch.start();
-        raytracer.execute(&expected, &configuration, &snapshot, false);
-        const double time = watch.getElapsedRealTime();
-        cpuTime = i == 0 || time < cpuTime ? time : cpuTime;
-    }
-    raytracer.dispose();
+    const double cpuTime = renderInCpu(configuration, snapshot, expected);
 
     const ImageDifference difference(expected, image);
     printf("%s: maximum %d, mean %.4f, RMSE %.4f, PSNR %.1f dB, over 1: %.4f %%, over 8: %.4f %%, "
@@ -150,13 +179,17 @@ MitSceneRenderer::render(const java::String &sceneFile, const java::String &outp
         camera->exportToCameraSnapshot(image.getXSize(), image.getYSize()),
         scene.getActiveBackground());
 
-    VulkanSimpleRaytracer raytracer(session);
+    VulkanSimpleRaytracer intersectionRaytracer(session);
+    VulkanSimpleRaymarcher raymarcher(session);
+    raymarcher.setConfiguration(marching);
+    VulkanSimpleRaytracer &raytracer = raymarched ? raymarcher : intersectionRaytracer;
     raytracer.setDoublePrecision(doublePrecision);
     raytracer.setHardwareRayTracing(session.isRayTracingEnabled());
     bool ok = raytracer.setScene(*snapshot, configuration);
-    if (!ok) {
-        fprintf(stderr, "%s: not rendered\n", name.c_str());
-        const java::ArrayList<java::String> missing = raytracer.getUnsupportedFeatures();
+    // The raymarcher leaves out what it cannot render
+    const java::ArrayList<java::String> missing = raytracer.getUnsupportedFeatures();
+    if (!ok || missing.size() > 0) {
+        fprintf(stderr, "%s: %s\n", name.c_str(), ok ? "rendered without" : "not rendered");
         for (long int i = 0; i < missing.size() && i < 5; i++) {
             fprintf(stderr, "    %s\n", missing.get(i).c_str());
         }

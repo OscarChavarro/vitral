@@ -1,5 +1,6 @@
 #include "java/util/ArrayList.txx"
 
+#include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryPackers.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanArrowPacker.h"
@@ -12,6 +13,7 @@
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanInfinitePlanePacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolygon2DPacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolygonMeshPacker.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolyhedralDistancePacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolyhedralSolidPacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolynomialSurfacePacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPrismPacker.h"
@@ -23,6 +25,7 @@
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanTriangleMeshPacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanTriangleStripMeshPacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanTubePacker.h"
+#include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanVoxelDistancePacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanVoxelVolumePacker.h"
 
 int
@@ -65,4 +68,19 @@ VulkanGeometryPackers::pack(const Geometry &geometry, VulkanGeometryTables &tabl
         tables.removeGeometriesFrom(record);
     }
     return -1;
+}
+
+int
+VulkanGeometryPackers::packSignedDistance(const Geometry &geometry, VulkanGeometryTables &tables)
+{
+    if (geometry.getSignedDistanceQuality() == SignedDistanceQuality::Unsupported) {
+        return -1;
+    }
+    const int record = static_cast<int>(tables.getGeometries().size());
+    if (VulkanVoxelDistancePacker().pack(geometry, tables) ||
+        VulkanPolyhedralDistancePacker().pack(geometry, tables)) {
+        return record;
+    }
+    tables.removeGeometriesFrom(record);
+    return pack(geometry, tables);
 }

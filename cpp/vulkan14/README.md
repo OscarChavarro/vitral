@@ -7,7 +7,7 @@ frame loop. This core knows nothing about any
 application model (no scene, material or camera class): applications map
 their own data onto these building blocks, the way the OpenGL4 module is used
 by the vitral OpenGL testsuite. Over it, the packages `session`,
-`preparedScene` and `simpleRaytracer` render the scenes of vitral on the GPU
+`preparedScene`, `simpleRaytracer` and `simpleRaymarcher` render the scenes of vitral on the GPU
 with the images of the raytracer of the CPU: see
 [doc/vulkan.md](../../doc/vulkan.md).
 
@@ -62,12 +62,13 @@ All classes live under `src/main/vsdk/toolkit/render/vulkan14/`.
 | `galerkin` | Links of a Galerkin solve (shadow rays, form factors, error and oracle), in groups that are computed while the host stores the previous one, and its light transport over the links and the radiance that the device keeps: `QueuedLinkEvaluator` and `QueuedLightTransport` of `cpp/base` | `VulkanLinkEvaluator`, `VulkanLightTransport` |
 | `solidTexture` | Tables of noise, sine, color maps, palettes and images of the solid textures, for `etc/vulkanShaders/solidTexture` | `VulkanSolidTextureTables` |
 | `simpleRaytracer` | `SimpleRaytracer` on the GPU, with hardware ray tracing or compute shaders | `VulkanSimpleRaytracer`, `VulkanShadingTables` |
+| `simpleRaymarcher` | `SimpleRaymarcher` on the GPU: raymarching of signed distances in compute shaders (`etc/vulkanShaders/sdf`) | `VulkanSimpleRaymarcher` |
 | `crt` | Simulated calligraphic CRT: phosphor decay, beam deposit and tube optics for the frames of `CrtDisplay` (`cpp/base`, `vsdk/toolkit/media/crt`), in a window or without one; its shaders are in `etc/vulkanShaders/crt` | `VulkanCrtRenderer` |
 | `common` | Alignment and unsigned integer helpers | `VulkanAlignmentUtils`, `VulkanUnsignedMath` |
 
 The ray tracing packages (`bottomLevelAccelerationStructure`,
 `topLevelAccelerationStructure`, `rayTracing`, `computeRayTracing`) and the
-ones of the scene (`session`, `preparedScene`, `simpleRaytracer`, `galerkin`) use the
+ones of the scene (`session`, `preparedScene`, `simpleRaytracer`, `simpleRaymarcher`, `galerkin`) use the
 other ones, never the other way around, so they can become a separate
 library. `scripts/checkVulkanCoreDependencies.sh` checks it (includes,
 symbols, and a link of the core objects alone).

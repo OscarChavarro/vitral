@@ -1,5 +1,4 @@
 #include <cstdio>
-#include <cstring>
 
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
@@ -20,14 +19,11 @@
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 #include "vsdk/toolkit/render/vulkan14/simpleRaytracer/VulkanSimpleRaytracer.h"
 
-/** Values of `frame[]` in `shadingTables.glsl` */
-static const int FRAME_SIZE = 18;
-
 VulkanSimpleRaytracer::VulkanSimpleRaytracer(VulkanSession &inSession)
     : session(inSession), doublePrecision(false), hardwareRayTracing(false),
       outputWidth(0), outputHeight(0), accelerationStructure(inSession), pipelineCreated(false),
-      pipelineWithHardware(false), pipelineWithDoubles(false), pipelineCsgBodies(0),
-      pipelineGeometryTypes(0), ready(false), preparationTime(0.0), uploadTime(0.0), traceTime(0.0)
+      pipelineWithHardware(false), pipelineWithDoubles(false), pipelineWithRayQueries(false), pipelineCsgBodies(0),
+      pipelineGeometryTypes(0), pipelineVariant(0), ready(false), preparationTime(0.0), uploadTime(0.0), traceTime(0.0)
 {
     sceneBuffers.init(session.getAllocator());
     shadingBuffers.init(session.getAllocator());
@@ -97,14 +93,16 @@ VulkanSimpleRaytracer::ensurePipeline()
     const uint32_t geometryTypes = preparedScene.getTables().getGeometryTypes();
     const int csgBodies = preparedScene.getCsgBodies();
     if (pipelineCreated && pipelineWithHardware == isHardwareUsed() &&
-        pipelineWithDoubles == doublePrecision && pipelineCsgBodies == csgBodies &&
-        pipelineGeometryTypes == geometryTypes) {
+        pipelineWithDoubles == doublePrecision && pipelineWithRayQueries == isRayQueryUsed() && pipelineCsgBodies == csgBodies &&
+        pipelineGeometryTypes == geometryTypes && pipelineVariant == getComputeVariant()) {
         return true;
     }
     pipelineWithHardware = isHardwareUsed();
     pipelineWithDoubles = doublePrecision;
+    pipelineWithRayQueries = isRayQueryUsed();
     pipelineCsgBodies = csgBodies;
     pipelineGeometryTypes = geometryTypes;
+    pipelineVariant = getComputeVariant();
     pipelineCreated = createPipeline();
     return pipelineCreated;
 }
@@ -129,10 +127,80 @@ VulkanSimpleRaytracer::createPipeline()
             session.getPhysicalDevice(), session.getAllocator(), PUSH_CONSTANT_SIZE);
     }
     configurePipeline(pipeline, VK_SHADER_STAGE_COMPUTE_BIT);
+    if (isRayQueryUsed()) {
+        pipeline.getBindings().addBinding(VulkanSceneBuffers::BINDING_COUNT + VulkanTableBuffers::BINDING_COUNT + 3,
+            VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1, VK_SHADER_STAGE_COMPUTE_BIT);
+    }
+    pipeline.addSpecializationConstant(2, getComputeVariant());
     return pipeline.create(session.getDevice(), session.getPipelineCache(),
         session.getSpirvReader(),
-        VulkanComputeDevice::getShaderFile("simpleRaytracer.comp", doublePrecision, false),
+        VulkanComputeDevice::getShaderFile(getComputeStage(), doublePrecision, isRayQueryUsed()),
         PUSH_CONSTANT_SIZE);
+}
+
+void
+VulkanSimpleRaytracer::prepareBodies(SimpleSceneSnapshot &)
+{
+}
+
+bool
+VulkanSimpleRaytracer::prepareGeometry(SimpleSceneSnapshot &snapshot,
+    const RendererConfiguration &configuration, VulkanPreparedScene &outScene)
+{
+    outScene.setPolygonalApproximation(configuration.isUsePolygonalApproximationOnGpuSet());
+    outScene.build(*snapshot.getPreparedScene());
+    for (long int i = 0; i < outScene.getApproximatedBodies().size(); i++) {
+        printf("Vulkan: traced as polygons, without a shader of its own: %s\n",
+            outScene.getApproximatedBodies().get(i).c_str());
+    }
+    return outScene.getUnsupportedBodies().size() == 0;
+}
+
+java::String
+VulkanSimpleRaytracer::getComputeStage() const
+{
+    return "simpleRaytracer.comp";
+}
+
+uint32_t
+VulkanSimpleRaytracer::getComputeVariant() const
+{
+    return 0;
+}
+
+bool
+VulkanSimpleRaytracer::isRayQueryUsed() const
+{
+    return false;
+}
+
+bool
+VulkanSimpleRaytracer::buildRayQueryStructure(const VulkanGeometryTables &)
+{
+    return true;
+}
+
+VkAccelerationStructureKHR
+VulkanSimpleRaytracer::getRayQueryStructure() const
+{
+    return VK_NULL_HANDLE;
+}
+
+bool
+VulkanSimpleRaytracer::isHardwareRayTracingWanted() const
+{
+    return hardwareRayTracing;
+}
+
+VulkanSession &
+VulkanSimpleRaytracer::getSession()
+{
+    return session;
+}
+
+void
+VulkanSimpleRaytracer::addFrameNumbers(const CameraSnapshot &, java::ArrayList<double> &)
+{
 }
 
 bool
@@ -142,18 +210,14 @@ VulkanSimpleRaytracer::setScene(
     StopWatch watch;
     watch.start();
     ready = false;
+    prepareBodies(snapshot);
     snapshot.prepare();
     const PreparedSimpleScene &scene = *snapshot.getPreparedScene();
-    preparedScene.setPolygonalApproximation(configuration.isUsePolygonalApproximationOnGpuSet());
-    preparedScene.build(scene);
-    for (long int i = 0; i < preparedScene.getApproximatedBodies().size(); i++) {
-        printf("Vulkan: traced as polygons, without a shader of its own: %s\n",
-            preparedScene.getApproximatedBodies().get(i).c_str());
-    }
+    const bool isGeometryKnown = prepareGeometry(snapshot, configuration, preparedScene);
     const bool isShadingKnown = shadingTables.build(
         scene, snapshot.getLights(), snapshot.getBackground(), configuration);
     preparationTime = watch.getElapsedRealTime();
-    if (!isShadingKnown || preparedScene.getUnsupportedBodies().size() > 0) {
+    if (!isShadingKnown || !isGeometryKnown) {
         return false;
     }
 
@@ -164,7 +228,7 @@ VulkanSimpleRaytracer::setScene(
         shadingTables.getTexels(), doublePrecision);
     session.submitAndWait(cmd);
     ready = (!isHardwareUsed() || accelerationStructure.build(scene, preparedScene.getTables())) &&
-        ensurePipeline();
+        (!isRayQueryUsed() || buildRayQueryStructure(preparedScene.getTables())) && ensurePipeline();
     uploadTime = watch.getElapsedRealTime();
     return ready;
 }
@@ -193,27 +257,27 @@ VulkanSimpleRaytracer::writeCamera(const CameraSnapshot &camera)
         values[3] = camera.getRightWithScale();
         values[5] = camera.getUpWithScale();
     }
-    double numbers[FRAME_SIZE];
-    float singles[FRAME_SIZE];
+    java::ArrayList<double> numbers;
     for (int i = 0; i < 6; i++) {
-        numbers[3 * i] = values[i].x();
-        numbers[3 * i + 1] = values[i].y();
-        numbers[3 * i + 2] = values[i].z();
+        numbers.add(values[i].x());
+        numbers.add(values[i].y());
+        numbers.add(values[i].z());
     }
-    for (int i = 0; i < FRAME_SIZE; i++) {
-        singles[i] = static_cast<float>(numbers[i]);
-    }
+    addFrameNumbers(camera, numbers);
     VulkanResourceAllocator *allocator = session.getAllocator();
     if (frameBuffer.buffer == VK_NULL_HANDLE) {
-        frameBuffer = allocator->createBuffer(sizeof(numbers), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        frameBuffer = allocator->createBuffer(sizeof(double) * numbers.size(),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     }
     void *target = allocator->map(frameBuffer);
-    if (doublePrecision) {
-        memcpy(target, numbers, sizeof(numbers));
-    }
-    else {
-        memcpy(target, singles, sizeof(singles));
+    for (long int i = 0; i < numbers.size(); i++) {
+        if (doublePrecision) {
+            static_cast<double *>(target)[i] = numbers.get(i);
+        }
+        else {
+            static_cast<float *>(target)[i] = static_cast<float>(numbers.get(i));
+        }
     }
     allocator->unmap(frameBuffer);
 }
@@ -244,7 +308,12 @@ VulkanSimpleRaytracer::cmdComputeRows(VkCommandBuffer cmd, int firstRow, int row
             cmd, static_cast<uint32_t>(outputWidth), static_cast<uint32_t>(rowCount));
         return;
     }
-    pipeline.cmdBind(cmd, boundBuffers);
+    if (isRayQueryUsed()) {
+        pipeline.cmdBind(cmd, boundBuffers, getRayQueryStructure());
+    }
+    else {
+        pipeline.cmdBind(cmd, boundBuffers);
+    }
     pipeline.cmdPushConstants(cmd, constants);
     vkCmdDispatch(cmd, VulkanRowSubmitter::getGroupCount(outputWidth),
         VulkanRowSubmitter::getGroupCount(rowCount), 1);

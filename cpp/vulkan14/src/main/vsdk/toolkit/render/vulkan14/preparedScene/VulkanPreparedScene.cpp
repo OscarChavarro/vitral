@@ -4,9 +4,11 @@
 #include "java/lang/Double.h"
 #include "java/lang/Exception.h"
 #include "java/lang/Integer.h"
+#include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
@@ -25,13 +27,14 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgExpression.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgMembershipRule.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgOperandView.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgRegionGrid.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanBodyIndex.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryPackers.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanPreparedScene.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/packers/VulkanPolyhedralSolidPacker.h"
 
 VulkanPreparedScene::VulkanPreparedScene() :
-    polygonalApproximation(false), numberOfBodies(0), maximumCsgLeaves(0)
+    polygonalApproximation(false), signedDistances(false), numberOfBodies(0), maximumCsgLeaves(0)
 {
 }
 
@@ -39,6 +42,12 @@ void
 VulkanPreparedScene::setPolygonalApproximation(bool value)
 {
     polygonalApproximation = value;
+}
+
+void
+VulkanPreparedScene::setSignedDistances(bool value)
+{
+    signedDistances = value;
 }
 
 const java::ArrayList<java::String> &
@@ -93,6 +102,9 @@ VulkanPreparedScene::packAsPolygons(const Geometry &geometry)
 int
 VulkanPreparedScene::packGeometry(const Geometry &geometry, bool isPolygonalAllowed)
 {
+    if (signedDistances) {
+        return VulkanGeometryPackers::packSignedDistance(geometry, tables);
+    }
     int record = -1;
     if (isPolygonalAllowed && polygonalApproximation) {
         record = packAsPolygons(geometry);
@@ -136,8 +148,83 @@ VulkanPreparedScene::addPlacedGeometry(const SimpleBody &body, int appearance,
     outRecord.geometry = record;
     outRecord.csg = -1;
     outRecord.placement = tables.addPlacement(forward, inverse);
+    if (signedDistances) {
+        tables.addNumber(body.getSignedDistanceScale());
+        tables.addNumber(body.isSignedDistanceConvex() ? 1.0 : 0.0);
+    }
     outRecord.appearance = appearance;
     return true;
+}
+
+double
+VulkanPreparedScene::largestCoordinate(const Vector3Dd &point)
+{
+    return java::Math::max(java::Math::abs(point.x()),
+        java::Math::max(java::Math::abs(point.y()), java::Math::abs(point.z())));
+}
+
+/** The numbers of a body of the scene that `bodyDistance.glsl` documents,
+after those of its placement: these have to be the last ones of the table */
+void
+VulkanPreparedScene::addDistanceData(const SimpleBody &body)
+{
+    Matrix4x4d forward;
+    Matrix4x4d inverse;
+    body.queryAffinePlacement(forward, inverse);
+    const Vector3Dd origin(0.0, 0.0, 0.0);
+    double reach = largestCoordinate(forward.multiply(origin));
+    const CsgBody *csg = dynamic_cast<const CsgBody *>(&body);
+    for (long int i = 0; csg != nullptr && i < csg->getLeafCount(); i++) {
+        Matrix4x4d leafForward;
+        csg->getLeaf(i)->queryAffinePlacement(leafForward, inverse);
+        reach = java::Math::max(reach, largestCoordinate(forward.multiply(leafForward.multiply(origin))));
+    }
+    tables.addNumber(reach);
+
+    GeometryBounds bounds;
+    body.getWorldBounds(bounds);
+    const bool isFinite = bounds.getKind() == GeometryBounds::Kind::Finite;
+    tables.addVector(isFinite ? bounds.getMinimum() : origin);
+    tables.addVector(isFinite ? bounds.getMaximum() : origin);
+    tables.addNumber(isFinite ? BOX_FINITE :
+        bounds.getKind() == GeometryBounds::Kind::Empty ? BOX_EMPTY : BOX_NONE);
+}
+
+int
+VulkanPreparedScene::addRegionGrid(const CsgBody &body)
+{
+    const CsgRegionGrid *grid = body.getRegionGrid();
+    if (grid == nullptr) {
+        return -1;
+    }
+    const java::ArrayList<int> &codes = grid->getCodes();
+    const java::ArrayList<int> &cells = grid->getCells();
+    const java::ArrayList<double> &constants = grid->getConstants();
+
+    const Vector3Dd minimum = grid->getMinimum();
+    const int numbersPlace = tables.addNumber(minimum.x());
+    tables.addNumber(minimum.y());
+    tables.addNumber(minimum.z());
+    tables.addNumber(grid->getCellSize());
+    tables.addNumber(grid->getCellRadius());
+    for (long int i = 0; i < constants.size(); i++) {
+        tables.addNumber(constants.get(i));
+    }
+
+    const int codesPlace = static_cast<int>(tables.getIntegers().size());
+    for (long int i = 0; i < codes.size(); i++) {
+        tables.addInteger(codes.get(i));
+    }
+    const int record = tables.addInteger(grid->getSize(0));
+    tables.addInteger(grid->getSize(1));
+    tables.addInteger(grid->getSize(2));
+    tables.addInteger(numbersPlace);
+    tables.addInteger(codesPlace);
+    tables.addInteger(grid->isConvex() ? 1 : 0);
+    for (long int i = 0; i < cells.size(); i++) {
+        tables.addInteger(cells.get(i));
+    }
+    return record;
 }
 
 int
@@ -285,7 +372,7 @@ VulkanPreparedScene::addCsgBody(
         const int leafIndex = leafOrder.get(i);
         const SimpleBody *leaf = body.getLeaf(leafIndex);
         VulkanBodyRecord record;
-        if (leaf->getGeometry() == nullptr || !isSolid(*leaf->getGeometry()) ||
+        if (leaf->getGeometry() == nullptr || (!signedDistances && !isSolid(*leaf->getGeometry())) ||
             !addPlacedGeometry(*leaf, firstAppearance + 1 + leafIndex, false, record)) {
             return false;
         }
@@ -302,6 +389,7 @@ VulkanPreparedScene::addCsgBody(
     const int codePlace = csg + CSG_HEADER_SIZE + CSG_LEAF_SIZE * leafCount;
     tables.addInteger(codePlace);
     tables.addInteger(static_cast<int>(code.size()));
+    tables.addInteger(-1);
     for (int i = 0; i < CSG_LEAF_SIZE * leafCount; i++) {
         tables.addInteger(0);
     }
@@ -311,9 +399,18 @@ VulkanPreparedScene::addCsgBody(
     int leaf = 0;
     addLeafData(expression, csg + CSG_HEADER_SIZE, false, java::ArrayList<int>(), leaf);
 
+    if (signedDistances) {
+        const int regions = addRegionGrid(body);
+        tables.setInteger(csg + CSG_HEADER_SIZE - 1, regions);
+    }
+
     outRecord.geometry = -1;
     outRecord.csg = csg;
     outRecord.placement = tables.addPlacement(forward, inverse);
+    if (signedDistances) {
+        tables.addNumber(body.getSignedDistanceScale());
+        tables.addNumber(body.isSignedDistanceConvex() ? 1.0 : 0.0);
+    }
     outRecord.appearance = firstAppearance;
     maximumCsgLeaves = leafCount > maximumCsgLeaves ? leafCount : maximumCsgLeaves;
     return true;
@@ -365,14 +462,19 @@ VulkanPreparedScene::build(const PreparedSimpleScene &scene)
         const CsgBody *csg = dynamic_cast<const CsgBody *>(body);
         const int appearance = scene.getScene().getFirstMaterialIndex(i);
         VulkanBodyRecord record = missing;
-        const bool isSupported = csg != nullptr ?
-            addCsgBody(*csg, appearance, record) : addPlacedGeometry(*body, appearance, true, record);
+        const bool isWanted = !signedDistances ||
+            body->getSignedDistanceQuality() != SignedDistanceQuality::Unsupported;
+        const bool isSupported = isWanted && (csg != nullptr ?
+            addCsgBody(*csg, appearance, record) : addPlacedGeometry(*body, appearance, true, record));
         if (!isSupported) {
             const Geometry *geometry = body->getGeometry();
             unsupportedBodies.add(java::String("body ") + java::String::valueOf(i) + ": " +
                 (csg != nullptr ? "constructive solid" :
                     geometry != nullptr ? typeid(*geometry).name() : "no geometry"));
             continue;
+        }
+        if (signedDistances) {
+            addDistanceData(*body);
         }
         tables.setBody(i, record);
         supported.add(i);

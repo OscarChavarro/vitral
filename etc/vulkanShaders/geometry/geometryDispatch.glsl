@@ -44,6 +44,12 @@
     X(GEOMETRY_POLYGON_MESH, polygonMesh) \
     X(GEOMETRY_VOXEL_VOLUME, voxelVolume)
 
+// Modules with only a xxxSurfaceDetail, whose hits come from raymarching:
+// `sdf/distanceDispatch.glsl` defines them before this file
+#ifndef FOR_EACH_GEOMETRY_WITHOUT_RAYS
+#define FOR_EACH_GEOMETRY_WITHOUT_RAYS(X)
+#endif
+
 bool geometryIntersectClosest(int geometry, rvec3 o, rvec3 d, real tMin, real tMax, inout GeometryHit hit)
 {
     GeometryRecord g = geometryRecords[geometry];
@@ -99,6 +105,7 @@ void geometrySurfaceDetail(int geometry, rvec3 o, rvec3 d, GeometryHit hit, inou
 #define CASE(TYPE, NAME) \
       case TYPE: if ( hasGeometryType(TYPE) ) NAME##SurfaceDetail(g, o, d, hit, detail); break;
       FOR_EACH_GEOMETRY(CASE)
+      FOR_EACH_GEOMETRY_WITHOUT_RAYS(CASE)
 #undef CASE
     }
 }

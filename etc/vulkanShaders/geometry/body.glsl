@@ -8,6 +8,7 @@
 // Expression of a CSG body, from integers[bodyRecords[body].csg]:
 //   evaluator, number of leaves n, index of the first leaf in bodyRecords[],
 //   place and size of the membership code (`CsgMembershipCode`),
+//   place of its regions (`sdf/csgRegions.glsl`) or -1,
 //   then for each leaf: 1 when a boundary of the leaf turns its normal,
 //   place and number of its conditions
 // Condition (crossing membership evaluator): bits CSG_MUST_CONTAIN (the
@@ -17,7 +18,7 @@
 
 const int CSG_ROTH = 0;
 const int CSG_CROSSING_MEMBERSHIP = 1;
-const int CSG_HEADER_SIZE = 5;
+const int CSG_HEADER_SIZE = 6;
 const int CSG_LEAF_SIZE = 3;
 const int CSG_CONDITION_SIZE = 3;
 // The evaluators that keep the crossings of all the leaves, and a bit for each
@@ -29,6 +30,7 @@ const int CSG_SINGLE_LEAF = 2;
 const int CSG_UNION = -1;
 const int CSG_INTERSECTION = -2;
 const int CSG_DIFFERENCE = -3;
+const int CSG_COMPLEMENT = -4; // Only in the regions: the sign of the last value changes
 
 // Constructive solids of the scene: 0 none, 1 all with at most
 // CSG_MAXIMUM_LEAVES, 2 of any size

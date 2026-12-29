@@ -30,6 +30,9 @@ class VulkanGeometryType {
     static const int POLYHEDRAL_SOLID = 19;
     static const int EXTRUSION = 20;
     static const int ELEVATION_GRID = 21;
+    // Only in the scenes with signed distances
+    static const int VOXEL_DISTANCE = 22;
+    static const int POLYHEDRAL_DISTANCE = 23;
 };
 
 #endif

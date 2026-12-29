@@ -2,6 +2,7 @@
 #define __MIT_SCENE_RENDERER__
 
 #include "java/lang/String.h"
+#include "vsdk/toolkit/render/raymarching/RaymarchingConfiguration.h"
 #include "vsdk/toolkit/render/vulkan14/session/VulkanSession.h"
 
 class RGBImageUncompressed;
@@ -11,18 +12,23 @@ class SimpleSceneSnapshot;
 
 /**
 Renders scene files (`.ray`, see `ReaderMitScene`) with the raytracer of the
-library that follows the one of the CPU (`VulkanSimpleRaytracer`), without a
-window, and compares the images with those of the CPU.
+library that follows the one of the CPU (`VulkanSimpleRaytracer`), or with its
+raymarcher (`VulkanSimpleRaymarcher`), without a window, and compares the images
+with those of the CPU.
 */
 class MitSceneRenderer {
   private:
     VulkanSession session;
     bool doublePrecision;
     bool polygonal;
+    bool raymarched;
+    RaymarchingConfiguration marching;
     int timingFrames;
 
     static void configure(SimpleScene &scene, RendererConfiguration &outConfiguration);
     static java::String baseName(const java::String &fileName);
+    double renderInCpu(const RendererConfiguration &configuration, SimpleSceneSnapshot &snapshot,
+        RGBImageUncompressed &outImage) const;
     bool compare(const java::String &name, const java::String &directory,
         const RendererConfiguration &configuration, SimpleSceneSnapshot &snapshot,
         RGBImageUncompressed &image);
@@ -35,6 +41,8 @@ class MitSceneRenderer {
     void setDoublePrecision(bool value);
     /** See `RendererConfiguration::setUsePolygonalApproximationOnGpu` */
     void setPolygonal(bool value);
+    /** Signed distances instead of intersections, in the device and in the CPU */
+    void setRaymarching(RaymarchingMethod method, int regionLevels);
     /** Repetitions of each image; the least time is the one that is printed */
     void setTimingFrames(int value);
 

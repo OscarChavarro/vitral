@@ -1,5 +1,6 @@
 #include "options/VulkanWhittedRaytracerOptions.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/scene/csg/CsgRegionGrid.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParseResult.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 
@@ -10,6 +11,20 @@ const CommandLineChoice VulkanWhittedRaytracerOptions::METHODS[] = {
     {"auto", RaytracingMethod::AUTO, "rtx when a device offers it, gpu-compute otherwise"},
     {"rtx", RaytracingMethod::RTX, "Hardware ray tracing"},
     {"gpu-compute", RaytracingMethod::GPU_COMPUTE, "Compute shaders over a software hierarchy"}
+};
+
+// Those of RaytracingOfflineExample: 0, or 1 + the code of a RaymarchingMethod
+const CommandLineChoice VulkanWhittedRaytracerOptions::RAYMARCHING_METHODS[] = {
+    {"off", 0, "Raytracing: each body solves its intersections"},
+    {"fixed-step", 1, "Steps of constant size (Perlin and Hoffert, 1989)"},
+    {"unbounding-spheres", 2, "Steps of the size of the distance (Hart, Sandin and Kauffman, 1989)"},
+    {"guaranteed-intersections", 3, "Segments with one crossing, by Lipschitz constants (Kalra and Barr, 1989)"},
+    {"interval-arithmetic", 4, "Segments with one crossing, by interval arithmetic (Mitchell, 1990)"},
+    {"sphere-tracing", 5, "Steps of the size of the distance, up to a precision (Hart, 1996)"},
+    {"enhanced-sphere-tracing", 6, "Longer steps that are checked, up to the size of a pixel (Keinert et al., 2014)"},
+    {"planar-sphere-tracing", 7, "The best steps towards a plane, up to a precision (Balint and Valasek, 2018)"},
+    {"segment-tracing", 8, "Steps by the slope of the field in the next segment (Galin et al., 2020)"},
+    {"analytic-voxels", 9, "As segment-tracing, with the voxels solved in their cells (Hansson et al., 2022)"}
 };
 
 VulkanWhittedRaytracerOptions::VulkanWhittedRaytracerOptions():
@@ -32,7 +47,12 @@ VulkanWhittedRaytracerOptions::VulkanWhittedRaytracerOptions():
     doublePrecision("double-precision", "Scene files: compute in double precision, as the CPU "
         "does.", false, false),
     polygonal("polygonal", "Scene files: trace the solids that can be exported as polygons as those "
-        "polygons, not by their own surfaces.", false, false)
+        "polygons, not by their own surfaces.", false, false),
+    raymarching("raymarching", "METHOD", "Scene files: find the bodies by advancing along the rays with their "
+        "signed distances, in compute shaders. The bodies without a distance are not drawn, and are listed.",
+        RAYMARCHING_METHODS, RAYMARCHING_METHOD_COUNT, 0),
+    raymarchingRegions("raymarching-regions", "N", "Levels of the grid that simplifies the constructive solids by "
+        "regions, with --raymarching: 4, 16 or 64 cells in the longest side of each one (0: no grid).", 0)
 {
     output.setShortName('o');
     parametricTile.setMinimum(0);
@@ -49,6 +69,9 @@ VulkanWhittedRaytracerOptions::VulkanWhittedRaytracerOptions():
     addOption(compare);
     addOption(doublePrecision);
     addOption(polygonal);
+    addOption(raymarching);
+    raymarchingRegions.setRange(0, CsgRegionGrid::MAXIMUM_LEVELS);
+    addOption(raymarchingRegions);
 }
 
 void
@@ -130,6 +153,18 @@ VulkanWhittedRaytracerOptions::isPolygonal() const
     return polygonal.getValue();
 }
 
+bool
+VulkanWhittedRaytracerOptions::shouldRaymarch() const
+{
+    return raymarching.getValue() != 0;
+}
+
+RaymarchingMethod
+VulkanWhittedRaytracerOptions::getRaymarchingMethod() const
+{
+    return static_cast<RaymarchingMethod>(raymarching.getValue() - 1);
+}
+
 RaytracingMethod::Value
 VulkanWhittedRaytracerOptions::getMethod() const
 {
@@ -140,4 +175,10 @@ const java::String &
 VulkanWhittedRaytracerOptions::getOutputFile() const
 {
     return output.getValue();
+}
+
+int
+VulkanWhittedRaytracerOptions::getRaymarchingRegions() const
+{
+    return raymarchingRegions.getValue();
 }

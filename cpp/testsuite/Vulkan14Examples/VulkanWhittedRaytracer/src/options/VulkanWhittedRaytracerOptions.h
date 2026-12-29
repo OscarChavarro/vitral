@@ -10,6 +10,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/IntegerOption.h"
 
 #include "model/RaytracingMethod.h"
+#include "vsdk/toolkit/render/raymarching/RaymarchingMethod.h"
 
 class CommandLineParseResult;
 class CommandLineParser;
@@ -22,6 +23,8 @@ class VulkanWhittedRaytracerOptions : public CommandLineOptionGroup {
     static const int DEFAULT_PARAMETRIC_TILE_SIZE = 0;
     static const CommandLineChoice METHODS[];
     static const int METHOD_COUNT = 3;
+    static const CommandLineChoice RAYMARCHING_METHODS[];
+    static const int RAYMARCHING_METHOD_COUNT = RaymarchingMethodUtil::COUNT + 1;
     static const int MAXIMUM_SCENES = 1000;
 
     FlagOption offline;
@@ -35,6 +38,8 @@ class VulkanWhittedRaytracerOptions : public CommandLineOptionGroup {
     FileOption compare;
     FlagOption doublePrecision;
     FlagOption polygonal;
+    ChoiceOption raymarching;
+    IntegerOption raymarchingRegions;
     java::ArrayList<java::String> sceneFiles;
 
   public:
@@ -67,6 +72,12 @@ class VulkanWhittedRaytracerOptions : public CommandLineOptionGroup {
     bool isDoublePrecision() const;
     /** Scene files: solids as polygons */
     bool isPolygonal() const;
+    /** Scene files: signed distances instead of intersections */
+    bool shouldRaymarch() const;
+    /** Only with `shouldRaymarch` */
+    RaymarchingMethod getRaymarchingMethod() const;
+    /** Levels of the regions of the constructive solids, or 0 */
+    int getRaymarchingRegions() const;
 };
 
 #endif
