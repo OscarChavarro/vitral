@@ -66,7 +66,7 @@ class WebSocket : private java::Runnable {
     WebSocket &operator=(const WebSocket &other);
 
     virtual void
-    run();
+    run() override;
 
     /// BORROW: `bytesRef`: valid during the call; never deleted here.
     void

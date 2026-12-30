@@ -19,8 +19,6 @@ build-*/
 **/build-*/
 **/buildmk/
 turboc/buildmk.config
-output*
-screenshot*
 
 classes/*
 lib/*
@@ -61,8 +59,28 @@ testsuite/_APITests/_JOGL2HelloWorld/doc/javadoc/
 .venv/
 hs_err_pid*.log
 
-# Generated example outputs
-output*
+# Generated example outputs. Only folders and types of data files: git compares
+# names without case on macOS and Windows, so a rule such as `output*` hides
+# sources there (OutputStream.cpp), and they never reach the commits
+output/
+output*.png
+output*.jpg
+output*.jpeg
+output*.bmp
+output*.ppm
+output*.txt
+output*.bin
+output*.stl
+output*.step
+output*.obj
+output*.html
+output*.json
+output*.log
+screenshot*.png
+screenshot*.jpg
+screenshot*.jpeg
+screenshot*.bmp
+screenshot*.ppm
 ._.DS_Store
 .DS_Store
 

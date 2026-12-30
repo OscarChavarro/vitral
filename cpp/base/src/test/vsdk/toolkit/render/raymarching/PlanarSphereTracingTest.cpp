@@ -68,8 +68,11 @@ class PlanarSphereTracingTest : public ::testing::Test {
         for ( int i = 0; i < 3000; i++ ) {
             const double angle = 2 * 3.14159265358979 * random.nextDouble();
             const Vector3Dd origin(4 * java::Math::cos(angle), 4 * java::Math::sin(angle), 6 * random.nextDouble() - 3);
-            const Vector3Dd target(3 * random.nextDouble() - 1.5, 3 * random.nextDouble() - 1.5,
-                3 * random.nextDouble() - 1.5);
+            // One by one: the order of the arguments of a call depends on the compiler
+            const double targetZ = 3 * random.nextDouble() - 1.5;
+            const double targetY = 3 * random.nextDouble() - 1.5;
+            const double targetX = 3 * random.nextDouble() - 1.5;
+            const Vector3Dd target(targetX, targetY, targetZ);
             const Ray ray(origin, target.subtract(origin));
             const bool expected = prepared.closestHit(ray, VSDK::EPSILON, &analytic, &scratch, &marched);
             const bool found = marcher.closestHit(ray, VSDK::EPSILON, &hit, &scratch, &marched);

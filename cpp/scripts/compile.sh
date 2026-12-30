@@ -20,4 +20,11 @@ ctest --test-dir "$BUILD_DIR" -j"$JOBS" --output-on-failure
 
 # The minimal kernel (x86_64) compiles the base library and the Scene Editor's framebuffer sources from where they
 # live, without the STL and on its own libc: building it here keeps them buildable there. Build only, no QEMU run.
-"$ROOT_DIR/x86_64_smp_kernel/scripts/run64.sh" -n
+# It needs LLVM with ld.lld (its toolchain file, run alone, tells whether they are there) and mtools: without them it
+# is skipped.
+KERNEL_DIR="$ROOT_DIR/x86_64_smp_kernel"
+if cmake -P "$KERNEL_DIR/cmake/toolchain.cmake" >/dev/null 2>&1 && command -v mcopy >/dev/null; then
+  "$KERNEL_DIR/scripts/run64.sh" -n
+else
+  echo "x86_64_smp_kernel SKIPPED, not checked: install LLVM, lld and mtools to build it (brew install llvm lld mtools / apt install clang lld llvm mtools)"
+fi

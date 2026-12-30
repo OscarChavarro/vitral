@@ -31,13 +31,15 @@ class ExrElementStream: public OPENEXR_IMF_NAMESPACE::IStream {
     PersistenceElement &element;
     long start;
     long size;
+    bool cutShort;
 
   public:
     ExrElementStream(PersistenceElement &element, const char *nameRef):
         OPENEXR_IMF_NAMESPACE::IStream(nameRef),
         element(element),
         start(0),
-        size(0)
+        size(0),
+        cutShort(false)
     {
         if ( element.position(&start) != PERSISTENCE_OK || element.length(&size) != PERSISTENCE_OK ) {
             throw IEX_NAMESPACE::InputExc("The size of the file is not known");
@@ -47,11 +49,15 @@ class ExrElementStream: public OPENEXR_IMF_NAMESPACE::IStream {
     bool read(char bytesRef[], int count) override
     {
         if ( element.readBytes(reinterpret_cast<unsigned char *>(bytesRef), 0, count) != PERSISTENCE_OK ) {
+            cutShort = true;
             throw IEX_NAMESPACE::InputExc("The file is cut short");
         }
         long place = 0;
         return element.position(&place) == PERSISTENCE_OK && place < size;
     }
+
+    /** @return true after a read past the end: OpenEXR 3 does not pass on that exception for the bytes of the pixels */
+    bool isCutShort() const { return cutShort; }
 
     ExrPosition tellg() override
     {
@@ -104,6 +110,9 @@ _ExrLibraryReader::readImage(PersistenceElement &element, const java::String &na
             reinterpret_cast<OPENEXR_IMF_NAMESPACE::Rgba *>(image->getRawImageDirectBuffer());
         file.setFrameBuffer(pixelsRef - window.min.x - window.min.y * width, 1, static_cast<size_t>(width));
         file.readPixels(window.min.y, window.max.y);
+        if ( stream.isCutShort() ) {
+            throw IEX_NAMESPACE::InputExc("The file is cut short");
+        }
         return image;
     } catch ( const std::exception &problem ) {
         *reasonRef = java::String(problem.what());

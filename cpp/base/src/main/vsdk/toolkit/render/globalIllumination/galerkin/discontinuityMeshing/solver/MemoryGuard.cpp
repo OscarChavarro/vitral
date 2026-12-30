@@ -1,5 +1,8 @@
 #include <fcntl.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#endif
 
 #include "java/lang/System.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.h"
@@ -12,11 +15,21 @@ MemoryGuard::MemoryGuard(long long inLimitBytes):
 }
 
 /**
-The second field of /proc/self/statm, in pages; 0 where the system has no
-such file (Vitral's minimal kernel), so the guard never trips there
+The second field of /proc/self/statm, in pages, or what the Mach kernel tells
+on macOS; 0 where the system has none of them (Vitral's minimal kernel), so
+the guard never trips there
 */
 long long
 MemoryGuard::residentBytes() {
+#ifdef __APPLE__
+    mach_task_basic_info_data_t info;
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if ( task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) !=
+        KERN_SUCCESS ) {
+        return 0;
+    }
+    return static_cast<long long>(info.resident_size);
+#else
 #ifdef O_CLOEXEC
     const int flags = O_RDONLY | O_CLOEXEC;
 #else
@@ -42,6 +55,7 @@ MemoryGuard::residentBytes() {
         pages = 10 * pages + (text[position] - '0');
     }
     return pages * sysconf(_SC_PAGESIZE);
+#endif
 }
 
 /**

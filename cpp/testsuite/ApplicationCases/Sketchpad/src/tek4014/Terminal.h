@@ -36,7 +36,7 @@ class Terminal : public java::OutputStream, public java::Runnable {
 
     /** @return false if the standard input or output is not a terminal */
     bool open();
-    void close();
+    void close() override;
     /** @return true after a signal that asks the program to end */
     static bool isInterrupted();
     /** @param value 0 for no limit */

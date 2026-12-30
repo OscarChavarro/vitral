@@ -59,7 +59,7 @@ public:
 
     virtual void getBounds(GeometryBounds& result) const override;
     /// OWN (return): new object; the caller deletes it.
-    virtual double* getMinMax() const;
+    virtual double* getMinMax() const override;
 
     /// OWN (return): new object; the caller deletes it.
     TriangleMeshGroup* exportToTriangleMeshGroup() const;
@@ -69,9 +69,9 @@ public:
     /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
     /// BORROW: `outHitRef`: valid during the call; never deleted here.
-    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
     /// BORROW: `outDataRef`: valid during the call; never deleted here.
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const override;
 
     java::String toString() const;
 };

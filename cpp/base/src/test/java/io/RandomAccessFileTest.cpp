@@ -1,3 +1,5 @@
+#include <unistd.h>
+
 #include <gtest/gtest.h>
 
 #include "java/io/FileNotFoundException.h"
@@ -173,6 +175,9 @@ TEST(RandomAccessFileTest, readWriteModeCreatesTheFile)
 TEST(RandomAccessFileTest, errorsOfTheSystem)
 {
     // 1. Arrange
+    if ( access("/dev/full", W_OK) != 0 ) {
+        GTEST_SKIP() << "/dev/full is not available";
+    }
     java::RandomAccessFile full("/dev/full", "rw");
     unsigned char block[70000] = {};
 

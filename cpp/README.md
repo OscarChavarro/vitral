@@ -122,7 +122,7 @@ breaks it:
   the one list that its `x11_framebuffer` variant and the kernel share.
 - What needs a library the kernel lacks (FreeType, regex, ...) is left out
   in the kernel's `CMakeLists.txt`, with the reason.
-- `scripts/compile.sh` must pass, kernel included. The adapter libraries also have tests under their
+- `scripts/compile.sh` must pass, kernel included (it is skipped, with a message, where LLVM, lld or mtools is missing). The adapter libraries also have tests under their
 `src/test` folders. Build `vitral_unit_tests` from the root C++ project to
 compile all enabled libraries and tests without the interactive examples.
 

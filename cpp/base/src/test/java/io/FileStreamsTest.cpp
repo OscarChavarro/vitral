@@ -180,6 +180,9 @@ TEST(FileStreamsTest, invalidReads)
 TEST(FileStreamsTest, errorsOfReadingAreExceptions)
 {
     // 1. Arrange
+    if ( access("/proc/self/mem", R_OK) != 0 ) {
+        GTEST_SKIP() << "/proc/self/mem is not available";
+    }
     unsigned char buffer[2];
     java::FileInputStream input("/proc/self/mem");
 
@@ -192,6 +195,9 @@ TEST(FileStreamsTest, errorsOfReadingAreExceptions)
 TEST(FileStreamsTest, errorsOfWritingAreExceptions)
 {
     // 1. Arrange
+    if ( access("/dev/full", W_OK) != 0 ) {
+        GTEST_SKIP() << "/dev/full is not available";
+    }
     const unsigned char bytes[] = {1, 2};
 
     // Action / Assert

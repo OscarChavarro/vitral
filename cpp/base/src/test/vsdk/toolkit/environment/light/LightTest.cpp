@@ -39,7 +39,8 @@ void expectColor(const ColorRgb &color, const ColorRgb &expected) {
 
 TEST(LightTest, given_aNewLight_when_created_then_itHasItsEmissionAndDefaultIdentity) {
     for ( const std::shared_ptr<Light> &light : lights() ) {
-        SCOPED_TRACE(typeid(*light).name());
+        const Light &tracedLight = *light;
+        SCOPED_TRACE(typeid(tracedLight).name());
         const bool ambient = dynamic_cast<AmbientLight *>(light.get()) != nullptr;
 
         // Assert
@@ -52,7 +53,8 @@ TEST(LightTest, given_aNewLight_when_created_then_itHasItsEmissionAndDefaultIden
 
 TEST(LightTest, given_aModifiedLight_when_copying_then_theCopyIsEqualAndIndependent) {
     for ( const std::shared_ptr<Light> &light : lights() ) {
-        SCOPED_TRACE(typeid(*light).name());
+        const Light &tracedLight = *light;
+        SCOPED_TRACE(typeid(tracedLight).name());
         // 1. Arrange
         const Vector3Dd position = light->getPosition();
         light->setId(7);
@@ -67,7 +69,8 @@ TEST(LightTest, given_aModifiedLight_when_copying_then_theCopyIsEqualAndIndepend
         light->setPosition(Vector3Dd(9, 9, 9));
 
         // Assert
-        EXPECT_TRUE(typeid(*copy) == typeid(*light));
+        const Light &copiedLight = *copy;
+        EXPECT_TRUE(typeid(copiedLight) == typeid(tracedLight));
         EXPECT_NE(copy.get(), light.get());
         EXPECT_EQ(copy->getId(), 7);
         EXPECT_STREQ(copy->getName().c_str(), "lamp");
@@ -116,7 +119,8 @@ TEST(LightTest, given_aDirectionalLight_when_sampled_then_itIsOppositeToItsDirec
 
 TEST(LightTest, given_aLightWithPosition_when_sampled_then_theDirectionGoesFromTheSurfaceToTheLight) {
     for ( const std::shared_ptr<Light> &light : positionalLights() ) {
-        SCOPED_TRACE(typeid(*light).name());
+        const Light &tracedLight = *light;
+        SCOPED_TRACE(typeid(tracedLight).name());
         // 1. Arrange
         Vector3Dd direction;
         double maxShadowDistance = 0;
@@ -132,7 +136,8 @@ TEST(LightTest, given_aLightWithPosition_when_sampled_then_theDirectionGoesFromT
 
 TEST(LightTest, given_aLightWithPosition_when_theSurfaceIsAtTheLight_then_thereIsNoDirection) {
     for ( const std::shared_ptr<Light> &light : positionalLights() ) {
-        SCOPED_TRACE(typeid(*light).name());
+        const Light &tracedLight = *light;
+        SCOPED_TRACE(typeid(tracedLight).name());
         // 1. Arrange
         Vector3Dd direction(1, 1, 1);
         double maxShadowDistance = 1;

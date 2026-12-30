@@ -314,10 +314,10 @@ TEST(FilePersistenceElementTest, closedFileIsAnError)
 TEST(FilePersistenceElementTest, writeErrorIsAnError)
 {
     // 1. Arrange
-    java::FileOutputStream os("/dev/full");
-    if ( !os.getFD().valid() ) {
+    if ( access("/dev/full", W_OK) != 0 ) {
         GTEST_SKIP() << "/dev/full is not available";
     }
+    java::FileOutputStream os("/dev/full");
     unsigned char buffer[8192] = {0};
     int status = PERSISTENCE_OK;
 

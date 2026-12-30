@@ -9,7 +9,7 @@ decision 15). On a machine without swap a process that keeps allocating
 past the free memory does not fail: the kernel reclaims the page cache,
 then thrashes, and the machine stops responding long before the out of
 memory killer acts. The solver checks the resident size of the process
-(/proc/self/statm) per patch and per block of its phases, and stops once it
+(/proc/self/statm, or task_info on macOS) per patch and per block of its phases, and stops once it
 is over the budget, with an error, while the machine still has room. The
 size is read at most once per CHECK_INTERVAL_NANOSECONDS among all the
 workers (a read per check cost more system time than the solve of a small

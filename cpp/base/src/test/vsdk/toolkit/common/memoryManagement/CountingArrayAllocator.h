@@ -1,6 +1,7 @@
 #ifndef __COUNTING_ARRAY_ALLOCATOR__
 #define __COUNTING_ARRAY_ALLOCATOR__
 
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 
 /**
