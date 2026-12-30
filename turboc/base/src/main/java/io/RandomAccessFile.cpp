@@ -213,9 +213,11 @@ RandomAccessFile::close() {
         return;
     }
     stream = NULL;
+    // Before the channel, which releases the lock of the file
+    const BOOLEAN isWritten = fflush(fileRef) == 0;
     channel.setStream(NULL);
     fd.setValid(FALSE);
-    if ( fclose(fileRef) != 0 ) {
+    if ( fclose(fileRef) != 0 || !isWritten ) {
         throw IOException("Close failed");
     }
 }

@@ -31,45 +31,6 @@ another folder, paths are relative to `<port>/base/src/main/vsdk/toolkit`.
     the caller receives a test image. (io/image)
   - `VoxelVolume` ignores any exception of the access to a voxel.
 
-### Java layer (`<port>/base/src/main/java`)
-
-Differences with JDK 17, in C++ and Turbo C++. The ones marked with "Rust" are also in
-that port, which follows C++. The first one is not in TypeScript, where the others were not
-looked for.
-
-- `PriorityQueue.remove(elem)` can leave the queue unsorted (also Rust): it moves the last
-  element to the hole only towards the leaves, and it may have to go towards the root.
-  Add 16, 3, 28, 6, 8, 4, 5 and remove 16: `poll` gives 3, 4, 6, 5, 8, 28.
-- The iterator of `HashSet` skips elements when it removes them from a bucket with many
-  collisions, which is a tree (also Rust). Of 12 strings with the same hash, removing all of
-  them with the iterator visits 10 and leaves 2.
-- `TreeMap` and `TreeSet` compare `double` keys with `<` (also Rust). NaN is equal to any key:
-  `put(NaN, x)` changes the value of another key. And 0.0 and -0.0 are one key.
-  `TangibleInterfaceMarkersCreator` uses `TreeSet<double>` with coordinates.
-- `Matcher.find` does not end with some expressions that have empty alternatives inside
-  repetitions, as `(c*()|((?:|aa)+[\w-]+[\w-])a|b*)+` with `aaa_1`: `regexec` of glibc does
-  the search.
-- `ServerSocket.close` does not wake up a thread that waits in `accept` without a time limit
-  (Linux). The thread remains there until a client connects, and that client is accepted.
-  `WebServiceServer.requestStop` of `TangibleInterfaceMarkersDetectorServer` depends on it, so
-  the server does not stop until the next connection. `McpHttpServer` has a time limit.
-- Closing a stream of a `Socket` and then the socket closes the same descriptor twice. If
-  another part of the program opened a file in between, that file is closed.
-- `CompletionStage`: when a function throws something that is not a `Throwable`, as
-  `std::runtime_error`, the exception leaves `complete`, and neither its stage nor the ones
-  registered after it end: `get` waits forever.
-- `FileLock` remains after its stream is closed while a process that started with the file
-  open is running, because the process inherits the descriptor. Seen in C++ with
-  `ProcessBuilder`; not tried in Turbo C++.
-- `BufferedOutputStream.close` does not close a stream that is not a file or another buffer: it
-  calls `dispose`, which does nothing in `OutputStream`.
-- `StreamTokenizer`: after a `-` at the end of the text, `nextToken` reads `ctype[-1]`. The
-  result is right by chance.
-- `SimpleDateFormat.parse` with a space inside fields of digits without separators gives
-  another date (also Rust): `yyMMdd` with `91 1026` is 1991-01-26 in Java and 1991-10-26 here.
-- `Random.nextInt(bound)` gives 0 when `bound` is not positive (also Rust); Java throws
-  `IllegalArgumentException`.
-
 ### Geometry
 
 - `PolyhedralBoundedSolidModeler.split` loses the shells that the plane does
@@ -199,9 +160,6 @@ looked for.
   [agents/javaAbstractionLayerForNonJavaPorts.md](agents/javaAbstractionLayerForNonJavaPorts.md).
 
 ## 3. Technical debt
-
-- `TreeMap` and `TreeSet` in C++, Turbo C++ and Rust are a sorted list and not a tree: adding a
-  key moves the ones after it. 200,000 keys take seconds.
 
 - Two C++ trees. `cpp/base` and `turboc/base` have 2385 files at the same
   path, of which 116 are identical: almost every change is written twice.

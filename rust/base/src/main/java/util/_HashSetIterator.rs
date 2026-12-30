@@ -70,7 +70,7 @@ impl<'a, E> _HashSetIterator_mut<'a, E> {
     /// not called after the last `remove`.
     pub fn remove(&mut self) -> Result<(), IllegalStateException> {
         let currentRef = self.currentRef.take().ok_or_else(IllegalStateException::default)?;
-        self.mapRef._removeEntry(currentRef);
+        self.mapRef._removeEntry(currentRef, false);
         Ok(())
     }
 }

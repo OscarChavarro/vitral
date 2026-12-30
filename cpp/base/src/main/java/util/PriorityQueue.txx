@@ -286,8 +286,10 @@ PriorityQueue<T>::remove(const T& elem)
     for (int i = 1; i <= currentSize; i++) {
         if (!lessThan(data[i], elem) && !lessThan(elem, data[i])) {
             data[i] = data[currentSize--];
-            if (currentSize >= 1 && i <= currentSize) {
+            if (i <= currentSize) {
+                // The last element goes to one side or to the other one
                 siftDown(i);
+                siftUp(i);
             }
             return true;
         }

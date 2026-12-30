@@ -9,6 +9,8 @@
 #define O_TRUNC 01000
 #define O_APPEND 02000
 #define O_NONBLOCK 04000
+#define F_GETFL 3
+#define F_SETFL 4
 int
 open(const char *path, int flags, ...);
 int

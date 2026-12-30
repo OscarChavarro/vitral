@@ -88,8 +88,10 @@ TESTS = \
     java/util/LinkedHashSetTest \
     java/util/ObjectsTest \
     java/util/OptionalTest \
+    java/util/RandomTest \
     java/util/TreeMapTest \
     java/util/TreeSetTest \
+    java/util/regex/PatternTest \
     java/util/concurrent/ExecutorsTest \
     java/util/concurrent/CompletionStageTest \
     java/util/zip/CRC32Test \

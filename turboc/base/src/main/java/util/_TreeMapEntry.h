@@ -1,11 +1,13 @@
 #ifndef __TREE_MAP_ENTRY__
 #define __TREE_MAP_ENTRY__
 
+#include "java/util/_TreeMapNode.h"
+
 /**
 An entry of a `TreeMap` (internal to `TreeMap`).
 */
 template <class K, class V>
-class _TreeMapEntry {
+class _TreeMapEntry : public _TreeMapNode {
   private:
     K key;
     V value;

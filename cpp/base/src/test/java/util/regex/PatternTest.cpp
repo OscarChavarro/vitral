@@ -5,6 +5,7 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/util/regex/Pattern.h"
+#include "java/util/regex/PatternSyntaxException.h"
 
 using java::util::regex::Matcher;
 using java::util::regex::Pattern;
@@ -173,4 +174,103 @@ TEST(PatternTest, GroupsNeedAMatch)
     EXPECT_STREQ("a", matcher.group(1).c_str());
     EXPECT_THROW(matcher.group(2), java::IndexOutOfBoundsException);
     EXPECT_THROW(matcher.group(-1), java::IndexOutOfBoundsException);
+}
+
+/// The messages are the ones of `regcomp` of the C library of GNU
+TEST(PatternTest, InvalidExpressionsHaveTheMessagesOfC)
+{
+    struct Case {
+        const char *regex;
+        const char *message;
+    };
+    const Case cases[] = {
+        {"(a", "Unmatched ( or \\("},
+        {"[a", "Unmatched [, [^, [:, [., or [="},
+        {"[", "Invalid regular expression"},
+        {"*a", "Invalid preceding regular expression"},
+        {"a|+", "Invalid preceding regular expression"},
+        {"a{2", "Unmatched \\{"},
+        {"a{3,2}", "Invalid content of \\{\\}"},
+        {"a{40000}", "Regular expression too big"},
+        {"a\\", "Trailing backslash"},
+        {"a\\1", "Invalid back reference"},
+        {"[b-a]", "Invalid range end"},
+        {"[[:x:]]", "Invalid character class name"},
+        {"[[.ab.]]", "Invalid collation character"}};
+
+    for ( const Case &testCase : cases ) {
+        // Action
+        java::String description;
+        try {
+            Pattern::compile(testCase.regex);
+        }
+        catch ( const java::util::regex::PatternSyntaxException &problem ) {
+            description = problem.getDescription();
+        }
+
+        // Assert
+        const java::String expected = java::String("Invalid regular expression: ") + testCase.message;
+        EXPECT_STREQ(expected.c_str(), description.c_str()) << testCase.regex;
+    }
+}
+
+/// The longest match at the leftmost place, and the groups of the C library of GNU
+TEST(PatternTest, TheLongestMatchIsFound)
+{
+    struct Case {
+        const char *regex;
+        const char *text;
+        const char *whole;
+        const char *group;
+    };
+    const Case cases[] = {
+        {"a|ab", "xab", "ab", ""},
+        {"(a|ab)(c|bcd)", "abcd", "abcd", "a"},
+        {"(a*)(a*)", "aaa", "aaa", "aaa"},
+        {"(a|b)*", "abab", "abab", "b"},
+        {"(a?)*", "aa", "aa", "a"},
+        {"(b?)*+", "bb", "bb", ""},
+        {"(a){2,3}", "aaaa", "aaa", "a"},
+        {"x(y)?", "x", "x", ""},
+        {"(ab)\\1", "aababab", "abab", "ab"},
+        {"\\b(\\w+)$", "one two", "two", "two"}};
+
+    for ( const Case &testCase : cases ) {
+        // Action
+        Matcher matcher = Pattern::compile(testCase.regex).matcher(testCase.text);
+
+        // Assert
+        ASSERT_TRUE(matcher.find()) << testCase.regex;
+        EXPECT_STREQ(testCase.whole, matcher.group().c_str()) << testCase.regex;
+        if ( matcher.groupCount() > 0 ) {
+            EXPECT_STREQ(testCase.group, matcher.group(1).c_str()) << testCase.regex;
+        }
+    }
+}
+
+/// The C library of GNU does not end with this expression
+TEST(PatternTest, EmptyRepetitionsOfSeveralAlternativesEnd)
+{
+    // 1. Arrange
+    Matcher matcher = Pattern::compile("(c*()|((?:|aa)+[\\w-]+[\\w-])a|b*)+").matcher("aaa_1");
+
+    // Action / Assert
+    ASSERT_TRUE(matcher.find());
+    EXPECT_STREQ("aaa", matcher.group().c_str());
+}
+
+TEST(PatternTest, EmptyMatchesAdvance)
+{
+    // 1. Arrange
+    const int starts[] = {0, 1, 3, 4};
+    const int ends[] = {0, 3, 3, 4};
+    Matcher matcher = Pattern::compile("a*").matcher("baac");
+
+    // Action / Assert
+    for ( int i = 0; i < 4; i++ ) {
+        ASSERT_TRUE(matcher.find());
+        EXPECT_EQ(starts[i], matcher.start());
+        EXPECT_EQ(ends[i], matcher.end());
+    }
+    EXPECT_FALSE(matcher.find());
 }

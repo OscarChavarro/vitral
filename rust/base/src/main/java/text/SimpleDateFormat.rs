@@ -249,33 +249,40 @@ impl SimpleDateFormat {
 
             let count = countRepetitions(pattern, i);
             i += count;
+            // The blanks count as part of the field
+            let fieldStart = at;
             while matches!(text.charAt(at), b' ' | b'\t') {
                 at += 1;
             }
+            if at >= text.length() {
+                return failAt(fieldStart);
+            }
             if symbol == b'M' && count >= 3 {
-                let Some((month, length)) = findMonth(text, at) else {
+                let Some((month, length)) = findMonth(text, fieldStart) else {
                     return failAt(at);
                 };
                 fields.month = month;
-                at += length;
+                at = fieldStart + length;
                 continue;
             }
 
-            // Next to another field, the number has only the digits of the pattern
-            let isLimited = isLetter(pattern.charAt(i));
+            // Next to another number, this one has only the places of the pattern
+            let next = pattern.charAt(i);
+            let isLimited = isLetter(next) && !(next == b'M' && countRepetitions(pattern, i) >= 3);
+            let end = if isLimited { fieldStart + count } else { text.length() };
             let start = at;
-            let isNegative = !isLimited && text.charAt(at) == b'-';
+            let isNegative = text.charAt(at) == b'-';
             if isNegative {
                 at += 1;
             }
             let firstDigit = at;
             let mut value: i64 = 0;
-            while text.charAt(at).is_ascii_digit() && !(isLimited && at - start >= count) {
+            while at < end && text.charAt(at).is_ascii_digit() {
                 value = value.wrapping_mul(10).wrapping_add(i64::from(text.charAt(at) - b'0'));
                 at += 1;
             }
             let digits = at - firstDigit;
-            if digits == 0 {
+            if digits <= 0 || end > text.length() {
                 return failAt(start);
             }
             if isNegative {

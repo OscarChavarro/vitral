@@ -27,7 +27,7 @@ fn checkRange<T>(array: &mut [T], fromIndex: i64, toIndex: i64) -> Result<&mut [
 fn insertionSort<T: Comparable>(elements: &mut [T]) {
     for i in 1..elements.len() {
         let mut j = i;
-        while j > 0 && elements[i]._isBefore(&elements[j - 1]) {
+        while j > 0 && elements[i].compareTo(&elements[j - 1]) < 0 {
             j -= 1;
         }
         elements[j..=i].rotate_right(1);
@@ -48,7 +48,7 @@ fn mergeSort<T: Comparable>(elements: &mut [T], buffer: &mut [T]) {
     let middle = count / 2;
     mergeSort(&mut elements[..middle], buffer);
     mergeSort(&mut elements[middle..], buffer);
-    if !elements[middle]._isBefore(&elements[middle - 1]) {
+    if elements[middle].compareTo(&elements[middle - 1]) >= 0 {
         return;
     }
     elements[..middle].swap_with_slice(&mut buffer[..middle]);
@@ -56,7 +56,7 @@ fn mergeSort<T: Comparable>(elements: &mut [T], buffer: &mut [T]) {
     let mut right = middle;
     let mut target = 0;
     while left < middle && right < count {
-        if elements[right]._isBefore(&buffer[left]) {
+        if elements[right].compareTo(&buffer[left]) < 0 {
             elements.swap(target, right);
             right += 1;
         } else {

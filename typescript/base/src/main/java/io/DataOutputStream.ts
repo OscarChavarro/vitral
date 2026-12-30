@@ -1,6 +1,7 @@
 import { OutputStream } from "./OutputStream.js";
 /** `java.io.DataOutputStream`: writes primitive values to a stream, big endian. */
 export class DataOutputStream extends OutputStream {
+    private closed = false;
     public constructor(private readonly output: OutputStream) {
         super();
     }
@@ -26,8 +27,20 @@ export class DataOutputStream extends OutputStream {
     public override flush(): void {
         this.output.flush();
     }
+    /** As in Java, closes the other stream also when the last bytes can not be written: then it gives that error. */
     public override close(): void {
-        this.output.flush();
+        if (this.closed) return;
+        this.closed = true;
+        try {
+            this.flush();
+        } catch (error) {
+            try {
+                this.output.close();
+            } catch {
+                // The first error is the one that counts
+            }
+            throw error;
+        }
         this.output.close();
     }
 }

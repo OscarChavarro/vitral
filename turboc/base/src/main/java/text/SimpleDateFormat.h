@@ -24,6 +24,9 @@ class SimpleDateFormat {
     static BOOLEAN
     isLetter(char symbol);
 
+    int
+    countRepetitions(int offset) const;
+
   public:
     /**
     @throws IllegalArgumentException when the pattern has a letter, out of

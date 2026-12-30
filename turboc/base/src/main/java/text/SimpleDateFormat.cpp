@@ -170,6 +170,18 @@ SimpleDateFormat::checkPattern(const String &pattern) {
     }
 }
 
+/**
+@return how many times the letter at `offset` of the pattern is there
+*/
+int
+SimpleDateFormat::countRepetitions(int offset) const {
+    int count = 1;
+    while ( pattern.charAt(offset + count) == pattern.charAt(offset) ) {
+        count++;
+    }
+    return count;
+}
+
 String
 SimpleDateFormat::format(const Date &date) const {
     int millis = 0;
@@ -198,10 +210,7 @@ SimpleDateFormat::format(const Date &date) const {
             i++;
             continue;
         }
-        int count = 0;
-        while ( pattern.charAt(i + count) == symbol ) {
-            count++;
-        }
+        const int count = countRepetitions(i);
         i += count;
         const long year = fields.tm_year + 1900L;
         switch ( symbol ) {
@@ -278,39 +287,44 @@ SimpleDateFormat::parse(const String &text) const {
             continue;
         }
 
-        int count = 0;
-        while ( pattern.charAt(i + count) == symbol ) {
-            count++;
-        }
+        const int count = countRepetitions(i);
         i += count;
+        // The blanks count as part of the field
+        const int fieldStart = at;
         while ( at < text.length() && (text.charAt(at) == ' ' || text.charAt(at) == '\t') ) {
             at++;
         }
+        if ( at >= text.length() ) {
+            errorAt = fieldStart;
+            continue;
+        }
         if ( symbol == 'M' && count >= 3 ) {
             int length = 0;
-            month = findMonth(text, at, length);
+            month = findMonth(text, fieldStart, length);
             if ( month < 0 ) {
                 errorAt = at;
             }
-            at += length;
+            at = fieldStart + length;
             continue;
         }
 
-        // Next to another field, the number has only the digits of the pattern
-        const BOOLEAN isLimited = isLetter(pattern.charAt(i));
+        // Next to another number, this one has only the places of the pattern
+        const BOOLEAN isLimited = isLetter(pattern.charAt(i)) &&
+            !(pattern.charAt(i) == 'M' && countRepetitions(i) >= 3);
+        const int end = isLimited ? fieldStart + count : text.length();
         const int start = at;
-        const BOOLEAN isNegative = !isLimited && text.charAt(at) == '-';
+        const BOOLEAN isNegative = text.charAt(at) == '-';
         if ( isNegative ) {
             at++;
         }
         const int firstDigit = at;
         long value = 0;
-        while ( isDigit(text.charAt(at)) && !(isLimited && at - start >= count) ) {
+        while ( at < end && isDigit(text.charAt(at)) ) {
             value = value * 10 + (text.charAt(at) - '0');
             at++;
         }
         const int digits = at - firstDigit;
-        if ( digits == 0 ) {
+        if ( digits <= 0 || end > text.length() ) {
             errorAt = start;
             continue;
         }

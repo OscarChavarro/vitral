@@ -127,6 +127,13 @@ class HashMap: public Map<K, V> {
     @return the table (internal to the iterator of `HashSet`)
     */
     const _HashMapTable &_getTable() const { return table; }
+
+    /**
+    Removes an entry without changing the order of the other ones (internal
+    to the iterator of `HashSet`).
+    */
+    /// ARENA: `nodeRef`: entry of this map; deleted here.
+    void _removeInIteration(const _HashMapNode *nodeRef);
 };
 
 #include "java/util/HashMap.txx"

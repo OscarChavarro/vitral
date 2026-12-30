@@ -1,38 +1,39 @@
 use std::fmt;
 
 use crate::java::lang::Comparable;
-use crate::java::util::{_Key, _TreeMapEntry, ArrayList, Map, Optional, TreeSet};
+use crate::java::util::{_EntryIndex, _Key, _RedBlackTree, _TreeMapEntry, ArrayList, Map, Optional, TreeSet};
 
-/// Emulation of `java.util.TreeMap`: the entries are kept sorted by key, using
-/// the natural order of the keys (`compareTo`); `keySet()` and `values()` give them in
-/// that order.
+/// Emulation of `java.util.TreeMap`: a red-black tree whose entries are sorted by key,
+/// using the natural order of the keys (`compareTo`); `keySet()` and `values()` give them
+/// in that order.
 ///
-/// Rust port notes: the entries are in the list itself, and not each one apart.
-/// `for (key, value) in &map` gives them in order, without copies. The methods that look
-/// for a key of type `String` also take a literal. A map whose values may be null is a
-/// `TreeMap<K, Option<T>>`, with `putIfAbsent_Option`.
-#[derive(Clone)]
+/// Rust port notes: `for (key, value) in &map` gives the entries in order, without
+/// copies. The methods that look for a key of type `String` also take a literal. A map
+/// whose values may be null is a `TreeMap<K, Option<T>>`, with `putIfAbsent_Option`.
 pub struct TreeMap<K, V> {
-    entries: ArrayList<_TreeMapEntry<K, V>>,
+    tree: _RedBlackTree<K, V>,
 }
 
+/// The empty place where a key goes: the entry above it, and its side.
+type Place = (Option<_EntryIndex>, bool);
+
 impl<K, V> TreeMap<K, V> {
-    pub fn new() -> TreeMap<K, V> {
+    pub const fn new() -> TreeMap<K, V> {
         TreeMap {
-            entries: ArrayList::new(),
+            tree: _RedBlackTree::new(),
         }
     }
 
     pub fn clear(&mut self) {
-        self.entries.clear();
+        self.tree.clear();
     }
 
     pub fn size(&self) -> i64 {
-        self.entries.size()
+        self.tree.getElementCount()
     }
 
     pub fn isEmpty(&self) -> bool {
-        self.entries.size() == 0
+        self.tree.getElementCount() == 0
     }
 
     /// As Java `TreeMap.values`: the values in the order of their keys.
@@ -44,45 +45,68 @@ impl<K, V> TreeMap<K, V> {
         self.iter().map(|(_, value)| value.clone()).collect()
     }
 
+    /// As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy
+    /// of the keys (Java gives a view of the map).
+    pub fn keySet(&self) -> TreeSet<K>
+    where
+        K: Clone,
+    {
+        let mut keys = TreeSet::new();
+        for (key, _) in self {
+            keys._addLast(key.clone());
+        }
+        keys
+    }
+
     pub fn iter(&self) -> _TreeMapEntries<'_, K, V> {
-        self.entries.iter().map(_TreeMapEntry::_asPair)
+        _TreeMapEntries {
+            treeRef: &self.tree,
+            followingRef: self.tree.getFirst(),
+            remaining: self.tree.getElementCount() as usize,
+        }
     }
 
     pub fn iter_mut(&mut self) -> _TreeMapEntries_mut<'_, K, V> {
-        self.entries.iter_mut().map(_TreeMapEntry::_asPair_mut)
+        self.tree.getAll_mut().map(_TreeMapEntry::_asPair_mut)
+    }
+
+    /// The tree (internal to `TreeSet`).
+    pub fn _getTree(&self) -> &_RedBlackTree<K, V> {
+        &self.tree
+    }
+
+    /// Adds a key that is greater than all the other ones, without comparing it
+    /// (internal to `TreeSet`).
+    pub fn _addLast(&mut self, key: K, value: V) {
+        self.tree
+            .add(_TreeMapEntry::new(key, value), self.tree.getLast(), false);
     }
 }
 
 impl<K: Comparable, V> TreeMap<K, V> {
-    /// The index of the first entry whose key is not less than `key`.
-    fn lowerBound(&self, key: &K) -> i64 {
-        let mut low = 0;
-        let mut high = self.entries.size();
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if self.entries[middle].getKey().compareTo(key) < 0 {
-                low = middle + 1;
-            } else {
-                high = middle;
+    /// The entry with the key, or the place where it goes as an error.
+    fn search(&self, key: &K) -> Result<_EntryIndex, Place> {
+        // The first entry whose key is not less than `key`
+        let mut candidateRef = None;
+        let mut place = (None, false);
+        let mut currentRef = self.tree.getRoot();
+        while let Some(entryRef) = currentRef {
+            let entry = self.tree.getEntry(entryRef);
+            let isLeft = entry.getKey().compareTo(key) >= 0;
+            if isLeft {
+                candidateRef = currentRef;
             }
+            place = (currentRef, isLeft);
+            currentRef = entry.getNode().getChild(isLeft);
         }
-        low
+        candidateRef
+            .filter(|&entryRef| key.compareTo(self.tree.getEntry(entryRef).getKey()) >= 0)
+            .ok_or(place)
     }
 
-    /// The index of the entry with the key, or the one where it goes as an error.
-    fn search(&self, key: &K) -> Result<i64, i64> {
-        let index = self.lowerBound(key);
-        if index < self.entries.size() && key.compareTo(self.entries[index].getKey()) >= 0 {
-            return Ok(index);
-        }
-        Err(index)
-    }
-
-    /// Adds an entry at the index that `search` gave.
-    fn addEntry(&mut self, index: i64, key: K, value: V) {
-        self.entries
-            .add_long(index, _TreeMapEntry::new(key, value))
-            .expect("The index is in the list");
+    /// Adds an entry in the place that `search` gave.
+    fn addEntry(&mut self, (parentRef, isLeft): Place, key: K, value: V) {
+        self.tree.add(_TreeMapEntry::new(key, value), parentRef, isLeft);
     }
 
     pub fn containsKey<Q: _Key<K> + ?Sized>(&self, key: &Q) -> bool {
@@ -91,13 +115,13 @@ impl<K: Comparable, V> TreeMap<K, V> {
 
     /// The value of the key, or `None` when the key is not present.
     pub fn get<Q: _Key<K> + ?Sized>(&self, key: &Q) -> Option<&V> {
-        let index = key._withKey(|key| self.search(key)).ok()?;
-        Some(self.entries[index].getValue())
+        let entryRef = key._withKey(|key| self.search(key)).ok()?;
+        Some(self.tree.getEntry(entryRef).getValue())
     }
 
     pub fn get_mut<Q: _Key<K> + ?Sized>(&mut self, key: &Q) -> Option<&mut V> {
-        let index = key._withKey(|key| self.search(key)).ok()?;
-        Some(self.entries[index].getValue_mut())
+        let entryRef = key._withKey(|key| self.search(key)).ok()?;
+        Some(self.tree.getEntry_mut(entryRef).getValue_mut())
     }
 
     pub fn getOrDefault<'a, Q: _Key<K> + ?Sized>(&'a self, key: &Q, defaultValue: &'a V) -> &'a V {
@@ -107,9 +131,9 @@ impl<K: Comparable, V> TreeMap<K, V> {
     /// The previous value of the key, empty when it had none (Java: null).
     pub fn put(&mut self, key: K, value: V) -> Optional<V> {
         match self.search(&key) {
-            Ok(index) => Optional::of(self.entries[index].setValue(value)),
-            Err(index) => {
-                self.addEntry(index, key, value);
+            Ok(entryRef) => Optional::of(self.tree.getEntry_mut(entryRef).setValue(value)),
+            Err(place) => {
+                self.addEntry(place, key, value);
                 Optional::empty()
             }
         }
@@ -120,9 +144,9 @@ impl<K: Comparable, V> TreeMap<K, V> {
     /// put.
     pub fn putIfAbsent(&mut self, key: K, value: V) -> Option<&mut V> {
         match self.search(&key) {
-            Ok(index) => Some(self.entries[index].getValue_mut()),
-            Err(index) => {
-                self.addEntry(index, key, value);
+            Ok(entryRef) => Some(self.tree.getEntry_mut(entryRef).getValue_mut()),
+            Err(place) => {
+                self.addEntry(place, key, value);
                 None
             }
         }
@@ -130,18 +154,10 @@ impl<K: Comparable, V> TreeMap<K, V> {
 
     /// The previous value of the key, empty when it had none (Java: null).
     pub fn remove<Q: _Key<K> + ?Sized>(&mut self, key: &Q) -> Optional<V> {
-        let index = key._withKey(|key| self.search(key));
-        let entry = index.ok().and_then(|index| self.entries.remove(index).ok());
-        Optional::ofNullable(entry.map(|entry| entry._intoPair().1))
-    }
-
-    /// As Java `TreeMap.keySet`: the keys in ascending order. Deviation: a copy
-    /// of the keys (Java gives a view of the map).
-    pub fn keySet(&self) -> TreeSet<K>
-    where
-        K: Clone,
-    {
-        self.iter().map(|(key, _)| key.clone()).collect()
+        match key._withKey(|key| self.search(key)) {
+            Ok(entryRef) => Optional::of(self.tree.remove(entryRef)._intoPair().1),
+            Err(_) => Optional::empty(),
+        }
     }
 }
 
@@ -149,16 +165,16 @@ impl<K: Comparable, T> TreeMap<K, Option<T>> {
     /// As `putIfAbsent`, that also replaces a value that is null.
     pub fn putIfAbsent_Option(&mut self, key: K, value: Option<T>) -> Option<&mut T> {
         match self.search(&key) {
-            Ok(index) => {
-                let entry = &mut self.entries[index];
+            Ok(entryRef) => {
+                let entry = self.tree.getEntry_mut(entryRef);
                 if entry.getValue().is_none() {
                     entry.setValue(value);
                     return None;
                 }
                 entry.getValue_mut().as_mut()
             }
-            Err(index) => {
-                self.addEntry(index, key, value);
+            Err(place) => {
+                self.addEntry(place, key, value);
                 None
             }
         }
@@ -205,6 +221,16 @@ impl<K, V> Default for TreeMap<K, V> {
     }
 }
 
+impl<K: Clone, V: Clone> Clone for TreeMap<K, V> {
+    fn clone(&self) -> Self {
+        let mut map = TreeMap::new();
+        for (key, value) in self {
+            map._addLast(key.clone(), value.clone());
+        }
+        map
+    }
+}
+
 impl<K: fmt::Debug, V: fmt::Debug> fmt::Debug for TreeMap<K, V> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.debug_map().entries(self).finish()
@@ -226,7 +252,7 @@ impl<K, V> IntoIterator for TreeMap<K, V> {
     type IntoIter = std::iter::Map<std::vec::IntoIter<_TreeMapEntry<K, V>>, fn(_TreeMapEntry<K, V>) -> (K, V)>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.entries.into_iter().map(_TreeMapEntry::_intoPair)
+        self.tree.intoEntries().into_iter().map(_TreeMapEntry::_intoPair)
     }
 }
 
@@ -249,9 +275,42 @@ impl<'a, K, V> IntoIterator for &'a mut TreeMap<K, V> {
 }
 
 /// The keys and values of a `TreeMap`, for the loops of Rust.
-pub type _TreeMapEntries<'a, K, V> =
-    std::iter::Map<std::slice::Iter<'a, _TreeMapEntry<K, V>>, fn(&'a _TreeMapEntry<K, V>) -> (&'a K, &'a V)>;
+pub struct _TreeMapEntries<'a, K, V> {
+    treeRef: &'a _RedBlackTree<K, V>,
+    followingRef: Option<_EntryIndex>,
+    remaining: usize,
+}
+
+impl<'a, K, V> Iterator for _TreeMapEntries<'a, K, V> {
+    type Item = (&'a K, &'a V);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let currentRef = self.followingRef?;
+        self.followingRef = self.treeRef.getFollowing(currentRef);
+        self.remaining -= 1;
+        let entry = self.treeRef.getEntry(currentRef);
+        Some((entry.getKey(), entry.getValue()))
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        (self.remaining, Some(self.remaining))
+    }
+}
+
+impl<K, V> ExactSizeIterator for _TreeMapEntries<'_, K, V> {}
+
+impl<K, V> Clone for _TreeMapEntries<'_, K, V> {
+    fn clone(&self) -> Self {
+        _TreeMapEntries {
+            treeRef: self.treeRef,
+            followingRef: self.followingRef,
+            remaining: self.remaining,
+        }
+    }
+}
 
 /// As `_TreeMapEntries`, with values that can be changed.
-pub type _TreeMapEntries_mut<'a, K, V> =
-    std::iter::Map<std::slice::IterMut<'a, _TreeMapEntry<K, V>>, fn(&'a mut _TreeMapEntry<K, V>) -> (&'a K, &'a mut V)>;
+pub type _TreeMapEntries_mut<'a, K, V> = std::iter::Map<
+    std::vec::IntoIter<&'a mut _TreeMapEntry<K, V>>,
+    fn(&'a mut _TreeMapEntry<K, V>) -> (&'a K, &'a mut V),
+>;

@@ -2,6 +2,7 @@
 #define __SOCKET__
 
 #include "java/lang/String.h"
+#include "java/net/_SocketDescriptor.h"
 #include "java/net/_SocketInputStream.h"
 #include "java/net/_SocketOutputStream.h"
 namespace java {
@@ -11,7 +12,7 @@ namespace net {
 Emulation of `java.net.Socket`: a TCP connection.
 */
 class Socket {
-    int fd_;
+    _SocketDescriptor descriptor_;
     _SocketInputStream  in_;
     _SocketOutputStream out_;
 
@@ -25,7 +26,7 @@ protected:
     A socket over a connected file descriptor, as the sockets that
     `ServerSocket.accept` returns (Java builds them from a `SocketImpl`).
     */
-    explicit Socket(int fd) : fd_(fd), in_(fd), out_(fd) {}
+    explicit Socket(int fd) : descriptor_(fd), in_(&descriptor_), out_(&descriptor_) {}
 
 public:
     Socket(const java::String& host, int port);
@@ -34,8 +35,12 @@ public:
     java::InputStream*  getInputStream()  { return &in_;  }
     /// BORROW (return): address of `out_`; never deleted by the caller.
     java::OutputStream* getOutputStream() { return &out_; }
-    bool isConnected() const { return fd_ >= 0; }
-    bool isClosed() const { return fd_ < 0; }
+    bool isConnected() const { return descriptor_.get() >= 0; }
+    bool isClosed() const { return descriptor_.get() < 0; }
+    /**
+    Closes the connection, also for its streams and for the threads that wait
+    for them; closing a stream closes the socket.
+    */
     void close();
 
     /**

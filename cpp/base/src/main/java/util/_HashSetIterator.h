@@ -74,9 +74,8 @@ class _HashSetIterator {
             throw IllegalStateException();
         }
         checkModifications();
-        const E element = currentRef->getKey();
+        mapRef->_removeInIteration(currentRef);
         currentRef = nullptr;
-        mapRef->remove(element);
         expectedModificationCount = mapRef->_getModificationCount();
     }
 };

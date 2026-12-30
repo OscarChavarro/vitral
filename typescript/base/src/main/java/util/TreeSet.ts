@@ -2,18 +2,20 @@ import { UnsupportedOperationException } from "../lang/UnsupportedOperationExcep
 import { ConcurrentModificationException } from "./ConcurrentModificationException.js";
 import { type Iterator } from "./Iterator.js";
 import { NoSuchElementException } from "./NoSuchElementException.js";
-import { Objects } from "./Objects.js";
+import { TreeMap } from "./TreeMap.js";
 import { _NaturalOrderComparator } from "./_NaturalOrderComparator.js";
+import { _RedBlackTree } from "./_RedBlackTree.js";
+import type { _TreeMapEntry } from "./_TreeMapEntry.js";
+import type { _TreeMapNode } from "./_TreeMapNode.js";
 
 /**
-Emulation of `java.util.TreeSet`: the elements are kept sorted with their
+Emulation of `java.util.TreeSet`: the keys of a `TreeMap`, sorted with their
 natural order (`compareTo`, or the numeric and string orders), and
 `iterator()` gives them in that order.
 */
 export class TreeSet<T> implements Iterable<T> {
     /// OWN: part of this object; released with it
-    private readonly comparator: _NaturalOrderComparator<T> = new _NaturalOrderComparator<T>();
-    private readonly elements: T[] = [];
+    private readonly map: TreeMap<T, boolean> = new TreeMap<T, boolean>();
     private modificationCount = 0;
 
     public constructor(values?: Iterable<T>) {
@@ -24,72 +26,68 @@ export class TreeSet<T> implements Iterable<T> {
         }
     }
 
-    /**
-    @return the index of the first element that is not less than `element`
-    @throws NullPointerException when the element is null
-    */
-    private lowerBound(element: T): number {
-        Objects.requireNonNull(element);
-        let low = 0;
-        let high = this.elements.length;
-        while (low < high) {
-            const middle = low + globalThis.Math.trunc((high - low) / 2);
-            if (this.comparator.compare(this.elements[middle] as T, element) < 0) {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        return low;
+    /// ARENA: `nodeRef`: entry of the map of a set
+    private static elementOf<T>(nodeRef: _TreeMapNode): T {
+        return (nodeRef as _TreeMapEntry<T, boolean>).getKey();
     }
 
     public clear(): void {
-        this.elements.length = 0;
+        this.map.clear();
         this.modificationCount++;
     }
 
     public size(): number {
-        return this.elements.length;
+        return this.map.size();
     }
 
     public isEmpty(): boolean {
-        return this.elements.length === 0;
+        return this.map.isEmpty();
     }
 
+    /** @throws NullPointerException when the element is null */
     public contains(element: T): boolean {
-        const index = this.lowerBound(element);
-        return index < this.elements.length && this.comparator.compare(element, this.elements[index] as T) >= 0;
+        return this.map.containsKey(element);
     }
 
-    /** @return true if the element was not present before */
+    /**
+    @return true if the element was not present before
+    @throws NullPointerException when the element is null
+    */
     public add(element: T): boolean {
-        const index = this.lowerBound(element);
-        if (index < this.elements.length && this.comparator.compare(element, this.elements[index] as T) >= 0) {
+        if (this.map.putIfAbsent(element, true) !== undefined) {
             return false;
         }
-        this.elements.splice(index, 0, element);
         this.modificationCount++;
         return true;
     }
 
-    /** @return true if the element was present */
+    /** Adds an element that is greater than all the other ones, without comparing it (internal to `TreeMap`). */
+    public _addLast(element: T): void {
+        this.map._addLast(element, true);
+        this.modificationCount++;
+    }
+
+    /**
+    @return true if the element was present
+    @throws NullPointerException when the element is null
+    */
     public remove(element: T): boolean {
-        const index = this.lowerBound(element);
-        if (index < this.elements.length && this.comparator.compare(element, this.elements[index] as T) >= 0) {
-            this.elements.splice(index, 1);
-            this.modificationCount++;
-            return true;
+        if (this.map.remove(element) === undefined) {
+            return false;
         }
-        return false;
+        this.modificationCount++;
+        return true;
     }
 
     /** @return true if both sets have the same elements (Java `Set.equals`) */
     public equals(other: TreeSet<T>): boolean {
-        if (this.elements.length !== other.elements.length) {
+        if (this.size() !== other.size()) {
             return false;
         }
-        for (let i = 0; i < this.elements.length; i++) {
-            if (this.comparator.compare(this.elements[i] as T, other.elements[i] as T) !== 0) {
+        const comparator = new _NaturalOrderComparator<T>();
+        const others = other.iterator();
+        for (const element of this) {
+            if (comparator.compare(element, others.next()) !== 0) {
                 return false;
             }
         }
@@ -103,22 +101,21 @@ export class TreeSet<T> implements Iterable<T> {
     */
     public iterator(): Iterator<T> {
         const expectedModificationCount = this.modificationCount;
-        let cursor = 0;
-        // Known before the next element is asked for, as in Java
-        let following = this.elements.length > 0;
+        /// ARENA: entry that `next` gives, known before it is asked for, as in Java, or null
+        let followingRef = this.map._getTree().getFirst();
         return {
             hasNext: (): boolean => {
-                return following;
+                return followingRef !== null;
             },
             next: (): T => {
-                if (!following) {
+                if (followingRef === null) {
                     throw new NoSuchElementException();
                 }
                 if (this.modificationCount !== expectedModificationCount) {
                     throw new ConcurrentModificationException();
                 }
-                const element = this.elements[cursor++] as T;
-                following = cursor < this.elements.length;
+                const element = TreeSet.elementOf<T>(followingRef);
+                followingRef = _RedBlackTree.getFollowing(followingRef);
                 return element;
             },
             remove: (): void => {
@@ -136,17 +133,21 @@ export class TreeSet<T> implements Iterable<T> {
 
     /** @throws NoSuchElementException when the set is empty */
     public first(): T {
-        if (this.elements.length === 0) {
+        /// ARENA: entry of the map; valid in this function
+        const nodeRef = this.map._getTree().getFirst();
+        if (nodeRef === null) {
             throw new NoSuchElementException();
         }
-        return this.elements[0] as T;
+        return TreeSet.elementOf<T>(nodeRef);
     }
 
     /** @throws NoSuchElementException when the set is empty */
     public last(): T {
-        if (this.elements.length === 0) {
+        /// ARENA: entry of the map; valid in this function
+        const nodeRef = this.map._getTree().getLast();
+        if (nodeRef === null) {
             throw new NoSuchElementException();
         }
-        return this.elements[this.elements.length - 1] as T;
+        return TreeSet.elementOf<T>(nodeRef);
     }
 }

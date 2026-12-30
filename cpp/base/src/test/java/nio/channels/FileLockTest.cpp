@@ -1,5 +1,7 @@
 #include <cstdlib>
 
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <gtest/gtest.h>
@@ -89,4 +91,32 @@ TEST_F(FileLockTest, needsAnOpenChannel)
     java::FileOutputStream stream(path);
     stream.close();
     EXPECT_THROW(stream.getChannel()->tryLock(), java::ClosedChannelException);
+}
+
+/// A child process keeps the file open, and not its lock
+TEST_F(FileLockTest, isReleasedWhenTheStreamIsClosedInSpiteOfAChildProcess)
+{
+    java::FileOutputStream first(path);
+    java::FileLock *lock = first.getChannel()->tryLock();
+    ASSERT_NE(lock, nullptr);
+    int channelToChild[2];
+    ASSERT_EQ(0, pipe(channelToChild));
+    const pid_t child = fork();
+    if ( child == 0 ) {
+        ::close(channelToChild[1]);
+        char byte;
+        _exit(read(channelToChild[0], &byte, 1) == 0 ? 0 : 1);
+    }
+    ::close(channelToChild[0]);
+
+    first.write('a');
+    first.close();
+    java::FileOutputStream second(path);
+    java::FileLock *next = second.getChannel()->tryLock();
+    EXPECT_NE(next, nullptr);
+
+    ::close(channelToChild[1]);
+    waitpid(child, nullptr, 0);
+    delete next;
+    delete lock;
 }

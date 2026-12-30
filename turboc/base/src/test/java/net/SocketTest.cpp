@@ -166,4 +166,81 @@ TEST(SocketTest, given_aClientThatIsGone_when_theServerWrites_then_anExceptionIs
     delete accepted;
 }
 
+#ifndef VITRAL_WITHOUT_PTHREADS
+/// Waits for a connection and keeps what `accept` gives.
+class Acceptor : public Runnable {
+  private:
+    /// BORROW: server of the test; must outlive this object; never deleted here.
+    ServerSocket *serverRef;
+
+  public:
+    BOOLEAN isEnded;
+    BOOLEAN hasClient;
+
+    /// BORROW: `serverRef`: server of the test; must outlive this object; never deleted here.
+    explicit Acceptor(ServerSocket *serverRef) :
+        serverRef(serverRef), isEnded(FALSE), hasClient(FALSE) {}
+
+    void
+    run()
+    {
+        /// OWN: deleted in this function.
+        Socket *client = serverRef->accept();
+        hasClient = client != NULL;
+        delete client;
+        isEnded = TRUE;
+    }
+};
+
+TEST(SocketTest, given_threadsThatAccept_when_theServerIsClosed_then_theyEndWithoutAClient)
+{
+    // Arrange
+    ServerSocket server(0);
+    Acceptor first(&server);
+    Acceptor second(&server);
+    Thread firstThread(&first);
+    Thread secondThread(&second);
+    firstThread.start();
+    secondThread.start();
+    Thread::sleep(50);
+
+    // Action
+    server.close();
+    firstThread.join();
+    secondThread.join();
+
+    // Assert
+    EXPECT_TRUE(first.isEnded && second.isEnded);
+    EXPECT_FALSE(first.hasClient || second.hasClient);
+    EXPECT_TRUE(server.isClosed());
+    EXPECT_EQ(-1, server.getLocalPort());
+    EXPECT_EQ(NULL, server.accept());
+}
+#endif
+
+/// The number of the closed descriptor is the one of the next socket
+TEST(SocketTest, given_aClosedStream_when_theSocketIsClosed_then_theNextSocketIsStillOpen)
+{
+    // Arrange
+    ServerSocket server(0);
+    Socket first("127.0.0.1", server.getLocalPort());
+
+    // Action
+    first.getInputStream()->close();
+    Socket second("127.0.0.1", server.getLocalPort());
+    first.getOutputStream()->close();
+    first.close();
+
+    // Assert
+    EXPECT_TRUE(first.isClosed());
+    EXPECT_EQ(-1, first.getInputStream()->read());
+    EXPECT_THROW(first.getOutputStream()->write('a'), RuntimeException);
+    delete server.accept();
+    Socket *accepted = server.accept();
+    ASSERT_NE(NULL, accepted);
+    second.getOutputStream()->write('b');
+    EXPECT_EQ('b', accepted->getInputStream()->read());
+    delete accepted;
+}
+
 VITRAL_TEST_MAIN()

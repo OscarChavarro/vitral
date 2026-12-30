@@ -3,6 +3,7 @@
 
 #include <cmath>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/System.h"
 
 namespace java {
@@ -61,11 +62,12 @@ public:
     /**
     @param bound upper bound (exclusive), must be positive
     @return uniformly distributed value in [0, bound)
+    @throws IllegalArgumentException when `bound` is not positive
     */
     int nextInt(int bound)
     {
         if ( bound <= 0 ) {
-            return 0;
+            throw IllegalArgumentException("bound must be positive");
         }
         if ( (bound & -bound) == bound ) {
             return (int)((bound * (long long)next(31)) >> 31);

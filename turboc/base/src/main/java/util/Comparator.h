@@ -1,15 +1,31 @@
 #ifndef __COMPARATOR__
 #define __COMPARATOR__
 
+#include "java/lang/Double.h"
+
 /**
 Natural order of two values (internal to the collections): the C++
 `operator<` of the primitive types, while the classes with `compareTo` (the
-`java.lang.Comparable` emulations) declare an exact overload that calls it.
+`java.lang.Comparable` emulations) declare an exact overload that calls it. The
+numbers with decimals have the order of Java `Double.compareTo`, where -0.0
+goes before 0.0 and NaN is the last one.
 */
 template <class A, class B>
 inline int _naturalOrderValueLess(const A& a, const B& b)
 {
     return a < b;
+}
+
+// Almost all the numbers are different, so they are compared first
+
+inline int _naturalOrderValueLess(const double& a, const double& b)
+{
+    return a < b || (!(b < a) && Double::compare(a, b) < 0);
+}
+
+inline int _naturalOrderValueLess(const float& a, const float& b)
+{
+    return a < b || (!(b < a) && Double::compare(a, b) < 0);
 }
 
 #ifdef __TURBOC__

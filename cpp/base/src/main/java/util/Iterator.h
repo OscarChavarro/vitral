@@ -11,8 +11,9 @@ Emulation of `java.util.Iterator`: a traversal of a collection, given by
 its `iterator()`. As in Java, the collection must not change while it is
 traversed.
 
-The traversal is given by the collection through the protected fields (an
-index over its elements), so that every collection returns the same type.
+The traversal is given by the collection through the protected fields, so that
+every collection returns the same type: an index over its elements
+(`elementAt`), or a place that goes from one to the next (`nextFrom`).
 */
 template <class E>
 class Iterator {
@@ -23,8 +24,19 @@ class Iterator {
     long cursor;
     long (*sizeOf)(const void *sourceRef);
     const E &(*elementAt)(const void *sourceRef, long index);
+    /// ARENA: next element of a collection whose elements are linked, or null.
+    const void *placeRef;
+    const E &(*nextFrom)(const void *&placeRef);
 
-    Iterator() : sourceRef(nullptr), cursor(0), sizeOf(nullptr), elementAt(nullptr) {}
+    Iterator() :
+        sourceRef(nullptr),
+        cursor(0),
+        sizeOf(nullptr),
+        elementAt(nullptr),
+        placeRef(nullptr),
+        nextFrom(nullptr)
+    {
+    }
 
   public:
     bool
@@ -42,7 +54,11 @@ class Iterator {
         if ( !hasNext() ) {
             throw NoSuchElementException();
         }
-        return elementAt(sourceRef, cursor++);
+        const long index = cursor++;
+        if ( nextFrom != nullptr ) {
+            return nextFrom(placeRef);
+        }
+        return elementAt(sourceRef, index);
     }
 
     /**

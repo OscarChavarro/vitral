@@ -328,6 +328,7 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/InetAddress.cpp
     src/main/java/net/InetSocketAddress.cpp
     src/main/java/net/ServerSocket.cpp
+    src/main/java/net/_SocketDescriptor.cpp
     src/main/java/net/_SocketInputStream.cpp
     src/main/java/net/_SocketOutputStream.cpp
     src/main/java/net/Socket.cpp
@@ -346,13 +347,25 @@ set(VITRAL_BASE_SOURCES
     src/main/java/util/concurrent/locks/ReentrantReadWriteLock.cpp
     src/main/java/util/concurrent/locks/_ReadHolds.cpp
     src/main/java/util/_CFormatter.cpp
+    src/main/java/util/_RedBlackTree.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/Date.cpp
     src/main/java/util/zip/CRC32.cpp
     src/main/java/util/zip/GZIPInputStream.cpp
     src/main/java/util/zip/Inflater.cpp
     src/main/java/util/zip/InflaterInputStream.cpp
+    src/main/java/util/regex/Matcher.cpp
     src/main/java/util/regex/Pattern.cpp
+    src/main/java/util/regex/_CharacterSet.cpp
+    src/main/java/util/regex/_CompiledExpression.cpp
+    src/main/java/util/regex/_PosixBracketParser.cpp
+    src/main/java/util/regex/_PosixExpression.cpp
+    src/main/java/util/regex/_PosixGroups.cpp
+    src/main/java/util/regex/_PosixParser.cpp
+    src/main/java/util/regex/_PosixSearch.cpp
+    src/main/java/util/regex/_PosixStateLog.cpp
+    src/main/java/util/regex/_PosixToken.cpp
+    src/main/java/util/regex/_PosixTree.cpp
     src/main/java/util/concurrent/Executors.cpp
     src/main/vsdk/toolkit/gui/KeyEvent.cpp
     src/main/vsdk/toolkit/gui/gizmo/LightGizmoOmniBillboard.cpp
@@ -1414,6 +1427,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/JdkInterfacesApiTest.cpp
     src/test/java/util/JdkQueuesApiTest.cpp
     src/test/java/util/ObjectsTest.cpp
+    src/test/java/util/RandomTest.cpp
     src/test/java/util/TreeMapTest.cpp
     src/test/jackson/databind/ObjectMapperTest.cpp
     src/test/java/util/TreeSetTest.cpp

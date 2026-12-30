@@ -75,6 +75,12 @@ describe("SimpleDateFormatTest", () => {
         expect(read("yyyyMMdd", "20090213")).toBe(local(2009, 2, 13));
         expect(read("yy", "99")).toBe(local(1999, 1, 1));
         expect(read("yyyy MMM", "2009 FEBRUARY")).toBe(local(2009, 2, 1));
+        // The blanks before a number take places of its field
+        expect(read("yyMMdd", "91 1026")).toBe(local(1991, 1, 26));
+        expect(read("yyyyMMdd", "2009 213")).toBe(local(2009, 2, 13));
+        expect(read("yyyyMMMdd", "2009Feb13")).toBe(local(2009, 2, 13));
+        expect(() => read("dMMM", "4 Feb")).toThrow(ParseException);
+        expect(() => read("yyyyMMdd", "200902")).toThrow(ParseException);
         try {
             read("yyyy-MM-dd", "2009-02");
             expect.unreachable();

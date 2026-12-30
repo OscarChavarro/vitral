@@ -3,6 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "java/util/TreeSet.h"
+#include "java/util/TreeMap.txx"
 #include "java/util/Comparator.h"
 
 namespace java {
@@ -13,7 +14,7 @@ TreeSet<T>::TreeSet()
 }
 
 template <class T>
-TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), elements(other.elements)
+TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), map(other.map)
 {
 }
 
@@ -26,101 +27,100 @@ template <class T>
 TreeSet<T> &
 TreeSet<T>::operator=(const TreeSet<T> &other)
 {
-    elements = other.elements;
+    map = other.map;
     return *this;
 }
 
-/**
-@return the index of the first element that is not less than `element`
-*/
+/// ARENA: `nodeRef`: entry of the map of a set. Return: inside it.
 template <class T>
-long
-TreeSet<T>::lowerBound(const T &element) const
+const T &
+TreeSet<T>::elementOf(const _TreeMapNode *nodeRef)
 {
-    long low = 0;
-    long high = elements.size();
-    while ( low < high ) {
-        long middle = low + (high - low) / 2;
-        if ( _naturalOrderLess(elements.get(middle), element) ) {
-            low = middle + 1;
-        }
-        else {
-            high = middle;
-        }
-    }
-    return low;
+    return static_cast<const _TreeMapEntry<T, bool> *>(nodeRef)->getKey();
 }
 
 template <class T>
 void
 TreeSet<T>::clear()
 {
-    elements.clear();
+    map.clear();
 }
 
 template <class T>
 long
 TreeSet<T>::size() const
 {
-    return elements.size();
+    return map.size();
 }
 
 template <class T>
 bool
 TreeSet<T>::isEmpty() const
 {
-    return elements.size() == 0;
+    return map.isEmpty();
 }
 
 template <class T>
 bool
 TreeSet<T>::contains(const T &element) const
 {
-    long index = lowerBound(element);
-    return index < elements.size() && !_naturalOrderLess(element, elements.get(index));
+    return map.containsKey(element);
 }
 
 template <class T>
 bool
 TreeSet<T>::add(const T &element)
 {
-    long index = lowerBound(element);
-    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
-        return false;
-    }
-    if ( index == elements.size() ) {
-        elements.add(element);
-    }
-    else {
-        elements.add(index, element);
-    }
-    return true;
+    return map.putIfAbsent(element, true) == nullptr;
+}
+
+template <class T>
+void
+TreeSet<T>::_addLast(const T &element)
+{
+    map._addLast(element, true);
 }
 
 template <class T>
 bool
 TreeSet<T>::remove(const T &element)
 {
-    long index = lowerBound(element);
-    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
-        elements.remove(index);
-        return true;
+    return map.remove(element).isPresent();
+}
+
+template <class T>
+ArrayList<T>
+TreeSet<T>::toArray() const
+{
+    ArrayList<T> elements;
+    elements.ensureCapacity(map.size());
+    /// ARENA: entry of the map; valid in this function.
+    const _TreeMapNode *nodeRef = map._getTree().getFirst();
+    while ( nodeRef != nullptr ) {
+        elements.add(elementOf(nodeRef));
+        nodeRef = _RedBlackTree::getFollowing(nodeRef);
     }
-    return false;
+    return elements;
 }
 
 template <class T>
 bool
 TreeSet<T>::equals(const TreeSet<T> &other) const
 {
-    if ( elements.size() != other.elements.size() ) {
+    if ( map.size() != other.map.size() ) {
         return false;
     }
-    for ( long i = 0; i < elements.size(); i++ ) {
-        if ( _naturalOrderLess(elements.get(i), other.elements.get(i)) ||
-             _naturalOrderLess(other.elements.get(i), elements.get(i)) ) {
+    /// ARENA: entries of the maps in the same place of their order; valid in this function.
+    const _TreeMapNode *aRef = map._getTree().getFirst();
+    /// ARENA: as `aRef`.
+    const _TreeMapNode *bRef = other.map._getTree().getFirst();
+    while ( aRef != nullptr ) {
+        if ( _naturalOrderLess(elementOf(aRef), elementOf(bRef)) ||
+             _naturalOrderLess(elementOf(bRef), elementOf(aRef)) ) {
             return false;
         }
+        aRef = _RedBlackTree::getFollowing(aRef);
+        bRef = _RedBlackTree::getFollowing(bRef);
     }
     return true;
 }
@@ -129,7 +129,7 @@ template <class T>
 Iterator<T>
 TreeSet<T>::iterator() const
 {
-    // The elements in order, through the index of the sorted list
+    // The elements in order, through the links of the tree
     class TreeSetIterator : public Iterator<T> {
       public:
         /// BORROW: `setRef`: set traversed; must outlive the iterator; never deleted here.
@@ -137,21 +137,25 @@ TreeSet<T>::iterator() const
         {
             this->sourceRef = setRef;
             this->sizeOf = &TreeSetIterator::count;
-            this->elementAt = &TreeSetIterator::at;
+            this->placeRef = setRef->map._getTree().getFirst();
+            this->nextFrom = &TreeSetIterator::advance;
         }
 
         /// BORROW: `setRef`: valid during the call; never deleted here.
         static long
         count(const void *setRef)
         {
-            return static_cast<const TreeSet<T> *>(setRef)->elements.size();
+            return static_cast<const TreeSet<T> *>(setRef)->size();
         }
 
-        /// BORROW: `setRef`: valid during the call; never deleted here.
+        /// ARENA: `placeRef`: entry of the map of the set.
         static const T &
-        at(const void *setRef, long index)
+        advance(const void *&placeRef)
         {
-            return static_cast<const TreeSet<T> *>(setRef)->elements.get(index);
+            /// ARENA: as `placeRef`.
+            const _TreeMapNode *nodeRef = static_cast<const _TreeMapNode *>(placeRef);
+            placeRef = _RedBlackTree::getFollowing(nodeRef);
+            return elementOf(nodeRef);
         }
     };
     return TreeSetIterator(this);
@@ -161,20 +165,20 @@ template <class T>
 const T &
 TreeSet<T>::first() const
 {
-    if ( elements.isEmpty() ) {
+    if ( map.isEmpty() ) {
         throw NoSuchElementException();
     }
-    return elements.get(0);
+    return elementOf(map._getTree().getFirst());
 }
 
 template <class T>
 const T &
 TreeSet<T>::last() const
 {
-    if ( elements.isEmpty() ) {
+    if ( map.isEmpty() ) {
         throw NoSuchElementException();
     }
-    return elements.get(elements.size() - 1);
+    return elementOf(map._getTree().getLast());
 }
 
 }

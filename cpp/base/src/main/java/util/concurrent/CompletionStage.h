@@ -188,6 +188,9 @@ class CompletionStage {
             catch ( const Throwable &problem ) {
                 this->nextRef->completeExceptionally(problem.getMessage());
             }
+            catch ( ... ) {
+                this->nextRef->completeExceptionally("unknown exception");
+            }
         }
     };
 
@@ -209,6 +212,9 @@ class CompletionStage {
             }
             catch ( const Throwable &problem ) {
                 this->nextRef->completeExceptionally(problem.getMessage());
+            }
+            catch ( ... ) {
+                this->nextRef->completeExceptionally("unknown exception");
             }
         }
     };
@@ -233,6 +239,9 @@ class CompletionStage {
             }
             catch ( const Throwable &problem ) {
                 this->nextRef->completeExceptionally(problem.getMessage());
+            }
+            catch ( ... ) {
+                this->nextRef->completeExceptionally("unknown exception");
             }
         }
     };

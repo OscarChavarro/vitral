@@ -96,3 +96,18 @@ fn given_texts_when_parsing_then_asInJava() {
     assert_eq!(7, errorOf("yyyy-MM-dd", "2009-02"));
     assert_eq!(0, errorOf("yyyy-MM-dd", "x"));
 }
+
+/// The blanks before a number take places of its field.
+#[test]
+fn given_fieldsWithoutSeparators_when_parsing_then_asInJava() {
+    assert_eq!(664848000000, read("yyMMdd", "91 1026"));
+    assert_eq!(-55828477334000, read("yyyyMMddHHmmss", "201-11224025746"));
+    assert_eq!(1234483200000, read("yyyyMMdd", "2009 213"));
+    assert_eq!(1234483200000, read("yyyyMMMdd", "2009Feb13"));
+    assert_eq!(1223856000000, read("yyyyMMdd", "2009-213"));
+    assert_eq!(3720000, read("HHmm", "1 2 3"));
+    assert_eq!(2, errorOf("dMMM", "4 Feb"));
+    assert_eq!(3, errorOf("d MMM", "4  Feb"));
+    assert_eq!(4, errorOf("yyyyMM", "2009 "));
+    assert_eq!(6, errorOf("yyyyMMdd", "200902"));
+}

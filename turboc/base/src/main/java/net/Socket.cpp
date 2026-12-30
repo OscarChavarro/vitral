@@ -41,26 +41,26 @@ int Socket::connectToHost(const String& host, int port)
 }
 
 Socket::Socket(const String& host, int port)
-    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_)
+    : descriptor_(connectToHost(host, port)), in_(&descriptor_), out_(&descriptor_)
 {
 }
 
 void Socket::shutdownInput() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, 0); // SHUT_RD
+    const int fd = descriptor_.beginUse();
+    if (fd >= 0) {
+        ::shutdown(fd, 0); // SHUT_RD
+        descriptor_.endUse();
     }
 }
 
 void Socket::shutdownOutput() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, 1); // SHUT_WR
+    const int fd = descriptor_.beginUse();
+    if (fd >= 0) {
+        ::shutdown(fd, 1); // SHUT_WR
+        descriptor_.endUse();
     }
 }
 
 void Socket::close() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, 2); // SHUT_RDWR
-        ::close(fd_);
-        fd_ = -1;
-    }
+    descriptor_.close();
 }

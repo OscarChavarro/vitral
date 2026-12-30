@@ -144,7 +144,7 @@ _LinkedHashTable<K, V>::removeEntry(_LinkedHashMapEntry<K, V> *entryRef) {
     else {
         afterRef->setBefore(beforeRef);
     }
-    table.remove(entryRef);
+    table.remove(entryRef, TRUE);
     modificationCount++;
     delete entryRef;
 }

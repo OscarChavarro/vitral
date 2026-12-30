@@ -6,6 +6,7 @@
 #include "java/net/SocketTimeoutException.h"
 #include <poll.h>
 #include <sys/socket.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -24,16 +25,21 @@ InetAddress anyLocalAddress()
 
 }
 
-ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port), timeout_(0) {
+ServerSocket::ServerSocket(int port) : listenFd_(-1), port_(port), timeout_(0),
+      unused_(nullptr), users_(0), closed_(false) {
     bindAndListen(anyLocalAddress(), DEFAULT_BACKLOG);
 }
 
 ServerSocket::ServerSocket(int port, int backlog, const InetAddress& bindAddr)
-    : listenFd_(-1), port_(port), timeout_(0) {
+    : listenFd_(-1), port_(port), timeout_(0),
+      unused_(nullptr), users_(0), closed_(false) {
     bindAndListen(bindAddr, backlog > 0 ? backlog : DEFAULT_BACKLOG);
 }
 
 void ServerSocket::bindAndListen(const InetAddress& address, int backlog) {
+    unused_ = lock_.newCondition();
+    wakeUpPipe_[0] = -1;
+    wakeUpPipe_[1] = -1;
     listenFd_ = ::socket(AF_INET, SOCK_STREAM, 0);
     if (listenFd_ < 0) { std::perror("ServerSocket: socket"); return; }
 
@@ -48,7 +54,7 @@ void ServerSocket::bindAndListen(const InetAddress& address, int backlog) {
 
     if (::bind(listenFd_, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) < 0) {
         std::perror("ServerSocket: bind");
-        ::close(listenFd_); listenFd_ = -1; return;
+        closeDescriptors(); return;
     }
     // As Java, the port 0 is a free port chosen by the system
     socklen_t length = sizeof(addr);
@@ -57,8 +63,33 @@ void ServerSocket::bindAndListen(const InetAddress& address, int backlog) {
     }
     if (::listen(listenFd_, backlog) < 0) {
         std::perror("ServerSocket: listen");
-        ::close(listenFd_); listenFd_ = -1;
+        closeDescriptors(); return;
     }
+
+    // The wait is the one of `accept`, which also looks at the pipe: another
+    // thread may take the connection before it
+    const int flags = ::fcntl(listenFd_, F_GETFL, 0);
+    if (::pipe(wakeUpPipe_) != 0 || ::fcntl(listenFd_, F_SETFL, flags | O_NONBLOCK) != 0) {
+        std::perror("ServerSocket: pipe");
+        closeDescriptors();
+    }
+}
+
+ServerSocket::~ServerSocket() {
+    close();
+    delete unused_;
+}
+
+void ServerSocket::closeDescriptors() {
+    const int descriptors[] = {listenFd_, wakeUpPipe_[0], wakeUpPipe_[1]};
+    for (int i = 0; i < 3; i++) {
+        if (descriptors[i] >= 0) {
+            ::close(descriptors[i]);
+        }
+    }
+    listenFd_ = -1;
+    wakeUpPipe_[0] = -1;
+    wakeUpPipe_[1] = -1;
 }
 
 namespace {
@@ -72,34 +103,88 @@ public:
 }
 
 Socket* ServerSocket::accept() {
-    if (timeout_ > 0 && listenFd_ >= 0) {
-        struct pollfd waiting;
-        waiting.fd = listenFd_;
-        waiting.events = POLLIN;
-        waiting.revents = 0;
-        const int ready = ::poll(&waiting, 1, timeout_);
-        if (ready == 0) {
-            throw SocketTimeoutException("Accept timed out");
-        }
+    lock_.lock();
+    const bool isUsable = !closed_ && listenFd_ >= 0;
+    if (isUsable) {
+        users_++;
+    }
+    lock_.unlock();
+    if (!isUsable) {
+        return NULL;
+    }
+
+    int clientFd = -1;
+    int error = 0;
+    bool isTimeout = false;
+    bool isWaiting = true;
+    while (isWaiting) {
+        struct pollfd events[2];
+        std::memset(events, 0, sizeof(events));
+        events[0].fd = listenFd_;
+        events[0].events = POLLIN;
+        events[1].fd = wakeUpPipe_[0];
+        events[1].events = POLLIN;
+        const int ready = ::poll(events, 2, timeout_ > 0 ? timeout_ : -1);
+        const bool isWokenUp = ready > 0 && events[1].revents != 0;
+        isWaiting = false;
         if (ready < 0) {
-            return NULL;
+            error = errno;
+        }
+        else if (ready == 0) {
+            isTimeout = true;
+        }
+        else if (!isWokenUp) {
+            clientFd = ::accept(listenFd_, NULL, NULL);
+            error = clientFd < 0 ? errno : 0;
+            // Another thread may have taken the connection: then wait again
+            isWaiting = error == EAGAIN || error == EWOULDBLOCK;
         }
     }
-    int clientFd = ::accept(listenFd_, NULL, NULL);
+
+    lock_.lock();
+    users_--;
+    if (users_ == 0) {
+        unused_->signalAll();
+    }
+    lock_.unlock();
+
+    if (isTimeout) {
+        throw SocketTimeoutException("Accept timed out");
+    }
     if (clientFd < 0) {
-        if (errno != EINTR && errno != EBADF && errno != EINVAL && errno != ECONNABORTED) {
+        if (error != 0 && error != EINTR && error != ECONNABORTED) {
+            errno = error;
             std::perror("ServerSocket: accept");
         }
         return NULL;
     }
+    // Some systems give the client the mode of the server
+    ::fcntl(clientFd, F_SETFL, ::fcntl(clientFd, F_GETFL, 0) & ~O_NONBLOCK);
     return new AcceptedSocket(clientFd);
 }
 
+bool ServerSocket::isBound() const {
+    lock_.lock();
+    const bool isOpen = !closed_ && listenFd_ >= 0;
+    lock_.unlock();
+    return isOpen;
+}
+
 void ServerSocket::close() {
-    if (listenFd_ >= 0) {
-        ::close(listenFd_);
-        listenFd_ = -1;
+    lock_.lock();
+    if (!closed_) {
+        closed_ = true;
+        if (listenFd_ >= 0) {
+            // This byte is never read: it wakes up every thread
+            while (::write(wakeUpPipe_[1], "", 1) < 0 && errno == EINTR) {
+            }
+            while (users_ > 0) {
+                unused_->await();
+            }
+            closeDescriptors();
+        }
     }
+    lock_.unlock();
 }
 
 } // net

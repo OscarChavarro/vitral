@@ -12,7 +12,7 @@ TreeSet<T>::TreeSet()
 }
 
 template <class T>
-TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), elements(other.elements)
+TreeSet<T>::TreeSet(const TreeSet<T> &other) : Set<T>(), map(other.map)
 {
 }
 
@@ -25,131 +25,149 @@ template <class T>
 TreeSet<T> &
 TreeSet<T>::operator=(const TreeSet<T> &other)
 {
-    elements = other.elements;
+    map = other.map;
     return *this;
 }
 
-/**
-@return the index of the first element that is not less than `element`
-*/
+/// ARENA: `nodeRef`: entry of the map of a set. Return: inside it.
 template <class T>
-long
-TreeSet<T>::lowerBound(const T &element) const
+const T &
+TreeSet<T>::elementOf(const _TreeMapNode *nodeRef)
 {
-    long low = 0;
-    long high = elements.size();
-    while ( low < high ) {
-        long middle = low + (high - low) / 2;
-        if ( _naturalOrderLess(elements.get(middle), element) ) {
-            low = middle + 1;
-        }
-        else {
-            high = middle;
-        }
-    }
-    return low;
+    return ((const _TreeMapEntry<T, BOOLEAN> *)nodeRef)->getKey();
 }
 
 template <class T>
 void
 TreeSet<T>::clear()
 {
-    elements.clear();
+    map.clear();
 }
 
 template <class T>
 long
 TreeSet<T>::size() const
 {
-    return elements.size();
+    return map.size();
 }
 
 template <class T>
 BOOLEAN
 TreeSet<T>::isEmpty() const
 {
-    return elements.size() == 0;
+    return map.isEmpty();
 }
 
 template <class T>
 BOOLEAN
 TreeSet<T>::contains(const T &element) const
 {
-    long index = lowerBound(element);
-    return index < elements.size() && !_naturalOrderLess(element, elements.get(index));
+    return map.containsKey(element);
 }
 
 template <class T>
 BOOLEAN
 TreeSet<T>::add(const T &element)
 {
-    long index = lowerBound(element);
-    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
-        return FALSE;
-    }
-    if ( index == elements.size() ) {
-        elements.add(element);
-    }
-    else {
-        elements.add(index, element);
-    }
-    return TRUE;
+    return map.putIfAbsent(element, TRUE) == NULL;
+}
+
+template <class T>
+void
+TreeSet<T>::_addLast(const T &element)
+{
+    map._addLast(element, TRUE);
 }
 
 template <class T>
 BOOLEAN
 TreeSet<T>::remove(const T &element)
 {
-    long index = lowerBound(element);
-    if ( index < elements.size() && !_naturalOrderLess(element, elements.get(index)) ) {
-        elements.removeAt(index);
-        return TRUE;
+    return map.remove(element).isPresent();
+}
+
+template <class T>
+ArrayList<T>
+TreeSet<T>::toArray() const
+{
+    ArrayList<T> elements;
+    elements.ensureCapacity(map.size());
+    /// ARENA: entry of the map; valid in this function.
+    const _TreeMapNode *nodeRef = map._getTree().getFirst();
+    while ( nodeRef != NULL ) {
+        elements.add(elementOf(nodeRef));
+        nodeRef = _RedBlackTree::getFollowing(nodeRef);
     }
-    return FALSE;
+    return elements;
 }
 
 template <class T>
 BOOLEAN
 TreeSet<T>::equals(const TreeSet<T> &other) const
 {
-    if ( elements.size() != other.elements.size() ) {
+    if ( map.size() != other.map.size() ) {
         return FALSE;
     }
-    for ( long i = 0; i < elements.size(); i++ ) {
-        if ( _naturalOrderLess(elements.get(i), other.elements.get(i)) ||
-             _naturalOrderLess(other.elements.get(i), elements.get(i)) ) {
+    /// ARENA: entries of the maps in the same place of their order; valid in this function.
+    const _TreeMapNode *aRef = map._getTree().getFirst();
+    /// ARENA: as `aRef`.
+    const _TreeMapNode *bRef = other.map._getTree().getFirst();
+    while ( aRef != NULL ) {
+        if ( _naturalOrderLess(elementOf(aRef), elementOf(bRef)) ||
+             _naturalOrderLess(elementOf(bRef), elementOf(aRef)) ) {
             return FALSE;
         }
+        aRef = _RedBlackTree::getFollowing(aRef);
+        bRef = _RedBlackTree::getFollowing(bRef);
     }
     return TRUE;
+}
+
+/// BORROW: `setRef`: valid during the call; never deleted here.
+template <class T>
+long
+TreeSet<T>::iteratorSize(const void *setRef)
+{
+    return ((const TreeSet<T> *)setRef)->size();
+}
+
+/// ARENA: `placeRef`: entry of the map of the set.
+template <class T>
+const T &
+TreeSet<T>::iteratorNext(const void *&placeRef)
+{
+    /// ARENA: as `placeRef`.
+    const _TreeMapNode *nodeRef = (const _TreeMapNode *)placeRef;
+    placeRef = _RedBlackTree::getFollowing(nodeRef);
+    return elementOf(nodeRef);
 }
 
 template <class T>
 Iterator<T>
 TreeSet<T>::iterator() const
 {
-    // The elements in order: the traversal of the sorted list
-    return elements.iterator();
+    // The elements in order, through the links of the tree
+    return _CollectionIterator<T>(this, iteratorSize, map._getTree().getFirst(), iteratorNext);
 }
 
 template <class T>
 const T &
 TreeSet<T>::first() const
 {
-    if ( elements.isEmpty() ) {
+    if ( map.isEmpty() ) {
         throw NoSuchElementException();
     }
-    return elements.get(0);
+    return elementOf(map._getTree().getFirst());
 }
 
 template <class T>
 const T &
 TreeSet<T>::last() const
 {
-    if ( elements.isEmpty() ) {
+    if ( map.isEmpty() ) {
         throw NoSuchElementException();
     }
-    return elements.get(elements.size() - 1);
+    return elementOf(map._getTree().getLast());
 }
 
 #endif

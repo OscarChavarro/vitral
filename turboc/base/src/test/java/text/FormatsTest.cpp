@@ -125,4 +125,21 @@ TEST_F(SimpleDateFormatTest, given_texts_when_parsing_then_asInJava)
 #endif
 }
 
+/// The blanks before a number take places of its field
+TEST_F(SimpleDateFormatTest, given_fieldsWithoutSeparators_when_parsing_then_asInJava)
+{
+    EXPECT_EQ(VSDK_LL(664848000000), read("yyMMdd", "91 1026"));
+    EXPECT_EQ(-VSDK_LL(55828477334000), read("yyyyMMddHHmmss", "201-11224025746"));
+    EXPECT_EQ(VSDK_LL(1234483200000), read("yyyyMMdd", "2009 213"));
+    EXPECT_EQ(VSDK_LL(1234483200000), read("yyyyMMMdd", "2009Feb13"));
+    EXPECT_EQ(VSDK_LL(1223856000000), read("yyyyMMdd", "2009-213"));
+    EXPECT_EQ(VSDK_LL(3720000), read("HHmm", "1 2 3"));
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    EXPECT_EQ(2, errorOf("dMMM", "4 Feb"));
+    EXPECT_EQ(3, errorOf("d MMM", "4  Feb"));
+    EXPECT_EQ(4, errorOf("yyyyMM", "2009 "));
+    EXPECT_EQ(6, errorOf("yyyyMMdd", "200902"));
+#endif
+}
+
 VITRAL_TEST_MAIN()

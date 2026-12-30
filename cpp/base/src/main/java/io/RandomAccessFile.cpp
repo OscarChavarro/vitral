@@ -202,9 +202,11 @@ RandomAccessFile::close() {
         return;
     }
     stream = nullptr;
+    // Before the channel, which releases the lock of the file
+    const bool isWritten = std::fflush(fileRef) == 0;
     channel.setStream(nullptr);
     fd.setValid(false);
-    if ( std::fclose(fileRef) != 0 ) {
+    if ( std::fclose(fileRef) != 0 || !isWritten ) {
         throw IOException("Close failed");
     }
 }

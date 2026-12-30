@@ -1,57 +1,15 @@
 #ifndef __MATCHER__
 #define __MATCHER__
 
-#include <cstddef>
-#include <regex.h>
-
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "java/util/concurrent/atomic/AtomicLong.h"
+#include "java/util/regex/_PosixMatch.h"
 
 namespace java {
 namespace util {
 namespace regex {
 
-/**
-Compiled POSIX expression shared by a `Pattern` and its matchers, with the
-POSIX group that corresponds to each Java capturing group. It counts its
-references (patterns and matchers) and is deleted by the last one released.
-*/
-class _CompiledExpression {
-  private:
-    java::AtomicLong references;
-    ~_CompiledExpression();
-
-  private:
-    regex_t expression;
-    /// Index 0 is the whole match, then one entry per Java group
-    java::ArrayList<int> posixGroupOfJavaGroup;
-
-  public:
-
-    /**
-    @param javaRegexRef expression in Java syntax
-    @throws PatternSyntaxException if it is not valid
-    */
-    /// BORROW: `javaRegexRef`: valid during the call; never deleted here.
-    explicit _CompiledExpression(const char *javaRegexRef);
-    _CompiledExpression(const _CompiledExpression &) = delete;
-    _CompiledExpression &operator=(const _CompiledExpression &) = delete;
-
-    void
-    retain();
-
-    /**
-    Drops one reference; the last one deletes the expression.
-    */
-    void
-    release();
-
-    const regex_t &getExpression() const { return expression; }
-    regex_t &getExpression() { return expression; }
-    const java::ArrayList<int> &getPosixGroupOfJavaGroup() const { return posixGroupOfJavaGroup; }
-    java::ArrayList<int> &getPosixGroupOfJavaGroup() { return posixGroupOfJavaGroup; }
-};
+class _CompiledExpression;
 
 /**
 Emulation of `java.util.regex.Matcher`: finds the successive matches of a
@@ -63,8 +21,8 @@ class Matcher {
     /// the last one deletes it.
     _CompiledExpression *expressionRef;
     java::String input;
-    java::ArrayList<regmatch_t> match;
-    std::size_t searchFrom;
+    java::ArrayList<_PosixMatch> match;
+    int searchFrom;
     bool matched;
 
   protected:

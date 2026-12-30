@@ -76,3 +76,22 @@ TEST(CompletionStageTest, given_aFailure_when_chaining_then_onlyExceptionallyRun
     EXPECT_THROW(java::CompletionStage<int>::failedFuture(java::IllegalStateException("x")).toCompletableFuture().get(),
         java::ExecutionException);
 }
+
+TEST(CompletionStageTest, given_anExceptionOfAnyType_when_chaining_then_theStageFails)
+{
+    // Arrange
+    const java::CompletionStage<int> first = java::CompletionStage<int>::completedFuture(1);
+
+    // Action
+    const java::CompletionStage<int> applied = first.thenApply<int>(
+        java::Function<int, int>([](int value) -> int { throw value; }));
+    const java::CompletionStage<java::Void *> accepted = first.thenAccept(
+        java::Consumer<int>([](const int &value) { throw value; }));
+    const java::CompletionStage<int> recovered = applied.exceptionally(
+        java::Function<const java::Throwable &, int>([](const java::Throwable &) -> int { throw 2; }));
+
+    // Assert
+    EXPECT_THROW(applied.toCompletableFuture().get(), java::ExecutionException);
+    EXPECT_THROW(accepted.toCompletableFuture().get(), java::ExecutionException);
+    EXPECT_THROW(recovered.toCompletableFuture().get(), java::ExecutionException);
+}

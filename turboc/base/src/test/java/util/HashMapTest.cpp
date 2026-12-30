@@ -5,6 +5,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
+#include "java/util/HashSet.h"
 
 /*
 Contract tests for `HashMap`, the C++ emulation of `java.util.HashMap`,
@@ -440,6 +441,35 @@ TEST(HashMapTest, NegativeCapacityThrows)
 {
     // Action / Assert
     EXPECT_THROW((HashMap<int, int>(-1L)), IllegalArgumentException);
+}
+
+TEST(HashMapTest, given_aSetWithCollisions_when_itsIteratorRemoves_then_noElementIsSkipped)
+{
+    // Arrange: twelve texts with the same hash, in a tree
+    HashSet<String> set;
+    for ( int i = 0; i < 12; i++ ) {
+        String text;
+        for ( int bit = 8; bit > 0; bit /= 2 ) {
+            text += (i & bit) != 0 ? "BB" : "Aa";
+        }
+        set.add(text);
+    }
+    ASSERT_EQ(12, set.size());
+
+    // Action
+    int visited = 0;
+    _HashSetIterator<String> iterator = set.iterator();
+    while ( iterator.hasNext() ) {
+        iterator.next();
+        iterator.remove();
+        visited++;
+    }
+
+    // Assert
+    EXPECT_EQ(12, visited);
+    EXPECT_TRUE(set.isEmpty());
+    EXPECT_TRUE(set.add("AaAaAaAa"));
+    EXPECT_TRUE(set.contains("AaAaAaAa"));
 }
 
 VITRAL_TEST_MAIN()

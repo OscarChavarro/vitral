@@ -3,6 +3,7 @@
 
 #include "java/net/InetAddress.h"
 #include "java/net/Socket.h"
+#include "java/util/concurrent/locks/ReentrantLock.h"
 namespace java {
 namespace net {
 
@@ -12,11 +13,20 @@ class ServerSocket {
     int port_;
     // Milliseconds that `accept` waits, or 0 without limit
     int timeout_;
+    // Written by close, to end the `accept` in progress
+    int wakeUpPipe_[2];
+    mutable java::ReentrantLock lock_;
+    /// OWN: deleted in `ServerSocket::~ServerSocket`.
+    java::Condition* unused_;
+    // Threads that are inside of `accept`
+    int users_;
+    bool closed_;
 
     ServerSocket(const ServerSocket&);
     ServerSocket& operator=(const ServerSocket&);
 
     void bindAndListen(const InetAddress& address, int backlog);
+    void closeDescriptors();
 public:
     /**
     A server on all the addresses of this computer.
@@ -33,7 +43,7 @@ public:
     @param bindAddr address of this computer
     */
     ServerSocket(int port, int backlog, const InetAddress& bindAddr);
-    ~ServerSocket() { close(); }
+    ~ServerSocket();
 
     /**
     Limits the time that `accept` waits, as Java `setSoTimeout`.
@@ -42,20 +52,24 @@ public:
     void setSoTimeout(int timeout) { timeout_ = timeout; }
 
     // Blocks until a client connects. Caller owns the returned Socket*.
+    // Null when the socket is closed, also meanwhile, or the client is gone.
     // Throws SocketTimeoutException when the time of `setSoTimeout` ends.
     /// OWN (return): new object; the caller deletes it.
     Socket* accept();
+    /**
+    The threads that wait in `accept` get null; this method ends after them.
+    */
     void close();
     /**
     @return true when the socket is closed, or when it could not be bound
     (Java throws an `IOException` from the constructor)
     */
-    bool isClosed() const { return listenFd_ < 0; }
-    bool isBound() const { return listenFd_ >= 0; }
+    bool isClosed() const { return !isBound(); }
+    bool isBound() const;
     /**
     @return the port given to the constructor, or -1 if it is not bound
     */
-    int getLocalPort() const { return listenFd_ >= 0 ? port_ : -1; }
+    int getLocalPort() const { return isBound() ? port_ : -1; }
 };
 
 } // net

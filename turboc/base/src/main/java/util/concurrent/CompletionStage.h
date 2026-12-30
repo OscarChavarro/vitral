@@ -176,6 +176,9 @@ class _ApplyAction : public _CompletionAction<T> {
         catch ( const Throwable &problem ) {
             next->completeExceptionally(problem.getMessage());
         }
+        catch ( ... ) {
+            next->completeExceptionally("unknown exception");
+        }
 #endif
     }
 
@@ -210,6 +213,9 @@ class _AcceptAction : public _CompletionAction<T> {
 #ifndef VSDK_WITHOUT_EXCEPTIONS
         catch ( const Throwable &problem ) {
             next->completeExceptionally(problem.getMessage());
+        }
+        catch ( ... ) {
+            next->completeExceptionally("unknown exception");
         }
 #endif
     }
@@ -246,6 +252,9 @@ class _RecoverAction : public _CompletionAction<T> {
 #ifndef VSDK_WITHOUT_EXCEPTIONS
         catch ( const Throwable &problem ) {
             next->completeExceptionally(problem.getMessage());
+        }
+        catch ( ... ) {
+            next->completeExceptionally("unknown exception");
         }
 #endif
     }

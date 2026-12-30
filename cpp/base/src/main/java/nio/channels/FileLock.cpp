@@ -23,6 +23,7 @@ class FileLockTableEntry : public _FileLockHold {
   private:
     dev_t device;
     ino_t node;
+    int descriptor;
     /// ARENA: next entry of the list, or null; each one is deleted by its channel.
     FileLockTableEntry *nextRef;
 
@@ -38,7 +39,8 @@ class FileLockTableEntry : public _FileLockHold {
         return *instance;
     }
 
-    FileLockTableEntry(dev_t inDevice, ino_t inNode) : device(inDevice), node(inNode), nextRef(firstRef) {}
+    FileLockTableEntry(const struct stat &file, int inDescriptor) :
+        device(file.st_dev), node(file.st_ino), descriptor(inDescriptor), nextRef(firstRef) {}
 
   public:
     /**
@@ -46,7 +48,7 @@ class FileLockTableEntry : public _FileLockHold {
     */
     /// OWN (return): new entry, or null; the caller deletes it.
     static FileLockTableEntry *
-    add(const struct stat &file)
+    add(const struct stat &file, int descriptor)
     {
         guard().lock();
         /// ARENA: entry of the list; valid in this function.
@@ -57,7 +59,7 @@ class FileLockTableEntry : public _FileLockHold {
         /// OWN: returned to the caller.
         FileLockTableEntry *added = nullptr;
         if ( entryRef == nullptr ) {
-            added = new FileLockTableEntry(file.st_dev, file.st_ino);
+            added = new FileLockTableEntry(file, descriptor);
             firstRef = added;
         }
         guard().unlock();
@@ -66,6 +68,8 @@ class FileLockTableEntry : public _FileLockHold {
 
     ~FileLockTableEntry() override
     {
+        // Closing the file is not enough: a child process may have it open too
+        flock(descriptor, LOCK_UN);
         guard().lock();
         /// ARENA: link of the list to this entry; valid in this function.
         FileLockTableEntry **linkRef = &firstRef;
@@ -128,7 +132,7 @@ FileChannel::tryLock() {
         throw IOException("The file can not be locked");
     }
     /// OWN: handed to `lockHold`, or deleted in this function.
-    _FileLockHold *hold = FileLockTableEntry::add(file);
+    _FileLockHold *hold = FileLockTableEntry::add(file, fileno(streamRef));
     if ( hold == nullptr ) {
         throw OverlappingFileLockException();
     }

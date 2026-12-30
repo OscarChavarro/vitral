@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 385 | value or `Box` |
-| `ARENA` | 190 | typed index |
+| `OWN` | 388 | value or `Box` |
+| `ARENA` | 195 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 576 | see the next table |
+| `BORROW` | 585 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -20,16 +20,16 @@ The script deduces it from the type and from the words of the comment, so it is 
 
 | `BORROW` | Attributes | Expression in Rust |
 |---|---|---|
-| Text: a constant, or characters of the caller | 45 | `&str` |
+| Text: a constant, or characters of the caller | 49 | `&str` |
 | Object that is only read, during a call | 54 | `&T` |
 | Object that can change, during a call | 50 | `&mut T` |
 | Object that the threads of a parallel call change: only one could have `&mut` | 14 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
-| Object that is only read, kept longer than a call | 87 | `&T` or `Rc<T>` |
-| Object that can change, kept longer than a call: `&mut` would block its owner | 205 | `Rc<RefCell<T>>`, `Weak` or parameter |
+| Object that is only read, kept longer than a call | 88 | `&T` or `Rc<T>` |
+| Object that can change, kept longer than a call: `&mut` would block its owner | 207 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
-| Object that owns this one or has it as a member | 31 | parameter or `Weak` |
+| Object that owns this one or has it as a member | 33 | parameter or `Weak` |
 | Allocator of arrays: `Vec` replaces it | 13 | not ported |
 
 ## Static mutable state
@@ -298,11 +298,29 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `unused` | OWN | value or `Box` | deleted in `DatagramSocket::~DatagramSocket`. |
 
+### `ServerSocket` (ServerSocket.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `unused_` | OWN | value or `Box` | deleted in `ServerSocket::~ServerSocket`. |
+
 ### `SocketOption` (SocketOption.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `textRef` | BORROW | `&str` | string constant; never deleted. |
+
+### `_SocketInputStream` (_SocketInputStream.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `descriptorRef` | BORROW | parameter or `Weak` | descriptor of the `Socket` that holds this stream; never deleted here. |
+
+### `_SocketOutputStream` (_SocketOutputStream.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `descriptorRef` | BORROW | parameter or `Weak` | descriptor of the `Socket` that holds this stream; never deleted here. |
 
 ## java/net/http
 
@@ -408,6 +426,7 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `sourceRef` | BORROW | `&T` or `Rc<T>` | collection that gave this iterator; must outlive it and not change meanwhile; never deleted here. |
+| `placeRef` | ARENA | typed index | next element of a collection whose elements are linked, or null. |
 
 ### `PriorityQueue` (PriorityQueue.h)
 
@@ -434,7 +453,7 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
-| `entries` | OWN | list of value or `Box` | elements deleted in `clear`, called by the destructor, and in `remove`. |
+| `tree` | OWN | value or `Box` | its entries are deleted in `clear`, called by the destructor, and in `remove`. |
 
 ### `_HashMapEntry` (_HashMapEntry.h)
 
@@ -498,6 +517,20 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `tableRef` | BORROW | list of `&T` or `Rc<T>` | table of the map; must outlive this view; never deleted here. |
+
+### `_RedBlackTree` (_RedBlackTree.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `rootRef` | ARENA | typed index | entries of the map, which deletes them; null when it is empty. |
+
+### `_TreeMapNode` (_TreeMapNode.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `parentRef` | ARENA | typed index | entries of the same `TreeMap`, or null; deleted by it. |
+| `leftRef` | ARENA | typed index | as `parentRef`. |
+| `rightRef` | ARENA | typed index | as `parentRef`. |
 
 ## java/util/concurrent
 
@@ -597,6 +630,32 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `expressionRef` | SHARED | `Arc` | counted by its references: the one of this pattern is released in its destructor; the last one deletes it. |
+
+### `_PosixBracketParser` (_PosixBracketParser.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `regexRef` | BORROW | `&str` | characters of the caller of the constructor; they outlive this parser; never deleted here. |
+
+### `_PosixParser` (_PosixParser.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `regexRef` | BORROW | `&str` | characters of the caller of the constructor; they outlive this parser; never deleted here. |
+| `problemRef` | BORROW | `&str` | string constant, or null without a problem; never deleted here. |
+
+### `_PosixSearch` (_PosixSearch.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `expressionRef` | BORROW | `&T` or `Rc<T>` | expression of the caller of the constructor; it outlives this search; never deleted here. |
+| `textRef` | BORROW | `&str` | characters of the caller of the constructor; they outlive this search; never deleted here. |
+
+### `_PosixStateLog` (_PosixStateLog.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `blocks` | OWN | list of value or `Box` | deleted in `_PosixStateLog::~_PosixStateLog`. |
 
 ## java/util/zip
 
@@ -738,7 +797,19 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/common/concurrent
 
+### `ReadLockGuard` (ReadLockGuard.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `lock` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | lock of the caller; must outlive this guard; never deleted here. |
+
 ### `ReentrantLockGuard` (ReentrantLockGuard.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `lock` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | lock of the caller; must outlive this guard; never deleted here. |
+
+### `WriteLockGuard` (WriteLockGuard.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
@@ -788,6 +859,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `losonRef` | ARENA | list of typed index | node of the same `KDTree`; deleted with the tree in `KDTree::deleteNodes`. |
 | `hisonRef` | ARENA | list of typed index | node of the same `KDTree`; deleted with the tree in `KDTree::deleteNodes`. |
 | `dataRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | element of `KDTree::ownedData`, or of the caller when the tree does not copy its data; must outlive the tree; never deleted here. |
+
+### `RangedArray` (RangedArray.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `pointerValue` | OWN | value or `Box` | when `isOwner`, deleted in `releaseStorage`; if not, storage of the caller, which must outlive this array. |
 
 ## vsdk/toolkit/common/logging
 

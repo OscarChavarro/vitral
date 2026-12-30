@@ -222,3 +222,24 @@ fn given_aQueue_when_elementsAreRemoved_then_theOthersComeInOrder() {
     queue.clear();
     assert_eq!(0, queue.size());
 }
+
+/// The last element of the heap, 5, has to go towards the root.
+#[test]
+fn given_aPriorityQueue_when_removingAnElement_then_theOthersKeepTheOrder() {
+    let mut queue: PriorityQueue<i32> = [16, 3, 28, 6, 8, 4, 5].into_iter().collect();
+
+    assert!(queue.remove(&16));
+    assert!(!queue.remove(&16));
+
+    let polled: Vec<i32> = std::iter::from_fn(|| queue.poll()).collect();
+    assert_eq!(vec![3, 4, 5, 6, 8, 28], polled);
+}
+
+#[test]
+fn given_decimals_when_polling_then_theyHaveTheOrderOfDoubleCompareTo() {
+    let mut queue: PriorityQueue<f64> = [f64::NAN, 0.0, -0.0, -1.0].into_iter().collect();
+
+    let polled: Vec<f64> = std::iter::from_fn(|| queue.poll()).collect();
+
+    assert_eq!("[-1.0, -0.0, 0.0, NaN]", format!("{polled:?}"));
+}

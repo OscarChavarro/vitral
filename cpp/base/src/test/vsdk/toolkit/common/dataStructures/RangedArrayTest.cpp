@@ -595,18 +595,18 @@ TEST(RangedArrayTest, STLAlgorithmCompatibility_Sort)
 // Helper struct for testing in-place construction with multiple arguments
 struct Array1MultiArgType
 {
-  int    a;
-  double b;
+  int    number;
+  double decimal;
 
   Array1MultiArgType()
-      : a(0),
-        b(0.0)
+      : number(0),
+        decimal(0.0)
   {
   }
 
-  Array1MultiArgType(int a, double b)
-      : a(a),
-        b(b)
+  Array1MultiArgType(int number, double decimal)
+      : number(number),
+        decimal(decimal)
   {
   }
 };
@@ -617,21 +617,21 @@ TEST(RangedArrayTest, EmplaceValue)
 
   // Test emplaceValue with multiple constructor arguments
   Array1MultiArgType& ref1 = array.emplaceValue(1, 42, 3.14);
-  EXPECT_EQ(42, ref1.a);
-  EXPECT_NEAR(3.14, ref1.b, 1e-10);
+  EXPECT_EQ(42, ref1.number);
+  EXPECT_NEAR(3.14, ref1.decimal, 1e-10);
 
   Array1MultiArgType& ref2 = array.emplaceValue(3, 100, 2.71);
-  EXPECT_EQ(100, ref2.a);
-  EXPECT_NEAR(2.71, ref2.b, 1e-10);
+  EXPECT_EQ(100, ref2.number);
+  EXPECT_NEAR(2.71, ref2.decimal, 1e-10);
 
   // Verify the values are in the array
-  EXPECT_EQ(42, array(1).a);
-  EXPECT_EQ(100, array(3).a);
+  EXPECT_EQ(42, array(1).number);
+  EXPECT_EQ(100, array(3).number);
 
   // Verify other elements are default-constructed
-  EXPECT_EQ(0, array(2).a);
-  EXPECT_EQ(0, array(4).a);
-  EXPECT_EQ(0, array(5).a);
+  EXPECT_EQ(0, array(2).number);
+  EXPECT_EQ(0, array(4).number);
+  EXPECT_EQ(0, array(5).number);
 }
 
 TEST(RangedArrayTest, EmplaceValue_ReplacesExisting)
@@ -645,13 +645,13 @@ TEST(RangedArrayTest, EmplaceValue_ReplacesExisting)
 
   // Replace value at index 2
   Array1MultiArgType& ref = array.emplaceValue(2, 200, 20.0);
-  EXPECT_EQ(200, ref.a);
-  EXPECT_NEAR(20.0, ref.b, 1e-10);
+  EXPECT_EQ(200, ref.number);
+  EXPECT_NEAR(20.0, ref.decimal, 1e-10);
 
   // Verify other values unchanged
-  EXPECT_EQ(10, array(1).a);
-  EXPECT_EQ(200, array(2).a);
-  EXPECT_EQ(30, array(3).a);
+  EXPECT_EQ(10, array(1).number);
+  EXPECT_EQ(200, array(2).number);
+  EXPECT_EQ(30, array(3).number);
 }
 
 // ============================================================================

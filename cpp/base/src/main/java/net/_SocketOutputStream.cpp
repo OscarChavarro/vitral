@@ -19,34 +19,40 @@ const int SEND_FLAGS = 0;
 
 }
 
-_SocketOutputStream::_SocketOutputStream(int fd) : fd_(fd) {
+_SocketOutputStream::_SocketOutputStream(_SocketDescriptor* descriptorRef) : descriptorRef(descriptorRef) {
 #if !defined(MSG_NOSIGNAL) && defined(SO_NOSIGPIPE)
     int yes = 1;
-    ::setsockopt(fd_, SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes));
+    ::setsockopt(descriptorRef->get(), SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes));
 #endif
 }
 
 void _SocketOutputStream::write(int value) {
-    uint8_t b = static_cast<uint8_t>(value & 0xFF);
-    if (::send(fd_, &b, 1, SEND_FLAGS) <= 0)
-        throw java::RuntimeException("socket write error");
+    const unsigned char b = static_cast<uint8_t>(value & 0xFF);
+    write(&b, 0, 1);
 }
 
 void _SocketOutputStream::write(const unsigned char* bufferRef, int offset, int length) {
     /// BORROW: parameter `bufferRef`; valid in this function; never deleted here.
     const unsigned char* pRef = bufferRef + offset;
     int remaining = length;
-    while (remaining > 0) {
-        ssize_t sent = ::send(fd_, pRef, static_cast<size_t>(remaining), SEND_FLAGS);
+    const int fd = descriptorRef->beginUse();
+    while (fd >= 0 && remaining > 0) {
+        const ssize_t sent = ::send(fd, pRef, static_cast<size_t>(remaining), SEND_FLAGS);
         if (sent <= 0)
-            throw java::RuntimeException("socket write error");
+            break;
         pRef += sent;
         remaining -= static_cast<int>(sent);
+    }
+    if (fd >= 0) {
+        descriptorRef->endUse();
+    }
+    if (remaining > 0) {
+        throw java::RuntimeException("socket write error");
     }
 }
 
 void _SocketOutputStream::close() {
-    ::close(fd_);
+    descriptorRef->close();
 }
 
 } // net

@@ -10,6 +10,7 @@
 #include <sys/time.h>
 #endif
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IllegalArgumentException.h"
 
 
 /**
@@ -82,11 +83,12 @@ public:
     /**
     @param bound upper bound (exclusive), must be positive
     @return uniformly distributed value in [0, bound)
+    @throws IllegalArgumentException when `bound` is not positive
     */
     int nextInt(int bound)
     {
         if ( bound <= 0 ) {
-            return 0;
+            throw IllegalArgumentException("bound must be positive");
         }
         if ( (bound & -bound) == bound ) {
             return (int)((bound * (long long)next(31)) >> 31);

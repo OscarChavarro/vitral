@@ -2,6 +2,7 @@ import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { OutputStream } from "./OutputStream.js";
 export class BufferedOutputStream extends OutputStream {
     private readonly buffer: number[] = [];
+    private closed = false;
     public constructor(
         private readonly output: OutputStream,
         private readonly capacity = 8192,
@@ -29,8 +30,20 @@ export class BufferedOutputStream extends OutputStream {
         }
         this.output.flush();
     }
+    /** As in Java, closes the other stream also when the last bytes can not be written: then it gives that error. */
     public override close(): void {
-        this.flush();
+        if (this.closed) return;
+        this.closed = true;
+        try {
+            this.flush();
+        } catch (error) {
+            try {
+                this.output.close();
+            } catch {
+                // The first error is the one that counts
+            }
+            throw error;
+        }
         this.output.close();
     }
 }

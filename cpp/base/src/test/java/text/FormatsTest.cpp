@@ -126,3 +126,18 @@ TEST_F(SimpleDateFormatTest, given_texts_when_parsing_then_asInJava)
     EXPECT_EQ(7, errorOf("yyyy-MM-dd", "2009-02"));
     EXPECT_EQ(0, errorOf("yyyy-MM-dd", "x"));
 }
+
+/// The blanks before a number take places of its field
+TEST_F(SimpleDateFormatTest, given_fieldsWithoutSeparators_when_parsing_then_asInJava)
+{
+    EXPECT_EQ(664848000000LL, read("yyMMdd", "91 1026"));
+    EXPECT_EQ(-55828477334000LL, read("yyyyMMddHHmmss", "201-11224025746"));
+    EXPECT_EQ(1234483200000LL, read("yyyyMMdd", "2009 213"));
+    EXPECT_EQ(1234483200000LL, read("yyyyMMMdd", "2009Feb13"));
+    EXPECT_EQ(1223856000000LL, read("yyyyMMdd", "2009-213"));
+    EXPECT_EQ(3720000LL, read("HHmm", "1 2 3"));
+    EXPECT_EQ(2, errorOf("dMMM", "4 Feb"));
+    EXPECT_EQ(3, errorOf("d MMM", "4  Feb"));
+    EXPECT_EQ(4, errorOf("yyyyMM", "2009 "));
+    EXPECT_EQ(6, errorOf("yyyyMMdd", "200902"));
+}

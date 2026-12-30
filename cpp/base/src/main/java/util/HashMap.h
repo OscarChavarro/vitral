@@ -83,7 +83,9 @@ class HashMap final: public Map<K, V> {
     static void treeify(Entry *&bucketRef);
     static void untreeify(Entry *firstRef);
     static void putInTree(Entry *&bucketRef, Entry *newRef);
-    static void removeFromTree(Entry *&bucketRef, Entry *entryRef);
+    static void removeFromTree(Entry *&bucketRef, Entry *entryRef, bool isMovable);
+    /// OWN: `entry`: entry of this map; deleted here.
+    void removeEntry(Entry *entry, bool isMovable);
 
   public:
     HashMap();
@@ -136,6 +138,11 @@ class HashMap final: public Map<K, V> {
     const _HashMapEntry<K, V> *_getFirst() const { return firstEntryFrom(0); }
     /// ARENA: `entryRef`: entry of this map. Return: the one after it, or null.
     const _HashMapEntry<K, V> *_getFollowing(const _HashMapEntry<K, V> *entryRef) const;
+    /**
+    Removes an entry without changing the order of the other ones.
+    */
+    /// ARENA: `entryRef`: entry of this map; deleted here.
+    void _removeInIteration(const _HashMapEntry<K, V> *entryRef);
 };
 }
 

@@ -56,7 +56,7 @@ class _HashMapTable {
     static _HashMapNode *balanceDeletion(_HashMapNode *rootRef, _HashMapNode *nodeRef);
     static void moveRootToFront(_HashMapNode *&bucketRef, _HashMapNode *rootRef);
     static void untreeify(_HashMapNode *firstRef);
-    static void removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef);
+    static void removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef, BOOLEAN isMovable);
 
   public:
     _HashMapTable(KeyOrder inKeyOrder);
@@ -113,9 +113,11 @@ class _HashMapTable {
 
     /**
     Takes an entry out of the table, for the `HashMap` to delete it.
+    @param isMovable false while the table is traversed, to keep the order of
+    the other entries
     */
     /// ARENA: `nodeRef`: entry of the table.
-    void remove(_HashMapNode *nodeRef);
+    void remove(_HashMapNode *nodeRef, BOOLEAN isMovable);
 
     /**
     Leaves the buckets without entries, already deleted.

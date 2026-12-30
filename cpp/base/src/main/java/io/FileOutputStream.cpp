@@ -89,15 +89,17 @@ FileOutputStream::close() {
     FILE *closingOwned = ownedStream;
     ownedStream = nullptr;
     streamRef = nullptr;
+    // Before the channel, which releases the lock of the file
+    bool isWritten = std::fflush(fileHandleRef) == 0;
     channel.setStream(nullptr);
     fd.setValid(false);
     if ( closingOwned != nullptr ) {
-        if ( std::fclose(closingOwned) != 0 ) {
-            throw IOException("Write error");
-        }
+        isWritten = std::fclose(closingOwned) == 0 && isWritten;
     }
-    else if ( fflush(fileHandleRef) != 0 ) {
+    else if ( !isWritten ) {
         std::clearerr(fileHandleRef);
+    }
+    if ( !isWritten ) {
         throw IOException("Write error");
     }
 }

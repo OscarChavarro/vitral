@@ -4,13 +4,18 @@
 #include "java/util/Optional.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Map.h"
-#include "java/util/TreeSet.h"
+#include "java/util/_RedBlackTree.h"
 #include "java/util/_TreeMapEntry.h"
 
 namespace java {
 
+// Not included here, as its header includes this one
+template <class T>
+class TreeSet;
+
 /**
-Emulation of `java.util.TreeMap`: the entries are kept sorted by key, using
+Emulation of `java.util.TreeMap`: a red-black tree whose
+entries are sorted by key, using
 the natural order of the keys (`compareTo`, or `operator<` for the
 primitive types); `keySet()` and `values()` give them in that order. Each entry is allocated on its own, so the value pointers
 returned by `get` and `putIfAbsent` stay valid while their key is not removed.
@@ -19,11 +24,16 @@ A value that is a null pointer is the null of Java.
 template <class K, class V>
 class TreeMap final: public Map<K, V> {
   private:
-    /// OWN: elements deleted in `clear`, called by the destructor, and in `remove`.
-    ArrayList<_TreeMapEntry<K, V> *> entries;
+    using Entry = _TreeMapEntry<K, V>;
 
-    long lowerBound(const K &key) const;
-    long indexOf(const K &key) const;
+    /// OWN: its entries are deleted in `clear`, called by the destructor, and in `remove`.
+    _RedBlackTree tree;
+
+    /// ARENA (return): entry of this map with the key, or null; valid until its key is removed.
+    Entry *findEntry(const K &key) const;
+    /// ARENA: `parentRef`: gives the entry above the empty place of the key, or null. Return: as in
+    /// `findEntry`.
+    Entry *findPlace(const K &key, _TreeMapNode *&parentRef, bool &isLeft) const;
     void copyFrom(const TreeMap &other);
 
     template <class T>
@@ -95,6 +105,17 @@ class TreeMap final: public Map<K, V> {
     Deviation: a copy of the values (Java gives a view of the map).
     */
     ArrayList<V> values() const;
+
+    /**
+    @return the tree (internal to `TreeSet`)
+    */
+    const _RedBlackTree &_getTree() const { return tree; }
+
+    /**
+    Adds a key that is greater than all the other ones, without comparing it
+    (internal to `TreeSet`).
+    */
+    void _addLast(const K &key, const V &value);
 };
 
 }

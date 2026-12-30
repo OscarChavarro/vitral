@@ -42,34 +42,38 @@ int Socket::connectToHost(const java::String& host, int port)
 }
 
 Socket::Socket(const java::String& host, int port)
-    : fd_(connectToHost(host, port)), in_(fd_), out_(fd_)
+    : descriptor_(connectToHost(host, port)), in_(&descriptor_), out_(&descriptor_)
 {
 }
 
 void Socket::close() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, SHUT_RDWR);
-        ::close(fd_);
-        fd_ = -1;
-    }
+    descriptor_.close();
 }
 
 void Socket::setSoTimeout(int timeout) {
     struct timeval limit;
     limit.tv_sec = timeout / 1000;
     limit.tv_usec = (timeout % 1000) * 1000;
-    ::setsockopt(fd_, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+    const int fd = descriptor_.beginUse();
+    if (fd >= 0) {
+        ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof(limit));
+        descriptor_.endUse();
+    }
 }
 
 void Socket::shutdownInput() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, SHUT_RD);
+    const int fd = descriptor_.beginUse();
+    if (fd >= 0) {
+        ::shutdown(fd, SHUT_RD);
+        descriptor_.endUse();
     }
 }
 
 void Socket::shutdownOutput() {
-    if (fd_ >= 0) {
-        ::shutdown(fd_, SHUT_WR);
+    const int fd = descriptor_.beginUse();
+    if (fd >= 0) {
+        ::shutdown(fd, SHUT_WR);
+        descriptor_.endUse();
     }
 }
 

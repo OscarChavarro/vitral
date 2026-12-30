@@ -5,20 +5,22 @@
 #include "java/util/Iterator.h"
 #include "java/util/NoSuchElementException.h"
 #include "java/util/Set.h"
+#include "java/util/TreeMap.h"
 
 namespace java {
 
 /**
-Emulation of `java.util.TreeSet`: the elements are kept sorted with their
+Emulation of `java.util.TreeSet`: the keys of a `TreeMap`, sorted with their
 natural order (`compareTo`, or `operator<` for the primitive types), and
 `iterator()` gives them in that order.
 */
 template <class T>
 class TreeSet final: public Set<T> {
   private:
-    ArrayList<T> elements;
+    TreeMap<T, bool> map;
 
-    long lowerBound(const T &element) const;
+    /// ARENA: `nodeRef`: entry of the map of a set.
+    static const T &elementOf(const _TreeMapNode *nodeRef);
 
   public:
     TreeSet();
@@ -51,7 +53,7 @@ class TreeSet final: public Set<T> {
     As Java `TreeSet.iterator`: the elements in ascending order.
     */
     Iterator<T> iterator() const;
-    ArrayList<T> toArray() const override { return elements; }
+    ArrayList<T> toArray() const override;
 
     /**
     @throws NoSuchElementException when the set is empty
@@ -62,6 +64,12 @@ class TreeSet final: public Set<T> {
     @throws NoSuchElementException when the set is empty
     */
     const T &last() const;
+
+    /**
+    Adds an element that is greater than all the other ones, without comparing
+    it (internal to `TreeMap`).
+    */
+    void _addLast(const T &element);
 };
 
 }

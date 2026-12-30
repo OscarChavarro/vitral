@@ -164,15 +164,16 @@ impl<K, V> HashMap<K, V> {
         &self.entries[entryRef]
     }
 
-    /// Takes an entry of this map out of it: its key and its value.
-    pub fn _removeEntry(&mut self, entryRef: _EntryIndex) -> (K, V) {
+    /// Takes an entry of this map out of it: its key and its value. While the map is
+    /// traversed, `isMovable` is false, so the other entries keep their order.
+    pub fn _removeEntry(&mut self, entryRef: _EntryIndex, isMovable: bool) -> (K, V) {
         let entry = &self.entries[entryRef];
         let nextRef = entry.getNext();
         let isTree = entry.getTree().is_some();
         let bucket = self.bucketOf(entry.getHash());
         let mut currentRef = self.buckets[bucket];
         if let Some(firstRef) = currentRef.filter(|_| isTree) {
-            self.buckets[bucket] = self.removeFromTree(firstRef, entryRef);
+            self.buckets[bucket] = self.removeFromTree(firstRef, entryRef, isMovable);
         } else if currentRef == Some(entryRef) {
             self.buckets[bucket] = nextRef;
         } else {
@@ -366,8 +367,15 @@ impl<K, V> HashMap<K, V> {
 
     /// Takes an entry out of the tree and of the list of its bucket, which becomes a
     /// plain list when the tree is too small, as Java decides it by its shape. Gives
-    /// the first entry of the bucket; `firstRef` is the one until now.
-    fn removeFromTree(&mut self, mut firstRef: _EntryIndex, entryRef: _EntryIndex) -> Option<_EntryIndex> {
+    /// the first entry of the bucket; `firstRef` is the one until now. While the map is
+    /// traversed (not `isMovable`), it stays a tree and the entries of the list keep their
+    /// order.
+    fn removeFromTree(
+        &mut self,
+        mut firstRef: _EntryIndex,
+        entryRef: _EntryIndex,
+        isMovable: bool,
+    ) -> Option<_EntryIndex> {
         let mut rootRef = self.rootOf(firstRef);
         let nextRef = self.entries[entryRef].getNext();
         let previousRef = self.links(entryRef).getPrevious();
@@ -379,8 +387,9 @@ impl<K, V> HashMap<K, V> {
             self.links_mut(nextRef).setPrevious(previousRef);
         }
         let rootLeftRef = self.links(rootRef).getChild(true);
-        if self.links(rootRef).getChild(false).is_none()
-            || rootLeftRef.is_none_or(|rootLeftRef| self.links(rootLeftRef).getChild(true).is_none())
+        if isMovable
+            && (self.links(rootRef).getChild(false).is_none()
+                || rootLeftRef.is_none_or(|rootLeftRef| self.links(rootLeftRef).getChild(true).is_none()))
         {
             self.untreeify(firstRef);
             return Some(firstRef);
@@ -412,7 +421,11 @@ impl<K, V> HashMap<K, V> {
             let parentRef = self.links(entryRef).getParent();
             self.replaceChild(&mut rootRef, parentRef, entryRef, None);
         }
-        Some(self.moveRootToFront(firstRef, rootRef))
+        Some(if isMovable {
+            self.moveRootToFront(firstRef, rootRef)
+        } else {
+            firstRef
+        })
     }
 
     /// An entry with two children changes places with the next one of the order of the
@@ -634,7 +647,7 @@ impl<K: Object, V> HashMap<K, V> {
     /// The previous value of the key, empty when it had none (Java: null).
     pub fn remove<Q: _Key<K> + ?Sized>(&mut self, key: &Q) -> Optional<V> {
         let foundRef = key._withKey(|key| self.findEntry(key));
-        Optional::ofNullable(foundRef.map(|entryRef| self._removeEntry(entryRef).1))
+        Optional::ofNullable(foundRef.map(|entryRef| self._removeEntry(entryRef, true).1))
     }
 
     /// True if a new entry goes to the left of another one. Equal hashes of

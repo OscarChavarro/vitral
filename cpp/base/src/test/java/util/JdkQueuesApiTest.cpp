@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "java/lang/Double.h"
 #include "java/util/ArrayDeque.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Iterator.h"
@@ -221,4 +222,45 @@ TEST(JdkQueuesApiTest, PriorityQueueLimits)
     for ( int i = 1; i <= 30; i++ ) {
         EXPECT_EQ(i, queue.poll());
     }
+}
+
+/// The last element of the heap, 5, has to go towards the root
+TEST(JdkQueuesApiTest, given_aPriorityQueue_when_removingAnElement_then_theOthersKeepTheOrder)
+{
+    // Arrange
+    const int elements[] = {16, 3, 28, 6, 8, 4, 5};
+    const int expected[] = {3, 4, 5, 6, 8, 28};
+    java::PriorityQueue<int> queue;
+    for ( int i = 0; i < 7; i++ ) {
+        queue.add(elements[i]);
+    }
+
+    // Action
+    const bool removed = queue.remove(16);
+
+    // Assert
+    EXPECT_TRUE(removed);
+    EXPECT_FALSE(queue.remove(16));
+    ASSERT_EQ(6, queue.size());
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(expected[i], queue.poll());
+    }
+}
+
+TEST(JdkQueuesApiTest, given_decimals_when_polling_then_theyHaveTheOrderOfDoubleCompareTo)
+{
+    // Arrange
+    java::PriorityQueue<double> queue;
+
+    // Action
+    queue.add(+java::Double::NaN);
+    queue.add(0.0);
+    queue.add(-0.0);
+    queue.add(-1.0);
+
+    // Assert
+    EXPECT_EQ(-1.0, queue.poll());
+    EXPECT_EQ(0, java::Double::compare(-0.0, queue.poll()));
+    EXPECT_EQ(0, java::Double::compare(0.0, queue.poll()));
+    EXPECT_TRUE(java::Double::isNaN(queue.poll()));
 }

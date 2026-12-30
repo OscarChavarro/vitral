@@ -138,20 +138,25 @@ export class SimpleDateFormat {
                 at++;
                 continue;
             }
+            // The blanks count as part of the field
+            const fieldStart = at;
             while (text.charAt(at) === " " || text.charAt(at) === "\t") at++;
+            if (at >= text.length) failAt(fieldStart);
             if (letter === "M" && count >= 3) {
-                const [month, length] = SimpleDateFormat.findMonth(text.slice(at));
+                const [month, length] = SimpleDateFormat.findMonth(text.slice(fieldStart));
                 if (month < 0) failAt(at);
                 fields.month = month;
-                at += length;
+                at = fieldStart + length;
                 continue;
             }
 
-            // Next to another field, the number has only the digits of the pattern
-            const isLimited = (this.parts[i + 1]?.letter ?? "") !== "";
-            const found = (isLimited ? /^\d+/ : /^-?\d+/).exec(text.slice(at));
-            if (found === null) return failAt(at);
-            const number = isLimited ? found[0].slice(0, count) : found[0];
+            // Next to another number, this one has only the places of the pattern
+            const next = this.parts[i + 1];
+            const isLimited = next !== undefined && next.letter !== "" && !(next.letter === "M" && next.count >= 3);
+            const end = isLimited ? fieldStart + count : text.length;
+            const found = /^-?\d+/.exec(text.slice(at, globalThis.Math.max(at, end)));
+            if (found === null || end > text.length) return failAt(at);
+            const number = found[0];
             at += number.length;
             const value = Number(number);
             if (letter === "y") {

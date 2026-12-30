@@ -347,15 +347,29 @@ HashMap<K, V>::put(const K &key, const V &value) {
 template <class K, class V>
 Optional<V>
 HashMap<K, V>::remove(const K &key) {
-    /// OWN: taken from its bucket and deleted in this function.
-    Entry *entry = findEntry(key);
-    if ( entry == nullptr ) {
+    /// ARENA: entry of this map, deleted by `removeEntry`; valid in this function until then.
+    Entry *entryRef = findEntry(key);
+    if ( entryRef == nullptr ) {
         return Optional<V>();
     }
+    Optional<V> previous = Optional<V>::ofNullable(&entryRef->getValue());
+    removeEntry(entryRef, true);
+    return previous;
+}
+
+template <class K, class V>
+void
+HashMap<K, V>::_removeInIteration(const Entry *entryRef) {
+    removeEntry(const_cast<Entry *>(entryRef), false);
+}
+
+template <class K, class V>
+void
+HashMap<K, V>::removeEntry(Entry *entry, bool isMovable) {
     /// ARENA: bucket of the key; valid in this function.
     Entry *&bucketRef = buckets[static_cast<long>(entry->getHash()) & (bucketCount - 1)];
     if ( links(entry) != nullptr ) {
-        removeFromTree(bucketRef, entry);
+        removeFromTree(bucketRef, entry, isMovable);
     }
     else if ( bucketRef == entry ) {
         bucketRef = entry->getNext();
@@ -368,11 +382,9 @@ HashMap<K, V>::remove(const K &key) {
         }
         previousRef->setNext(entry->getNext());
     }
-    Optional<V> previous = Optional<V>::ofNullable(&entry->getValue());
     delete entry;
     modificationCount++;
     elementCount--;
-    return previous;
 }
 
 template <class K, class V>
@@ -734,11 +746,13 @@ HashMap<K, V>::putInTree(Entry *&bucketRef, Entry *newRef) {
 
 /**
 Takes an entry out of the tree and of the list of its bucket, which becomes a
-plain list when the tree is too small, as Java decides it by its shape.
+plain list when the tree is too small, as Java decides it by its shape. While
+the map is traversed (not `isMovable`), it stays a tree and the entries of the
+list keep their order.
 */
 template <class K, class V>
 void
-HashMap<K, V>::removeFromTree(Entry *&bucketRef, Entry *entryRef) {
+HashMap<K, V>::removeFromTree(Entry *&bucketRef, Entry *entryRef, bool isMovable) {
     /// ARENA: root of the tree; valid in this function.
     Entry *rootRef = rootOf(bucketRef);
     /// ARENA: neighbors of the entry in the list, or null; valid in this function.
@@ -759,8 +773,8 @@ HashMap<K, V>::removeFromTree(Entry *&bucketRef, Entry *entryRef) {
     }
     /// ARENA: left child of the root, or null; valid in this function.
     Entry *rootLeftRef = links(rootRef)->getChild(true);
-    if ( links(rootRef)->getChild(false) == nullptr || rootLeftRef == nullptr ||
-         links(rootLeftRef)->getChild(true) == nullptr ) {
+    if ( isMovable && (links(rootRef)->getChild(false) == nullptr || rootLeftRef == nullptr ||
+         links(rootLeftRef)->getChild(true) == nullptr) ) {
         untreeify(bucketRef);
         return;
     }
@@ -827,7 +841,9 @@ HashMap<K, V>::removeFromTree(Entry *&bucketRef, Entry *entryRef) {
         }
         replaceChild(rootRef, linksRef->getParent(), entryRef, nullptr);
     }
-    moveRootToFront(bucketRef, rootRef);
+    if ( isMovable ) {
+        moveRootToFront(bucketRef, rootRef);
+    }
 }
 
 }

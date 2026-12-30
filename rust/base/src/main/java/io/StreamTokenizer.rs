@@ -115,7 +115,7 @@ impl<R: Reader> StreamTokenizer<R> {
     }
 
     fn readToken(&mut self) -> Result<i32, IOException> {
-        let mut c = self.peekc;
+        let mut c = if self.peekc < 0 { NEED_CHAR } else { self.peekc };
         if c == SKIP_LF {
             c = self.reader.read()?;
             if c < 0 {

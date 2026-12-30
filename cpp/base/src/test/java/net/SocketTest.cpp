@@ -161,3 +161,78 @@ TEST(SocketTest, given_aClientThatIsGone_when_theServerWrites_then_anExceptionIs
         }
     }, java::RuntimeException);
 }
+
+/// Waits for a connection and keeps what `accept` gives.
+class Acceptor : public java::Runnable {
+  private:
+    /// BORROW: server of the test; must outlive this object; never deleted here.
+    java::net::ServerSocket *serverRef;
+
+  public:
+    bool isEnded;
+    bool hasClient;
+
+    /// BORROW: `serverRef`: server of the test; must outlive this object; never deleted here.
+    explicit Acceptor(java::net::ServerSocket *serverRef) :
+        serverRef(serverRef), isEnded(false), hasClient(false) {}
+
+    void
+    run() override
+    {
+        /// OWN: deleted in this function.
+        java::net::Socket *client = serverRef->accept();
+        hasClient = client != nullptr;
+        delete client;
+        isEnded = true;
+    }
+};
+
+TEST(SocketTest, given_threadsThatAccept_when_theServerIsClosed_then_theyEndWithoutAClient)
+{
+    // Arrange
+    java::net::ServerSocket server(0);
+    Acceptor first(&server);
+    Acceptor second(&server);
+    java::Thread firstThread(&first);
+    java::Thread secondThread(&second);
+    firstThread.start();
+    secondThread.start();
+    java::Thread::sleep(50);
+
+    // Action
+    server.close();
+    firstThread.join();
+    secondThread.join();
+
+    // Assert
+    EXPECT_TRUE(first.isEnded && second.isEnded);
+    EXPECT_FALSE(first.hasClient || second.hasClient);
+    EXPECT_TRUE(server.isClosed());
+    EXPECT_EQ(-1, server.getLocalPort());
+    EXPECT_EQ(nullptr, server.accept());
+}
+
+/// The number of the closed descriptor is the one of the next socket
+TEST(SocketTest, given_aClosedStream_when_theSocketIsClosed_then_theNextSocketIsStillOpen)
+{
+    // Arrange
+    java::net::ServerSocket server(0);
+    java::net::Socket first("127.0.0.1", server.getLocalPort());
+
+    // Action
+    first.getInputStream()->close();
+    java::net::Socket second("127.0.0.1", server.getLocalPort());
+    first.getOutputStream()->close();
+    first.close();
+
+    // Assert
+    EXPECT_TRUE(first.isClosed());
+    EXPECT_EQ(-1, first.getInputStream()->read());
+    EXPECT_THROW(first.getOutputStream()->write('a'), java::RuntimeException);
+    delete server.accept();
+    java::net::Socket *accepted = server.accept();
+    ASSERT_NE(nullptr, accepted);
+    second.getOutputStream()->write('b');
+    EXPECT_EQ('b', accepted->getInputStream()->read());
+    delete accepted;
+}

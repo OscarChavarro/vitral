@@ -49,12 +49,10 @@ impl Random {
         self.next(32)
     }
 
-    /// A uniformly distributed value in [0, bound). `bound` must be positive; the
-    /// result is 0 if it is not.
+    /// A uniformly distributed value in [0, bound). Panics when `bound` is
+    /// not positive (Java: `IllegalArgumentException`).
     pub fn nextInt_int(&mut self, bound: i32) -> i32 {
-        if bound <= 0 {
-            return 0;
-        }
+        assert!(bound > 0, "bound must be positive");
         if bound.count_ones() == 1 {
             return ((i64::from(bound) * i64::from(self.next(31))) >> 31) as i32;
         }

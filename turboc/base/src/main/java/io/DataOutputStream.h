@@ -12,6 +12,7 @@ class DataOutputStream : public OutputStream {
   private:
     /// BORROW: stream of the caller; must outlive this one; closed in `close`, never deleted here.
     OutputStream *outputRef;
+    BOOLEAN closed;
 
     DataOutputStream(const DataOutputStream &other);
     DataOutputStream &operator=(const DataOutputStream &other);
@@ -47,7 +48,7 @@ class DataOutputStream : public OutputStream {
     flush();
 
     /**
-    Closes also the other stream.
+    Closes also the other stream, even when it can not be flushed.
     */
     void
     close();

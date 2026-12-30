@@ -109,16 +109,17 @@ FileOutputStream::closeStream() {
     FILE *closingOwned = ownedStream;
     ownedStream = NULL;
     streamRef = NULL;
+    // Before the channel, which releases the lock of the file
+    BOOLEAN isWritten = fflush(fileHandleRef) == 0;
     channel.setStream(NULL);
     fd.setValid(FALSE);
     if ( closingOwned != NULL ) {
-        return fclose(closingOwned) == 0;
+        isWritten = fclose(closingOwned) == 0 && isWritten;
     }
-    if ( fflush(fileHandleRef) != 0 ) {
+    else if ( !isWritten ) {
         clearerr(fileHandleRef);
-        return FALSE;
     }
-    return TRUE;
+    return isWritten;
 }
 
 void

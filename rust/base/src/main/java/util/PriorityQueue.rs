@@ -162,7 +162,11 @@ impl<T: Comparable> PriorityQueue<T> {
             return false;
         };
         self.data.swap_remove(index);
-        self.siftDown(index + 1);
+        if index < self.data.len() {
+            // The last element goes to one side or to the other one
+            self.siftDown(index + 1);
+            self.siftUp(index + 1);
+        }
         true
     }
 }

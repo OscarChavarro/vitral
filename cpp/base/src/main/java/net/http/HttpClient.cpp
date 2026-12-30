@@ -152,6 +152,9 @@ class AsyncRequest : public java::Runnable {
         catch ( const java::Throwable &problem ) {
             stateRef->completeExceptionally(problem.getMessage());
         }
+        catch ( ... ) {
+            stateRef->completeExceptionally("unknown exception");
+        }
         delete this;
     }
 };

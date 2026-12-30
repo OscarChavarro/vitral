@@ -40,11 +40,13 @@ impl<O: OutputStream> BufferedOutputStream<O> {
 
     /// Closes also the other stream. Later writes do nothing.
     pub fn close(&mut self) -> Result<(), IOException> {
-        if let Some(outputStream) = &mut self.outputStream {
-            outputStream.close()?;
-            self.outputStream = None;
-        }
-        Ok(())
+        let Some(mut outputStream) = self.outputStream.take() else {
+            return Ok(());
+        };
+        // The first error is the one that counts
+        let flushed = outputStream.flush();
+        let closed = outputStream.close();
+        flushed.and(closed)
     }
 }
 

@@ -1,12 +1,15 @@
 #ifndef __JAVA_COMPARATOR__
 #define __JAVA_COMPARATOR__
 
+#include "java/lang/Double.h"
+
 namespace java {
 
 /**
 Natural order of two values (internal to the collections): `compareTo` for
-the types that have it (the `java.lang.Comparable` emulations), the C++
-`operator<` for the primitive types.
+the types that have it (the `java.lang.Comparable` emulations), the one of Java
+`Double.compareTo` for the numbers with decimals, where -0.0 goes before 0.0
+and NaN is the last one, and the C++ `operator<` for the other primitive types.
 @return a negative number, zero or a positive number
 */
 template <class A, class B>
@@ -21,6 +24,20 @@ inline int
 _naturalOrderCompare(const A &a, const B &b, long)
 {
     return a < b ? -1 : (b < a ? 1 : 0);
+}
+
+// Almost all the numbers are different, so they are compared first
+
+inline int
+_naturalOrderCompare(const double &a, const double &b, long)
+{
+    return a < b ? -1 : (b < a ? 1 : Double::compare(a, b));
+}
+
+inline int
+_naturalOrderCompare(const float &a, const float &b, long)
+{
+    return a < b ? -1 : (b < a ? 1 : Double::compare(a, b));
 }
 
 /**

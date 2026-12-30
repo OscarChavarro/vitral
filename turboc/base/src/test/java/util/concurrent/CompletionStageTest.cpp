@@ -113,4 +113,31 @@ TEST(CompletionStageTest, given_aFailure_when_chaining_then_onlyExceptionallyRun
         ExecutionException);
 }
 
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+class ThrowingFunction : public Function<int, int> {
+  public:
+    virtual int
+    apply(int value)
+    {
+        if ( value >= 0 ) {
+            throw value;
+        }
+        return value;
+    }
+};
+
+TEST(CompletionStageTest, given_anExceptionOfAnyType_when_chaining_then_theStageFails)
+{
+    // Arrange
+    const CompletionStage<int> first = CompletionStage<int>::completedFuture(1);
+    ThrowingFunction function;
+
+    // Action
+    const CompletionStage<int> applied = thenApply(first, &function);
+
+    // Assert
+    EXPECT_THROW(applied.toCompletableFuture().get(), ExecutionException);
+}
+#endif
+
 VITRAL_TEST_MAIN()

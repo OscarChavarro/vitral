@@ -40,130 +40,145 @@ template <class K, class V>
 void
 TreeMap<K, V>::copyFrom(const TreeMap<K, V> &other)
 {
-    entries.ensureCapacity(other.entries.size());
-    for ( long i = 0; i < other.entries.size(); i++ ) {
-        entries.add(new _TreeMapEntry<K, V>(other.entries.get(i)->getKey(),
-            other.entries.get(i)->getValue()));
+    /// ARENA: entry of the other map; valid in this function.
+    const _TreeMapNode *nodeRef = other.tree.getFirst();
+    while ( nodeRef != nullptr ) {
+        /// ARENA: as `nodeRef`.
+        const Entry *entryRef = static_cast<const Entry *>(nodeRef);
+        _addLast(entryRef->getKey(), entryRef->getValue());
+        nodeRef = _RedBlackTree::getFollowing(nodeRef);
     }
 }
 
-/**
-@return the index of the first entry whose key is not less than `key`
-*/
 template <class K, class V>
-long
-TreeMap<K, V>::lowerBound(const K &key) const
+void
+TreeMap<K, V>::_addLast(const K &key, const V &value)
 {
-    long low = 0;
-    long high = entries.size();
-    while ( low < high ) {
-        long middle = low + (high - low) / 2;
-        if ( _naturalOrderLess(entries.get(middle)->getKey(), key) ) {
-            low = middle + 1;
-        }
-        else {
-            high = middle;
-        }
-    }
-    return low;
+    /// OWN: handed to `tree`; deleted in `TreeMap::clear` or `TreeMap::remove`.
+    Entry *entry = new Entry(key, value);
+    tree.add(entry, tree.getLast(), false);
 }
 
 /**
-@return the index of the entry with the key, or -1
+@return the entry with the key, or null when it is not in the map. Then
+`parentRef` and `isLeft` give the empty place where it goes.
 */
 template <class K, class V>
-long
-TreeMap<K, V>::indexOf(const K &key) const
+_TreeMapEntry<K, V> *
+TreeMap<K, V>::findPlace(const K &key, _TreeMapNode *&parentRef, bool &isLeft) const
 {
-    long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
-        return index;
+    /// ARENA: first entry whose key is not less than `key`, or null; valid in this function.
+    Entry *candidateRef = nullptr;
+    /// ARENA: entry of the way down; valid in this function.
+    _TreeMapNode *currentRef = tree.getRoot();
+    parentRef = nullptr;
+    isLeft = false;
+    while ( currentRef != nullptr ) {
+        parentRef = currentRef;
+        isLeft = !_naturalOrderLess(static_cast<const Entry *>(currentRef)->getKey(), key);
+        if ( isLeft ) {
+            candidateRef = static_cast<Entry *>(currentRef);
+        }
+        currentRef = currentRef->getChild(isLeft);
     }
-    return -1;
+    if ( candidateRef != nullptr && !_naturalOrderLess(key, candidateRef->getKey()) ) {
+        return candidateRef;
+    }
+    return nullptr;
+}
+
+template <class K, class V>
+_TreeMapEntry<K, V> *
+TreeMap<K, V>::findEntry(const K &key) const
+{
+    /// ARENA: place of the key, not used here; valid in this function.
+    _TreeMapNode *parentRef;
+    bool isLeft;
+    return findPlace(key, parentRef, isLeft);
 }
 
 template <class K, class V>
 void
 TreeMap<K, V>::clear()
 {
-    for ( long i = 0; i < entries.size(); i++ ) {
-        delete entries.get(i);
+    /// ARENA: place where `takeLeaf` continues; valid in this function.
+    _TreeMapNode *cursorRef = nullptr;
+    /// OWN: taken from `tree` and deleted in this function.
+    _TreeMapNode *node = tree.takeLeaf(cursorRef);
+    while ( node != nullptr ) {
+        delete static_cast<Entry *>(node);
+        node = tree.takeLeaf(cursorRef);
     }
-    entries.clear();
 }
 
 template <class K, class V>
 long
 TreeMap<K, V>::size() const
 {
-    return entries.size();
+    return tree.getElementCount();
 }
 
 template <class K, class V>
 bool
 TreeMap<K, V>::isEmpty() const
 {
-    return entries.size() == 0;
+    return tree.getElementCount() == 0;
 }
 
 template <class K, class V>
 bool
 TreeMap<K, V>::containsKey(const K &key) const
 {
-    return indexOf(key) >= 0;
+    return findEntry(key) != nullptr;
 }
 
 template <class K, class V>
 V *
 TreeMap<K, V>::get(const K &key)
 {
-    long index = indexOf(key);
-    if ( index < 0 ) {
-        return nullptr;
-    }
-    return &entries.get(index)->getValue();
+    /// ARENA: entry of this map; valid in this function.
+    Entry *entryRef = findEntry(key);
+    return entryRef == nullptr ? nullptr : &entryRef->getValue();
 }
 
 template <class K, class V>
 const V *
 TreeMap<K, V>::get(const K &key) const
 {
-    long index = indexOf(key);
-    if ( index < 0 ) {
-        return nullptr;
-    }
-    return &entries.get(index)->getValue();
+    /// ARENA: entry of this map; valid in this function.
+    const Entry *entryRef = findEntry(key);
+    return entryRef == nullptr ? nullptr : &entryRef->getValue();
 }
 
 template <class K, class V>
 V
 TreeMap<K, V>::getOrDefault(const K &key, const V &defaultValue) const
 {
-    long index = indexOf(key);
-    if ( index < 0 ) {
+    /// ARENA: entry of this map; valid in this function.
+    const Entry *entryRef = findEntry(key);
+    if ( entryRef == nullptr ) {
         return defaultValue;
     }
-    return entries.get(index)->getValue();
+    return entryRef->getValue();
 }
 
 template <class K, class V>
 Optional<V>
 TreeMap<K, V>::put(const K &key, const V &value)
 {
-    long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
-        Optional<V> previous = Optional<V>::ofNullable(&entries.get(index)->getValue());
-        entries.get(index)->setValue(value);
+    /// ARENA: entry above the place of the key, or null; valid in this function.
+    _TreeMapNode *parentRef;
+    bool isLeft;
+    /// ARENA: entry with the key, or null; valid in this function.
+    Entry *presentRef = findPlace(key, parentRef, isLeft);
+    if ( presentRef != nullptr ) {
+        Optional<V> previous = Optional<V>::ofNullable(&presentRef->getValue());
+        presentRef->setValue(value);
         return previous;
     }
-    /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
-    _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
-    if ( index == entries.size() ) {
-        entries.add(entry);
-    }
-    else {
-        entries.add(index, entry);
-    }
+    /// OWN: handed to `tree`; deleted in `TreeMap::clear` or `TreeMap::remove`.
+    Entry *entry = new Entry(key, value);
+    tree.add(entry, parentRef, isLeft);
     return Optional<V>();
 }
 
@@ -171,24 +186,21 @@ template <class K, class V>
 V *
 TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
 {
-    long index = lowerBound(key);
-    if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
-        /// ARENA: entry of this map; valid in this function.
-        _TreeMapEntry<K, V> *present = entries.get(index);
-        if ( isNull(present->getValue()) ) {
-            present->setValue(value);
+    /// ARENA: entry above the place of the key, or null; valid in this function.
+    _TreeMapNode *parentRef;
+    bool isLeft;
+    /// ARENA: entry with the key, or null; valid in this function.
+    Entry *presentRef = findPlace(key, parentRef, isLeft);
+    if ( presentRef != nullptr ) {
+        if ( isNull(presentRef->getValue()) ) {
+            presentRef->setValue(value);
             return nullptr;
         }
-        return &present->getValue();
+        return &presentRef->getValue();
     }
-    /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
-    _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
-    if ( index == entries.size() ) {
-        entries.add(entry);
-    }
-    else {
-        entries.add(index, entry);
-    }
+    /// OWN: handed to `tree`; deleted in `TreeMap::clear` or `TreeMap::remove`.
+    Entry *entry = new Entry(key, value);
+    tree.add(entry, parentRef, isLeft);
     return nullptr;
 }
 
@@ -196,13 +208,14 @@ template <class K, class V>
 Optional<V>
 TreeMap<K, V>::remove(const K &key)
 {
-    long index = indexOf(key);
-    if ( index < 0 ) {
+    /// OWN: taken from `tree` and deleted in this function.
+    Entry *entry = findEntry(key);
+    if ( entry == nullptr ) {
         return Optional<V>();
     }
-    Optional<V> previous = Optional<V>::ofNullable(&entries.get(index)->getValue());
-    delete entries.get(index);
-    entries.remove(index);
+    tree.remove(entry);
+    Optional<V> previous = Optional<V>::ofNullable(&entry->getValue());
+    delete entry;
     return previous;
 }
 
@@ -211,8 +224,11 @@ TreeSet<K>
 TreeMap<K, V>::keySet() const
 {
     TreeSet<K> keys;
-    for ( long i = 0; i < entries.size(); i++ ) {
-        keys.add(entries.get(i)->getKey());
+    /// ARENA: entry of this map; valid in this function.
+    const _TreeMapNode *nodeRef = tree.getFirst();
+    while ( nodeRef != nullptr ) {
+        keys._addLast(static_cast<const Entry *>(nodeRef)->getKey());
+        nodeRef = _RedBlackTree::getFollowing(nodeRef);
     }
     return keys;
 }
@@ -222,9 +238,12 @@ ArrayList<V>
 TreeMap<K, V>::values() const
 {
     ArrayList<V> result;
-    result.ensureCapacity(entries.size());
-    for ( long i = 0; i < entries.size(); i++ ) {
-        result.add(entries.get(i)->getValue());
+    result.ensureCapacity(tree.getElementCount());
+    /// ARENA: entry of this map; valid in this function.
+    const _TreeMapNode *nodeRef = tree.getFirst();
+    while ( nodeRef != nullptr ) {
+        result.add(static_cast<const Entry *>(nodeRef)->getValue());
+        nodeRef = _RedBlackTree::getFollowing(nodeRef);
     }
     return result;
 }

@@ -100,3 +100,13 @@ TEST(StreamTokenizerTest, comments)
     // Assert
     EXPECT_EQ("a d ", tokens);
 }
+
+/// The end comes just after a character that was read in advance
+TEST(StreamTokenizerTest, given_aSignAtTheEnd_when_askingForMore_then_itIsTheEnd)
+{
+    Tokens tokens("-");
+
+    EXPECT_EQ('-', tokens.tokenizer.nextToken());
+    EXPECT_EQ(static_cast<int>(java::StreamTokenizer::TT_EOF), tokens.tokenizer.nextToken());
+    EXPECT_EQ(static_cast<int>(java::StreamTokenizer::TT_EOF), tokens.tokenizer.nextToken());
+}

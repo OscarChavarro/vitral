@@ -1,9 +1,12 @@
+import { _TreeMapNode } from "./_TreeMapNode.js";
+
 /** An entry of a `TreeMap` (internal to `TreeMap`). */
-export class _TreeMapEntry<K, V> {
+export class _TreeMapEntry<K, V> extends _TreeMapNode {
     private key: K;
     private value: V;
 
     public constructor(key: K, value: V) {
+        super();
         this.key = key;
         this.value = value;
     }

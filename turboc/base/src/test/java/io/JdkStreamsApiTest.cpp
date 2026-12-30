@@ -1,14 +1,17 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 #include "jackson/databind/JsonNode.h"
+#include "java/io/BufferedOutputStream.h"
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/DataInputStream.h"
 #include "java/io/DataOutputStream.h"
 #include "java/io/EOFException.h"
+#include "java/io/IOException.h"
 #include "java/io/ObjectInputStream.h"
 #include "java/io/ObjectOutputStream.h"
 #include "java/io/PushbackInputStream.h"
+#include "java/io/StreamTokenizer.h"
 #include "java/io/StringReader.h"
 #include "java/lang/IllegalArgumentException.h"
 
@@ -149,6 +152,91 @@ TEST(ObjectStreamsTest, given_aLineThatIsNotJson_when_reading_then_ioException)
 
     // Action, Assert
     EXPECT_THROW(input.readObject(), IOException);
+}
+
+/// The end comes just after a character that was read in advance
+TEST(StreamTokenizerTest, given_aSignAtTheEnd_when_askingForMore_then_itIsTheEnd)
+{
+    StringReader reader("-");
+    StreamTokenizer tokenizer(reader);
+
+    EXPECT_EQ('-', tokenizer.nextToken());
+    EXPECT_EQ((int)StreamTokenizer::TT_EOF, tokenizer.nextToken());
+    EXPECT_EQ((int)StreamTokenizer::TT_EOF, tokenizer.nextToken());
+}
+
+/// Counts what a stream over it asks for, and fails when it is told to.
+class ClosingOutputStream : public OutputStream {
+  public:
+    int flushes;
+    int closes;
+    BOOLEAN isFailing;
+
+    ClosingOutputStream() : flushes(0), closes(0), isFailing(FALSE) {}
+    void write(int) {}
+    void write(const unsigned char *, int, int) {}
+    void
+    flush()
+    {
+        flushes++;
+        if ( isFailing ) {
+            throw IOException("Flush error");
+        }
+    }
+    void
+    close()
+    {
+        closes++;
+        if ( isFailing ) {
+            throw IOException("Write error");
+        }
+    }
+};
+
+TEST(BufferedOutputStreamTest, given_aStream_when_closing_then_theInnerOneIsClosedOnce)
+{
+    ClosingOutputStream inner;
+    BufferedOutputStream output(&inner);
+
+    output.close();
+    output.close();
+
+    EXPECT_EQ(1, inner.flushes);
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(BufferedOutputStreamTest, given_anInnerStreamThatFails_when_closing_then_itsExceptionIsThrown)
+{
+    ClosingOutputStream inner;
+    inner.isFailing = TRUE;
+    BufferedOutputStream output(&inner);
+
+    EXPECT_THROW(output.close(), IOException);
+    output.close();
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(DataOutputStreamTest, given_aStream_when_closing_then_theInnerOneIsClosedOnce)
+{
+    ClosingOutputStream inner;
+    DataOutputStream output(&inner);
+
+    output.close();
+    output.close();
+
+    EXPECT_EQ(1, inner.flushes);
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(DataOutputStreamTest, given_anInnerStreamThatCanNotBeFlushed_when_closing_then_itIsClosed)
+{
+    ClosingOutputStream inner;
+    inner.isFailing = TRUE;
+    DataOutputStream output(&inner);
+
+    EXPECT_THROW(output.close(), IOException);
+    output.close();
+    EXPECT_EQ(1, inner.closes);
 }
 
 VITRAL_TEST_MAIN()

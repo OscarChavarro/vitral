@@ -1,113 +1,88 @@
 use std::fmt;
 
 use crate::java::lang::{Comparable, Object};
-use crate::java::util::{_ArrayListIterator, _Key, ArrayList, Collection, NoSuchElementException, Set};
+use crate::java::util::{
+    _EntryIndex, _Key, _TreeMapEntries, _TreeSetIterator, ArrayList, Collection, NoSuchElementException, Set, TreeMap,
+};
 
-/// Emulation of `java.util.TreeSet`: the elements are kept sorted with their
-/// natural order (`compareTo`), and `iterator()` gives them in that order.
+/// Emulation of `java.util.TreeSet`: the keys of a `TreeMap`, sorted with their natural
+/// order (`compareTo`), and `iterator()` gives them in that order.
 ///
 /// Rust port note: it has no `hashCode`, as in C++, so `equals` is a method of the set
 /// and not of `Object`.
 #[derive(Clone)]
 pub struct TreeSet<T> {
-    elements: ArrayList<T>,
+    map: TreeMap<T, bool>,
 }
 
 impl<T> TreeSet<T> {
-    pub fn new() -> TreeSet<T> {
-        TreeSet {
-            elements: ArrayList::new(),
-        }
+    pub const fn new() -> TreeSet<T> {
+        TreeSet { map: TreeMap::new() }
     }
 
     pub fn clear(&mut self) {
-        self.elements.clear();
+        self.map.clear();
     }
 
     pub fn size(&self) -> i64 {
-        self.elements.size()
+        self.map.size()
     }
 
     pub fn isEmpty(&self) -> bool {
-        self.elements.size() == 0
+        self.map.isEmpty()
     }
 
     /// As Java `TreeSet.iterator`: the elements in ascending order.
-    pub fn iterator(&self) -> _ArrayListIterator<'_, T> {
-        self.elements.iterator()
+    pub fn iterator(&self) -> _TreeSetIterator<'_, T> {
+        _TreeSetIterator::new(self.map._getTree())
     }
 
-    pub fn iter(&self) -> std::slice::Iter<'_, T> {
-        self.elements.iter()
+    pub fn iter(&self) -> _TreeSetElements<'_, T> {
+        self.map.iter().map(|(element, _)| element)
     }
 
     pub fn toArray(&self) -> ArrayList<T>
     where
         T: Clone,
     {
-        self.elements.clone()
+        self.iter().cloned().collect()
     }
 
     /// An error when the set is empty.
     pub fn first(&self) -> Result<&T, NoSuchElementException> {
-        self.elements
-            ._asSlice()
-            .first()
-            .ok_or_else(NoSuchElementException::default)
+        self.elementOf(self.map._getTree().getFirst())
     }
 
     /// An error when the set is empty.
     pub fn last(&self) -> Result<&T, NoSuchElementException> {
-        self.elements
-            ._asSlice()
-            .last()
-            .ok_or_else(NoSuchElementException::default)
+        self.elementOf(self.map._getTree().getLast())
+    }
+
+    fn elementOf(&self, entryRef: Option<_EntryIndex>) -> Result<&T, NoSuchElementException> {
+        let entryRef = entryRef.ok_or_else(NoSuchElementException::default)?;
+        Ok(self.map._getTree().getEntry(entryRef).getKey())
+    }
+
+    /// Adds an element that is greater than all the other ones, without comparing it
+    /// (internal to `TreeMap`).
+    pub fn _addLast(&mut self, element: T) {
+        self.map._addLast(element, true);
     }
 }
 
 impl<T: Comparable> TreeSet<T> {
-    /// The index of the first element that is not less than `element`.
-    fn lowerBound(&self, element: &T) -> i64 {
-        let mut low = 0;
-        let mut high = self.elements.size();
-        while low < high {
-            let middle = low + (high - low) / 2;
-            if self.elements[middle].compareTo(element) < 0 {
-                low = middle + 1;
-            } else {
-                high = middle;
-            }
-        }
-        low
-    }
-
-    /// The index where the element is, or the one where it goes as an error.
-    fn search(&self, element: &T) -> Result<i64, i64> {
-        let index = self.lowerBound(element);
-        if index < self.elements.size() && element.compareTo(&self.elements[index]) >= 0 {
-            return Ok(index);
-        }
-        Err(index)
-    }
-
     pub fn contains<Q: _Key<T> + ?Sized>(&self, element: &Q) -> bool {
-        element._withKey(|element| self.search(element)).is_ok()
+        self.map.containsKey(element)
     }
 
     /// True if the element was not present before.
     pub fn add(&mut self, element: T) -> bool {
-        match self.search(&element) {
-            Ok(_) => false,
-            Err(index) => self.elements.add_long(index, element).is_ok(),
-        }
+        self.map.putIfAbsent(element, true).is_none()
     }
 
     /// True if the element was present.
     pub fn remove<Q: _Key<T> + ?Sized>(&mut self, element: &Q) -> bool {
-        match element._withKey(|element| self.search(element)) {
-            Ok(index) => self.elements.remove(index).is_ok(),
-            Err(_) => false,
-        }
+        self.map.remove(element).isPresent()
     }
 
     /// True if both sets have the same elements (Java `Set.equals`).
@@ -182,18 +157,21 @@ impl<T: Comparable> FromIterator<T> for TreeSet<T> {
 
 impl<T> IntoIterator for TreeSet<T> {
     type Item = T;
-    type IntoIter = std::vec::IntoIter<T>;
+    type IntoIter = std::iter::Map<<TreeMap<T, bool> as IntoIterator>::IntoIter, fn((T, bool)) -> T>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.elements.into_iter()
+        self.map.into_iter().map(|(element, _)| element)
     }
 }
 
 impl<'a, T> IntoIterator for &'a TreeSet<T> {
     type Item = &'a T;
-    type IntoIter = std::slice::Iter<'a, T>;
+    type IntoIter = _TreeSetElements<'a, T>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
     }
 }
+
+/// The elements of a `TreeSet`, for the loops of Rust.
+pub type _TreeSetElements<'a, T> = std::iter::Map<_TreeMapEntries<'a, T, bool>, fn((&'a T, &'a bool)) -> &'a T>;

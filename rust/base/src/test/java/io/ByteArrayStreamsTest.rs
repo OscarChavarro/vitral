@@ -1,6 +1,6 @@
 use vitral_base::java::io::{
-    BufferedInputStream, BufferedOutputStream, ByteArrayInputStream, ByteArrayOutputStream, IOException, InputStream,
-    InputStreamReader,
+    BufferedInputStream, BufferedOutputStream, ByteArrayInputStream, ByteArrayOutputStream, DataOutputStream,
+    IOException, InputStream, InputStreamReader, OutputStream,
 };
 
 #[test]
@@ -229,4 +229,78 @@ fn bufferedStreamsUseTheirStream() {
     input.close().unwrap();
     assert!(source.isClosed);
     assert_eq!([6, 8, 9], bytes.toByteArray());
+}
+
+/// Counts what a stream over it asks for, and fails when it is told to.
+#[derive(Default)]
+struct ClosingOutputStream {
+    flushes: i32,
+    closes: i32,
+    isFailing: bool,
+}
+
+impl OutputStream for ClosingOutputStream {
+    fn write(&mut self, _value: i32) -> Result<(), IOException> {
+        Ok(())
+    }
+
+    fn write_bytes(&mut self, _buffer: &[u8], _offset: i32, _length: i32) -> Result<(), IOException> {
+        Ok(())
+    }
+
+    fn flush(&mut self) -> Result<(), IOException> {
+        self.flushes += 1;
+        if self.isFailing {
+            return Err(IOException::new("Flush error"));
+        }
+        Ok(())
+    }
+
+    fn close(&mut self) -> Result<(), IOException> {
+        self.closes += 1;
+        if self.isFailing {
+            return Err(IOException::new("Write error"));
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn given_aBufferedStream_when_closing_then_theInnerOneIsClosedOnce() {
+    let mut inner = ClosingOutputStream::default();
+    let mut output = BufferedOutputStream::new(&mut inner);
+
+    output.close().unwrap();
+    output.close().unwrap();
+
+    assert_eq!((1, 1), (inner.flushes, inner.closes));
+}
+
+#[test]
+fn given_anInnerStreamThatFails_when_closingTheBufferedOne_then_itsErrorIsGiven() {
+    let mut inner = ClosingOutputStream {
+        isFailing: true,
+        ..Default::default()
+    };
+    let mut output = BufferedOutputStream::new(&mut inner);
+
+    assert!(output.close().is_err());
+    assert!(output.close().is_ok());
+    assert_eq!(1, inner.closes);
+}
+
+#[test]
+fn given_aDataStream_when_closing_then_theInnerOneIsClosedOnce() {
+    for isFailing in [false, true] {
+        let mut inner = ClosingOutputStream {
+            isFailing,
+            ..Default::default()
+        };
+        let mut output = DataOutputStream::new(&mut inner);
+
+        assert_eq!(isFailing, output.close().is_err());
+        assert!(output.close().is_ok());
+
+        assert_eq!((1, 1), (inner.flushes, inner.closes));
+    }
 }

@@ -12,8 +12,9 @@ Emulation of `java.util.Iterator`: a traversal of a collection, given by
 its `iterator()`. As in Java, the collection must not change while it is
 traversed.
 
-The traversal is given by the collection through the protected fields (an
-index over its elements), so that every collection returns the same type.
+The traversal is given by the collection through the protected fields, so that
+every collection returns the same type: an index over its elements
+(`elementAt`), or a place that goes from one to the next (`nextFrom`).
 */
 template <class E>
 class Iterator {
@@ -24,8 +25,19 @@ class Iterator {
     long cursor;
     long (*sizeOf)(const void *sourceRef);
     const E &(*elementAt)(const void *sourceRef, long index);
+    /// ARENA: next element of a collection whose elements are linked, or null.
+    const void *placeRef;
+    const E &(*nextFrom)(const void *&placeRef);
 
-    Iterator() : sourceRef(NULL), cursor(0), sizeOf(NULL), elementAt(NULL) {}
+    Iterator() :
+        sourceRef(NULL),
+        cursor(0),
+        sizeOf(NULL),
+        elementAt(NULL),
+        placeRef(NULL),
+        nextFrom(NULL)
+    {
+    }
 
   public:
     BOOLEAN hasNext() const
@@ -41,7 +53,11 @@ class Iterator {
         if ( !hasNext() ) {
             throw NoSuchElementException();
         }
-        return (*elementAt)(sourceRef, cursor++);
+        const long index = cursor++;
+        if ( nextFrom != NULL ) {
+            return (*nextFrom)(placeRef);
+        }
+        return (*elementAt)(sourceRef, index);
     }
 
     /**
@@ -72,6 +88,19 @@ class _CollectionIterator : public Iterator<E> {
         this->sourceRef = collectionRef;
         this->sizeOf = inSizeOf;
         this->elementAt = inElementAt;
+    }
+
+    /// BORROW: `collectionRef`: valid during the call; never deleted here.
+    /// ARENA: `firstRef`: place of the first element, or null.
+    _CollectionIterator(const void *collectionRef,
+                        long (*inSizeOf)(const void *sourceRef),
+                        const void *firstRef,
+                        const E &(*inNextFrom)(const void *&placeRef))
+    {
+        this->sourceRef = collectionRef;
+        this->sizeOf = inSizeOf;
+        this->placeRef = firstRef;
+        this->nextFrom = inNextFrom;
     }
 };
 

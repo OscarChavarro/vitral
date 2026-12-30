@@ -34,32 +34,38 @@ static long sendBytes(int fd, const unsigned char* bytesRef, int length)
 }
 #endif
 
-_SocketOutputStream::_SocketOutputStream(int fd) : fd_(fd) {
+_SocketOutputStream::_SocketOutputStream(_SocketDescriptor* descriptorRef) : descriptorRef(descriptorRef) {
 #if !defined(MSG_NOSIGNAL) && defined(SO_NOSIGPIPE)
     int yes = 1;
-    ::setsockopt(fd_, SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes));
+    ::setsockopt(descriptorRef->get(), SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes));
 #endif
 }
 
 void _SocketOutputStream::write(int value) {
-    unsigned char b = ((unsigned char)(value & 0xFF));
-    if (sendBytes(fd_, &b, 1) <= 0)
-        throw RuntimeException("socket write error");
+    const unsigned char b = ((unsigned char)(value & 0xFF));
+    write(&b, 0, 1);
 }
 
 void _SocketOutputStream::write(const unsigned char* bufferRef, int offset, int length) {
     /// BORROW: parameter `bufferRef`; valid in this function; never deleted here.
     const unsigned char* pRef = bufferRef + offset;
     int remaining = length;
-    while (remaining > 0) {
-        const long sent = sendBytes(fd_, pRef, remaining);
+    const int fd = descriptorRef->beginUse();
+    while (fd >= 0 && remaining > 0) {
+        const long sent = sendBytes(fd, pRef, remaining);
         if (sent <= 0)
-            throw RuntimeException("socket write error");
+            break;
         pRef += sent;
         remaining -= ((int)(sent));
+    }
+    if (fd >= 0) {
+        descriptorRef->endUse();
+    }
+    if (remaining > 0) {
+        throw RuntimeException("socket write error");
     }
 }
 
 void _SocketOutputStream::close() {
-    ::close(fd_);
+    descriptorRef->close();
 }

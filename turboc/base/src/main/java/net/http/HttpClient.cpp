@@ -142,6 +142,9 @@ class _AsyncHttpRequest : public Runnable {
         catch ( const Throwable &problem ) {
             state->completeExceptionally(problem.getMessage());
         }
+        catch ( ... ) {
+            state->completeExceptionally("unknown exception");
+        }
 #endif
         delete this;
     }

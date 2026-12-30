@@ -210,12 +210,12 @@ _HashMapTable::add(_HashMapNode *nodeRef)
 
 /// ARENA: `nodeRef`: entry of the table.
 void
-_HashMapTable::remove(_HashMapNode *nodeRef)
+_HashMapTable::remove(_HashMapNode *nodeRef, BOOLEAN isMovable)
 {
     /// ARENA: bucket of the key; valid in this function.
     _HashMapNode *&bucketRef = buckets[nodeRef->getHash() & (bucketCount - 1)];
     if ( nodeRef->getTree() != NULL ) {
-        removeFromTree(bucketRef, nodeRef);
+        removeFromTree(bucketRef, nodeRef, isMovable);
     }
     else if ( bucketRef == nodeRef ) {
         bucketRef = nodeRef->getNext();
@@ -548,11 +548,13 @@ _HashMapTable::putInTree(_HashMapNode *&bucketRef, _HashMapNode *newRef)
 
 /**
 Takes an entry out of the tree and of the list of its bucket, which becomes a
-plain list when the tree is too small, as Java decides it by its shape.
+plain list when the tree is too small, as Java decides it by its shape. While
+the map is traversed (not `isMovable`), it stays a tree and the entries of the
+list keep their order.
 */
 /// ARENA: `bucketRef`, `nodeRef`: first entry of the bucket and the one that goes out.
 void
-_HashMapTable::removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef)
+_HashMapTable::removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef, BOOLEAN isMovable)
 {
     /// ARENA: root of the tree; valid in this function.
     _HashMapNode *rootRef = rootOf(bucketRef);
@@ -574,8 +576,8 @@ _HashMapTable::removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef)
     }
     /// ARENA: left child of the root, or null; valid in this function.
     _HashMapNode *rootLeftRef = rootRef->getTree()->getChild(TRUE);
-    if ( rootRef->getTree()->getChild(FALSE) == NULL || rootLeftRef == NULL ||
-         rootLeftRef->getTree()->getChild(TRUE) == NULL ) {
+    if ( isMovable && (rootRef->getTree()->getChild(FALSE) == NULL || rootLeftRef == NULL ||
+         rootLeftRef->getTree()->getChild(TRUE) == NULL) ) {
         untreeify(bucketRef);
         return;
     }
@@ -642,7 +644,9 @@ _HashMapTable::removeFromTree(_HashMapNode *&bucketRef, _HashMapNode *nodeRef)
         }
         replaceChild(rootRef, linksRef->getParent(), nodeRef, NULL);
     }
-    moveRootToFront(bucketRef, rootRef);
+    if ( isMovable ) {
+        moveRootToFront(bucketRef, rootRef);
+    }
 }
 
 const _HashMapNode *

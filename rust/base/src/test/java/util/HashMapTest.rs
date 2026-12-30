@@ -1,5 +1,5 @@
 use vitral_base::java::lang::{Object, String, ThrowableType};
-use vitral_base::java::util::{ArrayList, HashMap};
+use vitral_base::java::util::{ArrayList, HashMap, HashSet};
 
 // Contract tests for `HashMap`, the emulation of `java.util.HashMap`, with the
 // `String` keys used by the readers: insertion, replacement, removal, growth and
@@ -419,4 +419,28 @@ fn given_entriesRemovedAndAdded_when_dropped_then_theirValuesAreReleasedOnce() {
     assert_eq!(map.size() as usize + 1, std::rc::Rc::strong_count(&value));
     map.clear();
     assert_eq!(1, std::rc::Rc::strong_count(&value));
+}
+
+#[test]
+fn given_aSetWithCollisions_when_itsIteratorRemoves_then_noElementIsSkipped() {
+    // Twelve texts with the same hash, in a tree
+    let mut set: HashSet<String> = HashSet::new();
+    for i in 0..12 {
+        let parts = [8, 4, 2, 1].map(|bit| if i & bit != 0 { "BB" } else { "Aa" });
+        set.add(String::from(parts.concat()));
+    }
+    assert_eq!(12, set.size());
+
+    let mut visited = 0;
+    let mut iterator = set.iterator_mut();
+    while iterator.hasNext() {
+        iterator.next().unwrap();
+        iterator.remove().unwrap();
+        visited += 1;
+    }
+
+    assert_eq!(12, visited);
+    assert!(set.isEmpty());
+    assert!(set.add(String::from("AaAaAaAa")));
+    assert!(set.contains("AaAaAaAa"));
 }

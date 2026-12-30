@@ -24,10 +24,7 @@ fn given_aSeed_when_askingForValues_then_theyAreTheOnesOfJava() {
 }
 
 #[test]
-fn given_aBoundThatIsNotPositive_when_askingForAValue_then_itIsZero() {
-    let mut random = Random::new();
-
-    assert_eq!(0, random.nextInt_int(0));
-    assert_eq!(0, random.nextInt_int(-5));
-    assert!((0..7).contains(&random.nextInt_int(7)));
+#[should_panic(expected = "bound must be positive")]
+fn given_aBoundThatIsNotPositive_when_askingForAValue_then_itPanics() {
+    Random::new().nextInt_int(0);
 }

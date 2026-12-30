@@ -52,3 +52,44 @@ fn given_twoSets_when_comparing_then_theyAreEqualByTheirElements() {
     assert!(!set.equals(&other));
     assert_eq!("[\"a\", \"c\", \"d\"]", format!("{:?}", set.toArray()));
 }
+
+#[test]
+fn given_decimals_when_adding_then_theyHaveTheOrderOfFloatCompareTo() {
+    let mut set: TreeSet<f32> = TreeSet::new();
+
+    assert!(set.add(f32::NAN));
+    assert!(set.add(0.0));
+    assert!(set.add(-0.0));
+    assert!(!set.add(f32::NAN));
+    assert!(!set.add(-0.0));
+    assert_eq!(3, set.size());
+    assert!(!set.contains(&1.0));
+    assert!(set.remove(&-0.0));
+    assert!(set.contains(&0.0));
+}
+
+#[test]
+fn given_aSet_when_elementsAreRemoved_then_theOtherOnesKeepTheirOrder() {
+    // Arrange
+    let mut set: TreeSet<i32> = (0..100).map(|i| i * 37 % 100).collect();
+    let copy = set.clone();
+
+    // Act
+    for i in (0..100).step_by(2) {
+        assert!(set.remove(&i));
+        assert!(!set.remove(&i));
+    }
+
+    // Assert
+    let odd: Vec<i32> = (0..50).map(|i| 2 * i + 1).collect();
+    assert_eq!(odd, set.iter().copied().collect::<Vec<_>>());
+    assert_eq!(odd, set.toArray().into_iter().collect::<Vec<_>>());
+    assert_eq!(odd, set.clone().into_iter().collect::<Vec<_>>());
+    assert_eq!((1, 99), (*set.first().unwrap(), *set.last().unwrap()));
+    assert_eq!(100, copy.size());
+    assert!(!set.equals(&copy));
+    for i in (0..100).step_by(2) {
+        set.add(i);
+    }
+    assert!(set.equals(&copy));
+}

@@ -15,6 +15,7 @@ class DataOutputStream : public OutputStream, public DataOutput {
     /// BORROW: stream of the caller; must outlive this one; closed in `close`, never deleted here.
     OutputStream *outputRef;
     int written;
+    bool closed;
 
     DataOutputStream(const DataOutputStream &other);
     DataOutputStream &operator=(const DataOutputStream &other);
@@ -94,7 +95,7 @@ class DataOutputStream : public OutputStream, public DataOutput {
     flush() override;
 
     /**
-    Closes also the other stream.
+    Closes also the other stream, even when it can not be flushed.
     */
     void
     close() override;

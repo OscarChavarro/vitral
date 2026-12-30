@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/net/InetAddress.h"
 #include "java/net/Socket.h"
+#include "java/util/concurrent/locks/ReentrantLock.h"
 
 // Mirrors java.net.ServerSocket: binds a port, accepts client connections.
 class ServerSocket {
@@ -11,8 +12,17 @@ class ServerSocket {
     int port_;
     // Milliseconds that `accept` waits, or 0 without limit
     int timeout_;
+    // Written by close, to end the `accept` in progress
+    int wakeUpPipe_[2];
+    ReentrantLock lock_;
+    /// OWN: deleted in `ServerSocket::~ServerSocket`.
+    Condition* unused_;
+    // Threads that are inside of `accept`
+    int users_;
+    BOOLEAN closed_;
 
     void bindAndListen(const InetAddress& address, int backlog);
+    void closeDescriptors();
 
     ServerSocket(const ServerSocket&);
     ServerSocket& operator=(const ServerSocket&);
@@ -32,7 +42,7 @@ public:
     @param bindAddr address of this computer
     */
     ServerSocket(int port, int backlog, const InetAddress& bindAddr);
-    ~ServerSocket() { close(); }
+    ~ServerSocket();
 
     /**
     Limits the time that `accept` waits, as Java `setSoTimeout`.
@@ -41,20 +51,24 @@ public:
     void setSoTimeout(int timeout) { timeout_ = timeout; }
 
     // Blocks until a client connects. Caller owns the returned Socket*.
+    // Null when the socket is closed, also meanwhile, or the client is gone.
     // Throws SocketTimeoutException when the time of `setSoTimeout` ends.
     /// OWN (return): new object; the caller deletes it.
     Socket* accept();
+    /**
+    The threads that wait in `accept` get null; this method ends after them.
+    */
     void close();
     /**
     @return true when the socket is closed, or when it could not be bound
     (Java throws an `IOException` from the constructor)
     */
-    BOOLEAN isClosed() const { return listenFd_ < 0; }
-    BOOLEAN isBound() const { return listenFd_ >= 0; }
+    BOOLEAN isClosed() const { return !isBound(); }
+    BOOLEAN isBound() const;
     /**
     @return the port given to the constructor, or -1 if it is not bound
     */
-    int getLocalPort() const { return listenFd_ >= 0 ? port_ : -1; }
+    int getLocalPort() const { return isBound() ? port_ : -1; }
     // C++ port note: the listening descriptor (as Socket::fd), for the
     // systems without threads, which watch it in an event loop
     int fd() const { return listenFd_; }

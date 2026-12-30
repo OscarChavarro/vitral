@@ -81,3 +81,13 @@ fn endAfterAMinus() {
     assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
     assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
 }
+
+/// The end comes just after a character that was read in advance.
+#[test]
+fn given_aSignAtTheEnd_when_askingForMore_then_itIsTheEnd() {
+    let mut tokenizer = newTokenizer("-");
+
+    assert_eq!(i32::from(b'-'), tokenizer.nextToken().unwrap());
+    assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
+    assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
+}

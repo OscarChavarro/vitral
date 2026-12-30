@@ -5,21 +5,28 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/Set.h"
+#include "java/util/TreeMap.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Iterator.h"
 #include "java/util/NoSuchElementException.h"
 
 /**
-Emulation of `java.util.TreeSet`: the elements are kept sorted with their
+Emulation of `java.util.TreeSet`: the keys of a `TreeMap`, sorted with their
 natural order (`compareTo`, or `operator<` for the primitive types), and
 `iterator()` gives them in that order.
 */
 template <class T>
 class TreeSet: public Set<T> {
   private:
-    ArrayList<T> elements;
+    TreeMap<T, BOOLEAN> map;
 
-    long lowerBound(const T &element) const;
+    /// ARENA: `nodeRef`: entry of the map of a set.
+    static const T &elementOf(const _TreeMapNode *nodeRef);
+    // The functions of `iterator()`
+    /// BORROW: `setRef`: valid during the call; never deleted here.
+    static long iteratorSize(const void *setRef);
+    /// ARENA: `placeRef`: entry of the map of the set.
+    static const T &iteratorNext(const void *&placeRef);
 
   public:
     TreeSet();
@@ -32,7 +39,7 @@ class TreeSet: public Set<T> {
     long size() const;
     BOOLEAN isEmpty() const;
     BOOLEAN contains(const T &element) const;
-    ArrayList<T> toArray() const { return elements; }
+    ArrayList<T> toArray() const;
 
     /**
     @return true if the element was not present before
@@ -63,6 +70,12 @@ class TreeSet: public Set<T> {
     @throws NoSuchElementException when the set is empty
     */
     const T &last() const;
+
+    /**
+    Adds an element that is greater than all the other ones, without comparing
+    it (internal to `TreeMap`).
+    */
+    void _addLast(const T &element);
 };
 
 #include "java/util/TreeSet.txx"

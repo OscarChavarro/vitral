@@ -86,7 +86,7 @@ StreamTokenizer::parseNumbers() {
 int
 StreamTokenizer::nextToken() {
     sval = "";
-    int c = peekc;
+    int c = peekc < 0 ? (int)NEED_CHAR : peekc;
     if ( c == SKIP_LF ) {
         c = reader.read();
         if ( c < 0 ) {

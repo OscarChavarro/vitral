@@ -1,6 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
+#include "java/lang/Double.h"
 #include "java/util/ArrayDeque.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Iterator.h"
@@ -201,6 +202,47 @@ TEST(JdkQueuesApiTest, ArrayDequeAndPriorityQueueIterators)
     EXPECT_EQ(3, count);
     EXPECT_EQ(9, sum);
     EXPECT_EQ(1, queue.peek());
+}
+
+/// The last element of the heap, 5, has to go towards the root
+TEST(JdkQueuesApiTest, given_aPriorityQueue_when_removingAnElement_then_theOthersKeepTheOrder)
+{
+    // Arrange
+    const int elements[] = {16, 3, 28, 6, 8, 4, 5};
+    const int expected[] = {3, 4, 5, 6, 8, 28};
+    PriorityQueue<int> queue;
+    for ( int i = 0; i < 7; i++ ) {
+        queue.add(elements[i]);
+    }
+
+    // Action
+    const BOOLEAN removed = queue.remove(16);
+
+    // Assert
+    EXPECT_TRUE(removed);
+    EXPECT_FALSE(queue.remove(16));
+    ASSERT_EQ(6, queue.size());
+    for ( int i = 0; i < 6; i++ ) {
+        EXPECT_EQ(expected[i], queue.poll());
+    }
+}
+
+TEST(JdkQueuesApiTest, given_decimals_when_polling_then_theyHaveTheOrderOfDoubleCompareTo)
+{
+    // Arrange
+    PriorityQueue<double> queue;
+
+    // Action
+    queue.add(+Double::NaN);
+    queue.add(0.0);
+    queue.add(-0.0);
+    queue.add(-1.0);
+
+    // Assert
+    EXPECT_EQ(-1.0, queue.poll());
+    EXPECT_EQ(0, Double::compare(-0.0, queue.poll()));
+    EXPECT_EQ(0, Double::compare(0.0, queue.poll()));
+    EXPECT_TRUE(Double::isNaN(queue.poll()));
 }
 
 VITRAL_TEST_MAIN()

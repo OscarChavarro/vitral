@@ -6,7 +6,11 @@
 
 namespace java {
 
-DataOutputStream::DataOutputStream(OutputStream *outputRef) : outputRef(outputRef), written(0) {
+DataOutputStream::DataOutputStream(OutputStream *outputRef) :
+    outputRef(outputRef),
+    written(0),
+    closed(false)
+{
 }
 
 DataOutputStream::~DataOutputStream() {
@@ -124,7 +128,22 @@ DataOutputStream::flush() {
 
 void
 DataOutputStream::close() {
-    outputRef->flush();
+    if (closed) {
+        return;
+    }
+    closed = true;
+    try {
+        outputRef->flush();
+    }
+    catch ( ... ) {
+        // The first error is the one that counts
+        try {
+            outputRef->close();
+        }
+        catch ( ... ) {
+        }
+        throw;
+    }
     outputRef->close();
 }
 

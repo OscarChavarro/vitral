@@ -36,7 +36,29 @@ BufferedOutputStream::flush() {
 
 void
 BufferedOutputStream::close() {
-    dispose();
+    /// BORROW: stream of the caller; valid in this function; never deleted here.
+    OutputStream *closingRef = outputStreamRef;
+    if (closingRef == NULL) {
+        return;
+    }
+    outputStreamRef = NULL;
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    try {
+        closingRef->flush();
+    }
+    catch ( ... ) {
+        // The first error is the one that counts
+        try {
+            closingRef->close();
+        }
+        catch ( ... ) {
+        }
+        throw;
+    }
+#else
+    closingRef->flush();
+#endif
+    closingRef->close();
 }
 
 void

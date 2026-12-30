@@ -178,10 +178,19 @@ HashMap<K, V>::remove(const K &key) {
     if ( entry == NULL ) {
         return Optional<V>();
     }
-    table.remove(entry);
+    table.remove(entry, TRUE);
     Optional<V> previous = Optional<V>::ofNullable(&entry->getValue());
     delete entry;
     return previous;
+}
+
+template <class K, class V>
+void
+HashMap<K, V>::_removeInIteration(const _HashMapNode *nodeRef) {
+    /// OWN: taken from `table` and deleted in this function.
+    Entry *entry = (Entry *)nodeRef;
+    table.remove(entry, FALSE);
+    delete entry;
 }
 
 template <class K, class V>

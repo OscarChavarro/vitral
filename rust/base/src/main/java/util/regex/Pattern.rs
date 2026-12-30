@@ -12,9 +12,6 @@ use crate::java::util::regex::{_CompiledExpression, Matcher, PatternSyntaxExcept
 /// character instead. As POSIX matching finds the longest match at the leftmost
 /// position, alternatives that are prefixes of other alternatives may select a
 /// longer text than Java.
-///
-/// Rust port note: C++ uses `regcomp` and `regexec` of the C library;
-/// `_PosixExpression` takes their place.
 #[derive(Clone)]
 pub struct Pattern {
     patternText: String,

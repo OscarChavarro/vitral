@@ -73,9 +73,8 @@ class _HashSetIterator {
             throw IllegalStateException();
         }
         checkModifications();
-        const E element = ((const _HashMapEntry<E, BOOLEAN> *)currentRef)->getKey();
+        mapRef->_removeInIteration(currentRef);
         currentRef = NULL;
-        mapRef->remove(element);
         expectedModificationCount = mapRef->_getTable().getModificationCount();
     }
 };

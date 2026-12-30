@@ -3,11 +3,13 @@
 #include "jackson/databind/JsonNode.h"
 #include "jackson/databind/ObjectMapper.h"
 #include "jackson/databind/ObjectWriter.h"
+#include "java/io/BufferedOutputStream.h"
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/DataInputStream.h"
 #include "java/io/DataOutputStream.h"
 #include "java/io/EOFException.h"
+#include "java/io/IOException.h"
 #include "java/io/NotSerializableException.h"
 #include "java/io/ObjectInputStream.h"
 #include "java/io/ObjectOutputStream.h"
@@ -350,4 +352,78 @@ TEST(ObjectStreamsTest, given_aJsonNode_when_theCallerConvertsIt_then_itIsRead)
 
     // Assert
     EXPECT_STREQ("line\nbreak", copy.path("name").asText().c_str());
+}
+
+/// Counts what a stream over it asks for, and fails when it is told to.
+class ClosingOutputStream : public java::OutputStream {
+  public:
+    int flushes;
+    int closes;
+    bool isFailing;
+
+    ClosingOutputStream() : flushes(0), closes(0), isFailing(false) {}
+    void write(int) override {}
+    void write(const unsigned char *, int, int) override {}
+    void
+    flush() override
+    {
+        flushes++;
+        if ( isFailing ) {
+            throw java::IOException("Flush error");
+        }
+    }
+    void
+    close() override
+    {
+        closes++;
+        if ( isFailing ) {
+            throw java::IOException("Write error");
+        }
+    }
+};
+
+TEST(BufferedOutputStreamTest, given_aStream_when_closing_then_theInnerOneIsClosedOnce)
+{
+    ClosingOutputStream inner;
+    java::BufferedOutputStream output(&inner);
+
+    output.close();
+    output.close();
+
+    EXPECT_EQ(1, inner.flushes);
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(BufferedOutputStreamTest, given_anInnerStreamThatFails_when_closing_then_itsExceptionIsThrown)
+{
+    ClosingOutputStream inner;
+    inner.isFailing = true;
+    java::BufferedOutputStream output(&inner);
+
+    EXPECT_THROW(output.close(), java::IOException);
+    EXPECT_NO_THROW(output.close());
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(DataOutputStreamTest, given_aStream_when_closing_then_theInnerOneIsClosedOnce)
+{
+    ClosingOutputStream inner;
+    java::DataOutputStream output(&inner);
+
+    output.close();
+    output.close();
+
+    EXPECT_EQ(1, inner.flushes);
+    EXPECT_EQ(1, inner.closes);
+}
+
+TEST(DataOutputStreamTest, given_anInnerStreamThatCanNotBeFlushed_when_closing_then_itIsClosed)
+{
+    ClosingOutputStream inner;
+    inner.isFailing = true;
+    java::DataOutputStream output(&inner);
+
+    EXPECT_THROW(output.close(), java::IOException);
+    output.close();
+    EXPECT_EQ(1, inner.closes);
 }

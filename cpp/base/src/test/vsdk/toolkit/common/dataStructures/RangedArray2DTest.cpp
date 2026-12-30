@@ -678,18 +678,18 @@ TEST(RangedArray2DTest, ReIndex_Interference)
 // Helper struct for testing in-place construction with multiple arguments
 struct Array2MultiArgType
 {
-  int    a;
-  double b;
+  int    number;
+  double decimal;
 
   Array2MultiArgType()
-      : a(0),
-        b(0.0)
+      : number(0),
+        decimal(0.0)
   {
   }
 
-  Array2MultiArgType(int a, double b)
-      : a(a),
-        b(b)
+  Array2MultiArgType(int number, double decimal)
+      : number(number),
+        decimal(decimal)
   {
   }
 };
@@ -700,20 +700,20 @@ TEST(RangedArray2DTest, EmplaceValue)
 
   // Test emplaceValue with multiple constructor arguments
   Array2MultiArgType& ref1 = array.emplaceValue(1, 1, 42, 3.14);
-  EXPECT_EQ(42, ref1.a);
-  EXPECT_NEAR(3.14, ref1.b, 1e-10);
+  EXPECT_EQ(42, ref1.number);
+  EXPECT_NEAR(3.14, ref1.decimal, 1e-10);
 
   Array2MultiArgType& ref2 = array.emplaceValue(2, 3, 100, 2.71);
-  EXPECT_EQ(100, ref2.a);
-  EXPECT_NEAR(2.71, ref2.b, 1e-10);
+  EXPECT_EQ(100, ref2.number);
+  EXPECT_NEAR(2.71, ref2.decimal, 1e-10);
 
   // Verify the values are in the array
-  EXPECT_EQ(42, array(1, 1).a);
-  EXPECT_EQ(100, array(2, 3).a);
+  EXPECT_EQ(42, array(1, 1).number);
+  EXPECT_EQ(100, array(2, 3).number);
 
   // Verify other elements are default-constructed
-  EXPECT_EQ(0, array(1, 2).a);
-  EXPECT_EQ(0, array(3, 4).a);
+  EXPECT_EQ(0, array(1, 2).number);
+  EXPECT_EQ(0, array(3, 4).number);
 }
 
 TEST(RangedArray2DTest, EmplaceValue_ReplacesExisting)
@@ -728,14 +728,14 @@ TEST(RangedArray2DTest, EmplaceValue_ReplacesExisting)
 
   // Replace value at (1, 2)
   Array2MultiArgType& ref = array.emplaceValue(1, 2, 120, 12.0);
-  EXPECT_EQ(120, ref.a);
-  EXPECT_NEAR(12.0, ref.b, 1e-10);
+  EXPECT_EQ(120, ref.number);
+  EXPECT_NEAR(12.0, ref.decimal, 1e-10);
 
   // Verify other values unchanged
-  EXPECT_EQ(11, array(1, 1).a);
-  EXPECT_EQ(120, array(1, 2).a);
-  EXPECT_EQ(21, array(2, 1).a);
-  EXPECT_EQ(22, array(2, 2).a);
+  EXPECT_EQ(11, array(1, 1).number);
+  EXPECT_EQ(120, array(1, 2).number);
+  EXPECT_EQ(21, array(2, 1).number);
+  EXPECT_EQ(22, array(2, 2).number);
 }
 
 TEST(RangedArray2DTest, Resize_SameSizeNewBounds_Linear)

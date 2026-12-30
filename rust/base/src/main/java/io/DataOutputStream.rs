@@ -9,11 +9,16 @@ use crate::java::lang::{Double, Float};
 pub struct DataOutputStream<O: OutputStream> {
     output: O,
     written: i32,
+    closed: bool,
 }
 
 impl<O: OutputStream> DataOutputStream<O> {
     pub fn new(output: O) -> DataOutputStream<O> {
-        DataOutputStream { output, written: 0 }
+        DataOutputStream {
+            output,
+            written: 0,
+            closed: false,
+        }
     }
 
     /// Internal to `ObjectOutputStream`: the other stream.
@@ -120,8 +125,14 @@ impl<O: OutputStream> DataOutputStream<O> {
 
     /// Closes also the other stream.
     pub fn close(&mut self) -> Result<(), IOException> {
-        self.output.flush()?;
-        self.output.close()
+        if self.closed {
+            return Ok(());
+        }
+        self.closed = true;
+        // The first error is the one that counts
+        let flushed = self.output.flush();
+        let closed = self.output.close();
+        flushed.and(closed)
     }
 
     /// The bytes written, at most `Integer.MAX_VALUE`.

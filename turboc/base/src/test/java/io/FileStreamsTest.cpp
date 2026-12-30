@@ -60,7 +60,7 @@ TEST(FileStreamsTest, availableInAPipe)
 static BOOLEAN
 waitForTerminal(FILE *stream)
 {
-    return _SocketWait::untilReadable(fileno(stream), 5000) == 1;
+    return _SocketWait::untilReadable(fileno(stream), -1, 5000) == 1;
 }
 
 /// In a terminal, the lines that are complete; its end of file is not the last one

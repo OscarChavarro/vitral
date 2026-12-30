@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/DataOutputStream.h"
 
-DataOutputStream::DataOutputStream(OutputStream *outputRef) : outputRef(outputRef) {
+DataOutputStream::DataOutputStream(OutputStream *outputRef) : outputRef(outputRef), closed(FALSE) {
 }
 
 DataOutputStream::~DataOutputStream() {
@@ -54,6 +54,25 @@ DataOutputStream::flush() {
 
 void
 DataOutputStream::close() {
+    if (closed) {
+        return;
+    }
+    closed = TRUE;
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    try {
+        outputRef->flush();
+    }
+    catch ( ... ) {
+        // The first error is the one that counts
+        try {
+            outputRef->close();
+        }
+        catch ( ... ) {
+        }
+        throw;
+    }
+#else
     outputRef->flush();
+#endif
     outputRef->close();
 }

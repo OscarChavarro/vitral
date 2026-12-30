@@ -1,43 +1,13 @@
 #ifndef __MATCHER__
 #define __MATCHER__
 
-#include <stddef.h>
-#include <regex.h>
-
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "java/util/regex/_CompiledExpression.h"
+#include "java/util/regex/_PosixMatch.h"
 #include "vsdk/toolkit/common/memoryManagement/SharedPointer.h"
 
-
-/**
-Compiled POSIX expression shared by a `Pattern` and its matchers, with the
-POSIX group that corresponds to each Java capturing group.
-*/
-class _CompiledExpression {
-  private:
-    _CompiledExpression(const _CompiledExpression &other);
-    _CompiledExpression &operator=(const _CompiledExpression &other);
-
-  private:
-    regex_t expression;
-    /// Index 0 is the whole match, then one entry per Java group
-    ArrayList<int> posixGroupOfJavaGroup;
-
-  public:
-    /**
-    @param javaRegexRef expression in Java syntax
-    @throws IllegalArgumentException if it is not valid
-    */
-    /// BORROW: `javaRegexRef`: valid during the call; never deleted here.
-    explicit _CompiledExpression(const char *javaRegexRef);
-    ~_CompiledExpression();
-
-    const regex_t &getExpression() const { return expression; }
-    regex_t &getExpression() { return expression; }
-    const ArrayList<int> &getPosixGroupOfJavaGroup() const { return posixGroupOfJavaGroup; }
-    ArrayList<int> &getPosixGroupOfJavaGroup() { return posixGroupOfJavaGroup; }
-};
 
 /**
 Emulation of `java.util.regex.Matcher`: finds the successive matches of a
@@ -47,8 +17,8 @@ class Matcher {
   private:
     SharedPointer<_CompiledExpression> expression;
     String input;
-    ArrayList<regmatch_t> match;
-    size_t searchFrom;
+    ArrayList<_PosixMatch> match;
+    int searchFrom;
     BOOLEAN matched;
 
   protected:
