@@ -1,6 +1,6 @@
+#include "java/lang/IllegalArgumentException.h"
 #include <math.h>
 
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
@@ -24,13 +24,13 @@ void DepthBufferEncoder::init(DepthBufferMode modeIn, const CameraSnapshot* came
     if ( cameraRef == 0 ) {
         Logger::reportMessage("DepthBufferEncoder", Logger::ERROR, "DepthBufferEncoder",
             "camera can not be null");
-        throw VSDKFatalException("camera can not be null");
+        throw IllegalArgumentException("camera can not be null");
     }
     if ( modeIn == DepthBufferMode::OPENGL_DEPTH &&
          !(cameraRef->getNearPlaneDistance() < cameraRef->getFarPlaneDistance()) ) {
         Logger::reportMessage("DepthBufferEncoder", Logger::ERROR, "DepthBufferEncoder",
             "OPENGL_DEPTH needs a camera with near plane distance < far plane distance");
-        throw VSDKFatalException(
+        throw IllegalArgumentException(
             "OPENGL_DEPTH needs a camera with near plane distance < far plane distance");
     }
     mode = modeIn;

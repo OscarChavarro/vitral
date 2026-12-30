@@ -1,26 +1,29 @@
 #ifndef __MATRIX_EXCEPTIONS__
 #define __MATRIX_EXCEPTIONS__
 
+#include "java/lang/ArithmeticException.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
-class MatrixDimensionMismatchException : public VSDKFatalException {
+
+class MatrixDimensionMismatchException : public java::IllegalArgumentException {
 public:
-    explicit MatrixDimensionMismatchException(const java::String& message) : VSDKFatalException(message) {}
+    explicit MatrixDimensionMismatchException(const java::String& message) : java::IllegalArgumentException(message) {}
 };
 
-class MatrixIndexOutOfBoundsException : public VSDKFatalException {
+class MatrixIndexOutOfBoundsException : public java::IndexOutOfBoundsException {
 public:
-    explicit MatrixIndexOutOfBoundsException(const java::String& message) : VSDKFatalException(message) {}
+    explicit MatrixIndexOutOfBoundsException(const java::String& message) : java::IndexOutOfBoundsException(message) {}
 };
 
-class MatrixNotSquareException : public VSDKFatalException {
+class MatrixNotSquareException : public java::IllegalArgumentException {
 public:
-    explicit MatrixNotSquareException(const java::String& message) : VSDKFatalException(message) {}
+    explicit MatrixNotSquareException(const java::String& message) : java::IllegalArgumentException(message) {}
 };
 
-class MatrixSingularException : public VSDKFatalException {
+class MatrixSingularException : public java::ArithmeticException {
 public:
-    explicit MatrixSingularException(const java::String& message) : VSDKFatalException(message) {}
+    explicit MatrixSingularException(const java::String& message) : java::ArithmeticException(message) {}
 };
 
 #endif

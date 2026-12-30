@@ -1,7 +1,7 @@
+#include "java/lang/IllegalArgumentException.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/exceptions/MatrixExceptions.h"
 
@@ -85,7 +85,7 @@ TEST(VectorNDdTest, given_invalidOperations_when_executing_then_throwsTypedExcep
     EXPECT_THROW(a.add(b), MatrixDimensionMismatchException);
     EXPECT_THROW(a.subtract(b), MatrixDimensionMismatchException);
     EXPECT_THROW(a.dotProduct(b), MatrixDimensionMismatchException);
-    EXPECT_THROW(a.epsilonEquals(a, -1.0), VSDKFatalException);
+    EXPECT_THROW(a.epsilonEquals(a, -1.0), IllegalArgumentException);
 }
 
 TEST(VectorNDdTest, given_vectors_when_comparing_then_sizeAndToleranceCount) {

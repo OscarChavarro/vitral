@@ -1,6 +1,8 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/IllegalStateException.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/concurrent/Callable.h"
 #include "java/util/concurrent/ConcurrentLinkedQueue.h"
@@ -13,7 +15,6 @@
 #ifdef VITRAL_WITH_POSIX_THREADS
 #include <unistd.h>
 #endif
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.h"
@@ -153,7 +154,7 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "ParallelRaytracer",
             "numberOfThreads must be > 0");
-        throw VSDKFatalException("numberOfThreads must be > 0");
+        throw IllegalArgumentException("numberOfThreads must be > 0");
     }
 }
 
@@ -291,7 +292,7 @@ void ParallelRaytracer::execute(
          outDepthRef->getYSize() != resultingImageRef->getYSize() ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Depth buffer size must match the image size");
-        throw VSDKFatalException("Depth buffer size must match the image size");
+        throw IllegalArgumentException("Depth buffer size must match the image size");
     }
     DepthBufferEncoder depthEncoder(depthMode,
         sceneSnapshotRef->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
@@ -397,12 +398,12 @@ void ParallelRaytracer::executeWithEncoder(
 
     if ( failed ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute", failure.c_str());
-        throw VSDKFatalException(failure);
+        throw IllegalStateException(failure);
     }
     if ( !pendingTiles.isEmpty() ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Parallel raytracing finished with pending tiles");
-        throw VSDKFatalException("Parallel raytracing finished with pending tiles");
+        throw IllegalStateException("Parallel raytracing finished with pending tiles");
     }
 }
 

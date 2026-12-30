@@ -2,8 +2,8 @@
 #include <memory>
 #include <vector>
 #include <gtest/gtest.h>
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Runnable.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/MatrixNxM.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/exceptions/MatrixExceptions.h"
 
@@ -108,7 +108,7 @@ TEST(MatrixNxMTest, given_closeMatrices_when_epsilonEquals_then_itDependsOnToler
     EXPECT_FALSE(isThirdWithinTolerance);
 
     // Action / Assert
-    EXPECT_THROW(a.epsilonEquals(b, -1.0), VSDKFatalException);
+    EXPECT_THROW(a.epsilonEquals(b, -1.0), java::IllegalArgumentException);
 }
 
 static MatrixNxM matrix(const std::vector<std::vector<double>> &values)

@@ -1,4 +1,6 @@
 #include "java/lang/Exception.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/IllegalStateException.h"
 #include "java/lang/String.h"
 #include <cstdio>
 
@@ -11,7 +13,6 @@
 #include "java/lang/Void.h"
 #include <pthread.h>
 #include <unistd.h>
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
@@ -177,7 +178,7 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "ParallelRaytracer",
             "numberOfThreads must be > 0");
-        throw VSDKFatalException("numberOfThreads must be > 0");
+        throw java::IllegalArgumentException("numberOfThreads must be > 0");
     }
 }
 
@@ -360,7 +361,7 @@ void ParallelRaytracer::execute(
          outDepthRef->getYSize() != resultingImageRef->getYSize() ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Depth buffer size must match the image size");
-        throw VSDKFatalException("Depth buffer size must match the image size");
+        throw java::IllegalArgumentException("Depth buffer size must match the image size");
     }
     DepthBufferEncoder depthEncoder(depthMode,
         sceneSnapshotRef->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
@@ -469,12 +470,12 @@ void ParallelRaytracer::executeWithEncoder(
 
     if ( failed ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute", failure.c_str());
-        throw VSDKFatalException(failure);
+        throw java::IllegalStateException(failure);
     }
     if ( !pendingTiles.isEmpty() ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Parallel raytracing finished with pending tiles");
-        throw VSDKFatalException("Parallel raytracing finished with pending tiles");
+        throw java::IllegalStateException("Parallel raytracing finished with pending tiles");
     }
 }
 

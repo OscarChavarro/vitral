@@ -1,8 +1,8 @@
 #include <math.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IllegalStateException.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/solidTexture/from2d/ImageToSolidTextureProjectionMethods.h"
 #include "vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapper.h"
 BOOLEAN
@@ -217,7 +217,7 @@ SolidTextureCoordinateMapper::map(double x, double y, double z, const Controlled
     if ((*xCoordinateRef >= (double)imageRef->getXSize()) ||
         (*yCoordinateRef >= (double)imageRef->getYSize()) || (*xCoordinateRef < 0.0) ||
         (*yCoordinateRef < 0.0)) {
-        Logger::reportMessage("MapTextureFixture", Logger::FATAL_ERROR, "", "\nPicture index out of range\n");
+        throw IllegalStateException("Picture index out of range");
     }
 
     return FALSE;

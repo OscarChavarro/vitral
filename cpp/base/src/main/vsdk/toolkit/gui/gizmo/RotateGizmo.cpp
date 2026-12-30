@@ -1,9 +1,9 @@
 #include <cfloat>
 #include <cmath>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
@@ -830,7 +830,7 @@ void RotateGizmo::extractAnglesInDegrees(const Matrix4x4d& rotation,
 void RotateGizmo::checkRing(int ring)
 {
     if ( ring < 0 || ring >= RING_COUNT ) {
-        throw VSDKFatalException(java::String("Invalid ring: ") +
+        throw java::IllegalArgumentException(java::String("Invalid ring: ") +
             java::String::valueOf(ring) +
             ". It must be 0, 1 or 2 for the X, Y or Z axis.");
     }
@@ -839,7 +839,7 @@ void RotateGizmo::checkRing(int ring)
 void RotateGizmo::checkRingOrCamera(int ring)
 {
     if ( ring < 0 || ring > RING_COUNT ) {
-        throw VSDKFatalException(java::String("Invalid ring: ") +
+        throw java::IllegalArgumentException(java::String("Invalid ring: ") +
             java::String::valueOf(ring) +
             ". It must be 0, 1 or 2 for the X, Y or Z axis, or " +
             java::String::valueOf(CAMERA_RING_INDEX) +

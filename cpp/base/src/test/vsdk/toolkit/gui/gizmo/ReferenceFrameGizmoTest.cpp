@@ -2,9 +2,9 @@
 
 #include <cmath>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/gizmo/GizmoTestSupport.h"
@@ -57,7 +57,7 @@ TEST(ReferenceFrameGizmoTest, given_notPositiveValues_when_set_then_areIgnored)
     // Assert
     EXPECT_EQ(gizmo.getSizeInPixels(), static_cast<int>(ReferenceFrameGizmo::DEFAULT_SIZE_IN_PIXELS));
     EXPECT_EQ(gizmo.getAxisLength(), ReferenceFrameGizmo::DEFAULT_AXIS_LENGTH);
-    EXPECT_THROW(gizmo.getAxisColor(3), VSDKFatalException);
+    EXPECT_THROW(gizmo.getAxisColor(3), java::IllegalArgumentException);
 }
 
 TEST(ReferenceFrameGizmoTest, given_identityCameraRotation_when_estimateAxisDirection_then_followsGizmoConvention)

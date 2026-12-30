@@ -4247,3 +4247,5 @@ base/src/test/java/util/zip/InflaterTest.cpp,BASE/SRC/TEST/JAVA/UTIL/ZIP/INFLATT
 base/src/main/vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.cpp,BASE/SRC/MAIN/V/T/MATHCORE/LINEALGE/VECTORND.CPP,VectorNDd.cpp,VECTORND.CPP
 base/src/main/vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.h,BASE/SRC/MAIN/V/T/MATHCORE/LINEALGE/VECTORND.H,VectorNDd.h,VECTORND.H
 base/src/test/vsdk/toolkit/mathCore/linealAlgebra/VectorNDdTest.cpp,BASE/SRC/TEST/V/T/MATHCORE/LINEALGE/VECNDTE.CPP,VectorNDdTest.cpp,VECNDTE.CPP
+base/src/main/java/io/InterruptedIOException.h,BASE/SRC/MAIN/JAVA/IO/INTIOEXC.H,InterruptedIOException.h,INTIOEXC.H
+base/src/main/java/lang/ReflectiveOperationException.h,BASE/SRC/MAIN/JAVA/LANG/REFOPEEX.H,ReflectiveOperationException.h,REFOPEEX.H

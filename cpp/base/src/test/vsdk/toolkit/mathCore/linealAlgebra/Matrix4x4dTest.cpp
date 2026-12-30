@@ -1,6 +1,7 @@
 #include <memory>
 #include <cmath>
 #include <gtest/gtest.h>
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/ElementExpectations.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
@@ -158,7 +159,7 @@ TEST(Matrix4x4dTest, given_closeMatrices_when_epsilonEquals_then_itDependsOnTole
     EXPECT_FALSE(isSecondWithinTolerance);
 
     // Action / Assert
-    EXPECT_THROW(a.epsilonEquals(b, -1.0), VSDKFatalException);
+    EXPECT_THROW(a.epsilonEquals(b, -1.0), java::IllegalArgumentException);
 }
 
 TEST(Matrix4x4dTest, given_identityMatrix_when_multiplied_then_itActsAsNeutralElement) {

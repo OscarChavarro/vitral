@@ -1,7 +1,7 @@
+#include "java/lang/IllegalArgumentException.h"
 #include <memory>
 #include <cmath>
 #include <gtest/gtest.h>
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 TEST(Vector2DdTest, AddAndScale) {
@@ -100,7 +100,7 @@ TEST(Vector2DdTest, given_closeVectors_when_epsilonEquals_then_itDependsOnTolera
     EXPECT_FALSE(isSecondWithinTolerance);
 
     // Action / Assert
-    EXPECT_THROW(a.epsilonEquals(b, -1.0), VSDKFatalException);
+    EXPECT_THROW(a.epsilonEquals(b, -1.0), java::IllegalArgumentException);
 }
 
 TEST(Vector2DdTest, given_vectors_when_subtract_then_lengthSquaredIsExact) {

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
@@ -448,7 +449,7 @@ BOOLEAN Matrix4x4f::epsilonEquals(const Matrix4x4f& other, float eps) const
 {
     if ( eps < 0.0f ) {
         Logger::reportMessage("Matrix4x4f", Logger::ERROR, "epsilonEquals", "epsilon must be >= 0");
-        throw VSDKFatalException("epsilon must be >= 0");
+        throw IllegalArgumentException("epsilon must be >= 0");
     }
     for ( int i = 0; i < 4; ++i ) {
         for ( int j = 0; j < 4; ++j ) {

@@ -1,9 +1,9 @@
 #include <cfloat>
 #include <cmath>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"
@@ -438,7 +438,7 @@ void ScaleGizmo::bandAxes(int group, int outAxesRef[2])
         outAxesRef[1] = 2;
         break;
       default:
-        throw VSDKFatalException(java::String("Invalid two-axis group: ") +
+        throw java::IllegalArgumentException(java::String("Invalid two-axis group: ") +
             java::String::valueOf(group) +
             ". It must be XY_GROUP, YZ_GROUP or XZ_GROUP.");
     }
@@ -602,7 +602,7 @@ Vector3Dd ScaleGizmo::unitAxis(int axis)
 void ScaleGizmo::checkAxis(int axis)
 {
     if ( axis < 0 || axis >= AXIS_COUNT ) {
-        throw VSDKFatalException(java::String("Invalid axis: ") +
+        throw java::IllegalArgumentException(java::String("Invalid axis: ") +
             java::String::valueOf(axis) +
             ". It must be 0, 1 or 2 for the X, Y or Z axis.");
     }

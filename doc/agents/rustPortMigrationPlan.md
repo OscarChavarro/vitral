@@ -123,9 +123,24 @@ repeated per class.
 
 ### Errors
 
-- A Java exception that a caller catches or a test asserts is a `Result`, with
-  an error that keeps the class, the message and the cause. Checked and
-  unchecked exceptions stay distinct.
+- A Java exception that a caller catches or a test asserts is a `Result`. Inside
+  there is one struct, `Throwable`, with a descriptor of its class (the Java name
+  and the superclass), the message and the cause.
+- Each exception class of Java is a thin type around `Throwable`, and it is the
+  one in the signature, as `throws` in Java: `Result<i32, IOException>`. The
+  descriptor remains when the type changes: an `EOFException` returned as
+  `IOException` is still an `EOFException` for `isInstanceOf`.
+- A macro of `vitral_jre` declares the type, its descriptor and a `From` to each
+  of its superclasses, so `?` converts only from a class to its superclasses.
+  Every crate declares its own exceptions with it.
+- A `catch` is a `match` with `isInstanceOf::<EOFException>()`. The `catch` of a
+  base class takes its subclasses too.
+- A method that throws classes of different branches returns their nearest common
+  superclass, and its comment names them. The unchecked exceptions, those of
+  `RuntimeException`, are in the signature only when a caller catches them or a
+  test asserts them.
+- The hierarchy is the one of Java. The few classes with more data than the
+  message, as `ParseException`, keep it in an optional part of `Throwable`.
 - `panic!` is only for what Java reports as an `Error`. Only `main` ends the
   process. An access out of an image is an `Err`.
 
@@ -217,9 +232,7 @@ to [portability.md](../portability.md) and to the nodes of
 
 ## Decisions that remain
 
-1. **Error type**, in phase 1: one enum, or a struct with the class name. It
-   changes the signature of each method that can fail.
-2. **GPU stack**, before phase 9.
+1. **GPU stack**, before phase 9.
 
 ## Risks
 

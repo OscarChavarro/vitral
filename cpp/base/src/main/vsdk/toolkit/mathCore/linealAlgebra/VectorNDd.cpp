@@ -1,10 +1,10 @@
 #include <cmath>
 #include <cstring>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/String.h"
 #include "java/lang/StringBuilder.h"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/exceptions/MatrixExceptions.h"
@@ -158,7 +158,7 @@ bool VectorNDd::epsilonEquals(const VectorNDd& other, double epsilon) const
 {
     if ( epsilon < 0.0 ) {
         Logger::reportMessage("VectorNDd", Logger::ERROR, "epsilonEquals", "epsilon must be >= 0");
-        throw VSDKFatalException("epsilon must be >= 0");
+        throw java::IllegalArgumentException("epsilon must be >= 0");
     }
     if ( numComponents_ != other.numComponents_ ) return false;
     for ( int i = 0; i < numComponents_; ++i ) {

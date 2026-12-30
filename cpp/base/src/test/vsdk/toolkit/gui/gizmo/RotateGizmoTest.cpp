@@ -5,9 +5,9 @@
 #include <vector>
 
 #include "java/lang/Double.h"
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
@@ -245,7 +245,7 @@ TEST(RotateGizmoTest, given_invalidRing_when_asked_then_isRejected)
     RotateGizmo gizmo(&camera);
 
     // Action / Assert
-    EXPECT_THROW(gizmo.getRingLineWidth(3), VSDKFatalException);
+    EXPECT_THROW(gizmo.getRingLineWidth(3), java::IllegalArgumentException);
 }
 
 TEST(RotateGizmoTest, given_farAndNearCameras_when_transformationSet_then_ringsKeepTheirApparentSizeInPixels)

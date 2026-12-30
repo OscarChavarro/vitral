@@ -1,8 +1,8 @@
+#include "java/lang/IllegalArgumentException.h"
 #include <stddef.h>
 #include <math.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 
@@ -165,7 +165,7 @@ Vector3Dd ReferenceFrameGizmo::unitVector(int axis)
 void ReferenceFrameGizmo::checkAxis(int axis)
 {
     if ( axis < 0 || axis >= NUMBER_OF_AXES ) {
-        throw VSDKFatalException("axis must be AXIS_X, AXIS_Y or AXIS_Z");
+        throw IllegalArgumentException("axis must be AXIS_X, AXIS_Y or AXIS_Z");
     }
 }
 

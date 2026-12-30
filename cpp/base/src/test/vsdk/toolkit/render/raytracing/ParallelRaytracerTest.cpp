@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
@@ -21,7 +22,6 @@
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 #include <string>
 #include "java/lang/IllegalStateException.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
 #include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferEncoder.h"
@@ -185,7 +185,7 @@ TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_rayStatis
 
 TEST(ParallelRaytracerTest, given_wrongNumberOfThreads_when_created_then_isRejected) {
     // Action / Assert
-    EXPECT_THROW(ParallelRaytracer(0), VSDKFatalException);
+    EXPECT_THROW(ParallelRaytracer(0), java::IllegalArgumentException);
 }
 
 TEST(ParallelRaytracerTest, given_depthBuffers_when_raytracing_then_ownAndGivenOnesAreTheSerialOne) {
@@ -225,7 +225,7 @@ TEST(ParallelRaytracerTest, given_depthBuffers_when_raytracing_then_ownAndGivenO
     }
     EXPECT_EQ(0.75f, untouched.getDepth(5, 6));
     EXPECT_THROW(raytracer.execute(&image, &smaller, DepthBufferMode::RAY_DISTANCE, &quality, snapshot, false),
-        VSDKFatalException);
+        java::IllegalArgumentException);
     raytracer.setDepthBufferMode(DepthBufferMode::NONE);
     EXPECT_TRUE(raytracer.getDepthBuffer() == 0);
 
@@ -325,7 +325,7 @@ TEST(ParallelRaytracerTest, given_failingGeometry_when_raytracing_then_theCallFa
     ParallelRaytracer raytracer(2);
 
     // Action / Assert
-    EXPECT_THROW(raytracer.execute(&image, &quality, snapshot, false), VSDKFatalException);
+    EXPECT_THROW(raytracer.execute(&image, &quality, snapshot, false), java::IllegalStateException);
 
     delete snapshot;
 }
@@ -368,8 +368,8 @@ TEST(ParallelRaytracerTest, given_wrongCamera_when_encoderCreated_then_isRejecte
     CameraSnapshot* snapshot = camera.exportToCameraSnapshot();
 
     // Action / Assert: ray distances do not use the planes
-    EXPECT_THROW(DepthBufferEncoder(DepthBufferMode::RAY_DISTANCE, 0), VSDKFatalException);
-    EXPECT_THROW(DepthBufferEncoder(DepthBufferMode::OPENGL_DEPTH, snapshot), VSDKFatalException);
+    EXPECT_THROW(DepthBufferEncoder(DepthBufferMode::RAY_DISTANCE, 0), java::IllegalArgumentException);
+    EXPECT_THROW(DepthBufferEncoder(DepthBufferMode::OPENGL_DEPTH, snapshot), java::IllegalArgumentException);
     EXPECT_EQ(7.0f, DepthBufferEncoder(DepthBufferMode::RAY_DISTANCE, snapshot).encode(
         Vector3Dd(1, 2, 3), Vector3Dd(1, 0, 0), 7));
 

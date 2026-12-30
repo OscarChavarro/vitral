@@ -1,6 +1,6 @@
+#include "java/lang/IllegalArgumentException.h"
 #include <cmath>
 #include <gtest/gtest.h>
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Df.h"
 
@@ -100,7 +100,7 @@ TEST(Vector2DfTest, given_closeVectors_when_epsilonEquals_then_itDependsOnTolera
     EXPECT_FALSE(isSecondWithinTolerance);
 
     // Action / Assert
-    EXPECT_THROW(a.epsilonEquals(b, -1.0f), VSDKFatalException);
+    EXPECT_THROW(a.epsilonEquals(b, -1.0f), java::IllegalArgumentException);
 }
 
 TEST(Vector2DfTest, given_vector_when_constructedFromOthers_then_componentsAreKept) {

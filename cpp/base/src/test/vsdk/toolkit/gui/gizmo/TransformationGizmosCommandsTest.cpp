@@ -2,9 +2,9 @@
 
 #include <cmath>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
@@ -346,12 +346,12 @@ TEST(TransformationGizmosCommandsTest, given_invalidAxesOrGroups_when_used_then_
     RotateGizmo rotateGizmo(&camera);
 
     // Action / Assert
-    EXPECT_THROW(ScaleGizmo::groupIncludesAxis(ScaleGizmo::X_AXIS_GROUP, 3), VSDKFatalException);
-    EXPECT_THROW(ScaleGizmo::groupIncludesAxis(ScaleGizmo::X_AXIS_GROUP, -1), VSDKFatalException);
-    EXPECT_THROW(gizmo.getAxisDirection(3), VSDKFatalException);
+    EXPECT_THROW(ScaleGizmo::groupIncludesAxis(ScaleGizmo::X_AXIS_GROUP, 3), java::IllegalArgumentException);
+    EXPECT_THROW(ScaleGizmo::groupIncludesAxis(ScaleGizmo::X_AXIS_GROUP, -1), java::IllegalArgumentException);
+    EXPECT_THROW(gizmo.getAxisDirection(3), java::IllegalArgumentException);
     Vector3Dd quad[4];
-    EXPECT_THROW(gizmo.buildBandQuad(ScaleGizmo::X_AXIS_GROUP, quad), VSDKFatalException);
-    EXPECT_THROW(rotateGizmo.setArc(7, Vector3Dd(1, 0, 0), Vector3Dd(0, 1, 0), 0, 1), VSDKFatalException);
+    EXPECT_THROW(gizmo.buildBandQuad(ScaleGizmo::X_AXIS_GROUP, quad), java::IllegalArgumentException);
+    EXPECT_THROW(rotateGizmo.setArc(7, Vector3Dd(1, 0, 0), Vector3Dd(0, 1, 0), 0, 1), java::IllegalArgumentException);
 }
 
 TEST(TransformationGizmosCommandsTest, given_singleAxisGroups_when_askedForAxes_then_eachOneHasItsOwn)

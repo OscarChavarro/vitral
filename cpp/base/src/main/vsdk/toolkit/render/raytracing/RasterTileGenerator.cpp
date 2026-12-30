@@ -1,5 +1,5 @@
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
@@ -28,23 +28,23 @@ RasterTileGenerator::RasterTileGenerator(
 {
     if ( imageRef == 0 ) {
         Logger::reportMessage("RasterTileGenerator", Logger::ERROR, "RasterTileGenerator", "image can not be null");
-        throw VSDKFatalException("image can not be null");
+        throw java::IllegalArgumentException("image can not be null");
     }
     if ( startX < 0 || startY < 0 ) {
         Logger::reportMessage("RasterTileGenerator", Logger::ERROR, "RasterTileGenerator", "origin must be >= 0");
-        throw VSDKFatalException("origin must be >= 0");
+        throw java::IllegalArgumentException("origin must be >= 0");
     }
     if ( width <= 0 || height <= 0 ) {
         Logger::reportMessage("RasterTileGenerator", Logger::ERROR, "RasterTileGenerator", "width/height must be > 0");
-        throw VSDKFatalException("width/height must be > 0");
+        throw java::IllegalArgumentException("width/height must be > 0");
     }
     if ( startX + width > imageRef->getXSize() || startY + height > imageRef->getYSize() ) {
         Logger::reportMessage("RasterTileGenerator", Logger::ERROR, "RasterTileGenerator", "requested tile area must be inside image");
-        throw VSDKFatalException("requested tile area must be inside image");
+        throw java::IllegalArgumentException("requested tile area must be inside image");
     }
     if ( numberOfThreads <= 0 ) {
         Logger::reportMessage("RasterTileGenerator", Logger::ERROR, "RasterTileGenerator", "numberOfThreads must be > 0");
-        throw VSDKFatalException("numberOfThreads must be > 0");
+        throw java::IllegalArgumentException("numberOfThreads must be > 0");
     }
     tiles = generateTiles();
 }

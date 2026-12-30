@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileGenerator.h"
@@ -111,10 +111,10 @@ TEST(RasterTileGeneratorTest, given_invalidRegions_when_created_then_theyAreReje
     const RasterTileGenerationStrategy linear = RasterTileGenerationStrategy::LINEAR;
 
     // Action / Assert
-    EXPECT_THROW(RasterTileGenerator(linear, nullptr, 8, 7, 1), VSDKFatalException);
-    EXPECT_THROW(RasterTileGenerator(linear, &image, -1, 0, 4, 4, 1), VSDKFatalException);
-    EXPECT_THROW(RasterTileGenerator(linear, &image, 0, 0, 0, 4, 1), VSDKFatalException);
-    EXPECT_THROW(RasterTileGenerator(linear, &image, 5, 0, 4, 4, 1), VSDKFatalException);
-    EXPECT_THROW(RasterTileGenerator(linear, &image, 0, 5, 4, 3, 1), VSDKFatalException);
-    EXPECT_THROW(RasterTileGenerator(linear, &image, 8, 7, 0), VSDKFatalException);
+    EXPECT_THROW(RasterTileGenerator(linear, nullptr, 8, 7, 1), java::IllegalArgumentException);
+    EXPECT_THROW(RasterTileGenerator(linear, &image, -1, 0, 4, 4, 1), java::IllegalArgumentException);
+    EXPECT_THROW(RasterTileGenerator(linear, &image, 0, 0, 0, 4, 1), java::IllegalArgumentException);
+    EXPECT_THROW(RasterTileGenerator(linear, &image, 5, 0, 4, 4, 1), java::IllegalArgumentException);
+    EXPECT_THROW(RasterTileGenerator(linear, &image, 0, 5, 4, 3, 1), java::IllegalArgumentException);
+    EXPECT_THROW(RasterTileGenerator(linear, &image, 8, 7, 0), java::IllegalArgumentException);
 }

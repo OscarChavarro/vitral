@@ -1,9 +1,9 @@
 #include <math.h>
 
 #include "java/lang/Double.h"
+#include "java/lang/IllegalStateException.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
@@ -117,7 +117,7 @@ void SimpleRaytracer::assertSceneUnmodifiedDuringRender(const PreparedSimpleScen
 {
     if ( !scene.isUpToDate(bodies) ) {
         Logger::reportMessage("SimpleRaytracer", Logger::ERROR, "assertSceneUnmodifiedDuringRender", "Scene bodies modified while raytracing");
-        throw VSDKFatalException("Scene bodies modified while raytracing");
+        throw IllegalStateException("Scene bodies modified while raytracing");
     }
 }
 

@@ -2,7 +2,8 @@
 
 How Vitral represents digitized sound, how it is played on each platform, how
 to add a compressed format or a platform, and what chocolate-doom uses of these
-libraries.
+libraries. "The four ports" are Java, C++, Turbo C++ and TypeScript: the Rust
+one has no audio yet.
 
 The audio follows the same separation as the images and the rendering: the
 models and all the logic are in `base`, which knows no audio technology, and
@@ -51,7 +52,15 @@ PcmSoundOutput             "play this sound from here to its end"
            │      ├── JavaSoundDevice       java/awt
            │      ├── AlsaSoundDevice       cpp/alsa
            │      └── OssSoundDevice        cpp/oss
-           └── CoreAudioSoundDevice    cpp/coreaudio (its API has its own thread)
+           ├── CoreAudioSoundDevice    cpp/coreaudio (its API has its own thread)
+           ├── WebAudioSoundDevice, PcmStreamSoundDevice, WebSilentSoundDevice...   @vitral/webgl
+           └── VirtualSoundDevice      no card: a part of a SoundMixer (section 6)
+
+SoundSource                who gives the samples to a SoundDevice
+   ├── StreamedPcmSoundOutput          one PcmSound
+   ├── AudioStreamSource               C++: one compressed sound, decoded while it is heard (section 5)
+   ├── MidiSequencer                   a song, with its synthesizer ("Music", below)
+   └── SoundMixer                      several of them at once (section 6)
 ```
 
 Everything above the names of the modules is in `base`. An adapter only calls
@@ -268,8 +277,14 @@ MidiAccompaniment                 a music that goes with something that has its 
 
 ALSA and not PulseAudio on Linux, as chocolate-doom: the device `default` of
 ALSA goes through PulseAudio or PipeWire when one runs, and also works without
-them. The environment variable `AUDIODEV` chooses another device (`null` for
-no sound, `hw:0,0` for a card without the sound server).
+them. Without the development files of ALSA, a Linux that has
+`<sys/soundcard.h>` gets `vitral_oss` as its `vitral_audio`: it is built, but
+sounds only where there is a `/dev/dsp`. The environment variable `AUDIODEV`
+chooses another device (`null` for no sound, `hw:0,0` for a card without the
+sound server).
+
+The decoders of compressed formats are modules too, `cpp/mpg123` and
+`cpp/vorbis`, but they do not depend on the platform (section 5).
 
 ### Use from C++
 
@@ -314,29 +329,63 @@ sustain and a fade, and plays it.
    `close()` in the destructor) when the API has a write that waits; implement
    `SoundDevice` when the API calls the program by itself.
 3. Define `NativeSoundDevice::create` and the alias `vitral_audio`.
-4. Register it in `cpp/CMakeLists.txt` (the platform, and the list of modules
-   of `vitral_unit_tests`).
+4. Register it in `cpp/CMakeLists.txt`: the platform, the list of modules that
+   are exported to the projects built on Vitral, and the one of
+   `vitral_unit_tests`.
 
 ## 5. Compressed formats
 
-The C++ port decodes MP3 and Ogg Vorbis. Java and TypeScript have the models and
-the interface `AudioDecoder`, without a decoder; Turbo C++ has none of this.
+Only the C++ port decodes: MP3 and Ogg Vorbis. Java and TypeScript have the
+models and the interface `AudioDecoder`, which nothing implements there but
+their tests; Turbo C++ has none of this.
 
-- `AudioCompressed` keeps the bytes of a file as they are, with its format
-  (`COMPRESSION_OGG_VORBIS`, `COMPRESSION_MP3`), and `formatOf` tells it from
-  the first bytes. The sample rate, the channels and the length are 0 until a
-  reader of the headers is written.
-- `AudioCompressedPersistence.importAudio` reads the bytes of a file.
-- `AudioDecoder` is the interface of a decoder: `accepts(format)` and
-  `decode(audio)`, which gives a `PcmSound`. `AudioCompressed.decompress`
-  checks the format and calls it. In TypeScript it gives a `Promise`.
+| Class | Ports | What it is |
+|---|---|---|
+| `AudioCompressed` | Java, C++, TypeScript | The bytes of a file as they are, with their format |
+| `AudioCompressedPersistence` | Java, C++, TypeScript | Reads those bytes (`importAudio`); it refuses what is neither Ogg nor MP3 |
+| `AudioDecoder` | Java, C++, TypeScript | Decodes a whole sound: `accepts(format)`, and `decode(audio)`, which gives a `PcmSound` |
+| `AudioStreamDecoder` | C++ | Takes the bytes little by little (`feed`) and gives the samples that they have (`read`) |
+| `AudioStreamSource` | C++ | A `SoundSource` over an `AudioStreamDecoder`: the sound is decoded while it is heard |
 
-- `AudioStreamDecoder` (C++) is the interface of a decoder that takes the bytes
-  little by little (`feed`) and gives the samples that they have (`read`).
-- `AudioStreamSource` (C++) is a `SoundSource` over any of them: it plays an
-  `AudioCompressed` as the music or as an effect of a `SoundMixer`, and decodes
-  it in the thread of the device while it is heard. A long piece of music starts
-  at once, and its samples are never whole in memory.
+- `AudioCompressed.formatOf` tells the format (`COMPRESSION_OGG_VORBIS`,
+  `COMPRESSION_MP3`) from the first bytes: `OggS`, or an `ID3` tag or the header
+  of a frame of the layer III. The sample rate, the channels and the length are 0,
+  unless whoever makes the object knows them: no code reads the headers.
+- `AudioCompressed.decompress` checks the format and calls the decoder. In
+  TypeScript it gives a `Promise`.
+- Wrong bytes are an exception in both kinds of decoder (`java::IOException` in
+  C++), and so is a file without any sound for an `AudioDecoder`.
+
+### The decoders of C++
+
+A decoder is an adapter, as a device is: it goes in a module with its library,
+never in `base`. Each module is built when `pkg-config` finds its library
+(`install.md` has the packages).
+
+| Format | Module and CMake target | Library | Whole | While it is heard |
+|---|---|---|---|---|
+| MP3 | `cpp/mpg123`, `vitral_mpg123` | libmpg123 | `Mpg123AudioDecoder` | `Mpg123StreamDecoder` |
+| Ogg Vorbis | `cpp/vorbis`, `vitral_vorbis` | libvorbis and libogg | `VorbisAudioDecoder` | `VorbisStreamDecoder` |
+
+- Both give signed samples of 16 bits, in one or two channels, at the sample
+  rate of the file.
+- MP3: an encoder adds silence at both ends. `Mpg123AudioDecoder` leaves it out;
+  `Mpg123StreamDecoder` does what its argument `isGapless` says, for who needs
+  every sample. It can only be left out when the file tells how long it is (the
+  tag of LAME). The stream decoder also takes the layers I and II.
+- Ogg Vorbis: it uses libvorbis itself and not libvorbisfile, which reads a file
+  by itself and cannot take its bytes little by little; the samples are the same.
+  A sound with more than two channels is refused. A file may have several sounds
+  one after the other, each one with its own format: `VorbisStreamDecoder` gives
+  all of them, and `VorbisAudioDecoder` only takes them when their format is the
+  same. The streams that are not Vorbis, as the pictures of a video, are left
+  out.
+
+### Playing while it is decoded
+
+A long piece of music starts at once, and its samples are never whole in memory.
+`AudioStreamSource` owns its decoder and its `AudioCompressed`, and is the music
+or an effect of a `SoundMixer`:
 
 ```cpp
 AudioStreamSource *music = new AudioStreamSource(new VorbisStreamDecoder(), audio);
@@ -346,24 +395,26 @@ music->start();
 mixer.addEffect(music);
 ```
 
-A decoder is an adapter, as a device is: it goes in a module with its library,
-never in `base`.
+- It gives two channels: a mono sound is heard at both sides. When the device has
+  another rate, it interpolates between frames, as `PcmSoundConverter`.
+- It decodes in the thread of the device, so `setPaused`, `setMuted` and the
+  others are called between `lock` and `unlock` of the mixer once it plays. A
+  muted sound goes on in silence; a paused one waits.
+- It plays once, from the start: it neither seeks nor repeats. `isPlaying` is
+  false after the end, and then `removeEffect` takes it out of the mixer, which
+  does not own it.
+- That thread has nobody to catch an exception: wrong bytes, or a part with
+  another sample rate, end the sound. When the first bytes have no sound,
+  `getSampleRate` is 0 and there is only silence.
 
-| Port | Ogg Vorbis | MP3 |
-|---|---|---|
-| cpp | `cpp/vorbis`, library `vitral_vorbis`, over libvorbis and libogg (`libvorbis-dev`): `VorbisAudioDecoder`, `VorbisStreamDecoder` | `cpp/mpg123`, library `vitral_mpg123`, over libmpg123 (`libmpg123-dev`): `Mpg123AudioDecoder`, `Mpg123StreamDecoder` |
-| typescript | `AudioContext.decodeAudioData` (not in every browser) | `AudioContext.decodeAudioData` |
-| java | a service provider of Java Sound, or a library to be chosen | the same |
+### What is left
 
-Each module is built when its library is installed. Both give samples of 16
-bits, in one or two channels. The Vorbis one uses libvorbis itself and not
-libvorbisfile, which reads a file by itself and cannot take its bytes little by
-little; the samples are the same.
-
-What is left: the reader of the headers in `base` (the identification header of
-Vorbis in the first page of Ogg, the header of the first frame of an MP3), so
-that the sample rate and the channels are known without decoding; and the
-decoders of the other ports.
+- The reader of the headers in `base` (the identification header of Vorbis in the
+  first page of Ogg, the header of the first frame of an MP3), so that the sample
+  rate and the channels are known without decoding.
+- The decoders of the other ports. In a browser, `AudioContext.decodeAudioData`
+  decodes MP3, and Ogg Vorbis in most of them. In Java, a service provider of
+  Java Sound or a library, to be chosen.
 
 ## 6. Several sounds at once, and chocolate-doom
 

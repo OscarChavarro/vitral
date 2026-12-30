@@ -2,10 +2,10 @@
 #define __VECTOR_2_DF__
 
 
+#include "java/lang/IllegalArgumentException.h"
 #include <math.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
 class Vector2Dd;
@@ -40,7 +40,7 @@ public:
     BOOLEAN epsilonEquals(const Vector2Df& other, float epsilon) const {
         if ( epsilon < 0.0f ) {
             Logger::reportMessage("Vector2Df", Logger::ERROR, "epsilonEquals", "epsilon must be >= 0");
-            throw VSDKFatalException("epsilon must be >= 0");
+            throw IllegalArgumentException("epsilon must be >= 0");
         }
         return Cpp98Support::abs(x_ - other.x_) <= epsilon && Cpp98Support::abs(y_ - other.y_) <= epsilon;
     }
