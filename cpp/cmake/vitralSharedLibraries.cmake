@@ -38,6 +38,9 @@ set(VITRAL_SHARED_CPP_DIR "${_VITRAL_SHARED_CPP_DIR}" CACHE INTERNAL "The cpp/ f
 # Configures the shared tree when it has no configuration
 function(_vitral_configure_shared_tree)
     if(EXISTS "${VITRAL_SHARED_BUILD_DIR}/CMakeCache.txt")
+        # Another process may be configuring it: wait until it ends (the
+        # lock of cpp/CMakeLists.txt, which the configuration below takes)
+        file(LOCK "${VITRAL_SHARED_BUILD_DIR}/vitralConfigure.lock" GUARD FUNCTION TIMEOUT 900)
         return()
     endif()
     message(STATUS "Vitral: configuring the shared tree ${VITRAL_SHARED_BUILD_DIR}")

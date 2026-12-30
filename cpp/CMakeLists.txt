@@ -1,4 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
+
+# One configuration at a time in a build folder: every program built over
+# Vitral shares cpp/build, and two configurations at the same time break each
+# other (compiler not set, libraries not found). The others wait for this
+# process to end.
+file(LOCK "${CMAKE_BINARY_DIR}/vitralConfigure.lock" GUARD PROCESS
+     RESULT_VARIABLE _VITRAL_LOCKED TIMEOUT 900)
+if(_VITRAL_LOCKED)
+  message(FATAL_ERROR
+    "Another configuration of ${CMAKE_BINARY_DIR} has not finished: ${_VITRAL_LOCKED}")
+endif()
+
 project(vitral_cpp LANGUAGES CXX)
 
 # IEEE 754 floating point everywhere: no fast-math (no reassociation, no
