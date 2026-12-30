@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.monotoneDecomposition;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 final class _TriangulationSegment {
     private Vector2Dd startPoint = new Vector2Dd();

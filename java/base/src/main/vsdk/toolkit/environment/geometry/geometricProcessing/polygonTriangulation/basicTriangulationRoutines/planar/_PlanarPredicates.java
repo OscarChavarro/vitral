@@ -27,7 +27,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import java.util.function.DoubleFunction;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 Exact predicates for points with finite coordinates: the answer is the sign

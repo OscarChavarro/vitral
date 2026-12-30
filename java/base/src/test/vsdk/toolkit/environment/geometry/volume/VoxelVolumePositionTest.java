@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

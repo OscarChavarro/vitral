@@ -10,8 +10,8 @@ import { PolygonMesh } from "../../../environment/geometry/surface/PolygonMesh.j
 import { PolylineSet } from "../../../environment/geometry/curve/PolylineSet.js";
 import { QuadMesh } from "../../../environment/geometry/surface/QuadMesh.js";
 import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { WrlFieldValue } from "./WrlFieldValue.js";
 import type { WrlNode } from "./WrlNode.js";
 

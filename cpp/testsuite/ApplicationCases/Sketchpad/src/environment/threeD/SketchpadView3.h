@@ -1,7 +1,7 @@
 #ifndef __SKETCHPAD_VIEW_3__
 #define __SKETCHPAD_VIEW_3__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 One of the four views of a drawing in space (JOHNSON_1963): top `(x, y)`,

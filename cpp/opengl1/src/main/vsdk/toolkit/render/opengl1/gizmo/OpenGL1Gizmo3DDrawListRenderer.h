@@ -1,7 +1,7 @@
 #ifndef __OPEN_GL_1_GIZMO_3D_DRAW_LIST_RENDERER__
 #define __OPEN_GL_1_GIZMO_3D_DRAW_LIST_RENDERER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 
 class Camera;

@@ -4,7 +4,7 @@
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingKind.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.h"

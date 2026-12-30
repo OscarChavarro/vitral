@@ -1,8 +1,8 @@
 // Translation of java/base/src/test/vsdk/toolkit/environment/geometry/element/PlanarFaceTest.java
 // (itself a port of cpp/base/src/test/vsdk/toolkit/environment/geometry/element/PlanarFaceTest.cpp)
 import { describe, it } from "vitest";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { PlanarFace } from "vsdk/toolkit/environment/geometry/element/PlanarFace.js";
 import { expectEq, expectFalse, expectFloatEq, expectNear, expectTrue } from "../../../GTestAssertions.js";
 

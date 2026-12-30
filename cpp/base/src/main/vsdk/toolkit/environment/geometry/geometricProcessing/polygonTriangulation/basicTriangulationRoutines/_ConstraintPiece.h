@@ -1,7 +1,7 @@
 #ifndef CONSTRAINT_PIECE_H
 #define CONSTRAINT_PIECE_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 // Part of a constraint segment between two consecutive vertices of the arrangement of the
 // polygon and its constraints, inside of the polygon or on its boundary.

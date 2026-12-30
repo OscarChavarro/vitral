@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunay.DelaunayTriangulator;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;

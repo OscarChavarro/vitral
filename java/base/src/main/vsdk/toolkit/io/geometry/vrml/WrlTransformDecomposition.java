@@ -1,9 +1,9 @@
 package vsdk.toolkit.io.geometry.vrml;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Quaterniond;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Quaterniond;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 The fields of a VRML `Transform` (6.52) for an affine map, with `center`

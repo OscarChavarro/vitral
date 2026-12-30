@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StringBuilder } from "java/lang/StringBuilder.js";
 import { Random } from "java/util/Random.js";
-import type { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidTopologySummary } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";

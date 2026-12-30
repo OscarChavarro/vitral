@@ -6,7 +6,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafBoundary;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafPolygons;

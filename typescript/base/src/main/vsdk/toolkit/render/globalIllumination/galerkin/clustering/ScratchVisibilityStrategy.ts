@@ -3,12 +3,12 @@ Scratch renderer routines. Used for handling intra-cluster visibility
 with a Z-buffer visibility algorithm in software
 */
 import { ColorRgbMutable } from "../../../../common/color/ColorRgbMutable.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod.js";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState.js";
 import { ScratchRenderer } from "./ScratchRenderer.js";
-import { Matrix4x4d } from "../../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { AxisAlignedBoundingBox } from "../../../../environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import { ClusterTraversalStrategy } from "./ClusterTraversalStrategy.js";
 import { ScratchVisibilityWorkspace } from "../hierarchicalModel/ScratchVisibilityWorkspace.js";

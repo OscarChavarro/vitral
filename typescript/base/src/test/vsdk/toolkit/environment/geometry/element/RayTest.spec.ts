@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { expectDoubleEq, expectEq, expectTrue } from "../../../GTestAssertions.js";
 import { Double } from "java/lang/Double.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("RayTest", () => {
     it("CopiesPreserveUnchangedComponents", () => {

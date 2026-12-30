@@ -13,8 +13,8 @@ texture coordinates, triangles and the materials of its triangles.
 */
 export class _Reader3dsMeshBuilder {
     private static readonly TRIANGLE_MESH = "vsdk.toolkit.environment.geometry.surface.TriangleMesh";
-    private static readonly VECTOR_3D = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
-    private static readonly VECTOR_2D = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+    private static readonly VECTOR_3D = "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd";
+    private static readonly VECTOR_2D = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd";
 
     private positions: Float64Array = new Float64Array(0);
     private uvs: Float64Array = new Float64Array(0);

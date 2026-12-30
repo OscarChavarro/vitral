@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/ThickLineTessellatorTest.java
 import { describe, expect, it } from "vitest";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { ThickLineTessellator } from "vsdk/toolkit/render/ThickLineTessellator.js";
 
 /**

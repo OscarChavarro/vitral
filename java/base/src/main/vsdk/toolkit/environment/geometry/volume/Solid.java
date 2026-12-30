@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.geometry.volume;
 import java.io.Serial;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public abstract class Solid extends Volume {
     @SuppressWarnings("FieldNameHidesFieldInSuperclass")

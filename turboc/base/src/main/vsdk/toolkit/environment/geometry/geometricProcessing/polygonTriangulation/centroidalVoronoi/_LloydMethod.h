@@ -24,7 +24,7 @@
 #define CGAL_LLOYD_METHOD_H
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/_ConstrainedMesh.h"
 
 /*!

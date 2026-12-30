@@ -2,7 +2,7 @@
 
 #include "support/GeometryDifference.h"
 #include "support/SolidInCsg.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgBody.h"
 

@@ -22,9 +22,9 @@ import { Double } from "../../../../../java/lang/Double.js";
 // VSDK classes
 import { VSDKFatalException } from "../../../common/VSDKFatalException.js";
 import { ColorRgb } from "../../../common/color/ColorRgb.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import { CubeMapBackground } from "../../../environment/background/CubeMapBackground.js";
 import { SphereMapBackground } from "../../../environment/background/SphereMapBackground.js";

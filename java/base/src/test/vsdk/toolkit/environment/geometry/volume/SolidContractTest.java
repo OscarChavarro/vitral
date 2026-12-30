@@ -4,9 +4,9 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.environment.geometry.Geometry;

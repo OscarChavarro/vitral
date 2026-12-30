@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomMapThingPainterTest.java
 import { describe, expect, it } from "vitest";
 import type { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { DoomMapThingCategory } from "vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.js";
 import { DoomMapThingPainter } from "vsdk/toolkit/render/doom/DoomMapThingPainter.js";
 import { DoomMapThingShape } from "vsdk/toolkit/render/doom/DoomMapThingShape.js";

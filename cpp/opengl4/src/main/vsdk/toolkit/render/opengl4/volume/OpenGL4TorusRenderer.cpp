@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/Torus.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4TorusRenderer.h"

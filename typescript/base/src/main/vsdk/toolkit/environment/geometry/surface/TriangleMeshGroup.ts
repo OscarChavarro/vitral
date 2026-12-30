@@ -1,11 +1,11 @@
 import { Surface } from "./Surface.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { IndexOutOfBoundsException } from "../../../../../java/lang/IndexOutOfBoundsException.js";
 import { Double } from "../../../../../java/lang/Double.js";

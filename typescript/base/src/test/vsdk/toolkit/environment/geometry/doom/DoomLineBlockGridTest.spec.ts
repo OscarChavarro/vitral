@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { expectEq, expectFalse, expectTrue } from "../../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomLineBlockGrid } from "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.js";
 
 describe("DoomLineBlockGridTest", () => {

@@ -1,8 +1,8 @@
 #ifndef __ANIMATION_CONTROLLER__
 #define __ANIMATION_CONTROLLER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 
 class AnimationController {
   public:

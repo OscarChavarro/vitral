@@ -13,7 +13,7 @@ import com.jogamp.opengl.GLOffscreenAutoDrawable;
 import com.jogamp.opengl.GLProfile;
 
 import model.ShadersModel;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.light.AmbientLight;
 import vsdk.toolkit.environment.light.Light;

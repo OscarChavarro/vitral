@@ -2,7 +2,7 @@
 #define __OPEN_GL_1_RENDERER_CONFIGURATION_STATE_SELECTOR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Camera;
 class Light;

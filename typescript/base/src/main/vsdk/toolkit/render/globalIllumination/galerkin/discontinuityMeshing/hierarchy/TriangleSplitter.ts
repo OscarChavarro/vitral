@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { DiscontinuitySegment } from "../discontinuities/DiscontinuitySegment.js";
 import { TriangleElement } from "./TriangleElement.js";
 

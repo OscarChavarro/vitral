@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ChainedRenderer.h"
 #include "vsdk/toolkit/render/opengl1/doom/OpenGL1DoomCeilingRenderer.h"

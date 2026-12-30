@@ -4,7 +4,7 @@ import { NumberFormatException } from "../../../../java/lang/NumberFormatExcepti
 import type { Document } from "../../../../org/w3c/dom/Document.js";
 import type { Element } from "../../../../org/w3c/dom/Element.js";
 import type { Node } from "../../../../org/w3c/dom/Node.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { XmlException } from "../XmlException.js";

@@ -1,7 +1,7 @@
 #ifndef __BLOB_COMPONENT__
 #define __BLOB_COMPONENT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 // Spherical field component of a BlobSolid: strength * (1 - d^2/radius^2)^2
 // at distance d < radius from the center, and zero beyond. The density is

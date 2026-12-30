@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../Geometry.js";
 import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import { Ray } from "../element/Ray.js";

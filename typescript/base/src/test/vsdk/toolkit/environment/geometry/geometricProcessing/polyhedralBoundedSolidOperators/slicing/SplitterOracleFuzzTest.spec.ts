@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Random } from "java/util/Random.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { InfinitePlane } from "vsdk/toolkit/environment/geometry/surface/InfinitePlane.js";
 import { javaMapToString } from "../BooleanCompositeOracleFuzz.js";
 import { CsgSampleCorpus } from "../CsgSampleCorpus.js";

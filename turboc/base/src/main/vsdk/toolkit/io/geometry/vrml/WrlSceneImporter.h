@@ -7,7 +7,7 @@
 #include "java/util/ArrayList.h"
 #include "java/util/HashMap.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/background/Background.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"

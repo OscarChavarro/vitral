@@ -1,6 +1,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
 #include "vsdk/toolkit/render/gizmo/CameraControlGizmo3DPainter.h"
 #include "vsdk/toolkit/render/gizmo/GizmoPrimitiveSink.h"

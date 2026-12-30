@@ -1,6 +1,6 @@
 package vsdk.toolkit.io.geometry.mgf;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Receiver of the scene that the MGF reader parses. The reader keeps the MGF

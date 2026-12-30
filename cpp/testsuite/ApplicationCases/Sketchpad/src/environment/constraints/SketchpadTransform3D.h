@@ -1,7 +1,7 @@
 #ifndef __SKETCHPAD_TRANSFORM_3_D__
 #define __SKETCHPAD_TRANSFORM_3_D__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class SketchpadEntity;
 

@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapThingTypeTest.java
 import { describe, expect, it } from "vitest";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomMapThing } from "vsdk/toolkit/environment/geometry/doom/DoomMapThing.js";
 import { DoomMapThingCategory } from "vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.js";
 import { DoomMapThingType } from "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.js";

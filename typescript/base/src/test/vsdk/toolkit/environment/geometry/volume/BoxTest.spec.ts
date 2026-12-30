@@ -18,7 +18,7 @@ import { RayInstanceStep } from "vsdk/toolkit/environment/geometry/element/RayIn
 import { RaySolidClassification } from "vsdk/toolkit/environment/geometry/element/RaySolidClassification.js";
 import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 const DETAIL_POINT_NORMAL = RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL;
 

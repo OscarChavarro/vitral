@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import type { DoomMapVertexColumn } from "../../environment/geometry/doom/DoomMapVertexColumn.js";
 import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";

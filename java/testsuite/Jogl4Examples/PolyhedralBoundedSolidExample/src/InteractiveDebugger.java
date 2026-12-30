@@ -25,7 +25,7 @@ import com.jogamp.opengl.awt.GLCanvas;
 
 // Vitral classes
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.camera.CameraControllerOrbiter;

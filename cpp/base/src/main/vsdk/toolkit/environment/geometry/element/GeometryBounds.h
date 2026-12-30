@@ -1,7 +1,7 @@
 #ifndef __GEOMETRY_BOUNDS__
 #define __GEOMETRY_BOUNDS__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Matrix4x4d;
 

@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.scene.csg;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;

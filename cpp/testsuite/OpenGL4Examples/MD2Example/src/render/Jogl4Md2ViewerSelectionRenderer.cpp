@@ -1,7 +1,7 @@
 #include <glad/gl.h>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ColoredPrimitiveRenderer.h"

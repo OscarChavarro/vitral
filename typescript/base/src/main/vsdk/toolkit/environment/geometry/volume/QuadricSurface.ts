@@ -1,8 +1,8 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 import { GeometryBounds } from "../element/GeometryBounds.js";
 import { GeometryContainment } from "../element/GeometryContainment.js";
 import type { Ray } from "../element/Ray.js";

@@ -1,7 +1,7 @@
 #ifndef __POLYHEDRAL_BOUNDED_SOLID_EULER_OPERATORS__
 #define __POLYHEDRAL_BOUNDED_SOLID_EULER_OPERATORS__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class PolyhedralBoundedSolid;
 class _PolyhedralBoundedSolidFace;
 class _PolyhedralBoundedSolidLoop;

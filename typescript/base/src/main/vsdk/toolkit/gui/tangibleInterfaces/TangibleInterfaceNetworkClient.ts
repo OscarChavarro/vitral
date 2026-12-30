@@ -1,8 +1,8 @@
 import { WebSocket, type Listener as WebSocketListener } from "../../../../java/net/http/WebSocket.js";
 import { Double } from "../../../../java/lang/Double.js";
 import { Pattern } from "../../../../java/util/regex/Pattern.js";
-import { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Quaterniond } from "../../mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { TangibleInterfaceEvent } from "./TangibleInterfaceEvent.js";
 import type { TangibleInterfaceListener } from "./TangibleInterfaceListener.js";
 

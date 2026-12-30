@@ -16,8 +16,8 @@ import { RayCrossingSupport } from "vsdk/toolkit/environment/geometry/element/Ra
 import { RayCrossingTestCollector } from "../element/RayCrossingTestCollector.js";
 import { RayFirstHitStatus } from "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { _PolyhedralBoundedSolidFace } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
 import type { _PolyhedralBoundedSolidHalfEdge } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
 

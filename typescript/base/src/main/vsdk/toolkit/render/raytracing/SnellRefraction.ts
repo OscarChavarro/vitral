@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Direction of a ray crossing the interface between two media, by Snell's

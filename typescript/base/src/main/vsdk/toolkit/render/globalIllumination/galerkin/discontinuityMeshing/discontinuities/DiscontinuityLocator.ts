@@ -1,5 +1,5 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { WeilerAthertonPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
 import { Polygon2D } from "../../../../../environment/geometry/surface/polygon/Polygon2D.js";
 import { CentralProjection } from "../geometry/CentralProjection.js";

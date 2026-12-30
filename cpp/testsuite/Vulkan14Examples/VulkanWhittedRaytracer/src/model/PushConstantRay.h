@@ -2,8 +2,8 @@
 #define __PUSH_CONSTANT_RAY__
 
 #include "model/GlobalUniforms.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 
 /**
 Push constants of both ray tracing backends, byte for byte the

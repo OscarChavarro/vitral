@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /**
 A triangle of the local mesh of a patch with a quadratic radiance: values at

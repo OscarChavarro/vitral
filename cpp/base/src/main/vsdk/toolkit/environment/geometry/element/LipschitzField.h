@@ -11,7 +11,7 @@
 #ifndef __LIPSCHITZ_FIELD__
 #define __LIPSCHITZ_FIELD__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A scalar field f whose surface is f = 0 and whose solid is f < 0, with bounds

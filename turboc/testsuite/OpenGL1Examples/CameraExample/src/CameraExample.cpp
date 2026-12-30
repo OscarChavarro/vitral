@@ -11,7 +11,7 @@
 #endif
 
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/fixtures/OpenGL1SimpleCorridorSample.h"
 #include "vsdk/toolkit/gui/camera/CameraController.h"

@@ -9,7 +9,7 @@ import com.jogamp.opengl.GL2GL3;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.statistics.RenderingStatistics;
+import vsdk.toolkit.mathCore.statistics.RenderingStatistics;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.material.RendererConfiguration;

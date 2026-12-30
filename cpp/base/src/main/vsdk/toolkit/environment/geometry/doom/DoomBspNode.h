@@ -1,8 +1,8 @@
 #ifndef __DOOM_BSP_NODE__
 #define __DOOM_BSP_NODE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 /**
 A record of the NODES lump: an inner node of the BSP of a map. Its

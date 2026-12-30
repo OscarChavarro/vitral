@@ -1,4 +1,4 @@
-import { RaytraceCounters } from "../../common/statistics/RaytraceCounters.js";
+import { RaytraceCounters } from "../../mathCore/statistics/RaytraceCounters.js";
 import { BinnedSahTraversalWorkspace } from "./boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
 import { GridTraversalWorkspace } from "./boundingVolumeHierarchy/GridTraversalWorkspace.js";
 import { SpatialIndexWorkspace } from "./spatialIndex/SpatialIndexWorkspace.js";

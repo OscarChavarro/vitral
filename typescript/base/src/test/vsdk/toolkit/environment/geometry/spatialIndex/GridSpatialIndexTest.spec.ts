@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest.cpp
 import { describe, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { GridSpatialIndex } from "vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.js";
 import { LinearSpatialIndex } from "vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.js";
 import { SpatialGroupTree } from "vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.js";

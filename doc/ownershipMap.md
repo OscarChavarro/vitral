@@ -623,20 +623,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `hisonRef` | ARENA | list of typed index | node of the same `KDTree`; deleted with the tree in `KDTree::deleteNodes`. |
 | `dataRef` | BORROW | `&` / `&mut` | element of `KDTree::ownedData`, or of the caller when the tree does not copy its data; must outlive the tree; never deleted here. |
 
-## vsdk/toolkit/common/linealAlgebra
-
-### `MatrixNxM` (MatrixNxM.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `m_` | OWN | value or `Box` | deleted in `MatrixNxM::operator=`, `MatrixNxM::~MatrixNxM`; a move hands it over. |
-
-### `VectorNDd` (VectorNDd.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `components_` | OWN | value or `Box` | deleted in `VectorNDd::operator=`, `VectorNDd::~VectorNDd`; a move hands it over. |
-
 ## vsdk/toolkit/common/logging
 
 ### `LogFile` (LogFile.h)
@@ -676,35 +662,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `pointer` | OWN | value or `Box` | shared by the counted copies; deleted in `release` by the last one. |
 | `references` | OWN | value or `Box` | counter shared by the copies; deleted in `release` by the last one. |
-
-## vsdk/toolkit/common/symbolicAlgebra
-
-### `AlgebraicExpression` (AlgebraicExpression.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `root` | OWN | value or `Box` | deleted in the destructor, and in `setExpression` when it is replaced. |
-
-### `_AlgebraicExpressionBinaryOperatorNode` (_AlgebraicExpressionBinaryOperatorNode.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
-| `leftOperand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionBinaryOperatorNode::setLeftOperand`, `_AlgebraicExpressionBinaryOperatorNode::~_AlgebraicExpressionBinaryOperatorNode`. |
-| `rightOperand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionBinaryOperatorNode::setRightOperand`, `_AlgebraicExpressionBinaryOperatorNode::~_AlgebraicExpressionBinaryOperatorNode`. |
-
-### `_AlgebraicExpressionUnaryOperatorNode` (_AlgebraicExpressionUnaryOperatorNode.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
-| `operand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionUnaryOperatorNode::setOperand`, `_AlgebraicExpressionUnaryOperatorNode::~_AlgebraicExpressionUnaryOperatorNode`. |
-
-### `_AlgebraicExpressionVariableNode` (_AlgebraicExpressionVariableNode.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
 
 ## vsdk/toolkit/environment/background
 
@@ -2548,6 +2505,71 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `process` | OWN | value or `Box` | deleted in `close`, called by the destructor. |
 
+## vsdk/toolkit/mathCore/linealAlgebra
+
+### `MatrixNxM` (MatrixNxM.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `m_` | OWN | value or `Box` | deleted in `MatrixNxM::operator=`, `MatrixNxM::~MatrixNxM`; a move hands it over. |
+
+### `VectorNDd` (VectorNDd.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `components_` | OWN | value or `Box` | deleted in `VectorNDd::operator=`, `VectorNDd::~VectorNDd`; a move hands it over. |
+
+## vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules
+
+### `CubatureRule.RuleTable` (CubatureRule.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+
+### `CubatureRule` (CubatureRule.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
+
+## vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables
+
+### `LookUpTableTrigonometric` (LookUpTableTrigonometric.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `finecosine` | BORROW | `&` / `&mut` | place inside the static table `finesine`; never deleted. |
+
+## vsdk/toolkit/mathCore/symbolicAlgebra
+
+### `AlgebraicExpression` (AlgebraicExpression.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `root` | OWN | value or `Box` | deleted in the destructor, and in `setExpression` when it is replaced. |
+
+### `_AlgebraicExpressionBinaryOperatorNode` (_AlgebraicExpressionBinaryOperatorNode.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
+| `leftOperand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionBinaryOperatorNode::setLeftOperand`, `_AlgebraicExpressionBinaryOperatorNode::~_AlgebraicExpressionBinaryOperatorNode`. |
+| `rightOperand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionBinaryOperatorNode::setRightOperand`, `_AlgebraicExpressionBinaryOperatorNode::~_AlgebraicExpressionBinaryOperatorNode`. |
+
+### `_AlgebraicExpressionUnaryOperatorNode` (_AlgebraicExpressionUnaryOperatorNode.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
+| `operand` | OWN | value or `Box` | deleted in `_AlgebraicExpressionUnaryOperatorNode::setOperand`, `_AlgebraicExpressionUnaryOperatorNode::~_AlgebraicExpressionUnaryOperatorNode`. |
+
+### `_AlgebraicExpressionVariableNode` (_AlgebraicExpressionVariableNode.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `parentRef` | BORROW | `&` / `&mut` | expression that owns the tree of this node, and outlives it; never deleted here. |
+
 ## vsdk/toolkit/media/crt
 
 ### `BeamDraw` (BeamDraw.h)
@@ -2808,28 +2830,6 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `sourceRef` | BORROW | `&` / `&mut` | source of the caller; must live until `close`; null when closed; never deleted here. |
-
-## vsdk/toolkit/numericalAnalysis/cubatureRules
-
-### `CubatureRule.RuleTable` (CubatureRule.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-
-### `CubatureRule` (CubatureRule.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `descriptionRef` | BORROW | `&` / `&mut` | string constant; never deleted. |
-
-## vsdk/toolkit/numericalAnalysis/lookUpTables
-
-### `LookUpTableTrigonometric` (LookUpTableTrigonometric.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `finecosine` | BORROW | `&` / `&mut` | place inside the static table `finesine`; never deleted. |
 
 ## vsdk/toolkit/physics/doom
 

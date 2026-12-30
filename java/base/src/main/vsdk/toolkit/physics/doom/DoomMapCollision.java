@@ -2,13 +2,13 @@ package vsdk.toolkit.physics.doom;
 
 import java.util.ArrayList;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomDirectedLine;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
@@ -18,8 +18,8 @@ import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomPlanarGeometry;
-import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
+import vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPoint;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
 
 /**
 The walls of a map that stop a body, as the Doom engine clips the moves of

@@ -1,7 +1,7 @@
 import type { ArrayAllocator } from "../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../common/memoryManagement/HeapArrayAllocator.js";
 import { MediaEntity } from "../MediaEntity.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { RGBImageUncompressed } from "./RGBImageUncompressed.js";
 import { RGBAImageUncompressed } from "./RGBAImageUncompressed.js";
 import { IndexedColorImageUncompressed } from "./IndexedColorImageUncompressed.js";

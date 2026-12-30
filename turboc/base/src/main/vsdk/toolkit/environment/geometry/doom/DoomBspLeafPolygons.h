@@ -2,8 +2,8 @@
 #define __DOOM_BSP_LEAF_POLYGONS__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 
 /**

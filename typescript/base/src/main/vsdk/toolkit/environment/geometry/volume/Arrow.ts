@@ -2,8 +2,8 @@ import { PolyhedralBoundedSolidEulerConstructions } from "./polyhedralBoundedSol
 import { VSDK } from "../../../common/VSDK.js";
 import type { GeometryBounds } from "../element/GeometryBounds.js";
 import { Ray } from "../element/Ray.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { RayHit } from "../element/RayHit.js";
 import type { PolyhedralBoundedSolid } from "./polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { Cone } from "./Cone.js";

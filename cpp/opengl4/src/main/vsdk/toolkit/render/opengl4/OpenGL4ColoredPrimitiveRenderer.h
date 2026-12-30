@@ -2,7 +2,7 @@
 #define __OPEN_GL_4_COLORED_PRIMITIVE_RENDERER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 /**
 Draws batches of primitives (triangles, triangle strips and fans, lines,

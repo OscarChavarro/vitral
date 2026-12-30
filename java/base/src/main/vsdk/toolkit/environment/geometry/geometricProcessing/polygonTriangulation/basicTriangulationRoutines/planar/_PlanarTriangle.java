@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /** Triangle of the plane, with its three corners in order. */
 public class _PlanarTriangle {

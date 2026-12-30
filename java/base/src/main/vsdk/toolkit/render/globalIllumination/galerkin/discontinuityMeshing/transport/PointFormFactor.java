@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.transport;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Analytic, unoccluded form factor from a point with a normal to a triangle

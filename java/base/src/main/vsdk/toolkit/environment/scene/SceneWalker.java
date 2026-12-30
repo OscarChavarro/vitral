@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 The one who walks in a scene, one tic at a time: it moves with the commands of the tics (WalkCommand) by the rules

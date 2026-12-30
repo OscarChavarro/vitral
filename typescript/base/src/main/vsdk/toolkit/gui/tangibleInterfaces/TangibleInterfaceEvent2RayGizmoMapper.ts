@@ -1,6 +1,6 @@
 import { VSDK } from "../../common/VSDK.js";
-import { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Quaterniond } from "../../mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import { RayGizmo } from "../gizmo/RayGizmo.js";

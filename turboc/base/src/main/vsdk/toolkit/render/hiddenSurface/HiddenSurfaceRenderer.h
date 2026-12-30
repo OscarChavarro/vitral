@@ -15,9 +15,9 @@
 #include "java/util/ArrayList.h"
 #include "java/util/TreeMap.h"
 #include "vsdk/toolkit/common/Entity.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/render/RenderingElement.h"
 class Camera;

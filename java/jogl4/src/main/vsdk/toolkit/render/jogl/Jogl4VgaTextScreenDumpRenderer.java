@@ -4,7 +4,7 @@ package vsdk.toolkit.render.jogl;
 import com.jogamp.opengl.GL4;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.font.VgaFont;
 import vsdk.toolkit.render.raster.VgaTextScreenDump;

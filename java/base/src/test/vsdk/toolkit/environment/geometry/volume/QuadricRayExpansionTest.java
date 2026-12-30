@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.volume;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;

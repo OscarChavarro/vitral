@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.geometry.element;
 
 import java.util.Arrays;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 What the ray test of a `PlanarFace` reads, for many faces, in one contiguous

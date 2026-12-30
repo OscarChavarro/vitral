@@ -1,8 +1,8 @@
 package vsdk.toolkit.io.geometry.vrml;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
 import static org.assertj.core.api.Assertions.assertThat;

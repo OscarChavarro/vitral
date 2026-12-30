@@ -17,7 +17,7 @@
 #ifndef CGAL_DELAUNAY_MESH_CRITERIA_2_H
 #define CGAL_DELAUNAY_MESH_CRITERIA_2_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
  * Bound for the shape of the faces, as the squared sine of their smallest angle. It is 1 / (4 B^2)

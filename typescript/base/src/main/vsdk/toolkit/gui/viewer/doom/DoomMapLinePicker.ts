@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../../environment/camera/CameraRaySampler.js";
 import type { DoomMapLineFrame } from "../../../environment/geometry/doom/DoomMapLineFrame.js";

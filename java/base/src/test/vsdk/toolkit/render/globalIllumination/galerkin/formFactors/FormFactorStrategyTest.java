@@ -3,7 +3,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.formFactors;
 import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinSolver;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinBasisType;

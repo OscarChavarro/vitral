@@ -4,8 +4,8 @@
 
 #include "java/lang/Double.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.h"
-#include "vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionException.h"
+#include "vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpression.h"
+#include "vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpressionException.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 
 int main(int argc, char** argv)
@@ -49,7 +49,7 @@ int main(int argc, char** argv)
     catch ( const AlgebraicExpressionException& e ) {
         // Same text as the Java version prints for the exception
         std::printf("Error processing regular expression."
-                    "vsdk.toolkit.common.symbolicAlgebra.AlgebraicExpressionException: %s\n",
+                    "vsdk.toolkit.mathCore.symbolicAlgebra.AlgebraicExpressionException: %s\n",
                     e.getMessage().c_str());
     }
     return 0;

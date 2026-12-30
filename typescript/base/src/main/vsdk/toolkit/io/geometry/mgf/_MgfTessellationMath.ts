@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 export class _MgfTessellationMath {
     public static readonly MGF_PV_SIZE = 24;

@@ -3,9 +3,9 @@ package vsdk.toolkit.render.raytracing;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.light.AmbientLight;

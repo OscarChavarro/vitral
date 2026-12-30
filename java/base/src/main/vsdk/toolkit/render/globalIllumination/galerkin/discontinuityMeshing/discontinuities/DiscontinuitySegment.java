@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 A discontinuity segment on a patch, in the frame of the patch

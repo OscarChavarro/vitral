@@ -3,10 +3,10 @@ package vsdk.toolkit.media.solidTexture.procedural;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.SolidTextureStatistics;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableChecksum16;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableSine;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.SolidTextureStatistics;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableChecksum16;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableSine;
 
 public final class ProceduralNoise
 {

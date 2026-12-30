@@ -1,7 +1,7 @@
 #ifndef __OPEN_GL_OFFLINE_SPHERE_RENDERER__
 #define __OPEN_GL_OFFLINE_SPHERE_RENDERER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class RGBImageUncompressed;
 class ShadersModel;
 

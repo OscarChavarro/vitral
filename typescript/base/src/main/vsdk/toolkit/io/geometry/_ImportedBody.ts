@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { Geometry } from "../../environment/geometry/Geometry.js";
 import { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";

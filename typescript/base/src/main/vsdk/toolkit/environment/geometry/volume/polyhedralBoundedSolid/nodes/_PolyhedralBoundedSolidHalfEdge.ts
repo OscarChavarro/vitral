@@ -4,7 +4,7 @@
 
 import { FundamentalEntity } from "../../../../../common/FundamentalEntity.js";
 import type { ArrayLinkable } from "../../../../../common/dataStructures/ArrayLinkable.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "../PolyhedralBoundedSolid.js";
 import type { _PolyhedralBoundedSolidEdge } from "./_PolyhedralBoundedSolidEdge.js";
 import type { _PolyhedralBoundedSolidLoop } from "./_PolyhedralBoundedSolidLoop.js";

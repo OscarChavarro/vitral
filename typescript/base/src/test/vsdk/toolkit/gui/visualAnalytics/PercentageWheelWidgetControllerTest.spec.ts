@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { MouseEvent } from "vsdk/toolkit/gui/MouseEvent.js";
 import { PercentageWheelWidget } from "vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.js";

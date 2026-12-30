@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/gui/media/MediaPlayerBarTest.java
 import { describe, it } from "vitest";
 import { expectEq, expectGe, expectGt, expectLt, expectTrue, expectFalse } from "../../GTestAssertions.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { MediaPlayerBar } from "vsdk/toolkit/gui/media/MediaPlayerBar.js";
 
 /**

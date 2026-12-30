@@ -2,7 +2,7 @@
 #define __IMPLICIT_SOLID__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 class PolyhedralBoundedSolid;
 

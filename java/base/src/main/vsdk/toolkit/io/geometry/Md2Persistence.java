@@ -5,8 +5,8 @@ import java.io.File;
 import java.io.IOException;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.io.FilePersistenceElement;

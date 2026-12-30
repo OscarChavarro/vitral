@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

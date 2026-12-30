@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.render.RenderingElement;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.Camera;
 import vsdk.toolkit.environment.Material;
 import vsdk.toolkit.gui.AndroidSystem;

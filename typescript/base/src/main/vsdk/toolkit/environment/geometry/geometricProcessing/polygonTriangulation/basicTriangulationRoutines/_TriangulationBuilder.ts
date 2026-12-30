@@ -1,6 +1,6 @@
 import { Math } from "../../../../../../../java/lang/Math.js";
 import { TreeMap } from "../../../../../../../java/util/TreeMap.js";
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
 import { PolygonTriangulation } from "../PolygonTriangulation.js";
 import type { TriangulationConstraints } from "../TriangulationConstraints.js";

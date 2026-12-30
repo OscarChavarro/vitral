@@ -4,7 +4,7 @@ import java.io.Serial;
 import java.util.ArrayList;
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 A vertex is a basic data pack for tipically used operations in computer

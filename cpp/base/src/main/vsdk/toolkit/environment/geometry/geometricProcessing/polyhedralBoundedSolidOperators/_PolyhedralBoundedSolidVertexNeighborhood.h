@@ -6,7 +6,7 @@
 #define ___POLYHEDRAL_BOUNDED_SOLID_VERTEX_NEIGHBORHOOD__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidSectorClassification.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"

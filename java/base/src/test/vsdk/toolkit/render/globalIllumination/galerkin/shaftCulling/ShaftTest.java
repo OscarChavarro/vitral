@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 
 import static vsdk.toolkit.GTestAssertions.expectAnyThrow;

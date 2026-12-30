@@ -2,7 +2,7 @@
 #define __VITRAL_OPEN_GL_1_CAMERA_RENDERER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Camera;
 

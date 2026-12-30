@@ -20,7 +20,7 @@
 //     refinement meshing". Computational Geometry 38(1-2), 2007, pp. 100-110.
 
 import { ArrayDeque } from "../../../../../../../../java/util/ArrayDeque.js";
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../_ConstrainedMesh.js";
 import type { _DelaunayMeshFaceBase2 } from "../constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import type { _DelaunayMeshVertexBase2 } from "../constrainedDelaunay/_DelaunayMeshVertexBase2.js";

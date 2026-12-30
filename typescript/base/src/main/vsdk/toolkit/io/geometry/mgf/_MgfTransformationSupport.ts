@@ -1,5 +1,5 @@
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { MgfError } from "./MgfError.js";
 import { _MgfEntity } from "./_MgfEntity.js";

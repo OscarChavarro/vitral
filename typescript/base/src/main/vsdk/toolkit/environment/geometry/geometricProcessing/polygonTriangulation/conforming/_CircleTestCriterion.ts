@@ -19,7 +19,7 @@
 //     Transactions on Graphics 4(2), 1985, pp. 74-123.
 
 import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js";
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import type { _DelaunayMeshVertexBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshVertexBase2.js";

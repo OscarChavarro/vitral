@@ -6,7 +6,7 @@
 #ifndef __INTERVAL_FIELD__
 #define __INTERVAL_FIELD__
 
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/geometry/element/LipschitzField.h"
 
 /**

@@ -1,7 +1,7 @@
 #ifndef __BOUNDING_VOLUME_HIERARCHY__
 #define __BOUNDING_VOLUME_HIERARCHY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/PreRayHitElement.h"
 
 class AxisAlignedBoundingBox;

@@ -8,7 +8,7 @@
 #include "model/PushConstantRay.h"
 #include "model/RaytracingSettings.h"
 #include "model/Scene.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 #include "vsdk/toolkit/render/vulkan14/descriptorSets/VulkanDescriptorSetBindings.h"
 #include "vsdk/toolkit/render/vulkan14/rayTracing/VulkanRaytracingBuilderKhr.h"
 #include "vsdk/toolkit/render/vulkan14/rayTracing/VulkanShaderBindingTable.h"

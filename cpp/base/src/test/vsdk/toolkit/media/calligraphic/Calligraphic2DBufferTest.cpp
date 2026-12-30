@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "vsdk/toolkit/common/Owned.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 
 static void expectLine(const Calligraphic2DBuffer &buffer, int i, const Vector3Dd &first, const Vector3Dd &second)

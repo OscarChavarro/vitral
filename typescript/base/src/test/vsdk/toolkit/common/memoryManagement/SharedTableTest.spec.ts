@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
 import { IllegalStateException } from "java/lang/IllegalStateException.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { HeapArrayAllocator } from "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.js";
 import { SharedArrayAllocator } from "vsdk/toolkit/common/memoryManagement/SharedArrayAllocator.js";
 import { SharedRegion } from "vsdk/toolkit/common/memoryManagement/SharedRegion.js";

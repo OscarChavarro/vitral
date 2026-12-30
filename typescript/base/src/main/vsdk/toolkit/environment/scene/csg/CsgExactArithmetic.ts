@@ -1,6 +1,6 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 
 /**
 Exact comparisons of finite binary64 expressions using dyadic integer limbs.

@@ -1,7 +1,7 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PlanarFace } from "./PlanarFace.js";
 import { PlanarFaceParametrization } from "./PlanarFaceParametrization.js";
 

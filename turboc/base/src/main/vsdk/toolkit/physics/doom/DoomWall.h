@@ -1,8 +1,8 @@
 #ifndef __VSDK_DOOM_WALL__
 #define __VSDK_DOOM_WALL__
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomDirectedLine.h"
 
 /**

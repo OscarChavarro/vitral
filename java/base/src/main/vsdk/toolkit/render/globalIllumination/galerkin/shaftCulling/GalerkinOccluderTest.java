@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.environment.geometry.element.Ray;

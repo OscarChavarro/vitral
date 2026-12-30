@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/volume/BoxConeContainmentTest.java
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "vsdk/toolkit/environment/geometry/Geometry.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
 import { Cone } from "vsdk/toolkit/environment/geometry/volume/Cone.js";

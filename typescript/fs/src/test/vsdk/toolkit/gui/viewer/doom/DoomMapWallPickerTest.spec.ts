@@ -1,7 +1,7 @@
 // Translation of java/base/src/test/vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest.java
 import { describe, it, type TestContext } from "vitest";
-import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Di";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { DoomMap } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomMap";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { Ray } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Ray";

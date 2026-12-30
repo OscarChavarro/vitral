@@ -3,7 +3,7 @@ package vsdk.toolkit.render.jogl;
 // JOGL classes
 import com.jogamp.opengl.GL2;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.render.MatrixAxesPainter;
 import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;

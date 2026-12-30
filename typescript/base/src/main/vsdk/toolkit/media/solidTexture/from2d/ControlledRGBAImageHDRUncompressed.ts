@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { IndexedColorImageHDRUncompressed } from "../../image/IndexedColorImageHDRUncompressed.js";
 import { RGBAImageHDRUncompressed } from "../../image/RGBAImageHDRUncompressed.js";
 import {

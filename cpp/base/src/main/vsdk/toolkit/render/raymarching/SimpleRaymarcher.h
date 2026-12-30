@@ -8,8 +8,8 @@
 #define __SIMPLE_RAYMARCHER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/statistics/RaymarchingStatistics.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaymarchingStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/raymarching/RaymarchingConfiguration.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 

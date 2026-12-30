@@ -15,7 +15,7 @@ import { FileOption } from "vsdk/toolkit/common/commandLineOptions/FileOption.js
 import { FlagOption } from "vsdk/toolkit/common/commandLineOptions/FlagOption.js";
 import { IntegerOption } from "vsdk/toolkit/common/commandLineOptions/IntegerOption.js";
 import { Vector2DdOption } from "vsdk/toolkit/common/commandLineOptions/Vector2DdOption.js";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
 import { SampleGeneralOptions, SampleProgram, SampleWindowOptions } from "./CommandLineSampleOptions.js";
 
 /**

@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.GeometryContainment;
 import vsdk.toolkit.environment.scene.SimpleBody;

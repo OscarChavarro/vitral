@@ -11,7 +11,7 @@ import android.opengl.GLES20;
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.Light;
 
 public class AndroidGLES20LightRenderer extends AndroidGLES20Renderer

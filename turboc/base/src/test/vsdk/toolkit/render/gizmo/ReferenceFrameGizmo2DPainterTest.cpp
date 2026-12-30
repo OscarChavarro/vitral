@@ -3,7 +3,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 #include "vsdk/toolkit/render/gizmo/ReferenceFrameGizmo2DPainter.h"
 #include "vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.h"

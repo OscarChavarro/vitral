@@ -12,10 +12,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -247,11 +247,11 @@ class EntityTest
             "char:letter",
             "short:level",
             "java.lang.String:name",
-            "vsdk.toolkit.common.linealAlgebra.Vector2Dd:uv",
-            "vsdk.toolkit.common.linealAlgebra.Vector3Dd:position",
-            "vsdk.toolkit.common.linealAlgebra.Vector4Dd:plane",
+            "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd:uv",
+            "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd:position",
+            "vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd:plane",
             "vsdk.toolkit.common.color.ColorRgb:diffuse",
-            "vsdk.toolkit.common.linealAlgebra.Matrix4x4d:rotation");
+            "vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d:rotation");
     }
 
     @Test

@@ -3,7 +3,7 @@ package vsdk.toolkit.render.gizmo;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.gizmo.GizmoVertexArrayBuilder;
 
 /**

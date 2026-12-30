@@ -2,7 +2,7 @@
 #define __DOOM_MAP_LINE_PAINTER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.h"
 
 class Camera;

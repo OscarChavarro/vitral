@@ -1,8 +1,8 @@
 #ifndef __MARKER__
 #define __MARKER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
 
 struct Marker {
     int id = -1;

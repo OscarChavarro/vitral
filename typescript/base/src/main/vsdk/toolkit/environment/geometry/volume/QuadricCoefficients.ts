@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { QuadricSurface } from "./QuadricSurface.js";
 
 // The ten coefficients of a QuadricSurface by value, for tables that are read

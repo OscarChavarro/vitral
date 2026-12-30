@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing;
 
 import java.util.HashSet;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.curve.Curve;
 import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;

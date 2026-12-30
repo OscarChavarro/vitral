@@ -2,7 +2,7 @@
 #define __DOOM_EXAMPLE_DOOM_MAP_LINE_SEGMENT_VIEWER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"

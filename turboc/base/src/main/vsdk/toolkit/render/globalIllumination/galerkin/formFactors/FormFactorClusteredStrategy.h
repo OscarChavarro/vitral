@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinRayExclusions.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/Interaction.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShadowCache.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.h"

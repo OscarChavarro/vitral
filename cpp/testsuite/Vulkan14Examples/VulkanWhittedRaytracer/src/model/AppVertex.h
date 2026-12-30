@@ -1,8 +1,8 @@
 #ifndef __APP_VERTEX__
 #define __APP_VERTEX__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 
 class AppVertex {
   public:

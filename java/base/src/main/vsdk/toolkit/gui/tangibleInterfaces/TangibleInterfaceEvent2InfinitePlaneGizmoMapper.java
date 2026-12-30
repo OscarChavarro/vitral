@@ -1,7 +1,7 @@
 package vsdk.toolkit.gui.tangibleInterfaces;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.gui.gizmo.InfinitePlaneGizmo;
 

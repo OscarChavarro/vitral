@@ -34,7 +34,7 @@ import render.JoglPolygonClippingRenderer;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.camera.CameraControllerOrbiter;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.gui.AwtSystem;

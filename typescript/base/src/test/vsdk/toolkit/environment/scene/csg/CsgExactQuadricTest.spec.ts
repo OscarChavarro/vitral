@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { expectDoubleEq, expectFalse, expectTrue } from "../../../GTestAssertions.js";
 import { CsgExactQuadric } from "vsdk/toolkit/environment/scene/csg/CsgExactQuadric.js";
 import { Double } from "java/lang/Double.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 
 describe("CsgExactQuadricTest", () => {
     it("IndependentRationalHomogeneousTransforms", () => {

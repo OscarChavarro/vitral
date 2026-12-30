@@ -1,5 +1,5 @@
 import { Math } from "../../../../../../../java/lang/Math.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _BoundaryEdge } from "./_BoundaryEdge.js";
 import type { _InteriorConstraints } from "./_InteriorConstraints.js";
 import { _ConstrainedDelaunayTriangulation2 } from "./constrainedDelaunay/_ConstrainedDelaunayTriangulation2.js";

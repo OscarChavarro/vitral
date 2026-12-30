@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.linking;
 
 import java.util.ArrayList;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureRule;
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinVisibilityQuery;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.solver.WorkerScratch;

@@ -6,7 +6,7 @@ import type { GalerkinCandidateList } from "../shaftCulling/GalerkinCandidateLis
 import { GalerkinOccluderTest } from "../shaftCulling/GalerkinOccluderTest.js";
 import type { GalerkinRayExclusions } from "../shaftCulling/GalerkinRayExclusions.js";
 import type { ShadowCache } from "../shaftCulling/ShadowCache.js";
-import type { CubatureRule } from "../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import type { CubatureRule } from "../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 
 export class FormFactorClusteredStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes

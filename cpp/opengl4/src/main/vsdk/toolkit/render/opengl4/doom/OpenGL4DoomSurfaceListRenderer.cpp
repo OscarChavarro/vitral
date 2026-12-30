@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/render/opengl4/doom/OpenGL4DoomSurfaceListRenderer.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"

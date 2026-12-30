@@ -2,7 +2,7 @@
 import { describe, it } from "vitest";
 import { expectEq, expectGt, expectLt, expectNe, expectNear, expectTrue } from "../GTestAssertions.js";
 import { TessellationMeshCheck } from "./TessellationMeshCheck.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { GeometryBounds } from "vsdk/toolkit/environment/geometry/element/GeometryBounds.js";
 import { BlobComponent } from "vsdk/toolkit/environment/geometry/volume/BlobComponent.js";
 import { BlobSolid } from "vsdk/toolkit/environment/geometry/volume/BlobSolid.js";

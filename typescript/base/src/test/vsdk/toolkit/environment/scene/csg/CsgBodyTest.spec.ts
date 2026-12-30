@@ -14,7 +14,7 @@ import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/R
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("CsgBodyTest", () => {
     it("DifferenceHitsCarryLeafNormalsMaterialsAndPlacement", () => {

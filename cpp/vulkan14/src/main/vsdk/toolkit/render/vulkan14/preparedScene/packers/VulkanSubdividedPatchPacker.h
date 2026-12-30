@@ -2,7 +2,7 @@
 #define __VULKAN_SUBDIVIDED_PATCH_PACKER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryPacker.h"
 
 class SubdividedBezierPatch;

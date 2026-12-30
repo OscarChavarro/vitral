@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchyTest.cpp
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { AabbBinHierarchy } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AabbBinHierarchy.js";
 import { AxisAlignedBoundingBox } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import { RaySlabReciprocals } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.js";

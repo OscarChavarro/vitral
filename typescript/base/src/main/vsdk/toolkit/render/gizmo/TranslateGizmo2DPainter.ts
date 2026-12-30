@@ -1,8 +1,8 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { VSDK } from "../../common/VSDK.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { Arrow } from "../../environment/geometry/volume/Arrow.js";
 import { ReferenceFrameGizmo } from "../../gui/gizmo/ReferenceFrameGizmo.js";

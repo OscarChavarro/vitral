@@ -4,7 +4,7 @@ package vsdk.toolkit.render.androidgles10;
 import android.opengl.GLES10;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 public class AndroidGLES10MatrixRenderer extends AndroidGLES10Renderer {
 

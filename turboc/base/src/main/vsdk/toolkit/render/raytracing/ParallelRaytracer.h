@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 

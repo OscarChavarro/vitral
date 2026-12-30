@@ -7,7 +7,7 @@
 #ifndef __VOXEL_CELL_SURFACE__
 #define __VOXEL_CELL_SURFACE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 The surface inside a cell of a grid of signed distances: the zeros of the

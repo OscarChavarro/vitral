@@ -1,6 +1,6 @@
 package vsdk.toolkit.media.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.media.image.RGBImageUncompressed;

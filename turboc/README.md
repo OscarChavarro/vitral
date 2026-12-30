@@ -843,8 +843,8 @@ callbacks, exceptions and runtime type information use the Java-like layer in
 
 #### Numerical analysis: cubature rules and low-discrepancy sequences
 
-`vsdk/toolkit/numericalAnalysis/cubatureRules` and
-`vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences` give the same
+`vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules` and
+`vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences` give the same
 doubles as the cpp port on IEEE double hosts with SSE math (the unit tests
 check the cpp characterization hashes, also with `g++ -m32 -msse2
 -mfpmath=sse`). Accepted deviations from the cpp port:
@@ -877,8 +877,8 @@ check the cpp characterization hashes, also with `g++ -m32 -msse2
 
 #### Numerical analysis: pseudo-random numbers and stratified sampling
 
-`vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration` (`Rand48`,
-`SplitMix64Sequence`) and `vsdk/toolkit/numericalAnalysis/monteCarlo`
+`vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration` (`Rand48`,
+`SplitMix64Sequence`) and `vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo`
 (`StratifiedSampling2D`) give the same bits as the cpp port, and `Rand48`
 the same as the GNU C library, without any 64-bit integer:
 

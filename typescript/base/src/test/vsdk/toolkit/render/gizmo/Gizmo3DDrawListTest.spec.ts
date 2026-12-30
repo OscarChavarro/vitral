@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/Gizmo3DDrawListTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Gizmo3DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.js";
 
 /**

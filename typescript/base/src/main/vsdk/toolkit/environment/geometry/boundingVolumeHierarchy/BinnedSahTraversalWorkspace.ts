@@ -1,4 +1,4 @@
-import type { RaytraceCounters } from "../../../common/statistics/RaytraceCounters.js";
+import type { RaytraceCounters } from "../../../mathCore/statistics/RaytraceCounters.js";
 import type { Ray } from "../element/Ray.js";
 import { BinnedSahHierarchy } from "./BinnedSahHierarchy.js";
 import type { BinnedSahInstanceHierarchy } from "./BinnedSahInstanceHierarchy.js";

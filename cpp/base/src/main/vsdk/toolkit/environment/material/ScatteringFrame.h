@@ -8,7 +8,7 @@
 #define __SCATTERING_FRAME__
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Double precision vector arithmetic of the Phong scattering model, written

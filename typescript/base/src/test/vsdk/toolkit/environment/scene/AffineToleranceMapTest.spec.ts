@@ -4,8 +4,8 @@ import { expectDoubleEq, expectEq, expectGt, expectLe } from "../../GTestAsserti
 import { AffinePlacementStatus } from "vsdk/toolkit/environment/scene/AffinePlacementStatus.js";
 import { AffineToleranceMap } from "vsdk/toolkit/environment/scene/AffineToleranceMap.js";
 import { Math as JavaMath } from "java/lang/Math.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("AffineToleranceMapTest", () => {
     it("EnclosesInverseImagesAndDoesNotMutateOnFailure", () => {

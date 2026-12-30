@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/viewport/ViewportDecorationPainterTest.java
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { ViewportSet } from "vsdk/toolkit/gui/viewport/ViewportSet.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";

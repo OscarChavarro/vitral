@@ -5,8 +5,8 @@ class Camera;
 class RayGizmo;
 class TangibleInterfaceEvent;
 
-#include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class TangibleInterfaceEvent2RayGizmoMapper {
 private:

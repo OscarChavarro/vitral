@@ -1,6 +1,6 @@
 package vsdk.toolkit.common.dataStructures;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 
 /** A three-dimensional tree. Radius and distances are squared distances. */

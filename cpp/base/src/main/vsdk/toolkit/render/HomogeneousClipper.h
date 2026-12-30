@@ -2,7 +2,7 @@
 #define __HOMOGENEOUS_CLIPPER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.h"
 
 /**
 Clipping stage of the viewing pipeline [FOLE1992].6.5: clips points,

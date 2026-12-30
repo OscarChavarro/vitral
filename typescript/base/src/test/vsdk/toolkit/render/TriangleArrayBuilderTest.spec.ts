@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/TriangleArrayBuilderTest.java
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { TriangleArrayBuilder } from "vsdk/toolkit/render/TriangleArrayBuilder.js";
 
 /**

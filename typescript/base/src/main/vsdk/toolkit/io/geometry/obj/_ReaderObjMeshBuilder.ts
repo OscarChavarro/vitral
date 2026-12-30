@@ -1,6 +1,6 @@
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Triangle } from "../../../environment/geometry/element/Triangle.js";
 import { Vertex } from "../../../environment/geometry/element/Vertex.js";
 import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";

@@ -1,13 +1,13 @@
 #ifndef __GALERKIN_STATE__
 #define __GALERKIN_STATE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureFamily.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinBasisType.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinClusteringStrategy.h"
@@ -24,7 +24,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinCandidateList.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/FormFactorWorkspace.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinDirectPotentials.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.h"
 

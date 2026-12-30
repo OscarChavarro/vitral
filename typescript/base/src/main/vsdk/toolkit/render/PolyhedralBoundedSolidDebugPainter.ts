@@ -4,7 +4,7 @@
 
 import { ColorRgb } from "../common/color/ColorRgb.js";
 import { VSDK } from "../common/VSDK.js";
-import type { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../environment/camera/Camera.js";
 import { _PolyhedralBoundedSolidFaceValidator } from "../environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidator.js";
 import type { InfinitePlane } from "../environment/geometry/surface/InfinitePlane.js";

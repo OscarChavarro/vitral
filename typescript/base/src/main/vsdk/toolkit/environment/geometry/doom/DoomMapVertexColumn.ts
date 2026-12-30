@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import type { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 import { DoomMap } from "./DoomMap.js";
 
 /**

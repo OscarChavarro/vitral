@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspLeafPolygons } from "./DoomBspLeafPolygons.js";
 import type { DoomMap } from "./DoomMap.js";
 import { DoomMapLineFrame } from "./DoomMapLineFrame.js";

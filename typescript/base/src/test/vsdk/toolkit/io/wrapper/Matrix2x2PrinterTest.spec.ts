@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
 import { PrintStream } from "java/io/PrintStream.js";
-import { Matrix2x2 } from "vsdk/toolkit/common/linealAlgebra/Matrix2x2.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix2x2 } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Matrix2x2Printer } from "vsdk/toolkit/io/wrapper/Matrix2x2Printer.js";
 import { Vector3DPrinter } from "vsdk/toolkit/io/wrapper/Vector3DPrinter.js";
 

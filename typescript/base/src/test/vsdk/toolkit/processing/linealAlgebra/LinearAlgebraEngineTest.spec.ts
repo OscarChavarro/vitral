@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MatrixNxM } from "vsdk/toolkit/common/linealAlgebra/MatrixNxM.js";
-import { MatrixSingularException } from "vsdk/toolkit/common/linealAlgebra/exceptions/MatrixSingularException.js";
+import { MatrixNxM } from "vsdk/toolkit/mathCore/linealAlgebra/MatrixNxM.js";
+import { MatrixSingularException } from "vsdk/toolkit/mathCore/linealAlgebra/exceptions/MatrixSingularException.js";
 import { LinearAlgebraEngine } from "vsdk/toolkit/processing/linealAlgebra/LinearAlgebraEngine.js";
 import { ComputeStrategy } from "vsdk/toolkit/processing/linealAlgebra/StrategySelector.js";
 

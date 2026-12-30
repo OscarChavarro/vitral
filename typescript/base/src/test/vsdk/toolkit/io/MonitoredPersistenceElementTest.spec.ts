@@ -56,7 +56,7 @@ describe("MonitoredPersistenceElementTest", () => {
         // Action
         const header = input.startLabel("Header", "header");
         expect(input.readInt32LE()).toBe(0x01020304);
-        input.startLabel("vsdk.toolkit.common.linealAlgebra.Vector3Dd", "position");
+        input.startLabel("vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd", "position");
         expect(input.readUInt16BE()).toBe(0x1234);
         input.endLabel(header);
         input.endLabel(PersistenceLabel.NONE);
@@ -75,9 +75,9 @@ describe("MonitoredPersistenceElementTest", () => {
         expect(events.map(describeEvent)).toEqual([
             "0 LABEL_START NONE NOT_APPLICABLE 0+0 label=0/-1 Header:header",
             "1 READ INT32 LITTLE_ENDIAN 0+4 value=16909060 label=-1/0",
-            "2 LABEL_START NONE NOT_APPLICABLE 4+0 label=1/0 vsdk.toolkit.common.linealAlgebra.Vector3Dd:position",
+            "2 LABEL_START NONE NOT_APPLICABLE 4+0 label=1/0 vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd:position",
             "3 READ UINT16 BIG_ENDIAN 4+2 value=4660 label=-1/1",
-            "4 LABEL_END NONE NOT_APPLICABLE 4+2 label=1/0 vsdk.toolkit.common.linealAlgebra.Vector3Dd:position " +
+            "4 LABEL_END NONE NOT_APPLICABLE 4+2 label=1/0 vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd:position " +
                 "error=implicitly closed",
             "5 LABEL_END NONE NOT_APPLICABLE 0+6 label=0/-1 Header:header",
             "6 READ FLOAT32 LITTLE_ENDIAN 6+4 value=1.5 label=-1/-1",

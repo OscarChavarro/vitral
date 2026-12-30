@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.raytracing;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public class SnellRefraction {
     /**

@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.sampling;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 What a stochastic raytracer records of each vertex of a path, whatever its

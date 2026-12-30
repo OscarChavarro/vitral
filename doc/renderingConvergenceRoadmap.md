@@ -173,8 +173,8 @@ The 306 files are:
 VK's subset is contained in POV's, and RPK's will be again after POV's next
 sync. VK and RPK share 306 files:
 RPK adds `CameraRaySampler`, `PhongMaterial`, `RendererConfiguration`,
-`RenderRayStatistics` and the 25 files of `numericalAnalysis/cubatureRules`
-and `numericalAnalysis/lowDiscrepancySequences`, among others; VK adds the scene package with the
+`RenderRayStatistics` and the 25 files of `mathCore/numericalAnalysis/cubatureRules`
+and `mathCore/numericalAnalysis/lowDiscrepancySequences`, among others; VK adds the scene package with the
 polyhedral solid operators (B-rep booleans) that `SimpleScene` pulls, the
 geometry readers and GUI classes. Geometry and acceleration structures are the
 thickest common layer, and the right place to invest first (§4).
@@ -219,12 +219,12 @@ These parts are single-sourced in VITRAL and used by more than one program:
 - `RendererConfiguration` for the display options both RPK and VITRAL have;
 - the solid texture noise;
 - the polynomial solvers;
-- the cubature rules (`numericalAnalysis/cubatureRules`: `CubatureRule`,
+- the cubature rules (`mathCore/numericalAnalysis/cubatureRules`: `CubatureRule`,
   `TriangleCubatureRule`, `QuadrilateralCubatureRule`, `BoxCubatureRule`),
   which Galerkin (form factors, element projections) and the basis of
   stochastic radiosity use;
 - the low-discrepancy sequences
-  (`numericalAnalysis/lowDiscrepancySequences`: `Halton`, `ScrambledHalton`,
+  (`mathCore/numericalAnalysis/lowDiscrepancySequences`: `Halton`, `ScrambledHalton`,
   `Sobol`, `Faure`, `Niederreiter31`, `Niederreiter63`), which stochastic
   Jacobi and the samplers of the Monte Carlo raytracers (`Sample4d`,
   `SamplerConfig`) use.
@@ -347,9 +347,9 @@ cpp/base/                         vitral_base: models, contracts, reference algo
   environment/geometry/accelerationStructure   (today boundingVolumeHierarchy + spatialIndex, §4)
   environment/material/...                     RadiometricMaterial and models (materialToVitralPlan)
   io/geometry/mgf                              MGF reader: MgfReader, its model and builder contract, _Mgf* helpers (§8)
-  numericalAnalysis/cubatureRules              cubature rules (from RPK, exists)
-  numericalAnalysis/lowDiscrepancySequences    quasi Monte Carlo sequences (from RPK, exists)
-  numericalAnalysis/monteCarlo                 drand48 and SplitMix64 sources, stratified sampling (from RPK, §6)
+  mathCore/numericalAnalysis/cubatureRules              cubature rules (from RPK, exists)
+  mathCore/numericalAnalysis/lowDiscrepancySequences    quasi Monte Carlo sequences (from RPK, exists)
+  mathCore/numericalAnalysis/monteCarlo                 drand48 and SplitMix64 sources, stratified sampling (from RPK, §6)
   render/rayQuery                              RayQueryBackend contract, ray / hit batch records,
                                                CPU backend over accelerationStructure (§5)
   render/raytracing                            Raytracer family core: driver, sampler, filter,
@@ -608,7 +608,7 @@ Integrator family (siblings):
   and emissive geometry, and in RPK they are still bound to `Patch` and
   `RadianceMethod`.
 - The quasi Monte Carlo sequences are in VITRAL already
-  (`numericalAnalysis/lowDiscrepancySequences`, §1.3). Two sampling pieces
+  (`mathCore/numericalAnalysis/lowDiscrepancySequences`, §1.3). Two sampling pieces
   are still in RPK:
   - the pseudo-random generator. The C++ and Turbo C++ ports call the C
     library's `drand48`, which Borland's library lacks; Java has
@@ -617,7 +617,7 @@ Integrator family (siblings):
     `Stochjacobi`, `Tracepath`, `SeedConfig`, the photon map, the
     stochastic and bidirectional raytracers). RPK's golden parity depends on the exact sequence (scene 12 needed
     glibc's unseeded state). Move one portable `drand48` generator to
-    `numericalAnalysis/monteCarlo` in the four ports, bit-identical to glibc,
+    `mathCore/numericalAnalysis/monteCarlo` in the four ports, bit-identical to glibc,
     with an explicit state object (the parallel workers need their own);
   - `StratifiedSampling2D` (`raycasting/common`): jittered stratified
     sampling of the unit square, one sample per cell of an `nx` × `ny` grid
@@ -625,7 +625,7 @@ Integrator family (siblings):
     raytracer also uses it for the scattered directions and for next event
     estimation, and the bidirectional one for the pixel. It is a Monte Carlo
     variance reduction technique, not a low-discrepancy sequence, so it goes
-    to `numericalAnalysis/monteCarlo`, beside the generators, and it moves
+    to `mathCore/numericalAnalysis/monteCarlo`, beside the generators, and it moves
     with them: it draws from `drand48`, or in the parallel C++ and Java
     ports from a SplitMix64 hash of a per-pixel counter. Its uniform source
     becomes a parameter, with those two sources as implementations. The
@@ -678,7 +678,7 @@ This roadmap adds the destination and the consumer.
     bindings);
   - the batched visibility query (RPK `gpuPlan.md` G2), which is the §5
     contract;
-  - the cubature rules (done, `numericalAnalysis/cubatureRules`).
+  - the cubature rules (done, `mathCore/numericalAnalysis/cubatureRules`).
 - **Consumer contract:** a read-only `RadianceSolution` in base, with
   radiance at a face, surface coordinates and direction. It generalizes RPK
   `RadianceMethod::getRadiance` and is sampled from any camera (alignment
@@ -1009,7 +1009,7 @@ of step 10 until the RPK material work lands: both touch the same files.
 - RPK `designObjectives.md` still describes the pre-split layout (the
   engine in `cpp/base/src/main/vsdk`, `VoxelGrid`, `Statistics`), although
   the engine is in `rpkBase/` and those classes were replaced or moved. It
-  also lists `toolkit/numericalAnalysis` (quasi Monte Carlo) as an RPK
+  also lists `toolkit/mathCore/numericalAnalysis` (quasi Monte Carlo) as an RPK
   package, which is now VITRAL's.
 - RPK `doc/rpkMgfSeparationPlan.md` has two status notes that disagree.
   The note at the top says binary scene persistence is gone. The status

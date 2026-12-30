@@ -1,4 +1,4 @@
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { CsgOperandView } from "./CsgOperandView.js";
 
 // Borrowed identity and owned child-to-parent and inverse snapshots.

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.media.image.RGBAPixel;
 

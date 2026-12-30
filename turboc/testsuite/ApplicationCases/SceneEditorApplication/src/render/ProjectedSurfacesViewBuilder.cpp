@@ -11,7 +11,7 @@
 #include "java/util/ArrayList.txx"
 #include "model/Scene.h"
 #include "render/BrepExportCache.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"

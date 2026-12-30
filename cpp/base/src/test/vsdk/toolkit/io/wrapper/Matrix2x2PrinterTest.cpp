@@ -3,8 +3,8 @@
 #include <gtest/gtest.h>
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/PrintStream.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/wrapper/Matrix2x2Printer.h"
 #include "vsdk/toolkit/io/wrapper/Vector3DPrinter.h"
 

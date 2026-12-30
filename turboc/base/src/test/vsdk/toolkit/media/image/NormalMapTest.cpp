@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/image/NormalMap.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

@@ -2,7 +2,7 @@
 #define __RAY_QUERY_WORKSPACE__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/statistics/RaytraceCounters.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceCounters.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.h"

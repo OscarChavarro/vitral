@@ -1,7 +1,7 @@
 package model.history;
 
 import vsdk.toolkit.common.Entity;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
 /**

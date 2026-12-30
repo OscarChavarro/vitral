@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry;
 
-import vsdk.toolkit.common.statistics.RaytraceCounters;
+import vsdk.toolkit.mathCore.statistics.RaytraceCounters;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.GridTraversalWorkspace;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;

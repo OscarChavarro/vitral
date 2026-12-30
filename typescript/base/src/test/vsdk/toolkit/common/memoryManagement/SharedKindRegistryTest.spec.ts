@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { SharedKindRegistry } from "vsdk/toolkit/common/memoryManagement/SharedKindRegistry.js";
 
 class Patch {}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KDTree } from "vsdk/toolkit/common/dataStructures/KDTree.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 class Point {
     public constructor(public readonly position: Vector3Dd) {}

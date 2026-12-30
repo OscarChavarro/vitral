@@ -1,7 +1,7 @@
 #ifndef __SURFACE_SHADING_POINT__
 #define __SURFACE_SHADING_POINT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 What the directional functions of PhongMaterial read about the surface point

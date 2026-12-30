@@ -4,7 +4,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/gui/gizmo/RotateGizmo.h"
 #include "vsdk/toolkit/render/gizmo/RotateGizmo2DPainter.h"
 #include "vsdk/toolkit/render/gizmo/RotateGizmo3DPainter.h"

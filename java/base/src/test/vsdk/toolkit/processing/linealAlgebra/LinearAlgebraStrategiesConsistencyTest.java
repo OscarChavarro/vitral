@@ -6,7 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
 import { describe, it } from "vitest";
 import { expectDoubleEq } from "../../GTestAssertions.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial.js";
 import { PreparedSimpleScene } from "vsdk/toolkit/environment/scene/PreparedSimpleScene.js";

@@ -1,6 +1,6 @@
 import { ArrayList } from "java/util/ArrayList.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspLeaf } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeaf.js";
 import { DoomBspLineSegment } from "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";

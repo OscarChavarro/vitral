@@ -16,7 +16,7 @@ import { RayCrossingTestCollector } from "../element/RayCrossingTestCollector.js
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("SphereTest", () => {
     it("FirstHitCrossingsAndDetailUseSameParameter", () => {

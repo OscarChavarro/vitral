@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.scene.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;

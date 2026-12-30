@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.element;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 Point in face tests of a `PlanarFace`, on coordinates already projected along

@@ -2,11 +2,11 @@ package vsdk.toolkit.environment.scene.doom;
 
 import java.util.ArrayList;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafPolygons;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;

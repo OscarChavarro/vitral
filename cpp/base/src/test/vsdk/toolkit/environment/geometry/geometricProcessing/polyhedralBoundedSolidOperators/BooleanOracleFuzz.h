@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/Random.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidVolumeOracle.h"
 
 /**

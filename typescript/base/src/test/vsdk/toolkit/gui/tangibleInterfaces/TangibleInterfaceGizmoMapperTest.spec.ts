@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Quaterniond } from "vsdk/toolkit/common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Quaterniond } from "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { InfinitePlaneGizmo } from "vsdk/toolkit/gui/gizmo/InfinitePlaneGizmo.js";
 import { RayGizmo } from "vsdk/toolkit/gui/gizmo/RayGizmo.js";

@@ -10,7 +10,7 @@ import java.awt.geom.GeneralPath;
 import java.awt.geom.AffineTransform;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.io.geometry.FontReader;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
 import vsdk.toolkit.io.image.ImagePersistence;

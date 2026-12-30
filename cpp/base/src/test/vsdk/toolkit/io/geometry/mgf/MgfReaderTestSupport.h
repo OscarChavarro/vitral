@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"

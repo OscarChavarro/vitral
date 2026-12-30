@@ -24,9 +24,9 @@ while this context prepares their projected input.
 package vsdk.toolkit.render.raster.polygonScanConverter;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;
 import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;

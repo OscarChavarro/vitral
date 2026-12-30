@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
 Point in face tests of a `PlanarFace`, on coordinates already projected along

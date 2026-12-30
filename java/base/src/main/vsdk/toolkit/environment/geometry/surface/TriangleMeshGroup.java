@@ -5,11 +5,11 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.mathCore.statistics.RaytraceStatistics;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahHierarchy;

@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.volume.BlobComponent;
 import vsdk.toolkit.environment.geometry.volume.BlobSolid;

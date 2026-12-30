@@ -1,7 +1,7 @@
 import { ProcessingElement } from "./ProcessingElement.js";
 import { VSDK } from "../common/VSDK.js";
-import { Vector2Dd } from "../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import { Containment, containmentValue } from "./Containment.js";
 
 /**

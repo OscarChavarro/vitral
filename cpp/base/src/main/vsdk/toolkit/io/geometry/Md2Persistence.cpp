@@ -35,16 +35,16 @@ static const char* const STRING_TYPE = "java.lang.String";
 static const char* const STRINGS_TYPE = "java.lang.String[]";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR2D_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd";
 /// BORROW: string constant; never deleted.
 static const char* const VECTORS2D_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector2Dd[]";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd[]";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR3D_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd";
 /// BORROW: string constant; never deleted.
 static const char* const VECTORS3D_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector3Dd[]";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd[]";
 /// BORROW: string constant; never deleted.
 static const char* const INT_ARRAY_TYPE = "int[]";
 /// BORROW: string constant; never deleted.

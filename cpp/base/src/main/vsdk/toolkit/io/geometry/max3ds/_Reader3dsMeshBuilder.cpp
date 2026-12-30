@@ -13,16 +13,16 @@ static const char* const TRIANGLE_MESH_TYPE =
     "vsdk.toolkit.environment.geometry.surface.TriangleMesh";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR3_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR3_ARRAY_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector3Dd[]";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd[]";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR2_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd";
 /// BORROW: string constant; never deleted.
 static const char* const VECTOR2_ARRAY_TYPE =
-    "vsdk.toolkit.common.linealAlgebra.Vector2Dd[]";
+    "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd[]";
 /// BORROW: string constant; never deleted.
 static const char* const INT_ARRAY_TYPE = "int[]";
 /// BORROW: string constant; never deleted.

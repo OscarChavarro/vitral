@@ -1,5 +1,5 @@
-import { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Quaterniond } from "../../mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PresentationElement } from "../PresentationElement.js";
 
 /** A 6-DoF pose update emitted by a tangible-marker tracking service. */

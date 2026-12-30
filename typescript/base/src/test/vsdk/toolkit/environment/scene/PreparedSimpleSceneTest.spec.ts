@@ -2,8 +2,8 @@
 import { describe, it } from "vitest";
 import { expectEq, expectFalse, expectGt, expectNear, expectTrue } from "../../GTestAssertions.js";
 import { VSDK } from "vsdk/toolkit/common/VSDK.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { Geometry } from "vsdk/toolkit/environment/geometry/Geometry.js";
 import { RayQueryWorkspace } from "vsdk/toolkit/environment/geometry/RayQueryWorkspace.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";

@@ -2,7 +2,7 @@
 #define __INCRMNTL_SGMNT_INSRTR__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationSegment.h"
 /**
 Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).

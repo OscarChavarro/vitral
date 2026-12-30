@@ -1,6 +1,6 @@
 package vsdk.toolkit.common.commandLineOptions;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Three real numbers, with an optional range for every component

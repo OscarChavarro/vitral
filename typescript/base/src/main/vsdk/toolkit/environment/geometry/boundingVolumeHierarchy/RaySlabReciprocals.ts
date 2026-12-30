@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Reciprocals of a ray direction used by the slab test against axis aligned

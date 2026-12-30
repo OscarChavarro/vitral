@@ -1,6 +1,6 @@
 import { PrintStream } from "../../../../java/io/PrintStream.js";
 import { Double } from "../../../../java/lang/Double.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Prints the coordinates of a vector, separated by spaces, as

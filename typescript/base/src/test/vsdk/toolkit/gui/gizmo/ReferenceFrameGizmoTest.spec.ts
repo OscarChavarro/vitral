@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ReferenceFrameGizmo } from "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.js";
 import { ViewportElementScaler } from "vsdk/toolkit/gui/viewport/ViewportElementScaler.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";

@@ -1,6 +1,6 @@
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 
 bool CsgExactArithmetic::decompose(double value, unsigned long long& significand, int& exponent)

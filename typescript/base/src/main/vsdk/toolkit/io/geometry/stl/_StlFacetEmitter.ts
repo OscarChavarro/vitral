@@ -2,7 +2,7 @@ import type { OutputStream } from "../../../../../java/io/OutputStream.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Float } from "../../../../../java/lang/Float.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 
 /**

@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/volume/TubeTest.java
 import { describe, expect, it } from "vitest";
 import { expectNear } from "../../../GTestAssertions.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "vsdk/toolkit/environment/geometry/Geometry.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.js";

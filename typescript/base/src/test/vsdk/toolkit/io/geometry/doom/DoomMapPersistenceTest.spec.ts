@@ -1,6 +1,6 @@
 // Port of the tests of the BLOCKMAP of java/base/src/test/vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest.java
 import { describe, expect, it } from "vitest";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import { DoomMapPersistence } from "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.js";
 

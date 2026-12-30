@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.background;
 import java.io.Serial;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Df;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Df;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;

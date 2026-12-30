@@ -17,7 +17,7 @@ import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/G
 import { GeometryQueryWorkspace } from "vsdk/toolkit/environment/geometry/element/GeometryQueryWorkspace.js";
 import { GeometryWorkspaceTestWorker } from "./GeometryWorkspaceTestWorker.js";
 import { InfinitePlane } from "vsdk/toolkit/environment/geometry/surface/InfinitePlane.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayBoundary } from "vsdk/toolkit/environment/geometry/element/RayBoundary.js";
 import { RayCrossing } from "vsdk/toolkit/environment/geometry/element/RayCrossing.js";
@@ -34,7 +34,7 @@ import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/R
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { Torus } from "vsdk/toolkit/environment/geometry/volume/Torus.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("GeometryTest", () => {
     it("DistinguishesUnsupportedMissAndInvalidInput", () => {

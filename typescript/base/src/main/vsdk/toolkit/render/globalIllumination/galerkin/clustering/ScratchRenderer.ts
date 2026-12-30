@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState.js";
 import type { ScratchVisibilityBuffer } from "../hierarchicalModel/ScratchVisibilityWorkspace.js";

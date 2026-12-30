@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/background/SimpleBackground.h"
 
 TEST(SimpleBackgroundTest, given_aNewBackground_when_sampled_then_itIsBlack) {

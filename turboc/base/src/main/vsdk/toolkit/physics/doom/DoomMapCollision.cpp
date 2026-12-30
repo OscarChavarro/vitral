@@ -1,11 +1,11 @@
 #include <stdlib.h>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
 
 const long DoomMapCollision::MAP_BLOCK_SIZE = 1L << MAP_BLOCK_SHIFT;

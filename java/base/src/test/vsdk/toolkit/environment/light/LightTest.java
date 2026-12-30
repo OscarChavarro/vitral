@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 import static org.assertj.core.api.Assertions.assertThat;

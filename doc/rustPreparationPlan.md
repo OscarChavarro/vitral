@@ -1045,13 +1045,13 @@ Exhaustive list from a static scan of the headers. The agent re-runs the scan at
 | 44 | `const RGBAColorPalette *colorMap, ColorRgba *color) const;` |
 | 47 | `const RGBAColorPalette *colorMap, ColorRgba *color) const;` |
 
-### `Niederreiter31` (class) — `cpp/base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h`
+### `Niederreiter31` (class) — `cpp/base/src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.h`
 
 | Line | Attribute |
 |---|---|
 | 83 | `Point point) const;` |
 
-### `Niederreiter63` (class) — `cpp/base/src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.h`
+### `Niederreiter63` (class) — `cpp/base/src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.h`
 
 | Line | Attribute |
 |---|---|

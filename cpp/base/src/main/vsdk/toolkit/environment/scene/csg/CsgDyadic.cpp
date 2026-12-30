@@ -1,7 +1,7 @@
 #include <climits>
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadic.h"
 CsgDyadic::CsgDyadic() : limbs{}, length(0), exponent(0), sign(0) {}
 bool CsgDyadic::normalize()

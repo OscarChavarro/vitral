@@ -1,7 +1,7 @@
 import { Double } from "../../../../java/lang/Double.js";
 import { Entity } from "../../common/Entity.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../geometry/element/Ray.js";
 
 /** Base class for the light models of Vitral's environment. */

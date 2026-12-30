@@ -4,7 +4,7 @@
 #include <math.h>
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/camera/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"

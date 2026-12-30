@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 #include "vsdk/toolkit/render/gizmo/GizmoPrimitiveSink.h"
 #include "vsdk/toolkit/render/gizmo/ReferenceFrameGizmo3DPainter.h"

@@ -12,12 +12,12 @@ import { CsgPointWitness } from "vsdk/toolkit/environment/scene/csg/CsgPointWitn
 import { CsgTestOperand } from "./CsgTestOperand.js";
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { QuadricSurface } from "vsdk/toolkit/environment/geometry/volume/QuadricSurface.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { UncertifiedTestBody } from "./UncertifiedTestBody.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("CsgPointProofTest", () => {
     it("RecordsConjunctiveLeafFactsAndBoundaryOrientation", () => {

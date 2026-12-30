@@ -1,6 +1,6 @@
 // Support code shared by the tests of this package and the ones of the classes that use it.
 import { expect } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { TriangleAccelerationStructure } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleAccelerationStructure.js";
 import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";

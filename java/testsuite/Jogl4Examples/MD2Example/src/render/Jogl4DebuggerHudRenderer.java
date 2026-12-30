@@ -13,7 +13,7 @@ import com.jogamp.opengl.GL4;
 import com.jogamp.opengl.GLAutoDrawable;
 
 import model.DebuggerModel;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.gui.viewer.md2.Md2ViewerCornerLabel;
 import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelectionGeometry;

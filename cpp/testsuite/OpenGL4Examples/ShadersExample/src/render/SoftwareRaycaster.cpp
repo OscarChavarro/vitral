@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/common/VSDKFatalException.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/media/image/NormalMap.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

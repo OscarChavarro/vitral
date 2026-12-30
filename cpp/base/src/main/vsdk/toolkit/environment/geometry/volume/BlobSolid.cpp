@@ -2,9 +2,9 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
-#include "vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.h"
-#include "vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.h"
-#include "vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolver.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolver.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolver.h"
 #include "vsdk/toolkit/environment/geometry/volume/BlobSolid.h"
 
 BlobSolid::BlobSolid(double thresholdValue, bool useSturmSequences) :

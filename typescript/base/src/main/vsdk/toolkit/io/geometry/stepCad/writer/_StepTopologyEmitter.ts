@@ -1,6 +1,6 @@
 import { IllegalStateException } from "../../../../../../java/lang/IllegalStateException.js";
 import { NullPointerException } from "../../../../../../java/lang/NullPointerException.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import type { _PolyhedralBoundedSolidEdge } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
 import type { _PolyhedralBoundedSolidFace } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";

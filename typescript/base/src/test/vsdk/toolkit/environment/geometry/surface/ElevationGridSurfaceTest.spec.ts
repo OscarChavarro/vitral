@@ -13,8 +13,8 @@ import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayC
 import { RayCrossingTestCollector } from "../element/RayCrossingTestCollector.js";
 import { RayFirstHitStatus } from "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
-import type { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import type { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 class ElevationGridSurfaceTest {
     private static values(v: Float64Array, n: number): ArrayList<number> {

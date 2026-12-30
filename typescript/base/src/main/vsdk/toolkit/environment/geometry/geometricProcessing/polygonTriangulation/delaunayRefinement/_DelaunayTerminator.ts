@@ -22,7 +22,7 @@
 //     refinement meshing". Computational Geometry 38(1-2), 2007, pp. 100-110.
 
 import { ArrayDeque } from "../../../../../../../java/util/ArrayDeque.js";
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import { _DiametralCircleCriterion } from "../basicTriangulationRoutines/encroachedSegments/_DiametralCircleCriterion.js";

@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.clustering;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.TriangleElement;
 
 /** Refinement choice for a link with at least one cluster endpoint. Stateless. */

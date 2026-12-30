@@ -5,7 +5,7 @@
 
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 
 // F(x,y,z) = square dot (x*x,y*y,z*z) + mixed dot (xy,xz,yz)
 //              + linear dot (x,y,z) + constant; the solid is F <= 0.

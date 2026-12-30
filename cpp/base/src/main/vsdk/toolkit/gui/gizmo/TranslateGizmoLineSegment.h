@@ -2,7 +2,7 @@
 #define __TRANSLATE_GIZMO_LINE_SEGMENT__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Immutable colored line segment, as used by translate gizmo guides.

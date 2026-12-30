@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureDegree.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureFamily.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureDegree.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureFamily.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinTestScene.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h"

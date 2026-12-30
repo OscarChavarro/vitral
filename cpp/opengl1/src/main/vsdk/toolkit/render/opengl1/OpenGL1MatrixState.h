@@ -1,7 +1,7 @@
 #ifndef __OPEN_GL_1_MATRIX_STATE__
 #define __OPEN_GL_1_MATRIX_STATE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 /**
 Loads the matrices of the fixed function pipeline, the counterpart of the

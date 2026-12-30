@@ -15,7 +15,7 @@
 #ifndef CGAL_SIZING_FIELD_2_H
 #define CGAL_SIZING_FIELD_2_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 class _SizingField2 // pure virtual class
 {

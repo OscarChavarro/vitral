@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 
 // Solid F(p) < 0 of a continuous scalar field F whose ray restriction a

@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.h"
 #include <cmath>
 
 #include "java/util/ArrayList.txx"

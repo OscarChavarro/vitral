@@ -17,10 +17,10 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.ArrayList;
 import java.util.List;
 
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.statistics.RaytraceStatistics;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.material.RendererConfiguration;

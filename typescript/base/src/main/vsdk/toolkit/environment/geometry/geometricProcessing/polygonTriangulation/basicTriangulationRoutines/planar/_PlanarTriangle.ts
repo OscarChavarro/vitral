@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _PlanarPredicates } from "./_PlanarPredicates.js";
 
 /** Triangle of the plane, with its three corners in order. */

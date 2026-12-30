@@ -2,7 +2,7 @@
 #define K_D_TREE__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/dataStructures/KDQuery.h"
 #include "vsdk/toolkit/common/dataStructures/KDTreeNode.h"
 #include "vsdk/toolkit/common/dataStructures/BalancedKDTreeNode.h"

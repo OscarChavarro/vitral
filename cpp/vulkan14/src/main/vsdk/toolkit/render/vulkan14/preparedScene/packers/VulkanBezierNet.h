@@ -1,7 +1,7 @@
 #ifndef __VULKAN_BEZIER_NET__
 #define __VULKAN_BEZIER_NET__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Control net of a bicubic Bezier patch, that the packers of the patches cut as

@@ -1,4 +1,4 @@
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { ShadowRegions } from "../discontinuities/ShadowRegions.js";
 import type { PatchMesh } from "../hierarchy/PatchMesh.js";
 import type { TriangleElement } from "../hierarchy/TriangleElement.js";

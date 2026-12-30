@@ -1,6 +1,6 @@
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { AlgebraicExpression } from "../../../common/symbolicAlgebra/AlgebraicExpression.js";
-import { AlgebraicExpressionException } from "../../../common/symbolicAlgebra/AlgebraicExpressionException.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { AlgebraicExpression } from "../../../mathCore/symbolicAlgebra/AlgebraicExpression.js";
+import { AlgebraicExpressionException } from "../../../mathCore/symbolicAlgebra/AlgebraicExpressionException.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import { VSDK } from "../../../common/VSDK.js";
 import type { GeometryBounds } from "../element/GeometryBounds.js";

@@ -3,7 +3,7 @@
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.h"

@@ -12,7 +12,7 @@
 // Author(s) : Jane Tournois, Pierre Alliez
 //
 
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /** pure virtual class */
 export abstract class _SizingField2 {

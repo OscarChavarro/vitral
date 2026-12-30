@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 
 /**
 Clipping stage of the viewing pipeline [FOLE1992].6.5: clips points,

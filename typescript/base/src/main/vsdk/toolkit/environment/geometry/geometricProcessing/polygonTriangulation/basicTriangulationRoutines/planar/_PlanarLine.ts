@@ -12,7 +12,7 @@
 // Author(s) of the original code: Herve Bronnimann, Andreas Fabri,
 // Geert-Jan Giezeman, Sylvain Pion, Stefan Schirra, Sven Schoenherr
 
-import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /**
 Line xCoefficient*x + yCoefficient*y + constantCoefficient = 0 through two points.

@@ -4,8 +4,8 @@ import { PolyhedralBoundedSolidEulerOperators } from "../../volume/polyhedralBou
 import { VSDK } from "../../../../common/VSDK.js";
 import { VSDKFatalException } from "../../../../common/VSDKFatalException.js";
 import { Logger } from "../../../../common/logging/Logger.js";
-import { Matrix4x4d } from "../../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import { ParametricCurve } from "../../curve/ParametricCurve.js";
 import { PolyhedralBoundedSolid } from "../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
@@ -24,7 +24,7 @@ import { _PolyhedralBoundedSolidSetOperator } from "./booleans/_PolyhedralBounde
 import { _PolyhedralBoundedSolidSetOperandAligner } from "./booleans/_PolyhedralBoundedSolidSetOperandAligner.js";
 import { _PolyhedralBoundedSolidSetNonIntersectingClassifier } from "./booleans/classification/_PolyhedralBoundedSolidSetNonIntersectingClassifier.js";
 import { SolidOperationFailedException } from "./SolidOperationFailedException.js";
-import { PolyhedralBoundedSolidStatistics } from "../../../../common/statistics/PolyhedralBoundedSolidStatistics.js";
+import { PolyhedralBoundedSolidStatistics } from "../../../../mathCore/statistics/PolyhedralBoundedSolidStatistics.js";
 
 /**
 Utility class with static modeling and boolean operations specific to

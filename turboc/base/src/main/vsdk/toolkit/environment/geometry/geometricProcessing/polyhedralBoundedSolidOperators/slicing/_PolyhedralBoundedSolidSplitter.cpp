@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/_PolyhedralBoundedSolidSplitter.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"

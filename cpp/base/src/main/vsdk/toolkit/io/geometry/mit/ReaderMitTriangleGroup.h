@@ -2,7 +2,7 @@
 #define __READER_MIT_TRIANGLE_GROUP__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
 class SimpleMaterial;
 class SimpleScene;

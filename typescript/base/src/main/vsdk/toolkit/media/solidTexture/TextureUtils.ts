@@ -1,6 +1,6 @@
 import { ColorRgba } from "../../common/color/ColorRgba.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import type { SolidTextureStatistics } from "../../common/statistics/SolidTextureStatistics.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import type { SolidTextureStatistics } from "../../mathCore/statistics/SolidTextureStatistics.js";
 import type { RGBAColorPalette } from "../palette/RGBAColorPalette.js";
 import { ProceduralNoise } from "./procedural/ProceduralNoise.js";
 

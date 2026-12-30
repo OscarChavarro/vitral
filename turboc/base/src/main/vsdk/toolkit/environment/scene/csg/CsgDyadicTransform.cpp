@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadicTransform.h"
 BOOLEAN CsgDyadicTransform::dot(const CsgDyadic* aRef, const CsgDyadic* bRef, int count, CsgDyadic& result)
 {

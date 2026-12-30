@@ -8,7 +8,7 @@ import { Entity } from "../../../common/Entity.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import type { PrimitiveRayTest } from "./PrimitiveRayTest.js";
 import { SpatialGroupTree } from "./SpatialGroupTree.js";

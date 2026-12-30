@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/MatrixAxesPainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 

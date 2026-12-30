@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 
 GeometryBounds::GeometryBounds() : kind(Kind::Unsupported), minimum(), maximum() {}

@@ -1,7 +1,7 @@
 #ifndef __CELL_SOLID__
 #define __CELL_SOLID__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class PolyhedralBoundedSolid;
 

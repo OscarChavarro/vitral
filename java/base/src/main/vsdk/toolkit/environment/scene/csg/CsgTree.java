@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.scene.csg;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.scene.AffinePlacementStatus;
 

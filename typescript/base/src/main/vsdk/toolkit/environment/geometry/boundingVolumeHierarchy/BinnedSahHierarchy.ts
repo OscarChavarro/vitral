@@ -7,7 +7,7 @@ import { Entity } from "../../../common/Entity.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import type { Ray } from "../element/Ray.js";
 import { BinnedSahTraversal } from "./BinnedSahTraversal.js";
 import { BinnedSahTraversalWorkspace } from "./BinnedSahTraversalWorkspace.js";

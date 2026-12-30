@@ -7,8 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixDimensionMismatchException;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixDimensionMismatchException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

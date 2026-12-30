@@ -2,7 +2,7 @@
 #define __VSDK_DOOM_MAP_PERSISTENCE__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadDirectory.h"
@@ -29,9 +29,9 @@ class DoomMapPersistence
     /// BORROW: string constant; never deleted.
     static constexpr const char *THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
     /// BORROW: string constant; never deleted.
-    static constexpr const char *VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
+    static constexpr const char *VERTICES_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di[]";
     /// BORROW: string constant; never deleted.
-    static constexpr const char *VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    static constexpr const char *VERTEX_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
     /// BORROW: string constant; never deleted.
     static constexpr const char *SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
     /// BORROW: string constant; never deleted.
@@ -57,9 +57,9 @@ class DoomMapPersistence
     /// BORROW: string constant; never deleted.
     static constexpr const char *NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
     /// BORROW: string constant; never deleted.
-    static constexpr const char *POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    static constexpr const char *POINT_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
     /// BORROW: string constant; never deleted.
-    static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
+    static constexpr const char *BOUNDS_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di";
     /// BORROW: string constant; never deleted.
     static constexpr const char *BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     /// BORROW: string constant; never deleted.

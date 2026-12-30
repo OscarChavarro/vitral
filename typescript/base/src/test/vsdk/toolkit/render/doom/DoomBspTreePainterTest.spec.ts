@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
 import { DoomBspTree } from "vsdk/toolkit/environment/geometry/doom/DoomBspTree.js";
 import { DoomBspTreeLayout } from "vsdk/toolkit/render/doom/DoomBspTreeLayout.js";

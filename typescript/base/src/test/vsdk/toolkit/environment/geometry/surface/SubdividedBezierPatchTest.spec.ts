@@ -18,7 +18,7 @@ import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
 import { RaySolidClassification } from "vsdk/toolkit/environment/geometry/element/RaySolidClassification.js";
 import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.js";
 import { SubdividedBezierPatch } from "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 // Control net over x = i, y = j, so the patch's x and y are 3u and 3v.
 function curvedNet(net: Vector3Dd[][]): void {

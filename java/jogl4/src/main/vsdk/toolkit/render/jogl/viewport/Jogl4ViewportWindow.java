@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL4;
 
 // VSDK classes
 import vsdk.toolkit.render.LabelImageProvider;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.gui.gizmo.CameraControlGizmo;

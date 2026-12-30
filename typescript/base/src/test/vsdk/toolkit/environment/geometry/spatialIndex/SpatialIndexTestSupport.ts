@@ -1,6 +1,6 @@
 // Support code shared by the tests of this package and the ones of the classes that use it.
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { PlanarFace } from "vsdk/toolkit/environment/geometry/element/PlanarFace.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import type { PrimitiveRayTest } from "vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.js";

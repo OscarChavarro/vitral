@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanCameraRayPacker.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"

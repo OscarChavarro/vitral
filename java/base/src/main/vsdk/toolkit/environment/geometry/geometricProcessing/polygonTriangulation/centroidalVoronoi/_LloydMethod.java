@@ -22,7 +22,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines._ConstrainedMesh;
 
 public class _LloydMethod {

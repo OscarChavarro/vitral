@@ -8,9 +8,9 @@ import { ArrayList } from "../../../../java/util/ArrayList.js";
 
 // VitralSDK classes
 import { VSDK } from "../../common/VSDK.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { Surface } from "../../environment/geometry/surface/Surface.js";
 import { Solid } from "../../environment/geometry/volume/Solid.js";

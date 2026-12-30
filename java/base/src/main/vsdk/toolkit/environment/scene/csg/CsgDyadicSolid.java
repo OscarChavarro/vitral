@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /** Exact sufficient certificates; failure never establishes non-equivalence. */
 public class CsgDyadicSolid {

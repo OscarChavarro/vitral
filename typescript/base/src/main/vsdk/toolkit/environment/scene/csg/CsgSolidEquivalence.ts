@@ -1,5 +1,5 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { Box } from "../../geometry/volume/Box.js";
 import { PlanarHalfSpace } from "../../geometry/volume/PlanarHalfSpace.js";
 import { QuadricSurface } from "../../geometry/volume/QuadricSurface.js";

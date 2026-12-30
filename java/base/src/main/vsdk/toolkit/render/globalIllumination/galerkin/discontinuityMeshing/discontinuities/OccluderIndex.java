@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
 

@@ -1,7 +1,7 @@
 #ifndef __OPEN_GL_4_MATRIX_RENDERER__
 #define __OPEN_GL_4_MATRIX_RENDERER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class OpenGL4MatrixRenderer {
 public:
     static void draw(const float* mvpColumnMajor16, const Matrix4x4d& A);

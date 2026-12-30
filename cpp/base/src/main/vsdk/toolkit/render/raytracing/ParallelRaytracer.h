@@ -2,8 +2,8 @@
 #define __PARALLEL_RAYTRACER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/statistics/RaymarchingStatistics.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaymarchingStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 

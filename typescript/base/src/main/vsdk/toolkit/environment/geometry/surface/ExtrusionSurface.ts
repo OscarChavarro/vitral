@@ -2,12 +2,12 @@ import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ColorRgb } from "../../../common/color/ColorRgb.js";
 import type { Geometry } from "../Geometry.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { PolygonMesh } from "./PolygonMesh.js";
 import { PolygonalSurface } from "./PolygonalSurface.js";
 import type { PolyhedralBoundedSolid } from "../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 A cross section swept along a spine, as the VRML 97 `Extrusion` (6.18).

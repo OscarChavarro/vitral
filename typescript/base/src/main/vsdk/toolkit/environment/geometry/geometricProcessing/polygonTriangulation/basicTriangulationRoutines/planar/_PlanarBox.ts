@@ -1,5 +1,5 @@
 import { Math } from "../../../../../../../../java/lang/Math.js";
-import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /** Closed rectangle with its sides parallel to the axes. */
 export class _PlanarBox {

@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.volume;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 PovRay 1.0 expansion of a quadric along a ray, Q(o + t d) = a t^2 + b t + c,

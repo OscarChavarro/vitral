@@ -1,5 +1,5 @@
 import { RuntimeException } from "../../../java/lang/RuntimeException.js";
-import { Complex } from "../common/linealAlgebra/Complex.js";
+import { Complex } from "../mathCore/linealAlgebra/Complex.js";
 import { ProcessingElement } from "./ProcessingElement.js";
 
 //= References:                                                             =

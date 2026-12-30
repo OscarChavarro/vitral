@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import vsdk.toolkit.common.color.Cie;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.material.PhongMaterial;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;

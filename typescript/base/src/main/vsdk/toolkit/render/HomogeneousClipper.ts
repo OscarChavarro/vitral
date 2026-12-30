@@ -1,5 +1,5 @@
 import { VSDK } from "../common/VSDK.js";
-import type { Vector4Dd } from "../common/linealAlgebra/Vector4Dd.js";
+import type { Vector4Dd } from "../mathCore/linealAlgebra/Vector4Dd.js";
 
 /**
 Port of `vsdk.toolkit.render.HomogeneousClipper`.

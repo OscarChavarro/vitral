@@ -2,7 +2,7 @@
 
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomPictureRenderer.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBPixel.h"

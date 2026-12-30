@@ -7,9 +7,9 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.conforming.ConformingTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunay.DelaunayTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.delaunayRefinement.RefinedTriangulator;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinGeometryTable;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinRadiometry;
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinVisibilityQuery;

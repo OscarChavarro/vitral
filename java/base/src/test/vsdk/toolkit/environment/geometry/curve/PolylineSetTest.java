@@ -3,7 +3,7 @@ package vsdk.toolkit.environment.geometry.curve;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayBoundary;

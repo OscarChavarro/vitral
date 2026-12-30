@@ -3,8 +3,8 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLine.h"

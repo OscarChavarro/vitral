@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import type { TriangleElement } from "../hierarchy/TriangleElement.js";
 import type { WorkerScratch } from "../solver/WorkerScratch.js";

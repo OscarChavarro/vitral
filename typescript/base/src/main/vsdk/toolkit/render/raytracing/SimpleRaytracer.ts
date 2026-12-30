@@ -16,10 +16,10 @@ import { IllegalStateException } from "../../../../java/lang/IllegalStateExcepti
 import type { List } from "../../../../java/util/List.js";
 import { ThreadLocal } from "../../../../java/lang/ThreadLocal.js";
 
-import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
-import type { RenderRayStatistics } from "../../common/statistics/RenderRayStatistics.js";
+import { RaytraceStatistics } from "../../mathCore/statistics/RaytraceStatistics.js";
+import type { RenderRayStatistics } from "../../mathCore/statistics/RenderRayStatistics.js";
 import { VSDK } from "../../common/VSDK.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";

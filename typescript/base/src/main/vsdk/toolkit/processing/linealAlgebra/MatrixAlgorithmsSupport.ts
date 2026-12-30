@@ -1,6 +1,6 @@
-import { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
-import { MatrixDimensionMismatchException } from "../../common/linealAlgebra/exceptions/MatrixDimensionMismatchException.js";
-import { MatrixNotSquareException } from "../../common/linealAlgebra/exceptions/MatrixNotSquareException.js";
+import { MatrixNxM } from "../../mathCore/linealAlgebra/MatrixNxM.js";
+import { MatrixDimensionMismatchException } from "../../mathCore/linealAlgebra/exceptions/MatrixDimensionMismatchException.js";
+import { MatrixNotSquareException } from "../../mathCore/linealAlgebra/exceptions/MatrixNotSquareException.js";
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
 
 export class MatrixAlgorithmsSupport {

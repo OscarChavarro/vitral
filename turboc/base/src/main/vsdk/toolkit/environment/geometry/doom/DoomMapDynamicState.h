@@ -3,7 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
 
 class DoomMap;
 

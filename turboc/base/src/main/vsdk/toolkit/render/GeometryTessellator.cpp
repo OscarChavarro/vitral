@@ -8,7 +8,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Collections.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"

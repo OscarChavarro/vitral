@@ -1,6 +1,6 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import { ShadowRegions } from "../discontinuities/ShadowRegions.js";
 import type { PatchMesh } from "../hierarchy/PatchMesh.js";

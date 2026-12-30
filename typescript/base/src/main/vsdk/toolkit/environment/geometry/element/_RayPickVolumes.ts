@@ -9,7 +9,7 @@ import type { RayCrossingSink } from "./RayCrossingSink.js";
 import { RayCrossingSupport } from "./RayCrossingSupport.js";
 import { RayFirstHitStatus } from "./RayFirstHitStatus.js";
 import { RayHit } from "./RayHit.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { _RayPickIntervals } from "./_RayPickIntervals.js";
 
 /**

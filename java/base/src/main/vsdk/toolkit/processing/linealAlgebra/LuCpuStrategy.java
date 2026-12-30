@@ -1,7 +1,7 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixSingularException;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixSingularException;
 
 public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
 {

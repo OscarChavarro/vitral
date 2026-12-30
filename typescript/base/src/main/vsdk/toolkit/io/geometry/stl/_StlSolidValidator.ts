@@ -1,7 +1,7 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
 import { StringBuilder } from "../../../../../java/lang/StringBuilder.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";
 import {

@@ -1,7 +1,7 @@
 import { Surface } from "../Surface.js";
 import { _Polygon2DContour } from "./_Polygon2DContour.js";
 import { BinaryTreeNode } from "../../../../common/dataStructures/BinaryTreeNode.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import type { Ray } from "../../element/Ray.js";
 import type { RayHit } from "../../element/RayHit.js";

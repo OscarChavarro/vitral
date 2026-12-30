@@ -1,7 +1,7 @@
 import { ColorRgbMutable } from "../../../../common/color/ColorRgbMutable.js";
 import { Ray } from "../../../../environment/geometry/element/Ray.js";
-import { Vector2Dd } from "../../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GalerkinBasis } from "../hierarchicalModel/GalerkinBasis.js";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
@@ -14,7 +14,7 @@ import { GalerkinOccluderTest } from "../shaftCulling/GalerkinOccluderTest.js";
 import { GalerkinRayExclusions } from "../shaftCulling/GalerkinRayExclusions.js";
 import type { GalerkinVisibilityWorkspace } from "../shaftCulling/GalerkinVisibilityWorkspace.js";
 import { ShadowCache } from "../shaftCulling/ShadowCache.js";
-import type { CubatureRule } from "../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import type { CubatureRule } from "../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 import { AxisAlignedBoundingBox } from "../../../../environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import { FormFactorClusteredStrategy } from "./FormFactorClusteredStrategy.js";
 import { FormFactorWorkspace } from "../hierarchicalModel/FormFactorWorkspace.js";

@@ -6,7 +6,7 @@ with a Z-buffer visibility algorithm in software
 #ifndef __SCRATCH_VISIBILITY_STRATEGY__
 #define __SCRATCH_VISIBILITY_STRATEGY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/ScratchVisibilityWorkspace.h"
 

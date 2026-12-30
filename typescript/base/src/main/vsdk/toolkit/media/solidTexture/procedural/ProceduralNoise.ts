@@ -1,7 +1,7 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { SolidTextureStatistics } from "../../../common/statistics/SolidTextureStatistics.js";
-import { LookUpTableChecksum16 } from "../../../numericalAnalysis/lookUpTables/LookUpTableChecksum16.js";
-import { LookUpTableSine } from "../../../numericalAnalysis/lookUpTables/LookUpTableSine.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import type { SolidTextureStatistics } from "../../../mathCore/statistics/SolidTextureStatistics.js";
+import { LookUpTableChecksum16 } from "../../../mathCore/numericalAnalysis/lookUpTables/LookUpTableChecksum16.js";
+import { LookUpTableSine } from "../../../mathCore/numericalAnalysis/lookUpTables/LookUpTableSine.js";
 
 /**
 Java's `Lattice`, a private nested holder for the eight-corner setup both

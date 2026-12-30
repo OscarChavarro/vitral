@@ -1,6 +1,6 @@
 #ifndef __CSG_RAY_PLACEMENT__
 #define __CSG_RAY_PLACEMENT__
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class CsgOperandView;
 // Borrowed identity and owned child-to-parent and inverse snapshots.
 class CsgRayPlacement {

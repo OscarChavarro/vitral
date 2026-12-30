@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"

@@ -7,9 +7,9 @@ package vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix2x2;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureRule;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod;
 
 /**

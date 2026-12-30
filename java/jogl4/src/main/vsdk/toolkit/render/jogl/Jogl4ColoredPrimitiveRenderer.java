@@ -5,7 +5,7 @@ import java.nio.FloatBuffer;
 import com.jogamp.common.nio.Buffers;
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /**
 Draws batches of primitives (triangles, triangle strips and fans, lines,

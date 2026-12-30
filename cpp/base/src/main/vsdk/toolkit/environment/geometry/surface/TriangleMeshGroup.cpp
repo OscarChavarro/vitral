@@ -3,7 +3,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"

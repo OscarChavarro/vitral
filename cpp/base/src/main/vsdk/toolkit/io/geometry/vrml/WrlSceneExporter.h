@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlDocument.h"

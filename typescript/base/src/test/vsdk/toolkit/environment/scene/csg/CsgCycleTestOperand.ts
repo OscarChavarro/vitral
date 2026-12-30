@@ -1,5 +1,5 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/scene/csg/CsgCycleTestOperand.{h,cpp}
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import type { Geometry } from "vsdk/toolkit/environment/geometry/Geometry.js";
 import { AffinePlacementStatus } from "vsdk/toolkit/environment/scene/AffinePlacementStatus.js";
 import type { CsgExpression } from "vsdk/toolkit/environment/scene/csg/CsgExpression.js";

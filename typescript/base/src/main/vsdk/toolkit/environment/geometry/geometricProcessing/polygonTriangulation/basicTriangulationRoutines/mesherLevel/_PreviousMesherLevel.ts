@@ -17,7 +17,7 @@
 //     2-Dimensional Mesh Generation". Journal of Algorithms 18(3), 1995,
 //     pp. 548-585.
 
-import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _MeshVisitor } from "./_MeshVisitor.js";
 import type { _RefinementPointStatus } from "./_RefinementPointStatus.js";
 import type { _TriangulationMesherLevelTraits2 } from "./_TriangulationMesherLevelTraits2.js";

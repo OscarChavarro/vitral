@@ -2,7 +2,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin;
 
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinBasisType;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinClusteringStrategy;

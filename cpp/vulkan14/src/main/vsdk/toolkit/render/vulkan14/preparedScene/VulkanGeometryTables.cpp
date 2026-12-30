@@ -1,7 +1,7 @@
 #include "java/util/ArrayList.txx"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
 #include "vsdk/toolkit/render/vulkan14/computeRayTracing/VulkanComputeAccelerationStructure.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"

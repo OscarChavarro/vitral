@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A horizontal line of the 3D model of a map of the Doom engine that the user picked in a view of the map

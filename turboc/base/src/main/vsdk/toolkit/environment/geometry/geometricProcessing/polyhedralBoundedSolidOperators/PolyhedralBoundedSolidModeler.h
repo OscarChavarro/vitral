@@ -2,7 +2,7 @@
 #define __PLYHDRL_BNDD_SLD_MDLR__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/processing/ProcessingElement.h"
 
 #include "java/util/ArrayList.h"

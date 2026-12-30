@@ -3,10 +3,10 @@
 #include "vsdk/toolkit/render/vulkan14/memory/VulkanResourceAllocator.h"
 #include "vsdk/toolkit/render/vulkan14/resource/VulkanAccelKHRResource.h"
 #include "vsdk/toolkit/render/vulkan14/bottomLevelAccelerationStructure/VulkanBlasInput.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 #include <vulkan/vulkan_core.h>
 #include <cstring>
 #include "java/util/ArrayList.h"

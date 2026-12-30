@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { Background } from "vsdk/toolkit/environment/background/Background.js";
 import { SimpleBackground } from "vsdk/toolkit/environment/background/SimpleBackground.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";

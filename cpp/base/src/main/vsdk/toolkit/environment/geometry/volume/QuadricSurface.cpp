@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "java/lang/IllegalStateException.h"

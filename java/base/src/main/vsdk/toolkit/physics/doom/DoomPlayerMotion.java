@@ -2,21 +2,21 @@ package vsdk.toolkit.physics.doom;
 
 import java.util.ArrayList;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG45;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.FINEANGLES;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.FINEMASK;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG45;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.FINEANGLES;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.FINEMASK;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThingType;
 import vsdk.toolkit.environment.scene.WalkCommand;
-import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
+import vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPoint;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
 
 /**
 The player of the Doom engine walking on a map, one tic (1/35 s) at a

@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.formFactors;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
@@ -13,7 +13,7 @@ import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinCand
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinOccluderTest;
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinRayExclusions;
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.ShadowCache;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureRule;
 
 public class FormFactorClusteredStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes

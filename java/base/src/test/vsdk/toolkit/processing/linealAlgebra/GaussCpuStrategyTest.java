@@ -2,7 +2,7 @@ package vsdk.toolkit.processing.linealAlgebra;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,7 +1,7 @@
 #ifndef __QUADRATIC_INTERIOR_BOUND__
 #define __QUADRATIC_INTERIOR_BOUND__
 
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 
 // Certified lower distance bound for the interior of an affine sphere.
 // Inputs enclose the local squared length, gradient A^-T x, symmetric matrix

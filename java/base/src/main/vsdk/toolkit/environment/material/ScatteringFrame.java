@@ -6,7 +6,7 @@
 
 package vsdk.toolkit.environment.material;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 import static vsdk.toolkit.environment.material.ScatteringArithmetic.combine;
 import static vsdk.toolkit.environment.material.ScatteringArithmetic.dot;

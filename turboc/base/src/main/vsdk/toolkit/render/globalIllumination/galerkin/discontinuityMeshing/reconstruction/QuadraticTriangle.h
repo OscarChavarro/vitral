@@ -2,7 +2,7 @@
 #define __QUADRATIC_TRIANGLE__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
 A triangle of the local mesh of a patch with a quadratic radiance: values at

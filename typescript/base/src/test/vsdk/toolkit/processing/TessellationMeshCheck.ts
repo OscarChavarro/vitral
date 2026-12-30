@@ -1,5 +1,5 @@
 // Port of cpp/base/src/test/vsdk/toolkit/processing/TessellationMeshCheck.{h,cpp}
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
 
 // Properties of tessellation results checked by the tests. The cpp

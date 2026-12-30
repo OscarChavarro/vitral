@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.render.glsl.GlslProgramComposition;
 import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
 import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;

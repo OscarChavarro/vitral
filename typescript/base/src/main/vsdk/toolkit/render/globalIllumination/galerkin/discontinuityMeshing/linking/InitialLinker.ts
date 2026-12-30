@@ -1,4 +1,4 @@
-import type { CubatureRule } from "../../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import type { CubatureRule } from "../../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import type { PatchMesh } from "../hierarchy/PatchMesh.js";
 import type { WorkerScratch } from "../solver/WorkerScratch.js";

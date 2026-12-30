@@ -2,8 +2,8 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSectorReachPair.h"
 #include "vsdk/toolkit/render/doom/DoomBspLeafPainter.h"

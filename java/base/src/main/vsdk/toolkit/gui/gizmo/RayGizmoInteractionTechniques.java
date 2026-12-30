@@ -1,6 +1,6 @@
 package vsdk.toolkit.gui.gizmo;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.gui.KeyEvent;
 

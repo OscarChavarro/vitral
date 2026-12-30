@@ -1,5 +1,5 @@
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Geometry } from "../../geometry/Geometry.js";
 import type { GeometryBounds } from "../../geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "../../geometry/element/GeometryContainment.js";

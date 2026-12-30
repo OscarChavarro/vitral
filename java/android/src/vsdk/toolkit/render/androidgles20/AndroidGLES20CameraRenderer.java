@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.androidgles20;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.Camera;
 
 public class AndroidGLES20CameraRenderer extends AndroidGLES20Renderer

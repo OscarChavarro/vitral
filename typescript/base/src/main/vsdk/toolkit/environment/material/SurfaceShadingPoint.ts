@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 What the directional functions of PhongMaterial read about the surface point

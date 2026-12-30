@@ -1,5 +1,5 @@
 import { MediaEntity } from "../MediaEntity.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 export class Calligraphic2DBuffer extends MediaEntity {
     private lines: number[] = [];
     /**

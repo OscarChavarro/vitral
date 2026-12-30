@@ -4,7 +4,7 @@
 #include <vector>
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/Owned.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/common/memoryManagement/CountingArrayAllocator.h"
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"

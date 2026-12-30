@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.GeometryQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayBoundary;

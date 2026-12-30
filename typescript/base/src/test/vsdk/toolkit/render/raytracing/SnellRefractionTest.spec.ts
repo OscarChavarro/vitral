@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
 import { describe, it } from "vitest";
 import { expectDoubleEq, expectFalse, expectLt, expectNear, expectTrue } from "../../GTestAssertions.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { SnellRefraction } from "vsdk/toolkit/render/raytracing/SnellRefraction.js";
 
 describe("SnellRefractionTest", () => {

@@ -16,7 +16,7 @@
 // [SHEW2002] Shewchuk, J. R. "Delaunay Refinement Algorithms for Triangular
 //     Mesh Generation". Computational Geometry 22(1-3), 2002, pp. 21-74.
 
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import type { _DelaunayMeshVertexBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshVertexBase2.js";
 import { _Triangulation2 } from "../basicTriangulationRoutines/constrainedDelaunay/_Triangulation2.js";

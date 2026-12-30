@@ -5,8 +5,8 @@ import java.io.OutputStream;
 
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidValidationEngine;
 import vsdk.toolkit.io.geometry.stepCad.StepLengthUnit;

@@ -1,8 +1,8 @@
 import { PolyhedralBoundedSolidEulerConstructions } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
 import { Math as JavaMath } from "../../../../../../../java/lang/Math.js";
 import { platformPrintln } from "../../../../../../../java/lang/_PlatformConsole.js";
-import { Matrix4x4d } from "../../../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Sphere } from "../../../volume/Sphere.js";
 import { Cone } from "../../../volume/Cone.js";
 import { PolyhedralBoundedSolid } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

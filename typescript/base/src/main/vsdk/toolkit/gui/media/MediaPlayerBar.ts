@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";

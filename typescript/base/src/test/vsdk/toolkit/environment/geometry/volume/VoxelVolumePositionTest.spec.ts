@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { VoxelVolume } from "vsdk/toolkit/environment/geometry/volume/VoxelVolume.js";
 
 // Relation between the voxels and the points of the cube from -1 to 1.

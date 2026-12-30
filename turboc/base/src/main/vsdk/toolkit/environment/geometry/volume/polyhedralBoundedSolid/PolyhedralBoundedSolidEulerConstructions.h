@@ -2,7 +2,7 @@
 #define __PBS_ELR_CNSTRCTNS__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class PolyhedralBoundedSolid;
 class Vector3Dd;

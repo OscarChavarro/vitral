@@ -2,9 +2,9 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 The floor of each leaf of a map, as a convex polygon in map units: the

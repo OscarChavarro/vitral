@@ -7,7 +7,7 @@
 import { CircularArrayList } from "../../../../../common/dataStructures/CircularArrayList.js";
 import { FundamentalEntity } from "../../../../../common/FundamentalEntity.js";
 import type { ArrayLinkable } from "../../../../../common/dataStructures/ArrayLinkable.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { ArrayListOfDoubles } from "../../../../../common/dataStructures/ArrayListOfDoubles.js";
 import { Geometry } from "../../../Geometry.js";
 import type { PolyhedralBoundedSolid } from "../PolyhedralBoundedSolid.js";

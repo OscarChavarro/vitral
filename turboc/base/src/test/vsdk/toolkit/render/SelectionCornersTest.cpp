@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/SelectionCorners.h"
 
 /*

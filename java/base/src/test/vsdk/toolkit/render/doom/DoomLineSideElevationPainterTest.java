@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.scene.doom.DoomLineSideElevationPart;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;

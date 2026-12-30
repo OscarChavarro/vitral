@@ -1,5 +1,5 @@
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"

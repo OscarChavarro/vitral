@@ -2,7 +2,7 @@
 #define __MGF_BOUNDARY_FACE_EMITTER__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfReaderState.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfSurfaceNormalModel.h"
 

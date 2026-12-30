@@ -2,8 +2,8 @@
 #define __DOOM_BSP_LEAF_BOUNDARY__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 class DoomBspTree;
 class DoomMap;

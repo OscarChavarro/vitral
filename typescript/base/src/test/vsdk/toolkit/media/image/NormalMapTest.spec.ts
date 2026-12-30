@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { IndexedColorImageUncompressed } from "vsdk/toolkit/media/image/IndexedColorImageUncompressed.js";
 import { NormalMap } from "vsdk/toolkit/media/image/NormalMap.js";
 

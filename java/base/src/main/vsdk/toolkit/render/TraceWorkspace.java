@@ -2,7 +2,7 @@ package vsdk.toolkit.render;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
 import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 

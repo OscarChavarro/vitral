@@ -2,7 +2,7 @@
 import { describe, it } from "vitest";
 import { expectEq, expectGt, expectLt, expectNe } from "../GTestAssertions.js";
 import { TessellationMeshCheck } from "./TessellationMeshCheck.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { BezierPatchSubdivision } from "vsdk/toolkit/environment/geometry/surface/BezierPatchSubdivision.js";
 import { SubdividedBezierPatch } from "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.js";
 import { BezierPatchTessellator } from "vsdk/toolkit/processing/BezierPatchTessellator.js";

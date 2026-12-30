@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 class DoomMap;
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ByteArrayInputStream } from "java/io/ByteArrayInputStream.js";
 import { IOException } from "java/io/IOException.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
-import type { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import { ReaderPly } from "vsdk/toolkit/io/geometry/ply/ReaderPly.js";
 import type { ReaderPlyResult } from "vsdk/toolkit/io/geometry/ply/ReaderPlyResult.js";

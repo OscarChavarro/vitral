@@ -6,7 +6,7 @@
 //=          to cope with degenerate cases in geometric algorithms". ACM     =
 //=          Transactions on Graphics, 1990.                                 =
 
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../Geometry.js";
 import { Ray } from "../../element/Ray.js";
 import { RayHit } from "../../element/RayHit.js";

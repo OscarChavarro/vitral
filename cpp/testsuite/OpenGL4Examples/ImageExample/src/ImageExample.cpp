@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"
 #include <GLFW/glfw3.h>
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

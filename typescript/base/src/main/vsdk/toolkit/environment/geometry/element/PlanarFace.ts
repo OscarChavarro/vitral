@@ -1,6 +1,6 @@
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import { PlanarFaceParametrization } from "./PlanarFaceParametrization.js";
 import { String as JavaString } from "../../../../../java/lang/String.js";

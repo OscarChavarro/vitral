@@ -1,7 +1,7 @@
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
-import type { RenderRayStatistics } from "../../../../common/statistics/RenderRayStatistics.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
+import type { RenderRayStatistics } from "../../../../mathCore/statistics/RenderRayStatistics.js";
 import type { GalerkinElement } from "./GalerkinElement.js";
-import type { CubatureRule } from "../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import type { CubatureRule } from "../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 
 /**
 Scratch of the area to area form factor computation. Very often the source or

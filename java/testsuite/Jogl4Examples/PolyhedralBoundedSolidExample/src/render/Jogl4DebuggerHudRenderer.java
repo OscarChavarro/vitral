@@ -13,7 +13,7 @@ import com.jogamp.opengl.GLAutoDrawable;
 import models.CsgSampleNames;
 import models.DebuggerModel;
 import models.SolidModelNames;
-import vsdk.toolkit.common.statistics.PolyhedralBoundedSolidStatistics;
+import vsdk.toolkit.mathCore.statistics.PolyhedralBoundedSolidStatistics;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;

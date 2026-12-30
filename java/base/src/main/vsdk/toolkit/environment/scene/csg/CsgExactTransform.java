@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /** Homogeneous inverse numerator det(A) * [A^-1, -A^-1 t; 0, 1]. */
 public class CsgExactTransform {

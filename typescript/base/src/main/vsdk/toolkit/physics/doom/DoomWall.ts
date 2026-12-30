@@ -1,4 +1,4 @@
-import { Bounds2Di } from "../../common/linealAlgebra/Bounds2Di.js";
+import { Bounds2Di } from "../../mathCore/linealAlgebra/Bounds2Di.js";
 import { DoomDirectedLine } from "../../environment/geometry/doom/DoomDirectedLine.js";
 
 /**

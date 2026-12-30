@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/media/crt/BeamDisplayFile.h"
 #include "vsdk/toolkit/media/crt/BeamScheduler.h"
 #include "vsdk/toolkit/media/crt/CrtSettings.h"
-#include "vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.h"
 
 /** End points closer than this (half heights) are the same point */
 static const double SAME_POINT = 1.0e-5;

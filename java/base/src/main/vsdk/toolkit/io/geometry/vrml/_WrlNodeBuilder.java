@@ -1,7 +1,7 @@
 package vsdk.toolkit.io.geometry.vrml;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Collects the fields of one built-in node, each with the type its

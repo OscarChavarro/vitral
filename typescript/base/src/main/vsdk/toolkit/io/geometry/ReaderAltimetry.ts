@@ -1,6 +1,6 @@
 import type { InputStream } from "../../../../java/io/InputStream.js";
 import { VSDKFatalException } from "../../common/VSDKFatalException.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { HeightFieldSolid } from "../../environment/geometry/volume/HeightFieldSolid.js";
 import { _CScanf } from "./_CScanf.js";
 

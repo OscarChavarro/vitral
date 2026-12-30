@@ -2,7 +2,7 @@ package vsdk.toolkit.render.feedback;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.feedback.ProgressMonitor;
 import vsdk.toolkit.render.gizmo.GizmoPrimitiveSink;
 

@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Class.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/material/Material.h"
 #include "vsdk/toolkit/environment/material/PhongLobe.h"
 #include "vsdk/toolkit/environment/material/ScatteringComponent.h"

@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/render/CameraVolumePainter.h"
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/render/gizmo/GizmoPrimitiveSink.h"
 

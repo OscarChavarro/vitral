@@ -8,7 +8,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
-#include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fallbacks/_PolyhedralBoundedSolidIdNamespace.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"

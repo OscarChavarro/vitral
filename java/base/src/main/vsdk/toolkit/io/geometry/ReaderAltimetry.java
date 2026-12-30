@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import vsdk.toolkit.common.VSDKFatalException;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.HeightFieldSolid;
 
 /**

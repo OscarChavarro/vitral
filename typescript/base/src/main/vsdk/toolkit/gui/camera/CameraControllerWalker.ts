@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { SceneWalker } from "../../environment/scene/SceneWalker.js";
 import { WalkCommand } from "../../environment/scene/WalkCommand.js";

@@ -1,5 +1,5 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 
 // Certified lower distance bound for the interior of an affine sphere.
 // Inputs enclose the local squared length, gradient A^-T x, symmetric matrix

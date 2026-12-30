@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import { Bounds2Di } from "../../common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "../../common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "../../mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "../../mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "../../environment/geometry/doom/DoomBspNode.js";
 import { DoomDirectedLine } from "../../environment/geometry/doom/DoomDirectedLine.js";
 import { DoomLineFlag } from "../../environment/geometry/doom/DoomLineFlag.js";
@@ -9,10 +9,10 @@ import { DoomLineBlockGrid } from "../../environment/geometry/doom/DoomLineBlock
 import type { DoomMap } from "../../environment/geometry/doom/DoomMap.js";
 import type { DoomMapDynamicState } from "../../environment/geometry/doom/DoomMapDynamicState.js";
 import { DoomPlanarGeometry } from "../../environment/geometry/doom/DoomPlanarGeometry.js";
-import { FixedPoint } from "../../numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
-import { FixedPointDefs } from "../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
-import { LookUpTableTrigonometric } from "../../numericalAnalysis/lookUpTables/LookUpTableTrigonometric.js";
-import { LookUpTableTrigonometricDefs } from "../../numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
+import { FixedPoint } from "../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
+import { FixedPointDefs } from "../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { LookUpTableTrigonometric } from "../../mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.js";
+import { LookUpTableTrigonometricDefs } from "../../mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
 import type { DoomBody } from "./DoomBody.js";
 import { DoomPlacement } from "./DoomPlacement.js";
 import { DoomWall } from "./DoomWall.js";

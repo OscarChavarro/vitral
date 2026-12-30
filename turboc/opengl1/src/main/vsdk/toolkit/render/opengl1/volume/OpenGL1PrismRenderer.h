@@ -2,7 +2,7 @@
 #define __OGL1_PRISM_RNDR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.h"
 
 class Camera;

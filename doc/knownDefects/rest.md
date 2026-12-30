@@ -40,7 +40,7 @@ All found by reading the code; nothing was built or run. Paths without prefix ar
   Fix: `~ToneMap` sets it to null when it is `this`; later, pass the operator as a parameter.
 - **[FIXED 2026-12-25, C++ and Turbo C++]** `common/logging/Logger.cpp:12` `output`: the same case with a `LogFile`.
   Fix: `~LogFile` calls `Logger::setOutput(nullptr)` when it is the current one; set it before starting threads.
-- **[NOTE, documented 2026-12-25: contract of the C function]** `numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h:68` `seed48` returns a static array that the next call overwrites, shared by all threads. It is the contract of the C function.
+- **[NOTE, documented 2026-12-25: contract of the C function]** `mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.h:68` `seed48` returns a static array that the next call overwrites, shared by all threads. It is the contract of the C function.
   Fix: the caller gives the array for the previous state.
 
 ## Fragile borrows

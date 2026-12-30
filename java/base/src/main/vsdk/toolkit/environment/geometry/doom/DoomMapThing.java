@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 A thing of a map of the Doom engine (a record of the THINGS lump): where it

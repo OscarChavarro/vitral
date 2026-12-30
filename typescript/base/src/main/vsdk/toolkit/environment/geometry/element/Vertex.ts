@@ -1,6 +1,6 @@
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { IndexOutOfBoundsException } from "../../../../../java/lang/IndexOutOfBoundsException.js";
 import { NullPointerException } from "../../../../../java/lang/NullPointerException.js";
 import type { Triangle } from "./Triangle.js";

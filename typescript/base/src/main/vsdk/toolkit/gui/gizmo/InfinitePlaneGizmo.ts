@@ -2,7 +2,7 @@ import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { Date as JavaDate } from "../../../../java/util/Date.js";
 import { VSDK } from "../../common/VSDK.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { InfinitePlane } from "../../environment/geometry/surface/InfinitePlane.js";
 import { Gizmo } from "./Gizmo.js";

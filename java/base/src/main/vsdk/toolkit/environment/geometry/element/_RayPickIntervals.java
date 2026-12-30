@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.geometry.element;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Where the line of a ray is inside a union of convex pick volumes (the

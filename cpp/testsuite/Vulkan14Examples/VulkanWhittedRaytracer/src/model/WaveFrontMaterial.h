@@ -1,7 +1,7 @@
 #ifndef __WAVE_FRONT_MATERIAL__
 #define __WAVE_FRONT_MATERIAL__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 
 class WaveFrontMaterial {
   public:

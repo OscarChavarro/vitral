@@ -4,7 +4,7 @@ import vsdk.toolkit.render.TraceWorkspace;
 import java.util.List;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.scene.PreparedSimpleScene;

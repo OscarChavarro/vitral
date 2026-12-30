@@ -4,8 +4,8 @@ package vsdk.toolkit.gui.viewer.doom;
 import java.util.ArrayList;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;

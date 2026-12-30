@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomMapVertexPainterTest.java
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { DoomMapVertexColumn } from "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.js";
 import { DoomViewerPlanView } from "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.js";

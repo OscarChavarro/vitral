@@ -7,12 +7,12 @@ import java.util.ArrayList;
 import com.jogamp.opengl.GL4;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThingCategory;
-import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs;
+import vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs;
 import vsdk.toolkit.physics.doom.DoomBody;
 import vsdk.toolkit.physics.doom.DoomPlayerMotion;
 import vsdk.toolkit.render.doom.DoomMapThingPainter;

@@ -23,7 +23,7 @@
 //     Tessellations with Constraints". Numerical Mathematics: Theory, Methods
 //     and Applications 3(2), 2010, pp. 212-222.
 
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _Coordinates } from "./_Coordinates.js";
 import { _ExactNumber } from "./_ExactNumber.js";
 import { _IntervalNumber } from "./_IntervalNumber.js";

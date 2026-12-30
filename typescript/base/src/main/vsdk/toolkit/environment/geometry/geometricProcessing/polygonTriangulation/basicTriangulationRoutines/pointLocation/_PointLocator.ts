@@ -23,7 +23,7 @@
 //     Press, 1977, pp. 161-194.
 
 import { Random } from "../../../../../../../../java/util/Random.js";
-import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _DelaunayMeshFaceBase2 } from "../constrainedDelaunay/_DelaunayMeshFaceBase2.js";
 import { _Sign } from "../constrainedDelaunay/_Sign.js";
 import { _Triangulation2 } from "../constrainedDelaunay/_Triangulation2.js";

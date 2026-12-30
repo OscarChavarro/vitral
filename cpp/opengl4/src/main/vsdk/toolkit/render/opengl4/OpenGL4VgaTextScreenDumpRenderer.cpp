@@ -1,6 +1,6 @@
 #include <glad/gl.h>
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"

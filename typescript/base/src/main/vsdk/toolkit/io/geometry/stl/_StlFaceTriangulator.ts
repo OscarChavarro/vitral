@@ -1,5 +1,5 @@
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { MonotoneDecompositionTriangulator } from "../../../environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulator.js";
 import type { InfinitePlane } from "../../../environment/geometry/surface/InfinitePlane.js";
 import { Polygon2D } from "../../../environment/geometry/surface/polygon/Polygon2D.js";

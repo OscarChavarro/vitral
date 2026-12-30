@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { SimpleBackground } from "vsdk/toolkit/environment/background/SimpleBackground.js";
 
 describe("SimpleBackgroundTest", () => {

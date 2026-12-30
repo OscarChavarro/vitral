@@ -2,7 +2,7 @@
 #define __DOOM_EXAMPLE_DOOM_MAP_BLOCK_GRID_VIEWER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomLineBlockGridRenderer.h"
 

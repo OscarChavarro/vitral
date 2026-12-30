@@ -10,7 +10,7 @@ import { Camera } from '@vitral/base/vsdk/toolkit/environment/camera/Camera';
 import { ColorRgb } from '@vitral/base/vsdk/toolkit/common/color/ColorRgb';
 import { IndexedColorImageUncompressed } from '@vitral/base/vsdk/toolkit/media/image/IndexedColorImageUncompressed';
 import { GrayScalePalette } from '@vitral/base/vsdk/toolkit/media/palette/GrayScalePalette';
-import { Matrix4x4d } from '@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d';
+import { Matrix4x4d } from '@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d';
 import { MicroFacetedMaterial } from '@vitral/base/vsdk/toolkit/environment/material/MicroFacetedMaterial';
 import { NormalMap } from '@vitral/base/vsdk/toolkit/media/image/NormalMap';
 import { PointLight } from '@vitral/base/vsdk/toolkit/environment/light/PointLight';
@@ -21,7 +21,7 @@ import { SimpleMaterial } from '@vitral/base/vsdk/toolkit/environment/material/S
 import { ParallelRaytracerTileRenderer } from '@vitral/base/vsdk/toolkit/render/raytracing/ParallelRaytracerTileRenderer';
 import { SimpleSceneSnapshot } from '@vitral/base/vsdk/toolkit/environment/scene/SimpleSceneSnapshot';
 import { Sphere } from '@vitral/base/vsdk/toolkit/environment/geometry/volume/Sphere';
-import { Vector3Dd } from '@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd';
+import { Vector3Dd } from '@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd';
 import type { Light } from '@vitral/base/vsdk/toolkit/environment/light/Light';
 import type { WorkerTransferValue } from '@vitral/base/java/concurrent/WorkerProtocol';
 import type {

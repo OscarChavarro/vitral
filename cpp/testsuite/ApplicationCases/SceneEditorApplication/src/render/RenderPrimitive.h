@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/memoryManagement/SharedPointer.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 
 

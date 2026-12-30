@@ -1,8 +1,8 @@
 import { SurfaceDetail } from "./SurfaceDetail.js";
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "./Ray.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import type { GeometryRayHit } from "../Geometry.js";
 /**
 RayHit describes the result of a ray/geometry intersection. It is a geometric

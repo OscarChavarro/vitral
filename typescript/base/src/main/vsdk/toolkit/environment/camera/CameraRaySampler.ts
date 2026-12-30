@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "../geometry/element/Ray.js";
 import { Camera } from "./Camera.js";
 import { CameraSnapshot } from "./CameraSnapshot.js";

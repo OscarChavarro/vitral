@@ -1,6 +1,6 @@
 import { ColorRgba } from "../../../common/color/ColorRgba.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { IndexedColorImageHDRUncompressed } from "../../image/IndexedColorImageHDRUncompressed.js";
 import { RGBAPixelHDR } from "../../image/RGBAPixelHDR.js";
 import type { ControlledRGBAImageHDRUncompressed } from "./ControlledRGBAImageHDRUncompressed.js";

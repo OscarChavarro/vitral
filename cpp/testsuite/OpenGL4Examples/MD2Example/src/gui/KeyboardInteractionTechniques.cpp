@@ -1,7 +1,7 @@
 #include <cstdio>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "gui/KeyboardInteractionTechniques.h"

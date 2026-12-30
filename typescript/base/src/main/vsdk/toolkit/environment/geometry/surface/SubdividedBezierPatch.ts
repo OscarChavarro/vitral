@@ -3,7 +3,7 @@ import { Double } from "../../../../../java/lang/Double.js";
 import { IllegalArgumentException } from "../../../../../java/lang/IllegalArgumentException.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../Geometry.js";
 import { GeometryBounds } from "../element/GeometryBounds.js";
 import { Ray } from "../element/Ray.js";

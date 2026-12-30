@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 
 /// Smallest length or radius taken as non zero
 const EPSILON = 1e-12;

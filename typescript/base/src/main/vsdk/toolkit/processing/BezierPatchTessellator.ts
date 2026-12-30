@@ -1,6 +1,6 @@
 import { Double } from "../../../java/lang/Double.js";
 import { ArrayList } from "../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { SubdividedBezierPatch } from "../environment/geometry/surface/SubdividedBezierPatch.js";
 import { QuadMesh } from "../environment/geometry/surface/QuadMesh.js";
 import { TriangleMesh } from "../environment/geometry/surface/TriangleMesh.js";

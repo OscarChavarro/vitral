@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 The 3D operations of the discontinuity location: clipping a convex polygon

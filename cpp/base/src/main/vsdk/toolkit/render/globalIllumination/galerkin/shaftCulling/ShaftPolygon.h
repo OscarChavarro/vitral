@@ -1,7 +1,7 @@
 #ifndef __SHAFT_POLYGON__
 #define __SHAFT_POLYGON__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 
 /**

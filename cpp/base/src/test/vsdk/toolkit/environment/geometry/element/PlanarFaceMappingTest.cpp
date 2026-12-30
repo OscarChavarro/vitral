@@ -1,7 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "java/util/Random.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 
 // The parametric mappings of PlanarFace on random faces: triangles, and convex

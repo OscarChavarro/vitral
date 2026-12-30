@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../java/util/ArrayList.js";
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import { RenderRayStatistics } from "../common/statistics/RenderRayStatistics.js";
+import { RenderRayStatistics } from "../mathCore/statistics/RenderRayStatistics.js";
 import { RayHit } from "../environment/geometry/element/RayHit.js";
 import { RayQueryWorkspace } from "../environment/geometry/RayQueryWorkspace.js";
 

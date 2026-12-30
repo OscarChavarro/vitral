@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.background;
 import java.io.Serial;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public class SimpleBackground extends Background {
     @Serial private static final long serialVersionUID = 20060502L;

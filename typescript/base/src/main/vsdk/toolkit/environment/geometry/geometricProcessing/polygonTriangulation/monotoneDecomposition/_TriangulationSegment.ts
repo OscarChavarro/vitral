@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _TriangulationTrapezoidQueryNode } from "./_TriangulationTrapezoidQueryNode.js";
 export class _TriangulationSegment {
     private startPoint = new Vector2Dd();

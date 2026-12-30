@@ -2,7 +2,7 @@
 #define __GEOMETRY_CREATION_COMMANDS_EXECUTOR__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "application/commands/CommandResult.h"
 
 class ApplicationModel;

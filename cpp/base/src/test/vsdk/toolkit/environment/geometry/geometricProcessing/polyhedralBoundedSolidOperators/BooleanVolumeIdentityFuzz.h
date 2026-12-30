@@ -5,7 +5,7 @@
 #include "java/util/ArrayList.h"
 #include "java/util/Random.h"
 #include "java/util/TreeMap.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.h"
 
 class PolyhedralBoundedSolid;

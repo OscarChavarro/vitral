@@ -1,5 +1,5 @@
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import type { CameraSnapshot } from "../../environment/camera/CameraSnapshot.js";
 import { DepthBufferMode } from "./DepthBufferMode.js";

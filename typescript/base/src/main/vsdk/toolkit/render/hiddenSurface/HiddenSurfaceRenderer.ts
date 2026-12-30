@@ -13,9 +13,9 @@ import { Math as JavaMath } from "../../../../java/lang/Math.js";
 
 // VitralSDK classes
 import { VSDK } from "../../common/VSDK.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { Geometry } from "../../environment/geometry/Geometry.js";
 import type { Vertex2D } from "../../environment/geometry/element/Vertex2D.js";

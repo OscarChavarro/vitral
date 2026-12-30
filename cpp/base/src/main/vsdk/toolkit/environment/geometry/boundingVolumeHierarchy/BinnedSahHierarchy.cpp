@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/Entity.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.h"
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahHierarchy.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"

@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapLineFrameTest.java
 import { describe, expect, it } from "vitest";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomLine } from "vsdk/toolkit/environment/geometry/doom/DoomLine.js";
 import { DoomLineSideIndex } from "vsdk/toolkit/environment/geometry/doom/DoomLineSideIndex.js";
 import { DoomMapLineFrame } from "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.js";

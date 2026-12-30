@@ -1,5 +1,5 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { CsgExactTransform } from "./CsgExactTransform.js";
 
 // Exact sufficient conversion of a local oriented plane to world coefficients.

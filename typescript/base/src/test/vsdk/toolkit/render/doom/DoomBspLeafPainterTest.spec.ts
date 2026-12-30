@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.java
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { DoomBspLeafBoundary } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.js";
 import { DoomBspLeafPolygons } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.js";

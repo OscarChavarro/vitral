@@ -11,7 +11,7 @@ import java.util.List;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 // Application classes

@@ -1,6 +1,6 @@
 import { BufferedReader } from "../../../../../java/io/BufferedReader.js";
 import { Double } from "../../../../../java/lang/Double.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { TriangleMeshGroup } from "../../../environment/geometry/surface/TriangleMeshGroup.js";
 import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
 import type { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";

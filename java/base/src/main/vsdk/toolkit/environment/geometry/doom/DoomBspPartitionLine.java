@@ -1,8 +1,8 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ConvexWindowClipper;
 import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.HomogeneousHalfSpace;
 import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;

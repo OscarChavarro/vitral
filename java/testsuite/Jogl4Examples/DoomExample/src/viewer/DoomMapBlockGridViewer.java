@@ -4,8 +4,8 @@ import java.util.ArrayList;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;

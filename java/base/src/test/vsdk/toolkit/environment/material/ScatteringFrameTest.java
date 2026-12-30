@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.material;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 import static vsdk.toolkit.GTestAssertions.expectFalse;
 import static vsdk.toolkit.GTestAssertions.expectGe;

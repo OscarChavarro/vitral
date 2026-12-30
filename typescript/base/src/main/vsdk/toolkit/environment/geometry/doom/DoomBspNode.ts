@@ -1,5 +1,5 @@
-import { Bounds2Di } from "../../../common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "../../../mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 
 /**
 A record of the NODES lump: an inner node of the BSP of a map. Its

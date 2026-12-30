@@ -5,10 +5,10 @@
 // VitralSDK classes
 import { Boolean as JavaBoolean } from "../../../../../../java/lang/Boolean.js";
 import { Double } from "../../../../../../java/lang/Double.js";
-import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { CircularArrayList } from "../../../../common/dataStructures/CircularArrayList.js";
-import { PolyhedralBoundedSolidStatistics } from "../../../../common/statistics/PolyhedralBoundedSolidStatistics.js";
+import { PolyhedralBoundedSolidStatistics } from "../../../../mathCore/statistics/PolyhedralBoundedSolidStatistics.js";
 import { VSDK } from "../../../../common/VSDK.js";
 import type { PolyhedralBoundedSolid } from "../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import {

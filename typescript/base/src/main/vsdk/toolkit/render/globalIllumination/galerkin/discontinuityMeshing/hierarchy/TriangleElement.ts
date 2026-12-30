@@ -1,6 +1,6 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { DiscontinuitySegment } from "../discontinuities/DiscontinuitySegment.js";
 import { PlanarClipping } from "../geometry/PlanarClipping.js";
 import type { TriangleLink } from "../linking/TriangleLink.js";

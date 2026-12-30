@@ -1,6 +1,6 @@
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { Ray } from "../element/Ray.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GeometryBounds } from "../element/GeometryBounds.js";
 import { RaySlabReciprocals } from "./RaySlabReciprocals.js";
 

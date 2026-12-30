@@ -9,9 +9,9 @@ MapTextureFixture.cpp respectively.
 
 #include <stdlib.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/palette/RGBAColorPalette.h"
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"
 

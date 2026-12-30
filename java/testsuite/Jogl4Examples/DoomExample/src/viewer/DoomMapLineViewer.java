@@ -5,8 +5,8 @@ import java.util.function.Supplier;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomLine;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;

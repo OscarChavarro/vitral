@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Analytic, unoccluded form factor from a point with a normal to a triangle

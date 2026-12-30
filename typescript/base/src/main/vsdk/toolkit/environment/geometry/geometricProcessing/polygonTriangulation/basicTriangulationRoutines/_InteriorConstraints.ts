@@ -1,4 +1,4 @@
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _BoundaryEdge } from "./_BoundaryEdge.js";
 
 /**

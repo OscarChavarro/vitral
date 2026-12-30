@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 /** Bounding volume made of one axis aligned box. */

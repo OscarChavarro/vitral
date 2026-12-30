@@ -2,7 +2,7 @@
 #include <limits>
 #include <gtest/gtest.h>
 #include "vsdk/toolkit/common/VSDKFatalException.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/material/PhongMaterial.h"
 #include "vsdk/toolkit/environment/material/ScatteringFrame.h"

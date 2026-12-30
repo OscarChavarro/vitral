@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 #include "vsdk/toolkit/physics/doom/DoomMapCollision.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"

@@ -8,7 +8,7 @@
 import { VSDK } from "../../../../common/VSDK.js";
 import { Logger } from "../../../../common/logging/Logger.js";
 import { Vertex2D } from "../../element/Vertex2D.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { CircularArrayList } from "../../../../common/dataStructures/CircularArrayList.js";
 import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import { Ray } from "../../element/Ray.js";

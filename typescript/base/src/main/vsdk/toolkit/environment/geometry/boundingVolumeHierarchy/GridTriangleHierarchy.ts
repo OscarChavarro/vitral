@@ -6,7 +6,7 @@ import { Entity } from "../../../common/Entity.js";
 //=     PDF: doc/references/[SNYD1987]_*.pdf                                =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";
 import type { Ray } from "../element/Ray.js";
 import { GridSpatialIndex } from "../spatialIndex/GridSpatialIndex.js";

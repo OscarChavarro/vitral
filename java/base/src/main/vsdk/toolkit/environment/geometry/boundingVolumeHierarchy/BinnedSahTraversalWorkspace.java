@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
-import vsdk.toolkit.common.statistics.RaytraceCounters;
+import vsdk.toolkit.mathCore.statistics.RaytraceCounters;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 /**

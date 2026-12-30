@@ -3,7 +3,7 @@ package vsdk.toolkit.io.geometry.mgf;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 public class _MgfTessellationMath {
     public static final int MGF_PV_SIZE = 24;

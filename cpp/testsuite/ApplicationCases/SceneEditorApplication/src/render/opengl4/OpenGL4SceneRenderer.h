@@ -1,7 +1,7 @@
 #ifndef __SCENE_EDITOR_OPEN_GL_4_SCENE_RENDERER__
 #define __SCENE_EDITOR_OPEN_GL_4_SCENE_RENDERER__
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class BodyEditFeedbackProvider;class Camera;class Light;class RendererConfiguration;class Scene;class SimpleBody;class SimpleBodyGroup;
 /**
 Draws the scene of the editor into the current viewport with the GL4 core

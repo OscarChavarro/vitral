@@ -2,7 +2,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.h"

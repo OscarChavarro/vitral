@@ -4,7 +4,7 @@
 
 import { PolyhedralBoundedSolidEulerOperators } from "./polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import { RayCrossing } from "../element/RayCrossing.js";
 import { RayCrossingKind } from "../element/RayCrossingKind.js";
@@ -19,7 +19,7 @@ import { RayBoundary } from "../element/RayBoundary.js";
 import type { GeometryBounds } from "../element/GeometryBounds.js";
 import { GeometryContainment } from "../element/GeometryContainment.js";
 import type { Geometry } from "../Geometry.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { RayHit } from "../element/RayHit.js";

@@ -9,7 +9,7 @@
 #define __PARAMETRIC_BI_CUBIC_PATCH_INTERSECTOR__
 
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class GeometryBounds;
 class Matrix4x4d;
 class Ray;

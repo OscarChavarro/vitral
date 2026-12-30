@@ -1,8 +1,8 @@
 package vsdk.toolkit.environment.scene.csg;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayCrossingQuery;
 import vsdk.toolkit.environment.geometry.element.RaySolidClassification;

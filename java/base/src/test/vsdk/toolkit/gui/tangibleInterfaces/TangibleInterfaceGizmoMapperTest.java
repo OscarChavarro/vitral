@@ -2,9 +2,9 @@ package vsdk.toolkit.gui.tangibleInterfaces;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Quaterniond;
+import vsdk.toolkit.mathCore.linealAlgebra.Quaterniond;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.gui.gizmo.InfinitePlaneGizmo;
 import vsdk.toolkit.gui.gizmo.RayGizmo;

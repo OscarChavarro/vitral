@@ -20,7 +20,7 @@
 //     Tessellations with Constraints". Numerical Mathematics: Theory, Methods
 //     and Applications 3(2), 2010, pp. 212-222.
 
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _LloydIteration } from "./_LloydIteration.js";
 

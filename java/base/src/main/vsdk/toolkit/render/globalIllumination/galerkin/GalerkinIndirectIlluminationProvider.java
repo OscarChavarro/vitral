@@ -2,7 +2,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinBasis;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;

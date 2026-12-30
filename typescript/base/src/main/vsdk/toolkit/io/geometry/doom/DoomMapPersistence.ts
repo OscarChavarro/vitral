@@ -1,7 +1,7 @@
 import { IOException } from "../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Bounds2Di } from "../../../common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "../../../mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspLeaf } from "../../../environment/geometry/doom/DoomBspLeaf.js";
 import { DoomBspLineSegment } from "../../../environment/geometry/doom/DoomBspLineSegment.js";
 import { DoomBspNode } from "../../../environment/geometry/doom/DoomBspNode.js";
@@ -38,8 +38,8 @@ export class DoomMapPersistence {
     // Type names of the labels, as the classes are named in VITRAL
     private static readonly THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static readonly THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
-    private static readonly VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
-    private static readonly VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static readonly VERTICES_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di[]";
+    private static readonly VERTEX_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
     private static readonly SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
     private static readonly SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static readonly SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
@@ -52,8 +52,8 @@ export class DoomMapPersistence {
     private static readonly SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
     private static readonly NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static readonly NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
-    private static readonly POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
-    private static readonly BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
+    private static readonly POINT_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
+    private static readonly BOUNDS_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di";
     private static readonly BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     private static readonly BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
     private static readonly BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";

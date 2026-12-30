@@ -1,5 +1,5 @@
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { VSDK } from "../../../common/VSDK.js";
 import { Containment, containmentValue } from "../../../processing/Containment.js";
 import { Ray } from "./Ray.js";

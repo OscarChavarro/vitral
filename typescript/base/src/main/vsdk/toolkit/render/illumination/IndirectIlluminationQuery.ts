@@ -1,5 +1,5 @@
 import type { List } from "../../../../java/util/List.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
 import type { Light } from "../../environment/light/Light.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";

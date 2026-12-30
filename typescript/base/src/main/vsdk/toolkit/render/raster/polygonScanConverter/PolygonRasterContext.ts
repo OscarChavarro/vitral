@@ -23,9 +23,9 @@ while this context prepares their projected input.
 
 import { VSDK } from "../../../common/VSDK.js";
 import { Logger } from "../../../common/logging/Logger.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../../common/linealAlgebra/Vector4Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector4Dd } from "../../../mathCore/linealAlgebra/Vector4Dd.js";
 import { PolygonVertex } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.js";
 import { ScreenPolygon } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.js";
 import { PolygonBox } from "./PolygonBox.js";

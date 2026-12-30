@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadic.h"
 
 // Exponent range of the cpp version (its 32-bit `int`)

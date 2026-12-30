@@ -2,7 +2,7 @@ package vsdk.toolkit.render.doom;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMapVertexColumn;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

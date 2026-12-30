@@ -118,7 +118,7 @@ message(STATUS "  POSIX Threads: ${WITH_POSIX_THREADS}")
 
 # Source files for the base library
 set(VITRAL_BASE_SOURCES
-    src/main/vsdk/toolkit/common/numerics/FloatingInterval.cpp
+    src/main/vsdk/toolkit/mathCore/numerics/FloatingInterval.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/QuadraticInteriorBound.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistance.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDualBound.cpp
@@ -227,13 +227,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp
     src/main/vsdk/toolkit/common/logging/LogFile.cpp
     src/main/vsdk/toolkit/common/logging/Logger.cpp
-    src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp
-    src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp
-    src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/RaytraceStatistics.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/RaytraceCounters.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/RenderRayStatistics.cpp
     src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp
     src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp
-    src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp
-    src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/GeometryStatistics.cpp
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp
     src/main/vsdk/toolkit/common/color/Cie.cpp
     src/main/vsdk/toolkit/common/color/PastelColors.cpp
@@ -244,35 +244,35 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp
     src/main/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp
     src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/VectorNDd.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/CoordinateSystem.cpp
-    src/main/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Complex.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/MatrixNxM.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix3x3d.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/AlgebraPrimitives.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.cpp
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/processing/LinearAlgebraEngine.cpp
     src/main/vsdk/toolkit/processing/ComputationalGeometry.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolver.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableSine.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Faure.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Halton.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter63.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp
     src/main/java/lang/Object.cpp
     src/main/java/lang/String.cpp
     src/main/java/lang/Runtime.cpp
@@ -412,7 +412,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/SceneSolid.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp
     src/main/vsdk/toolkit/processing/StopWatch.cpp
-    src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp
+    src/main/vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpression.cpp
     src/main/vsdk/toolkit/environment/geometry/element/_RayPickIntervals.cpp
     src/main/vsdk/toolkit/environment/geometry/element/_RayPickVolumes.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
@@ -915,7 +915,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetOperatorVertexVertex.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_SetOperationCurveRay.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_SetOperationNeighborhood.cpp
-    src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.cpp
+    src/main/vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidator.cpp
@@ -1188,8 +1188,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/StreamedPcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/video/VideoDecoder.cpp
     src/main/vsdk/toolkit/media/video/YuvImage.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp
     src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp
     src/main/vsdk/toolkit/physics/doom/DoomDemoPlayback.cpp
     src/main/vsdk/toolkit/physics/doom/DoomTicCommand.cpp
@@ -1206,7 +1206,7 @@ endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set_source_files_properties(
-    src/main/vsdk/toolkit/common/numerics/FloatingInterval.cpp
+    src/main/vsdk/toolkit/mathCore/numerics/FloatingInterval.cpp
     src/main/vsdk/toolkit/environment/scene/AffineToleranceMap.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgDyadic.cpp
@@ -1368,9 +1368,9 @@ if(VITRAL_BUILD_TESTS)
   add_executable(vitral_base_tests
     src/test/vsdk/toolkit/common/logging/LogFileTest.cpp
     src/test/vsdk/toolkit/common/logging/LoggerTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Bounds2DiTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/ComplexTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/CoordinateSystemTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Bounds2DiTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/ComplexTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystemTest.cpp
     src/test/vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest.cpp
     src/test/vsdk/toolkit/common/memoryManagement/MemoryPoolTest.cpp
     src/test/vsdk/toolkit/environment/background/CubeMapBackgroundTest.cpp
@@ -1448,32 +1448,32 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/common/dataStructures/CircularArrayListTest.cpp
     src/test/vsdk/toolkit/common/dataStructures/BinaryTreeNodeTest.cpp
     src/test/vsdk/toolkit/common/dataStructures/KDTreeTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Matrix2x2Test.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Matrix3x3dTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/MatrixNxMTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/QuaterniondTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/QuaternionfTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DdTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DfTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector2DiTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DdTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DfTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector3DiTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector4DdTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/VectorNDdTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/Vector4DfTest.cpp
-    src/test/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest.cpp
-    src/test/vsdk/toolkit/common/numerics/FloatingIntervalTest.cpp
-    src/test/vsdk/toolkit/common/statistics/RaytraceStatisticsTest.cpp
-    src/test/vsdk/toolkit/common/statistics/GeometryStatisticsTest.cpp
-    src/test/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatisticsTest.cpp
-    src/test/vsdk/toolkit/common/statistics/RaytraceCountersTest.cpp
-    src/test/vsdk/toolkit/common/statistics/RenderRayStatisticsTest.cpp
-    src/test/vsdk/toolkit/common/statistics/SolidTextureStatisticsTest.cpp
-    src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionBinaryOperatorNodeTest.cpp
-    src/test/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2Test.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Matrix3x3dTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4dTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4fTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/MatrixNxMTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaterniondTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaternionfTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector2DdTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector2DfTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector2DiTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector3DdTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector3DfTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector3DiTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector4DdTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/VectorNDdTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/Vector4DfTest.cpp
+    src/test/vsdk/toolkit/mathCore/linealAlgebra/processing/LinearAlgebraEngineTest.cpp
+    src/test/vsdk/toolkit/mathCore/numerics/FloatingIntervalTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/RaytraceStatisticsTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/GeometryStatisticsTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatisticsTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/RaytraceCountersTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/RenderRayStatisticsTest.cpp
+    src/test/vsdk/toolkit/mathCore/statistics/SolidTextureStatisticsTest.cpp
+    src/test/vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpressionBinaryOperatorNodeTest.cpp
+    src/test/vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpressionTest.cpp
     src/test/vsdk/toolkit/environment/background/FixedBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/background/SimpleBackgroundTest.cpp
     src/test/vsdk/toolkit/environment/background/SphereMapBackgroundTest.cpp
@@ -1854,23 +1854,23 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/solidTexture/procedural/ProceduralNoiseTest.cpp
     src/test/vsdk/toolkit/media/solidTexture/procedural/BumpTextureFixtureTest.cpp
     src/test/vsdk/toolkit/media/solidTexture/procedural/ColorTextureFixtureTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRuleTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRuleTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/HaltonTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter63Test.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2DTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolverTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolverTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolverTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolverTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRuleTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/FaureTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/HaltonTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter63Test.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/SobolTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2DTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest.cpp
     src/test/vsdk/toolkit/processing/BezierPatchTessellatorTest.cpp
     src/test/vsdk/toolkit/processing/ComputationalGeometryTest.cpp
     src/test/vsdk/toolkit/processing/ImageProcessingTest.cpp
@@ -2109,9 +2109,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/sound/VirtualSoundDeviceTest.cpp
     src/test/vsdk/toolkit/media/sound/StreamedPcmSoundOutputTest.cpp
     src/test/vsdk/toolkit/media/video/YuvImageTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16Test.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSineTest.cpp
-    src/test/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableChecksum16Test.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableSineTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomDemoPlaybackTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomPlayerMotionTest.cpp
     src/test/vsdk/toolkit/physics/doom/DoomSceneWalkerTest.cpp

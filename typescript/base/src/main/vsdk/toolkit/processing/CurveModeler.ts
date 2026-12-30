@@ -1,5 +1,5 @@
 // Vitral classes
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "../environment/geometry/curve/ParametricCurve.js";
 import { ProcessingElement } from "./ProcessingElement.js";
 

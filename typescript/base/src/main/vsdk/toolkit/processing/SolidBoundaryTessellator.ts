@@ -1,6 +1,6 @@
 import { Double } from "../../../java/lang/Double.js";
 import { ArrayList } from "../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import { GeometryBounds } from "../environment/geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "../environment/geometry/element/GeometryContainment.js";
 import { Ray } from "../environment/geometry/element/Ray.js";

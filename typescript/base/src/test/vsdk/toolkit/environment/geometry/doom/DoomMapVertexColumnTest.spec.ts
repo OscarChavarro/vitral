@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumnTest.java
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomMapVertexColumn } from "vsdk/toolkit/environment/geometry/doom/DoomMapVertexColumn.js";
 import { twoRooms } from "./DoomMapTestRooms.js";
 

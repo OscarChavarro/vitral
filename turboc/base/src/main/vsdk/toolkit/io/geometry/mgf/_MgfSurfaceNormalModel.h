@@ -2,7 +2,7 @@
 #define __MGF_SURFACE_NORMAL_MODEL__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Vertex normals of the patches of a MGF primitive, in the local frame of the

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { TranslateGizmo } from "vsdk/toolkit/gui/gizmo/TranslateGizmo.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 /**

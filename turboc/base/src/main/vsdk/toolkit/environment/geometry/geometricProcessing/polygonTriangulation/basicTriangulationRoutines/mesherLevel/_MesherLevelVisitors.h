@@ -17,7 +17,7 @@
 #ifndef CGAL_MESHER_LEVEL_VISITORS_H
 #define CGAL_MESHER_LEVEL_VISITORS_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_TriangulationMesherLevelTraits2.h"
 
 /**

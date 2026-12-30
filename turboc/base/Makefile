@@ -47,13 +47,13 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/editor/GenericEditor.cpp \
     src/main/vsdk/toolkit/common/logging/LogFile.cpp \
     src/main/vsdk/toolkit/common/logging/Logger.cpp \
-    src/main/vsdk/toolkit/common/statistics/RaytraceStatistics.cpp \
-    src/main/vsdk/toolkit/common/statistics/RaytraceCounters.cpp \
-    src/main/vsdk/toolkit/common/statistics/RenderRayStatistics.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/RaytraceStatistics.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/RaytraceCounters.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/RenderRayStatistics.cpp \
     src/main/vsdk/toolkit/common/memoryManagement/ArrayAllocator.cpp \
     src/main/vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.cpp \
-    src/main/vsdk/toolkit/common/statistics/SolidTextureStatistics.cpp \
-    src/main/vsdk/toolkit/common/statistics/GeometryStatistics.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/GeometryStatistics.cpp \
     src/main/vsdk/toolkit/common/color/ColorRgb.cpp \
     src/main/vsdk/toolkit/common/color/Cie.cpp \
     src/main/vsdk/toolkit/common/color/PastelColors.cpp \
@@ -64,34 +64,34 @@ SOURCES = \
     src/main/vsdk/toolkit/common/color/toneMapping/RevisedTumblinRushmeierToneMap.cpp \
     src/main/vsdk/toolkit/common/color/toneMapping/FerwerdaToneMap.cpp \
     src/main/vsdk/toolkit/common/color/toneMapping/LightnessToneMap.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/Complex.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/MatrixNxM.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/VectorNDd.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix3x3d.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4d.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/Matrix4x4f.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/AlgebraPrimitives.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/CoordinateSystem.cpp \
-    src/main/vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngine.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Complex.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/MatrixNxM.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/VectorNDd.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix3x3d.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/AlgebraPrimitives.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/CoordinateSystem.cpp \
+    src/main/vsdk/toolkit/mathCore/linealAlgebra/processing/LinearAlgebraEngine.cpp \
     src/main/vsdk/toolkit/processing/ComputationalGeometry.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Faure.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Halton.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolver.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/CubicSolver.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolver.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Faure.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Halton.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHalton.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Sobol.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2D.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64Sequence.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableChecksum16.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableSine.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolver.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolver.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolver.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolver.cpp \
     src/main/jackson/databind/JsonNode.cpp \
     src/main/jackson/databind/ObjectMapper.cpp \
     src/main/jackson/databind/ObjectWriter.cpp \
@@ -226,7 +226,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/scene/SimpleBodyGroup.cpp \
     src/main/vsdk/toolkit/environment/scene/SimpleBody.cpp \
     src/main/vsdk/toolkit/processing/StopWatch.cpp \
-    src/main/vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpression.cpp \
+    src/main/vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpression.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/_RayPickIntervals.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/_RayPickVolumes.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp \
@@ -669,7 +669,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/intersection/_PolyhedralBoundedSolidSetIntersector.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/_PolyhedralBoundedSolidSetOperator.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/booleans/classification/_PolyhedralBoundedSolidSetNonIntersectingClassifier.cpp \
-    src/main/vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.cpp \
+    src/main/vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.cpp \
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidator.cpp \
@@ -765,7 +765,7 @@ SOURCES = \
     src/main/vsdk/toolkit/gui/widget/variable/WidgetIntegerVariable.cpp \
     src/main/vsdk/toolkit/gui/widget/variable/WidgetStringVariable.cpp \
     src/main/vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.cpp \
-    src/main/vsdk/toolkit/common/numerics/FloatingInterval.cpp \
+    src/main/vsdk/toolkit/mathCore/numerics/FloatingInterval.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossing.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingQuery.cpp \
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingSink.cpp \
@@ -1011,8 +1011,8 @@ SOURCES = \
     src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp \
     src/main/vsdk/toolkit/media/sound/SoundSource.cpp \
     src/main/vsdk/toolkit/media/sound/Audio.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp \
-    src/main/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.cpp \
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomDemo.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomDemoPlayback.cpp \
     src/main/vsdk/toolkit/physics/doom/DoomMapCollision.cpp \

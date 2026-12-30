@@ -14,7 +14,7 @@
 
 import { Math } from "../../../../../../../../java/lang/Math.js";
 import { VSDKFatalException } from "../../../../../../common/VSDKFatalException.js";
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { CsgDyadic } from "../../../../../scene/csg/CsgDyadic.js";
 import { _PlanarLine } from "./_PlanarLine.js";
 import { _PlanarPredicates } from "./_PlanarPredicates.js";

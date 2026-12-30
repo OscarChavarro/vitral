@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainterTest.java
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { CameraControlGizmo } from "vsdk/toolkit/gui/gizmo/CameraControlGizmo.js";
 import { CameraControlGizmo2DPainter } from "vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.js";

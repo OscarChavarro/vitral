@@ -3,7 +3,7 @@
 //     yields efficient dynamic filters for computational geometry". Discrete
 //     Applied Mathematics 109(1-2), 2001, pp. 25-47.
 
-import { FloatingInterval } from "../../../../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../../../../mathCore/numerics/FloatingInterval.js";
 import type { _PlanarNumber } from "./_PlanarNumber.js";
 
 /**

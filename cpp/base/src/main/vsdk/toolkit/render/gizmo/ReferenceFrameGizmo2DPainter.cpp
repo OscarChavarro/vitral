@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/gizmo/ReferenceFrameGizmo.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"

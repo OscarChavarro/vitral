@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Sphere } from "../environment/geometry/volume/Sphere.js";
 import type { PolyhedralBoundedSolid } from "../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import type { _PolyhedralBoundedSolidFace } from "../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";

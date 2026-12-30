@@ -2,7 +2,7 @@
 #define __VSDK_DOOM_MAP_COLLISION__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomLineBlockGrid.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomDirectedLine.h"

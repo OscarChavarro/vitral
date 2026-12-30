@@ -1,6 +1,6 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest.cpp
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { GeometryBounds } from "vsdk/toolkit/environment/geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";

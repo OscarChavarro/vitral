@@ -1,5 +1,5 @@
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GizmoVertexArrayBuilder } from "../../gui/gizmo/GizmoVertexArrayBuilder.js";
 import type { GizmoPrimitiveSink } from "./GizmoPrimitiveSink.js";
 

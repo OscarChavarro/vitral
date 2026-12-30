@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { IndirectIlluminationProvider } from "../../illumination/IndirectIlluminationProvider.js";
 import type { IndirectIlluminationQuery } from "../../illumination/IndirectIlluminationQuery.js";
 import { IndirectIlluminationReflectance } from "../../illumination/IndirectIlluminationReflectance.js";

@@ -2,7 +2,7 @@
 #define __GEOMETRY_TESSELLATOR__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/TriangleArrayBuilder.h"
 
 class Arrow;

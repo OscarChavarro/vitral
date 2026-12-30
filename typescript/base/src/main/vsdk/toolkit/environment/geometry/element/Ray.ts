@@ -1,7 +1,7 @@
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import type { GeometryRay } from "./GeometryRay.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Objects } from "../../../../../java/util/Objects.js";

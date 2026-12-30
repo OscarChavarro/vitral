@@ -1,7 +1,7 @@
 #ifndef __TRIANGLE_FORM_FACTOR__
 #define __TRIANGLE_FORM_FACTOR__
 
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"

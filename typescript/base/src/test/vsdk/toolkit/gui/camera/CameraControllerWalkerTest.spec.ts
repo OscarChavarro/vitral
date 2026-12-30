@@ -2,7 +2,7 @@
 import { beforeEach, describe, it } from "vitest";
 import { expectDoubleEq, expectEq, expectFalse, expectTrue } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { SceneWalker } from "vsdk/toolkit/environment/scene/SceneWalker.js";
 import { WalkCommand } from "vsdk/toolkit/environment/scene/WalkCommand.js";

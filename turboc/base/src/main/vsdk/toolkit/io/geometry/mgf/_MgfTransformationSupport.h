@@ -2,8 +2,8 @@
 #define __MGF_TRANSFORMATION_SUPPORT__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfReaderState.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfTransformArray.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfTransform.h"

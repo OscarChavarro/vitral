@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgRaySurfaceEvents.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgTree.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 CsgMembershipTest CsgCrossingMembershipFilter::membershipTest=CsgMembershipTest::SIGN;
 

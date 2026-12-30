@@ -1,8 +1,8 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/physics/doom/DoomPlayerMotionTest.cpp
 import { describe, it, type TestContext } from "vitest";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { Bounds2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Bounds2Di";
-import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
+import { Bounds2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di";
+import { Vector2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Di";
 import { DoomBspLeaf } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLeaf";
 import { DoomBspLineSegment } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment";
 import { DoomBspNode } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspNode";
@@ -21,10 +21,10 @@ import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometr
 import { WalkCommand } from "@vitral/base/vsdk/toolkit/environment/scene/WalkCommand";
 import { DoomMapPersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/DoomMapPersistence";
 import { WadArchivePersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence";
-import { FixedPoint } from "@vitral/base/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint";
-import { FixedPointDefs } from "@vitral/base/vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs";
-import { LookUpTableTrigonometric } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric";
-import { LookUpTableTrigonometricDefs } from "@vitral/base/vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs";
+import { FixedPoint } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint";
+import { FixedPointDefs } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs";
+import { LookUpTableTrigonometric } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric";
+import { LookUpTableTrigonometricDefs } from "@vitral/base/vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs";
 import { DoomMapCollision } from "@vitral/base/vsdk/toolkit/physics/doom/DoomMapCollision";
 import { DoomPlayerMotion } from "@vitral/base/vsdk/toolkit/physics/doom/DoomPlayerMotion";
 import { DoomWall } from "@vitral/base/vsdk/toolkit/physics/doom/DoomWall";

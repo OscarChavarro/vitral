@@ -27,7 +27,7 @@ import gui.DebuggerMouseInteractionTechniques;
 import models.GizmoNames;
 import models.TangibleInterfaceGizmosModel;
 import render.Jogl4DebuggerRenderer;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.camera.CameraControllerOrbiter;

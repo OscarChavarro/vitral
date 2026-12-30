@@ -2,7 +2,7 @@ package vsdk.toolkit.processing;
 
 import java.util.TreeMap;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 
 /** Properties of tessellation results checked by the tests. */

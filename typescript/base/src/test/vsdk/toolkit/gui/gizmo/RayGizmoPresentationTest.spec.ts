@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import type { Light } from "vsdk/toolkit/environment/light/Light.js";

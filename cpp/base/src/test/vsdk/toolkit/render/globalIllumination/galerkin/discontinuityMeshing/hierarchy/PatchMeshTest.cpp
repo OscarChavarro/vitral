@@ -1,7 +1,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinTestScene.h"

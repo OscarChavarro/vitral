@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomSectorFlatsRenderer.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

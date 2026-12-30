@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /**
 Part of a constraint segment between two consecutive vertices of the arrangement of the

@@ -4,9 +4,9 @@ import { ConformingTriangulator } from "../../../../../environment/geometry/geom
 import { DelaunayTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.js";
 import { RefinedTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.js";
 import type { PolygonTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.js";
-import { CubatureDegree } from "../../../../../numericalAnalysis/cubatureRules/CubatureDegree.js";
-import { CubatureFamily } from "../../../../../numericalAnalysis/cubatureRules/CubatureFamily.js";
-import { TriangleCubatureRule } from "../../../../../numericalAnalysis/cubatureRules/TriangleCubatureRule.js";
+import { CubatureDegree } from "../../../../../mathCore/numericalAnalysis/cubatureRules/CubatureDegree.js";
+import { CubatureFamily } from "../../../../../mathCore/numericalAnalysis/cubatureRules/CubatureFamily.js";
+import { TriangleCubatureRule } from "../../../../../mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.js";
 import type { GalerkinGeometryTable } from "../../hierarchicalModel/GalerkinGeometryTable.js";
 import type { GalerkinRadiometry } from "../../hierarchicalModel/GalerkinRadiometry.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";

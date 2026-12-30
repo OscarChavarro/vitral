@@ -49,7 +49,7 @@ than cpp was touched after the baseline.
 | `environment/scene` | 13 | 1,183 |
 | `io/geometry` | 8 | 941 |
 | `processing` | 6 | 583 |
-| `common/numerics` (`FloatingInterval`) | 2 | 151 |
+| `mathCore/numerics` (`FloatingInterval`) | 2 | 151 |
 | `cpp/base/src/main/java` (Java-like layer) | 8 | 174 |
 | `cpp/base/src/test` (GoogleTest, fixtures, reference data, generators) | 46 | 7,977 |
 | `cpp/testsuite` + `cpp/opengl4` | 17 | 543 |
@@ -504,7 +504,7 @@ A port is done when:
 The orchestrator then checks across ports:
 
 - Class lists: the set of class names under `environment/geometry`,
-  `environment/scene`, `io/geometry`, `processing`, `common/numerics` is the
+  `environment/scene`, `io/geometry`, `processing`, `mathCore/numerics` is the
   same in the four ports (modulo the documented out-of-scope items).
 - Public method names of each new class match between Java and TypeScript
   and match cpp.

@@ -3,7 +3,7 @@ package matrixexample;
 import org.junit.jupiter.api.Test;
 
 import matrixexample.config.CommandLineOptions;
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
 import vsdk.toolkit.processing.linealAlgebra.LinearAlgebraEngine;
 
 import static org.assertj.core.api.Assertions.assertThat;

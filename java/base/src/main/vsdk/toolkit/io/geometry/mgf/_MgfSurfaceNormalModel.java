@@ -1,6 +1,6 @@
 package vsdk.toolkit.io.geometry.mgf;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Vertex normals of the patches of a MGF primitive, in the local frame of the

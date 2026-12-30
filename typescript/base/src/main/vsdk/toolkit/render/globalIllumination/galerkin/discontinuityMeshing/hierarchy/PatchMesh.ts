@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import type { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { PlanarFace } from "../../../../../environment/geometry/element/PlanarFace.js";
 import type { GalerkinFaceTable } from "../../hierarchicalModel/GalerkinFaceTable.js";
 import type { ClusterNode } from "../clustering/ClusterNode.js";

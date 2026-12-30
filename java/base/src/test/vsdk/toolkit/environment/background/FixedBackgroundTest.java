@@ -6,7 +6,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.media.image.RGBAImageUncompressed;

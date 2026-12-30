@@ -108,20 +108,20 @@ TESTS = \
     vsdk/toolkit/common/color/toneMapping/ToneMapTest \
     vsdk/toolkit/common/dataStructures/CircularArrayListTest \
     vsdk/toolkit/common/dataStructures/KDTreeTest \
-    vsdk/toolkit/common/linealAlgebra/Bounds2DiTest \
-    vsdk/toolkit/common/linealAlgebra/Matrix3x3dTest \
-    vsdk/toolkit/common/linealAlgebra/Matrix4x4dTest \
-    vsdk/toolkit/common/linealAlgebra/Matrix4x4fTest \
-    vsdk/toolkit/common/linealAlgebra/Vector2DdTest \
-    vsdk/toolkit/common/linealAlgebra/Vector2DiTest \
-    vsdk/toolkit/common/linealAlgebra/Vector3DdTest \
-    vsdk/toolkit/common/linealAlgebra/VectorNDdTest \
-    vsdk/toolkit/common/linealAlgebra/processing/LinearAlgebraEngineTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Bounds2DiTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Matrix3x3dTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4dTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4fTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Vector2DdTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Vector2DiTest \
+    vsdk/toolkit/mathCore/linealAlgebra/Vector3DdTest \
+    vsdk/toolkit/mathCore/linealAlgebra/VectorNDdTest \
+    vsdk/toolkit/mathCore/linealAlgebra/processing/LinearAlgebraEngineTest \
     vsdk/toolkit/common/memoryManagement/HeapArrayAllocatorTest \
-    vsdk/toolkit/common/numerics/FloatingIntervalTest \
-    vsdk/toolkit/common/statistics/RaytraceStatisticsTest \
-    vsdk/toolkit/common/statistics/RenderRayStatisticsTest \
-    vsdk/toolkit/common/symbolicAlgebra/AlgebraicExpressionTest \
+    vsdk/toolkit/mathCore/numerics/FloatingIntervalTest \
+    vsdk/toolkit/mathCore/statistics/RaytraceStatisticsTest \
+    vsdk/toolkit/mathCore/statistics/RenderRayStatisticsTest \
+    vsdk/toolkit/mathCore/symbolicAlgebra/AlgebraicExpressionTest \
     vsdk/toolkit/environment/background/CubeMapBackgroundTest \
     vsdk/toolkit/environment/background/FixedBackgroundTest \
     vsdk/toolkit/environment/background/SphereMapBackgroundTest \
@@ -368,22 +368,22 @@ TESTS = \
     vsdk/toolkit/media/solidTexture/TextureUtilsTest \
     vsdk/toolkit/media/solidTexture/from2d/ImageTextureTest \
     vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapperTest \
-    vsdk/toolkit/numericalAnalysis/cubatureRules/BoxCubatureRuleTest \
-    vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRuleTest \
-    vsdk/toolkit/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest \
-    vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest \
-    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/FaureTest \
-    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/HaltonTest \
-    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test \
-    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest \
-    vsdk/toolkit/numericalAnalysis/lowDiscrepancySequences/SobolTest \
-    vsdk/toolkit/numericalAnalysis/monteCarlo/StratifiedSampling2DTest \
-    vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test \
-    vsdk/toolkit/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest \
-    vsdk/toolkit/numericalAnalysis/polynomial/CubicSolverTest \
-    vsdk/toolkit/numericalAnalysis/polynomial/PolynomialSolverTest \
-    vsdk/toolkit/numericalAnalysis/polynomial/QuadraticSolverTest \
-    vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolverTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRuleTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRuleTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRuleTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/FaureTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/HaltonTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/Niederreiter31Test \
+    vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/ScrambledHaltonTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/lowDiscrepancySequences/SobolTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/monteCarlo/StratifiedSampling2DTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/Rand48Test \
+    vsdk/toolkit/mathCore/numericalAnalysis/pseudoRandomNumberGeneration/SplitMix64SequenceTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolverTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolverTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolverTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolverTest \
     vsdk/toolkit/processing/BezierPatchTessellatorTest \
     vsdk/toolkit/processing/ComputationalGeometryTest \
     vsdk/toolkit/processing/ImageProcessingTest \
@@ -460,7 +460,7 @@ TESTS = \
     vsdk/toolkit/media/sound/PcmSoundTest \
     vsdk/toolkit/media/sound/SilentPcmSoundOutputTest \
     vsdk/toolkit/media/sound/SoundMixerTest \
-    vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
+    vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricTest \
     vsdk/toolkit/physics/doom/DoomDemoPlaybackTest \
     vsdk/toolkit/physics/doom/DoomPlayerMotionTest \
     vsdk/toolkit/physics/doom/DoomSceneWalkerTest \

@@ -4,7 +4,7 @@ package vsdk.toolkit.environment.geometry.doom;
 import java.util.ArrayList;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 A line of a map of the Doom engine in its 3D model. A record of the LINEDEFS lump is a segment of the plan between two

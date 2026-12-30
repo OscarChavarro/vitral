@@ -1,6 +1,6 @@
 package vsdk.toolkit.common.commandLineOptions;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 Two real numbers, with an optional range for every component

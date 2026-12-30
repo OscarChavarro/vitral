@@ -2,9 +2,9 @@ package vsdk.toolkit.io.geometry.mgf;
 
 import java.util.ArrayList;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.CoordinateAxis;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.CoordinateAxis;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 
 public class _MgfVertexFaceEntitySupport {

@@ -2,7 +2,7 @@
 //= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =
 //=     Computer Science Press, 1988.                                       =
 
-import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { _PolyhedralBoundedSolidHalfEdge } from "../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
 import { _PolyhedralBoundedSolidOperator } from "./_PolyhedralBoundedSolidOperator.js";
 

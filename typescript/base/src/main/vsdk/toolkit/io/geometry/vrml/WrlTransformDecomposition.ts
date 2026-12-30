@@ -1,9 +1,9 @@
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { Double } from "../../../../../java/lang/Double.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import type { Quaterniond } from "../../../common/linealAlgebra/Quaterniond.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import type { Quaterniond } from "../../../mathCore/linealAlgebra/Quaterniond.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 The fields of a VRML `Transform` (6.52) for an affine map, with `center`

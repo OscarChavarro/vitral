@@ -36,7 +36,7 @@
 
 import { ArrayDeque } from "../../../../../../../../java/util/ArrayDeque.js";
 import { TreeSet } from "../../../../../../../../java/util/TreeSet.js";
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _DelaunayHoleFiller } from "../holeFilling/_DelaunayHoleFiller.js";
 import { _PlanarPredicates } from "../planar/_PlanarPredicates.js";
 import { _HandlePair } from "../triangulationDataStructure/_HandlePair.js";

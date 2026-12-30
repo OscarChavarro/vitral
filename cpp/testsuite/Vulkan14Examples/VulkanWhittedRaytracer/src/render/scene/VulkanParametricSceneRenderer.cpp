@@ -2,7 +2,7 @@
 #include "java/util/ArrayList.txx"
 
 #include "render/scene/VulkanParametricSceneRenderer.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/render/vulkan14/command/VulkanCommandPool.h"

@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Reciprocals of a ray direction used by the slab test against axis aligned

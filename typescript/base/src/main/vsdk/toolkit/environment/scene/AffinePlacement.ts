@@ -1,6 +1,6 @@
 import { Double } from "../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { AffinePlacementStatus } from "./AffinePlacementStatus.js";
 
 // Pair in the column-vector convention. A valid pair maps geometry to its

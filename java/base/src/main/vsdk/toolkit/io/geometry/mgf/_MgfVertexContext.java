@@ -1,6 +1,6 @@
 package vsdk.toolkit.io.geometry.mgf;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 An MGF vertex context ("v"): a point and a normal (zero when it has none).

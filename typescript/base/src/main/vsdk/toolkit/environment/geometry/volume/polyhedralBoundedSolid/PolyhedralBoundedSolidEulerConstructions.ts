@@ -1,7 +1,7 @@
 import type { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
-import { Matrix4x4d } from "../../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "./PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "./PolyhedralBoundedSolidGeometricValidator.js";

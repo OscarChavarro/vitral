@@ -1,5 +1,5 @@
 import { VSDK } from "../../common/VSDK.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import type { InfinitePlaneGizmo } from "../gizmo/InfinitePlaneGizmo.js";
 import type { TangibleInterfaceEvent } from "./TangibleInterfaceEvent.js";

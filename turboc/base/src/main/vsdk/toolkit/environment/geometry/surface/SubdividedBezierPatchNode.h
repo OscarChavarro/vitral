@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 // Node of the bounding sphere tree of an adaptively subdivided Bezier patch:
 // a leaf holds the four corners of a flat piece, an interior node the indices

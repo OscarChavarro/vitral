@@ -2,7 +2,7 @@
 #define __OPEN_GL_4_DOOM_MAP_THING_VIEWER_RENDERER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThing.h"
 #include "vsdk/toolkit/render/doom/DoomMapThingPainter.h"
 

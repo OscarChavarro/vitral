@@ -25,7 +25,7 @@
 
 #include <cmath>
 #include "vsdk/toolkit/common/VSDKFatalException.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadic.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates.h"
 

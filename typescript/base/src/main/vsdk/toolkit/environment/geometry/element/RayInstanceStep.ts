@@ -1,5 +1,5 @@
 import type { Entity } from "../../../common/Entity.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 
 // Identity is borrowed; transforms are owned snapshots from child to parent and back.
 export class RayInstanceStep {

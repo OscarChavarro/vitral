@@ -2,7 +2,7 @@
 #define __MD2_VIEWER_CORNER_LABEL__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A text of the HUD of an MD2 viewer attached to a vertex of the selection.

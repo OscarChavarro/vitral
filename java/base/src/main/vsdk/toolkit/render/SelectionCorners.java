@@ -1,7 +1,7 @@
 package vsdk.toolkit.render;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Geometry of the "selection corners" mark drawn around a selected object: a

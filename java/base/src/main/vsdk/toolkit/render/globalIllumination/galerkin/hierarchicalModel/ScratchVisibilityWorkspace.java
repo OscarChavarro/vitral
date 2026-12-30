@@ -3,7 +3,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import java.util.ArrayList;
 import java.util.Arrays;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.raster.polygonScanConverter.PolygonVisibilityBuffer;
 
 /**

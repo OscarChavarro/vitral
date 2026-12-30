@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/TranslateGizmo3DPainterTest.java
 import { describe, expect, it } from "vitest";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
 import { Cone } from "vsdk/toolkit/environment/geometry/volume/Cone.js";
 import { TranslateGizmo } from "vsdk/toolkit/gui/gizmo/TranslateGizmo.js";

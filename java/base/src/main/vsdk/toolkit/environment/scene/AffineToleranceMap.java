@@ -1,8 +1,8 @@
 package vsdk.toolkit.environment.scene;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 
 /**
 Enclose the inverse image of a parent-space tolerance ball in a child-space

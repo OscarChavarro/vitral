@@ -2,7 +2,7 @@ package vsdk.toolkit.gui.viewer.doom;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
 import static org.assertj.core.api.Assertions.assertThat;

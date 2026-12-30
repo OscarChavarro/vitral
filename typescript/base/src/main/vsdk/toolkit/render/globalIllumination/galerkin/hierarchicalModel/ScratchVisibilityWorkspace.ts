@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PolygonVisibilityBuffer } from "../../../raster/polygonScanConverter/PolygonVisibilityBuffer.js";
 import { AxisAlignedBoundingBox } from "../../../../environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import type { GalerkinElement } from "./GalerkinElement.js";

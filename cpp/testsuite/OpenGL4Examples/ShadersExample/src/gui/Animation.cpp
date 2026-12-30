@@ -2,8 +2,8 @@
 
 #include "../model/ShadersModel.h"
 #include "Animation.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/light/Light.h"
 Animation::Animation()
     : lastSphereTickSeconds(-1.0),

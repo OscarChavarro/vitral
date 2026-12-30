@@ -1,7 +1,7 @@
 #ifndef __QUADRIC_COEFFICIENTS__
 #define __QUADRIC_COEFFICIENTS__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/QuadricSurface.h"
 
 // The ten coefficients of a QuadricSurface by value, for tables that are read

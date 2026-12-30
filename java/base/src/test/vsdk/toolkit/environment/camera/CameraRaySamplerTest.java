@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.camera;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;

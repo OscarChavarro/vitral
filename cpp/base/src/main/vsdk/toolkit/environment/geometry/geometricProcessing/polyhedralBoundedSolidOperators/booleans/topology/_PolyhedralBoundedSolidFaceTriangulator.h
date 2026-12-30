@@ -1,7 +1,7 @@
 #ifndef ___POLYHEDRAL_BOUNDED_SOLID_FACE_TRIANGULATOR__
 #define ___POLYHEDRAL_BOUNDED_SOLID_FACE_TRIANGULATOR__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.h"
 
 class PolyhedralBoundedSolid;

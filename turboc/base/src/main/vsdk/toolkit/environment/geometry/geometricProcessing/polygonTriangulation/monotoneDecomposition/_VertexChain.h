@@ -1,7 +1,7 @@
 #ifndef __VERTEX_CHAIN__
 #define __VERTEX_CHAIN__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 class _VertexChain {
   public:
     enum { SLOT_COUNT = 4 };

@@ -17,7 +17,7 @@
 #include <opencv2/imgproc.hpp>
 #include <opencv2/videoio.hpp>
 #include <tag36h11.h>
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 Matrix4x4d MarkerTracker::buildAprilToModelRotation() const {
     // Maps model marker frame (normal +X, up +Z) into AprilTag local frame
     // (x right, y down, z into tag).

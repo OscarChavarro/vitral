@@ -7,7 +7,7 @@ import type { WorkerExecutor, WorkerTransferValue } from "../../../../../../java
 import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
 import { SharedArrayAllocator } from "../../../../common/memoryManagement/SharedArrayAllocator.js";
 import { SharedRegion } from "../../../../common/memoryManagement/SharedRegion.js";
-import type { RenderRayStatistics } from "../../../../common/statistics/RenderRayStatistics.js";
+import type { RenderRayStatistics } from "../../../../mathCore/statistics/RenderRayStatistics.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinElementTable, type GalerkinElementTableColumns } from "../hierarchicalModel/GalerkinElementTable.js";
 import { GalerkinIterationMethod } from "../configuration/GalerkinIterationMethod.js";

@@ -1,7 +1,7 @@
 #ifndef __RAYMARCHING_CONFIGURATION__
 #define __RAYMARCHING_CONFIGURATION__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/raymarching/RaymarchingMethod.h"
 
 /**

@@ -2,9 +2,9 @@ package vsdk.toolkit.physics.doom;
 
 import java.util.ArrayList;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.environment.geometry.doom.DoomMapDynamicState;
 import vsdk.toolkit.environment.geometry.doom.DoomMapThing;

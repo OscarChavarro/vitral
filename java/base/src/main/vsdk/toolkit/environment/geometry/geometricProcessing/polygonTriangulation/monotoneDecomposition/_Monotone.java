@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import vsdk.toolkit.common.VSDKFatalException;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar._PlanarPredicates;
 
 /**

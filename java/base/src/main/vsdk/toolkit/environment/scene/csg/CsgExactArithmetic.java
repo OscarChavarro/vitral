@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 
 /**
 Exact comparisons of finite binary64 expressions using dyadic integer limbs.

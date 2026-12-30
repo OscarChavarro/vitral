@@ -106,7 +106,7 @@ class SetOpDeterminismTest
         StringBuilder text = new StringBuilder();
         text.append(PolyhedralBoundedSolidTopologySummary.from(result));
         for ( int i = 0; i < result.getVerticesList().size(); i++ ) {
-            vsdk.toolkit.common.linealAlgebra.Vector3Dd p =
+            vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd p =
                 result.getVerticesList().get(i).getPosition();
             text.append('\n')
                 .append(Double.doubleToLongBits(p.x())).append(' ')

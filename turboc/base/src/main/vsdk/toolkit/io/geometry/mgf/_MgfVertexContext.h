@@ -1,7 +1,7 @@
 #ifndef __MGF_VERTEX_CONTEXT__
 #define __MGF_VERTEX_CONTEXT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 An MGF vertex context ("v"): a point and a normal (zero when it has none).

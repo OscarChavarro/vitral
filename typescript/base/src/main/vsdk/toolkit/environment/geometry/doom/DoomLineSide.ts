@@ -1,4 +1,4 @@
-import { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 
 /**
 A record of the SIDEDEFS lump: the face of a line towards one sector, with

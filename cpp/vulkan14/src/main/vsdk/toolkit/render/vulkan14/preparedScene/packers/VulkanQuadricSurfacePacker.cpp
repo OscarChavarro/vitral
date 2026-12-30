@@ -1,6 +1,6 @@
 #include "java/lang/Double.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/QuadricSurface.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryTables.h"
 #include "vsdk/toolkit/render/vulkan14/preparedScene/VulkanGeometryType.h"

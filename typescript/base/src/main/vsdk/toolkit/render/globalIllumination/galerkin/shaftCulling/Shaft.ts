@@ -1,5 +1,5 @@
 import { Ray } from "../../../../environment/geometry/element/Ray.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { AxisAlignedBoundingBox } from "../../../../environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import type { GalerkinFaceTable } from "../hierarchicalModel/GalerkinFaceTable.js";
 import type { GalerkinGeometryTable } from "../hierarchicalModel/GalerkinGeometryTable.js";

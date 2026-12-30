@@ -3,8 +3,8 @@
 
 #include "common/real.glsl"
 
-// SplitMix64Sequence (numericalAnalysis/pseudoRandomNumberGeneration)
-// and StratifiedSampling2D (numericalAnalysis/monteCarlo) over it: the
+// SplitMix64Sequence (mathCore/numericalAnalysis/pseudoRandomNumberGeneration)
+// and StratifiedSampling2D (mathCore/numericalAnalysis/monteCarlo) over it: the
 // counter-based sequence that each pixel or path has for itself. The 64 bit words are uvec2 (low, high), as Vulkan
 // does not promise 64 bit integers. In double precision the numbers are those
 // of the CPU, bit for bit; in single precision they keep their first 24 bits.

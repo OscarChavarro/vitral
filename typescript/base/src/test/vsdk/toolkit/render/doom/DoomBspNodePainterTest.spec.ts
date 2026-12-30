@@ -1,10 +1,10 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
 import { DoomBspPartitionLine } from "vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.js";

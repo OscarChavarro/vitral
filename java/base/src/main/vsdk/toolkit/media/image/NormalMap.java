@@ -8,7 +8,7 @@ import java.io.Serial;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.MediaEntity;
 
 public class NormalMap extends MediaEntity

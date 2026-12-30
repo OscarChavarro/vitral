@@ -6,7 +6,7 @@ import static vsdk.toolkit.GTestAssertions.expectNear;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 Checks the exact predicates and the constructions in cases that the example polygons do not reach.

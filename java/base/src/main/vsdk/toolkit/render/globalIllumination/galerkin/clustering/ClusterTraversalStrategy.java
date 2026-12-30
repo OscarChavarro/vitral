@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.Interaction;

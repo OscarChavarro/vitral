@@ -8,7 +8,7 @@ Galerkin finite elements: one structure for both surface and cluster elements
 #include "java/lang/System.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/ShaftPolygon.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/configuration/GalerkinElementRenderMode.h"

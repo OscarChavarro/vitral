@@ -2,7 +2,7 @@
 #define __DOOM_MAP_VERTEX_COLUMN__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 class DoomMap;
 

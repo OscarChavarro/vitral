@@ -10,11 +10,11 @@ import { CsgPointWitness } from "vsdk/toolkit/environment/scene/csg/CsgPointWitn
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { Geometry } from "vsdk/toolkit/environment/geometry/Geometry.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { PlanarHalfSpace } from "vsdk/toolkit/environment/geometry/volume/PlanarHalfSpace.js";
 import { QuadricSurface } from "vsdk/toolkit/environment/geometry/volume/QuadricSurface.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 // The C++ sampler evaluates in long double; binary64 is used here.
 class CertifiedContainmentSampler {

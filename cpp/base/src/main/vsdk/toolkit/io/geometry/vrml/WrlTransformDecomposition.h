@@ -1,8 +1,8 @@
 #ifndef __WRL_TRANSFORM_DECOMPOSITION__
 #define __WRL_TRANSFORM_DECOMPOSITION__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 The fields of a VRML `Transform` (6.52) for an affine map, with `center`

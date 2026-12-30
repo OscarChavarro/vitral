@@ -1,8 +1,8 @@
 #include <stdlib.h>
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.h"
 
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ControlledRGBAImageHDRUncompressed } from "vsdk/toolkit/media/solidTexture/from2d/ControlledRGBAImageHDRUncompressed.js";
 import { ImageToSolidTextureProjectionMethods } from "vsdk/toolkit/media/solidTexture/from2d/ImageToSolidTextureProjectionMethods.js";
 import {

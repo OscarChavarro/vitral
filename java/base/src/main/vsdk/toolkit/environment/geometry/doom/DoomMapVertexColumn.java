@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 The vertices of the 3D model of a map of the Doom engine that come from one vertex of its VERTEXES lump. The map is

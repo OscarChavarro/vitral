@@ -2,7 +2,7 @@ package vsdk.toolkit.media.calligraphic;
 import java.io.Serial;
 
 import vsdk.toolkit.common.dataStructures.ArrayListOfDoubles;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.MediaEntity;
 
 /**

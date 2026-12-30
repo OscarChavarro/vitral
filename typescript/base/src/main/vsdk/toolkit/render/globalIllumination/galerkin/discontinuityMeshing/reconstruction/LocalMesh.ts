@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { PolygonTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.js";
 import { TriangulationConstraints } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.js";
 import { Polygon2D } from "../../../../../environment/geometry/surface/polygon/Polygon2D.js";

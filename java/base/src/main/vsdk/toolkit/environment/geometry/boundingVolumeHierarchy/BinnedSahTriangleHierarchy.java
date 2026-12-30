@@ -8,9 +8,9 @@ package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 import vsdk.toolkit.common.Entity;
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.RaytraceCounters;
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.RaytraceCounters;
+import vsdk.toolkit.mathCore.statistics.RaytraceStatistics;
 import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.Triangle;

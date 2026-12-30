@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
@@ -64,8 +64,8 @@ public final class DoomMapPersistence
     // Type names of the labels, as the classes are named in VITRAL
     private static final String THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
     private static final String THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
-    private static final String VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
-    private static final String VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+    private static final String VERTICES_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di[]";
+    private static final String VERTEX_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
     private static final String SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
     private static final String SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
     private static final String SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
@@ -78,8 +78,8 @@ public final class DoomMapPersistence
     private static final String SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
     private static final String NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
     private static final String NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
-    private static final String POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
-    private static final String BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
+    private static final String POINT_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
+    private static final String BOUNDS_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di";
     private static final String BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
     private static final String BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
     private static final String BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";

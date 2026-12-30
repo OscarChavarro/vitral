@@ -15,13 +15,13 @@ import { CsgTestOperand } from "./CsgTestOperand.js";
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { CsgVersionStamp } from "vsdk/toolkit/environment/scene/csg/CsgVersionStamp.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.js";
 import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 const alongX = Ray.fromAffine(new Vector3Dd(-3, 0, 0), new Vector3Dd(1, 0, 0));
 

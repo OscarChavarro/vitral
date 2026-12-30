@@ -1,7 +1,7 @@
 import { VSDK } from "../../../common/VSDK.js";
-import { CoordinateAxis } from "../../../common/linealAlgebra/CoordinateAxis.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { CoordinateAxis } from "../../../mathCore/linealAlgebra/CoordinateAxis.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import type { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { MgfError } from "./MgfError.js";

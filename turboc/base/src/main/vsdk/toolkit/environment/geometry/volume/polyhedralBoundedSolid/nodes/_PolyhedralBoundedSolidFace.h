@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
 // The loop list needs the loop class complete (see CircularArrayList)
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class PolyhedralBoundedSolid;
 class InfinitePlane;
 class _PolyhedralBoundedSolidLoop;

@@ -5,8 +5,8 @@
 import { Double } from "../../../../../../java/lang/Double.js";
 import type { StringBuilder } from "../../../../../../java/lang/StringBuilder.js";
 import { VSDK } from "../../../../common/VSDK.js";
-import { Vector2Dd } from "../../../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../Geometry.js";
 import { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { _PolyhedralBoundedSolidFace } from "./nodes/_PolyhedralBoundedSolidFace.js";

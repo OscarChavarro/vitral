@@ -20,9 +20,9 @@ from section 3.3 (the Targa one keeps `typescript`). The counts of section
 
 Update of 2026-12-07: RenderPark's cubature rules and low-discrepancy
 sequences joined VITRAL in all four ports at once, in
-`numericalAnalysis/cubatureRules` (`CubatureRule`, `CubatureDegree`,
+`mathCore/numericalAnalysis/cubatureRules` (`CubatureRule`, `CubatureDegree`,
 `CubatureFamily`, `TriangleCubatureRule`, `QuadrilateralCubatureRule`,
-`BoxCubatureRule`) and `numericalAnalysis/lowDiscrepancySequences`
+`BoxCubatureRule`) and `mathCore/numericalAnalysis/lowDiscrepancySequences`
 (`Halton`, `ScrambledHalton`, `Sobol`, `SobolDirectionNumbers`, `Faure`,
 `FaureVariant`, `Niederreiter31`, `Niederreiter63` and their core), with the
 same unit tests and characterization hashes in every port. Their reference
@@ -175,7 +175,7 @@ Columns show the port where the class is absent.
 | `common/dataStructures` | `_NAryTreeIntermediateNode` | absent | absent |  |
 | `common/dataStructures` | `_NAryTreeLeafNode` | absent | absent |  |
 | `common/dataStructures` | `_NAryTreeNode` | absent | absent |  |
-| `common/statistics` | `RenderingStatistics` | absent | absent |  |
+| `mathCore/statistics` | `RenderingStatistics` | absent | absent |  |
 | `environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/construction` | `_BoundaryRepresentationFromCurveBuildState` | absent | absent |  |
 | `environment/geometry/surface` | `_ParametricBiCubicPatchIntersector` |  |  | absent |
 | `gui/dialog` | `InformationDialog` | absent | absent | absent |

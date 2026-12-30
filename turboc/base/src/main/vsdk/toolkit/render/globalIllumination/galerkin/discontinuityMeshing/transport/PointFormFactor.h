@@ -1,7 +1,7 @@
 #ifndef __POINT_FORM_FACTOR__
 #define __POINT_FORM_FACTOR__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Analytic, unoccluded form factor from a point with a normal to a triangle

@@ -17,7 +17,7 @@
 #ifndef CGAL_TRNG_VERTEX_BASE_2_H
 #define CGAL_TRNG_VERTEX_BASE_2_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_TriangulationDsVertexBase2.h"
 
 /**

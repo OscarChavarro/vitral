@@ -1,6 +1,6 @@
 package vsdk.toolkit.media.solidTexture.procedural;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.solidTexture.TextureUtils;
 
 public final class BumpTextureFixture

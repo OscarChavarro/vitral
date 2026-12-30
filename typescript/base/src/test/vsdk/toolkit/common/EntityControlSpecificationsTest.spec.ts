@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entity } from "vsdk/toolkit/common/Entity.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Arrow } from "vsdk/toolkit/environment/geometry/volume/Arrow.js";
 import { BlobSolid } from "vsdk/toolkit/environment/geometry/volume/BlobSolid.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";

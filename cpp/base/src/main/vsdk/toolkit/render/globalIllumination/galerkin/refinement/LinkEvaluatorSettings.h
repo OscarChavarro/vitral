@@ -1,7 +1,7 @@
 #ifndef __LINK_EVALUATOR_SETTINGS__
 #define __LINK_EVALUATOR_SETTINGS__
 
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
 
 class GalerkinState;
 

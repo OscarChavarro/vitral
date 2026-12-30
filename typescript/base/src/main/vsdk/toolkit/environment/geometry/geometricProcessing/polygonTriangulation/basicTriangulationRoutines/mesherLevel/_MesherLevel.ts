@@ -18,7 +18,7 @@
 //     pp. 548-585.
 
 import { VSDKFatalException } from "../../../../../../common/VSDKFatalException.js";
-import type { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../_ConstrainedMesh.js";
 import type { _DelaunayMeshVertexBase2 } from "../constrainedDelaunay/_DelaunayMeshVertexBase2.js";
 import type { _MeshVisitor } from "./_MeshVisitor.js";

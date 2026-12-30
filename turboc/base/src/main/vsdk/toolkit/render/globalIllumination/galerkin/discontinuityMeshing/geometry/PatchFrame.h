@@ -1,8 +1,8 @@
 #ifndef __PATCH_FRAME__
 #define __PATCH_FRAME__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/PlanarFace.h"
 
 /**

@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.boundingVolumeHierarchy;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Bounding volume of a geometry or of a group of geometries. All queries are

@@ -3,7 +3,7 @@
 //=     Computer Science Press, 1988.                                       =
 
 import { VSDK } from "../../../../common/VSDK.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 import type { _PolyhedralBoundedSolidFace } from "./nodes/_PolyhedralBoundedSolidFace.js";

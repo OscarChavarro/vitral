@@ -1,6 +1,6 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/camera/CameraRaySamplerTest.cpp
 import { describe, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 import { expectEq, expectFalse, expectNear, expectTrue } from "../../GTestAssertions.js";

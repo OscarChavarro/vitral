@@ -2,7 +2,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.rec
 
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectGe;

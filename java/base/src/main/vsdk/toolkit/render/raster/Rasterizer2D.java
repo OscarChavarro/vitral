@@ -12,7 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
 import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.media.image.Image;

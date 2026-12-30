@@ -1,7 +1,7 @@
 #ifndef __RAY_SLAB_RECIPROCALS__
 #define __RAY_SLAB_RECIPROCALS__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Reciprocals of a ray direction used by the slab test against axis aligned

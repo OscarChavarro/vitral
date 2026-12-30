@@ -15,7 +15,7 @@
 #include <GL/glut.h>
 #endif
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"

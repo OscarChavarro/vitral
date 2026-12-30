@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 A record of the SIDEDEFS lump: the face of a line towards one sector, with

@@ -1,9 +1,9 @@
 #ifndef __VSDK_DOOM_PLANAR_GEOMETRY__
 #define __VSDK_DOOM_PLANAR_GEOMETRY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomDirectedLine.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
 
 /**
 Geometric queries on the map plane, in the fixed point of the Doom engine.

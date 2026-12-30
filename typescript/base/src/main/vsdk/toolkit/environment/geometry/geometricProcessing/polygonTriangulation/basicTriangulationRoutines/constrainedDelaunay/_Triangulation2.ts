@@ -16,7 +16,7 @@
 //     weighted Delaunay 3D triangulations". Computational Geometry 44(3), 2011,
 //     pp. 160-168.
 
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _PlanarConstructions } from "../planar/_PlanarConstructions.js";
 import { _PlanarPredicates } from "../planar/_PlanarPredicates.js";
 import { _PlanarSegment } from "../planar/_PlanarSegment.js";

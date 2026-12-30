@@ -2,8 +2,8 @@
 import { describe, it } from "vitest";
 import { expectDoubleEq, expectEq, expectGt, expectLe, expectNear } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspLeaf } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeaf.js";
 import { DoomBspLineSegment } from "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
@@ -21,7 +21,7 @@ import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
 import { SceneWalker } from "vsdk/toolkit/environment/scene/SceneWalker.js";
 import { WalkCommand } from "vsdk/toolkit/environment/scene/WalkCommand.js";
-import { FixedPointDefs } from "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { FixedPointDefs } from "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import { DoomMapCollision } from "vsdk/toolkit/physics/doom/DoomMapCollision.js";
 import { DoomPlayerMotion } from "vsdk/toolkit/physics/doom/DoomPlayerMotion.js";
 import { DoomSceneWalker } from "vsdk/toolkit/physics/doom/DoomSceneWalker.js";

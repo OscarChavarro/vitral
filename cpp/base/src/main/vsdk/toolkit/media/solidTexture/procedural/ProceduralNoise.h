@@ -1,10 +1,10 @@
 #ifndef __PROCEDURAL_NOISE__
 #define __PROCEDURAL_NOISE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.h"
-#include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableChecksum16.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableSine.h"
+#include "vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.h"
 /**
 [PERL1985] - Ken Perlin, "An Image Synthesizer", SIGGRAPH '85.
 Noise field for solid texturing: lattice-based pseudorandom noise()

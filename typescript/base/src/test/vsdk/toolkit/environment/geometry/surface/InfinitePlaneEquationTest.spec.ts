@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { InfinitePlane } from "vsdk/toolkit/environment/geometry/surface/InfinitePlane.js";
 
 function expectNear(actual: Vector3Dd, expected: Vector3Dd): void {

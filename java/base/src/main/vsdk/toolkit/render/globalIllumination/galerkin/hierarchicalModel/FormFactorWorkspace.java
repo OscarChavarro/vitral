@@ -1,9 +1,9 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureRule;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureRule;
 
 /**
 Scratch of the area to area form factor computation. Very often the source or

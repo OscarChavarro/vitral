@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.h"
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 

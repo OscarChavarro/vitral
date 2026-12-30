@@ -1,7 +1,7 @@
 #ifndef __DOOM_VIEWER_PLAN_VIEW__
 #define __DOOM_VIEWER_PLAN_VIEW__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Camera;
 

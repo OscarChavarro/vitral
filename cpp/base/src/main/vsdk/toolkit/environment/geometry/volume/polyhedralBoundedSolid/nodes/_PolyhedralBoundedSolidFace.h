@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/common/dataStructures/CircularArrayList.h"
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class PolyhedralBoundedSolid;
 class InfinitePlane;
 class _PolyhedralBoundedSolidLoop;

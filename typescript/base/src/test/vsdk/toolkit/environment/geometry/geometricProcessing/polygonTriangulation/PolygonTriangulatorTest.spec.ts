@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd";
 import { PolygonTriangulation } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation";
 import type { PolygonTriangulator } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator";
 import { TriangulationConstraints } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints";

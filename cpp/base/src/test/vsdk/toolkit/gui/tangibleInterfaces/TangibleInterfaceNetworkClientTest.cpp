@@ -12,7 +12,7 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/function/Consumer.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient.h"

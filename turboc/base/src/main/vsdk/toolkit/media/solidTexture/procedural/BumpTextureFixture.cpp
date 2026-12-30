@@ -8,7 +8,7 @@ References:
 
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/BumpTextureFixture.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"

@@ -24,7 +24,7 @@ import com.jogamp.opengl.awt.GLCanvas;
 
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.fixtures.Jogl4SimpleCorridorSample;
 import vsdk.toolkit.gui.AwtSystem;

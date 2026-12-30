@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 The boundary of a leaf of the BSP of a map (DoomBspLeaf, a sub sector): the

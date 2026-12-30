@@ -1,7 +1,7 @@
 #ifndef __VECTOR2DD_OPTION__
 #define __VECTOR2DD_OPTION__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineOption.h"
 
 /**

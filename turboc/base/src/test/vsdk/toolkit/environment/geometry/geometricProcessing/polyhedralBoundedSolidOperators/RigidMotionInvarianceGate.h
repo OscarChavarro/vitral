@@ -1,7 +1,7 @@
 #ifndef __RIGID_MOTION_GATE__
 #define __RIGID_MOTION_GATE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 /**
 Java's `RigidMotionInvarianceGateTest.GENERIC_ROTATION`, shared by the set

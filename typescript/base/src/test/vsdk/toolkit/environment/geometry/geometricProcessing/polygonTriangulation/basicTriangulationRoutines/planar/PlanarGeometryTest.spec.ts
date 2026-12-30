@@ -1,7 +1,7 @@
 // Checks the exact predicates and the constructions in cases that the example polygons do not reach.
 import { describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd";
 import { _PlanarConstructions } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarConstructions";
 import { _PlanarPredicates } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarPredicates";
 import { _PlanarSegment } from "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/planar/_PlanarSegment";

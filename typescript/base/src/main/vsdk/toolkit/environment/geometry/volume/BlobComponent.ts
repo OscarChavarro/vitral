@@ -1,6 +1,6 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 // Spherical field component of a BlobSolid: strength * (1 - d^2/radius^2)^2
 // at distance d < radius from the center, and zero beyond. The density is

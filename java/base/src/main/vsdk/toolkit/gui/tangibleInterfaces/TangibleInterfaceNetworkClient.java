@@ -10,8 +10,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Consumer;
 
-import vsdk.toolkit.common.linealAlgebra.Quaterniond;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Quaterniond;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 This class connects to a `TangibleInterfaceMarkersDetectorServer` websocket

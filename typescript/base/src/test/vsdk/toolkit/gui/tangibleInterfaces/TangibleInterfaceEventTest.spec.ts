@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Quaterniond } from "vsdk/toolkit/common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Quaterniond } from "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { TangibleInterfaceEvent } from "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.js";
 
 /** Translation of `java/base/src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.java`. */

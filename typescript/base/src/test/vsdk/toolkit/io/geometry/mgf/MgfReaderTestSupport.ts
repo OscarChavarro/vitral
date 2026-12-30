@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.java.
 import { Cie } from "vsdk/toolkit/common/color/Cie.js";
 import type { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import type { PersistenceElement } from "vsdk/toolkit/io/PersistenceElement.js";
 import { MgfIncludeResolver } from "vsdk/toolkit/io/geometry/mgf/MgfIncludeResolver.js";

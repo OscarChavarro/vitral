@@ -3,8 +3,8 @@
 //=     Computer Science Press, 1988.                                       =
 
 import { VSDK } from "../../../../common/VSDK.js";
-import type { Vector2Dd } from "../../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector2Dd } from "../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { _PolyhedralBoundedSolidFace } from "./nodes/_PolyhedralBoundedSolidFace.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 

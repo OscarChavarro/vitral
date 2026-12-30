@@ -1,8 +1,8 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 // Relation between the voxels and the points of the cube from -1 to 1.
 TEST(VoxelVolumePositionTest, AnyPointOfAVoxelHasItsIndices) {

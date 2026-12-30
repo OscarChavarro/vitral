@@ -1,5 +1,5 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { CsgExactArithmetic } from "./CsgExactArithmetic.js";
 
 // Homogeneous inverse numerator det(A) * [A^-1, -A^-1 t; 0, 1].

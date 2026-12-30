@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { AxisAlignedBoundingBox } from "./AxisAlignedBoundingBox.js";
 import { PreRayHitElement } from "./PreRayHitElement.js";
 

@@ -1,7 +1,7 @@
 #ifndef __RAY_INSTANCE_STEP__
 #define __RAY_INSTANCE_STEP__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class Entity;
 
 // Identity is borrowed; transforms are owned snapshots from child to parent and back.

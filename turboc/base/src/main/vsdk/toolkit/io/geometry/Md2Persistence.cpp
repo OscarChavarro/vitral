@@ -31,13 +31,13 @@ static const char *STRING_TYPE = "java.lang.String";
 /// BORROW: string constant; never deleted.
 static const char *STRING_ARRAY_TYPE = "java.lang.String[]";
 /// BORROW: string constant; never deleted.
-static const char *VECTOR2_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+static const char *VECTOR2_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd";
 /// BORROW: string constant; never deleted.
-static const char *VECTOR2_ARRAY_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Dd[]";
+static const char *VECTOR2_ARRAY_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd[]";
 /// BORROW: string constant; never deleted.
-static const char *VECTOR3_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+static const char *VECTOR3_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd";
 /// BORROW: string constant; never deleted.
-static const char *VECTOR3_ARRAY_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector3Dd[]";
+static const char *VECTOR3_ARRAY_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd[]";
 /// BORROW: string constant; never deleted.
 static const char *INT_ARRAY_TYPE = "int[]";
 /// BORROW: string constant; never deleted.

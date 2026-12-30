@@ -1,6 +1,6 @@
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import type { Matrix4x4d } from "../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import type { Matrix4x4d } from "../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { GizmoPrimitiveSink } from "./gizmo/GizmoPrimitiveSink.js";
 
 /**

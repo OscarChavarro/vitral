@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapDynamicState.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"

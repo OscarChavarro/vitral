@@ -4,8 +4,8 @@ package vsdk.toolkit.render.androidgles10;
 import android.opengl.GLES10;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.Camera;
 
 public class AndroidGLES10CameraRenderer extends AndroidGLES10Renderer {

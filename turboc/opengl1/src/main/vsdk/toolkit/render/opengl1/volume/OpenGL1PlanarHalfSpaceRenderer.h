@@ -2,7 +2,7 @@
 #define __OGL1_PLANAR_HALF_SPACE_RNDR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 class Camera;
 class Light;

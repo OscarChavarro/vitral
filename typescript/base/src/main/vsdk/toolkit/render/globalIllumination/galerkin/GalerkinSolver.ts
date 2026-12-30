@@ -1,6 +1,6 @@
 import { System } from "../../../../../java/lang/System.js";
 import { ColorRgb } from "../../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
 import { ClusterCreationStrategy } from "./clustering/ClusterCreationStrategy.js";
 import { ScratchVisibilityStrategy } from "./clustering/ScratchVisibilityStrategy.js";

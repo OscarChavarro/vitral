@@ -4,10 +4,10 @@
 #include <cstdint>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Quaternionf.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaternionf.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
 
 struct MarkerPose {
     int markerId = -1;

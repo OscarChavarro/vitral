@@ -1,7 +1,7 @@
 #ifndef __MGF_TRANSFORM__
 #define __MGF_TRANSFORM__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 /**
 A transform given by "xf" arguments: a matrix (row vectors are multiplied

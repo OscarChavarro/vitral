@@ -1,6 +1,6 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import type { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "../../geometry/element/Ray.js";
 import type { RayCrossingQuery } from "../../geometry/element/RayCrossingQuery.js";
 import { RaySolidQueryStatus } from "../../geometry/element/RaySolidQueryStatus.js";

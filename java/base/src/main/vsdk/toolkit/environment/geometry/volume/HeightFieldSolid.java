@@ -1,10 +1,10 @@
 package vsdk.toolkit.environment.geometry.volume;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.GeometryContainment;

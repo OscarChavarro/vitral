@@ -2,7 +2,7 @@
 #define __CALLIGRAPHIC_3_D_BUFFER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/MediaEntity.h"
 
 /**

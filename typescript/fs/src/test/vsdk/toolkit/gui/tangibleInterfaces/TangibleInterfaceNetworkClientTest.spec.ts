@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as net from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { TangibleInterfaceEvent } from "@vitral/base/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent";
 import { TangibleInterfaceNetworkClient } from "@vitral/base/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClient";
 import type { TangibleInterfaceListener } from "@vitral/base/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceListener";

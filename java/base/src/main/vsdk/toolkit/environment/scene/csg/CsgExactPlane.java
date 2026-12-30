@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /**
 Exact sufficient conversion of a local oriented plane to world coefficients.

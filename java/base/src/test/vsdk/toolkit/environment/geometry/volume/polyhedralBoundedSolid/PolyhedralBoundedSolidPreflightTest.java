@@ -93,14 +93,14 @@ class PolyhedralBoundedSolidPreflightTest
             .createCircularLamina(0.0, 0.0, 0.15, 0.0, 30);
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             cylA, cylA.findFace(1),
-            new vsdk.toolkit.common.linealAlgebra.Matrix4x4d()
+            new vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d()
                 .translation(0.0, 0.0, 0.5));
 
         PolyhedralBoundedSolid cylB = PolyhedralBoundedSolidEulerConstructions
             .createCircularLamina(0.11, 0.0, 0.15, 0.06, 30);
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             cylB, cylB.findFace(1),
-            new vsdk.toolkit.common.linealAlgebra.Matrix4x4d()
+            new vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d()
                 .translation(0.0, 0.0, 0.5));
 
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext ctxA =

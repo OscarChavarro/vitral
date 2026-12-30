@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.geometry.element;
 
 import vsdk.toolkit.common.Entity;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /**
 Identity is borrowed; transforms are owned snapshots from child to parent and

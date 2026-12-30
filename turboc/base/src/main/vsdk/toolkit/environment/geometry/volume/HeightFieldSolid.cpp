@@ -6,7 +6,7 @@
 #include "java/lang/Math.h"
 #include "java/lang/IllegalStateException.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayBoundary.h"

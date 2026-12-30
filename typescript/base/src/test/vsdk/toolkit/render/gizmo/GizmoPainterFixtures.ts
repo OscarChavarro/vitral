@@ -1,5 +1,5 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/GizmoPainterFixtures.java
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { ViewportElementScaler } from "vsdk/toolkit/gui/viewport/ViewportElementScaler.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";

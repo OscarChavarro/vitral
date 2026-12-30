@@ -8,7 +8,7 @@ import java.io.IOException;
 import java.util.Arrays;
 
 import vsdk.toolkit.common.dataStructures.ArrayListOfInts;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.Vertex;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;

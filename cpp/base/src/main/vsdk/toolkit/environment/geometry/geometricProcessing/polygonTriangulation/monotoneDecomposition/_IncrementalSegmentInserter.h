@@ -1,7 +1,7 @@
 #ifndef __INCREMENTAL_SEGMENT_INSERTER__
 #define __INCREMENTAL_SEGMENT_INSERTER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationSegment.h"
 /**
 Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).

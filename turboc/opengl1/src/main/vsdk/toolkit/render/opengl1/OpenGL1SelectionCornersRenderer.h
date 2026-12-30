@@ -1,6 +1,6 @@
 #ifndef __OPN_GL_1_SLCTN_CRNRS_RNDRR__
 #define __OPN_GL_1_SLCTN_CRNRS_RNDRR__
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 class Camera; class Geometry;
 class OpenGL1SelectionCornersRenderer {
 public:

@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 The 3D operations of the discontinuity location: clipping a convex polygon

@@ -1,9 +1,9 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest.cpp
 import { describe, it, type TestContext } from "vitest";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { Bounds2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Bounds2Di";
-import { Vector2Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Dd";
-import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
+import { Bounds2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di";
+import { Vector2Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd";
+import { Vector2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Di";
 import { DoomBspLeaf } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLeaf";
 import { DoomBspLeafPolygons } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons";
 import { DoomBspLineSegment } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment";

@@ -221,11 +221,11 @@ export class Entity implements ModelElement {
             case "char":
             case "short":
             case "java.lang.String":
-            case "vsdk.toolkit.common.linealAlgebra.Vector2Dd":
-            case "vsdk.toolkit.common.linealAlgebra.Vector3Dd":
-            case "vsdk.toolkit.common.linealAlgebra.Vector4Dd":
+            case "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd":
+            case "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd":
+            case "vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd":
             case "vsdk.toolkit.common.color.ColorRgb":
-            case "vsdk.toolkit.common.linealAlgebra.Matrix4x4d":
+            case "vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d":
                 return true;
             default:
                 return false;
@@ -245,7 +245,7 @@ export class Entity implements ModelElement {
             case "object": {
                 const name = value?.constructor?.name;
                 if (name === "ColorRgb") return "vsdk.toolkit.common.color.ColorRgb";
-                const type = `vsdk.toolkit.common.linealAlgebra.${name}`;
+                const type = `vsdk.toolkit.mathCore.linealAlgebra.${name}`;
                 return Entity.typeIsSupported(type) ? type : undefined;
             }
             default:

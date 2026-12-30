@@ -2,15 +2,15 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectNear;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG45;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG45;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
 
 class DoomPlanarGeometryTest
 {

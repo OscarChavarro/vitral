@@ -3,8 +3,8 @@ package vsdk.toolkit.environment.geometry.element;
 import java.io.Serial;
 
 import vsdk.toolkit.common.FundamentalEntity;
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.RaytraceStatistics;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 RayHit describes the result of a ray/geometry intersection. It is a geometric

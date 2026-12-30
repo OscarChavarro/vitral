@@ -10,8 +10,8 @@ import { ArrayList } from "../../../../../../../java/util/ArrayList.js";
 import { Collections } from "../../../../../../../java/util/Collections.js";
 
 // VitralSDK classes
-import { PolyhedralBoundedSolidStatistics } from "../../../../../common/statistics/PolyhedralBoundedSolidStatistics.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { PolyhedralBoundedSolidStatistics } from "../../../../../mathCore/statistics/PolyhedralBoundedSolidStatistics.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../../Geometry.js";
 import type { InfinitePlane } from "../../../surface/InfinitePlane.js";
 import { PolyhedralBoundedSolid } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

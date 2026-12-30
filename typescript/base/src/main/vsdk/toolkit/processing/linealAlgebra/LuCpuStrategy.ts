@@ -1,5 +1,5 @@
-import { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
-import { MatrixSingularException } from "../../common/linealAlgebra/exceptions/MatrixSingularException.js";
+import { MatrixNxM } from "../../mathCore/linealAlgebra/MatrixNxM.js";
+import { MatrixSingularException } from "../../mathCore/linealAlgebra/exceptions/MatrixSingularException.js";
 import type { DeterminantStrategy } from "./DeterminantStrategy.js";
 import type { InverseStrategy } from "./InverseStrategy.js";
 import { MatrixAlgorithmsSupport } from "./MatrixAlgorithmsSupport.js";

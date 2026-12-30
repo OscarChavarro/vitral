@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.volume;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Spherical field component of a BlobSolid: strength * (1 - d^2/radius^2)^2

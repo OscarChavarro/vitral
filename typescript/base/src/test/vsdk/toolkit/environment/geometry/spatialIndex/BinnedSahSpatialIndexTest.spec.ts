@@ -2,7 +2,7 @@
 // counterpart, as ObjectGraphTransfer)
 import { describe, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { HeapArrayAllocator } from "vsdk/toolkit/common/memoryManagement/HeapArrayAllocator.js";
 import { SharedArrayAllocator } from "vsdk/toolkit/common/memoryManagement/SharedArrayAllocator.js";
 import { SharedRegion } from "vsdk/toolkit/common/memoryManagement/SharedRegion.js";

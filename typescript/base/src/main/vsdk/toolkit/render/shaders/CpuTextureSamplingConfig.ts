@@ -1,5 +1,5 @@
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Image } from "../../media/image/Image.js";
 import type { NormalMap } from "../../media/image/NormalMap.js";
 

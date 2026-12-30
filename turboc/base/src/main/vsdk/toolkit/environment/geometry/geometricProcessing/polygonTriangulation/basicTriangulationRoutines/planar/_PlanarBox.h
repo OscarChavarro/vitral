@@ -2,7 +2,7 @@
 #define PLANAR_BOX_H
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 // Closed rectangle with its sides parallel to the axes.
 class _PlanarBox {

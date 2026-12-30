@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.common.dataStructures.CircularArrayList;
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.dataStructures.ArrayLinkable;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.dataStructures.ArrayListOfDoubles;
 import vsdk.toolkit.environment.geometry.Geometry;

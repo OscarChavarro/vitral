@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 static const Vector3Dd ZERO_VECTOR;
 

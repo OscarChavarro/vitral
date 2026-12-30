@@ -2,8 +2,8 @@
 import { describe, it } from "vitest";
 import { expectEq } from "../../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
 import { DoomBspTree } from "vsdk/toolkit/environment/geometry/doom/DoomBspTree.js";
 

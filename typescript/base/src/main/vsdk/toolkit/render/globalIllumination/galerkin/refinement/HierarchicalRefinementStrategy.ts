@@ -1,7 +1,7 @@
 import { ColorRgbMutable } from "../../../../common/color/ColorRgbMutable.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
-import { RenderRayStatistics } from "../../../../common/statistics/RenderRayStatistics.js";
+import { RenderRayStatistics } from "../../../../mathCore/statistics/RenderRayStatistics.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy.js";
 import { GalerkinErrorNorm } from "../configuration/GalerkinErrorNorm.js";

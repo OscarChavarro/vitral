@@ -1,6 +1,6 @@
 package vsdk.toolkit.physics.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomDirectedLine;
 
 /**

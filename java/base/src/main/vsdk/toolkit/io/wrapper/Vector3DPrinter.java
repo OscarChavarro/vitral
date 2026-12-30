@@ -2,7 +2,7 @@ package vsdk.toolkit.io.wrapper;
 
 import java.io.PrintStream;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Prints the coordinates of a vector, separated by spaces, as

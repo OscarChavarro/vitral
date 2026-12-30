@@ -1201,7 +1201,7 @@ the current Vitral form wins and the older form is marked transitional.
 | P-07 | Include what you use, explicitly: `<cstring>` for `memcpy`, `<cmath>` for `std::sqrt`, etc. Never rely on transitive includes (libc++ vs libstdc++). | vitral `doc/cppConsiderations.md` §8 |
 | P-08 | Canonical include order: system/C++ headers, blank line, `java/...` headers, `vsdk/...` headers, project headers, each group alphabetical; own header first in `.cpp` files. | povCpp "Includes in canonical order", "Includes normalized"; vitral "include order normalized", "normalizing includes"; sampled headers |
 | P-09 | Include paths are package paths from the source root (`#include "vsdk/toolkit/environment/material/Material.h"`, `#include "java/lang/String.h"`), never relative `../` paths. | Sampled headers in vitral/povCpp |
-| P-10 | Packages are lowerCamelCase directories mirroring conceptual layers (`environment/material/povray`, `io/persistence/readers/rawloaders` style, `common/linealAlgebra`); tests mirror main packages. | Vitral/povCpp/rpkCpp trees; dcrawCpp `src/persistence/readers/rawloaders` |
+| P-10 | Packages are lowerCamelCase directories mirroring conceptual layers (`environment/material/povray`, `io/persistence/readers/rawloaders` style, `mathCore/linealAlgebra`); tests mirror main packages. | Vitral/povCpp/rpkCpp trees; dcrawCpp `src/persistence/readers/rawloaders` |
 | P-11 | Private helper classes of a package/layer are prefixed `_` (`_HashMapEntry`, `_SocketInputStream`, `_PolyhedralBoundedSolidFace`) and are not public API. | Vitral `java/util`, `java/net`, vsdk tree |
 
 ### 14.2 Formatting

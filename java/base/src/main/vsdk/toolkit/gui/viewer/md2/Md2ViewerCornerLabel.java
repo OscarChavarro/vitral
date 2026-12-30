@@ -1,6 +1,6 @@
 package vsdk.toolkit.gui.viewer.md2;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /** A text of the HUD of an MD2 viewer attached to a vertex of the selection. */
 public final class Md2ViewerCornerLabel

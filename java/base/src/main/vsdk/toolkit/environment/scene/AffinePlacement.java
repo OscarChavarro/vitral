@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /**
 Pair in the column-vector convention. A valid pair maps geometry to its

@@ -9,7 +9,7 @@ package vsdk.toolkit.render.jogl.visualAnalytics;
 import java.awt.Font;
 import com.jogamp.opengl.util.awt.TextRenderer;
 import com.jogamp.opengl.GL2;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.visualAnalytics.PercentageWheelWidget;
 import vsdk.toolkit.render.LabelImageCache;

@@ -9,7 +9,7 @@ import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("CsgPointClassificationTest", () => {
     it("PlacedSpheresAndNestedBooleanOperations", () => {

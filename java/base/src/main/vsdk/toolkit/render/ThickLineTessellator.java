@@ -2,8 +2,8 @@ package vsdk.toolkit.render;
 
 import java.util.Arrays;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector4Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 
 /**
 Turns a set of segments into the triangles of lines of a given width in

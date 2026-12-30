@@ -3,7 +3,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.dis
 import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 

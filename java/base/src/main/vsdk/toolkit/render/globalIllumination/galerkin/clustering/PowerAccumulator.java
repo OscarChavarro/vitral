@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.clustering;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;

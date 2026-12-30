@@ -3,7 +3,7 @@ package vsdk.toolkit.render;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Builds the segments of an arrow that goes from a point towards another one,

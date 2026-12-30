@@ -9,7 +9,7 @@
 // RenderPark's trace gate (rpkCpp doc/mgfPlan.md) pins those.
 import { describe, expect, it } from "vitest";
 import { Cie } from "vsdk/toolkit/common/color/Cie.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { PhongMaterial } from "vsdk/toolkit/environment/material/PhongMaterial.js";
 import { MgfColor } from "vsdk/toolkit/io/geometry/mgf/MgfColor.js";
 import { MgfError } from "vsdk/toolkit/io/geometry/mgf/MgfError.js";

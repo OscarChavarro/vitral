@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "vsdk/toolkit/environment/geometry/volume/VoxelVolume.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 // Relation between the voxels and the points of the cube from -1 to 1.
 TEST(VoxelVolumePositionTest, AnyPointOfAVoxelHasItsIndices) {

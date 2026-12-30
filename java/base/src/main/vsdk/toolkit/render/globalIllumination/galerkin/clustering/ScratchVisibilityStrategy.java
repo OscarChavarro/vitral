@@ -7,8 +7,8 @@ package vsdk.toolkit.render.globalIllumination.galerkin.clustering;
 
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinElement;
 import vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod;
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;

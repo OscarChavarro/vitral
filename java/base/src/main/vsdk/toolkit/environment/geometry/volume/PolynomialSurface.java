@@ -1,15 +1,15 @@
 package vsdk.toolkit.environment.geometry.volume;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.numericalAnalysis.polynomial.PolynomialSolver;
-import vsdk.toolkit.numericalAnalysis.polynomial.QuadraticSolver;
-import vsdk.toolkit.numericalAnalysis.polynomial.QuarticSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.PolynomialSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.QuadraticSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.QuarticSolver;
 
 /**
 Implicit solid F(x,y,z) < 0 of a polynomial of order 2 to 7 in x, y and z.

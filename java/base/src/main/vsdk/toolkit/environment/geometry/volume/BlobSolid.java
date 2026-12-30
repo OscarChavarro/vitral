@@ -1,13 +1,13 @@
 package vsdk.toolkit.environment.geometry.volume;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
-import vsdk.toolkit.numericalAnalysis.polynomial.PolynomialSolver;
-import vsdk.toolkit.numericalAnalysis.polynomial.QuadraticSolver;
-import vsdk.toolkit.numericalAnalysis.polynomial.QuarticSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.PolynomialSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.QuadraticSolver;
+import vsdk.toolkit.mathCore.numericalAnalysis.polynomial.QuarticSolver;
 
 /**
 Blob of spherical field components (PovRay 1.0 blob): the solid where the

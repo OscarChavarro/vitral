@@ -5,7 +5,7 @@
 #include "model/PushConstantParametric.h"
 #include "model/PushConstantRaster.h"
 #include "model/RaytracingSettings.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 #include "vsdk/toolkit/render/vulkan14/descriptorSets/VulkanDescriptorSetBindings.h"
 #include "vsdk/toolkit/render/vulkan14/resource/VulkanBufferResource.h"
 

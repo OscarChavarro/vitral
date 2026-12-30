@@ -1,7 +1,7 @@
 #ifndef PLANAR_SEGMENT_H
 #define PLANAR_SEGMENT_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 // Segment of the plane, oriented from its source to its target.
 class _PlanarSegment {

@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomMapLinePainterTest.java
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { DoomMapLineFrame } from "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.js";
 import { DoomMapLineSideFrame } from "vsdk/toolkit/environment/geometry/doom/DoomMapLineSideFrame.js";

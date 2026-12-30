@@ -1,7 +1,7 @@
 #ifndef __AFFINE_PLACEMENT__
 #define __AFFINE_PLACEMENT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacementStatus.h"
 
 // Pair in the column-vector convention. A valid pair maps geometry to its

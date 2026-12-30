@@ -2,7 +2,7 @@
 #define __POLYHEDRAL_BOUNDED_SOLID_VOLUME_ORACLE__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class PolyhedralBoundedSolid;
 

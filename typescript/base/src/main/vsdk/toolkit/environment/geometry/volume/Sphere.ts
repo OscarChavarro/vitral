@@ -10,7 +10,7 @@ import { RayBoundary } from "../element/RayBoundary.js";
 import type { GeometryBounds } from "../element/GeometryBounds.js";
 import { GeometryContainment } from "../element/GeometryContainment.js";
 import type { Geometry } from "../Geometry.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { IllegalStateException } from "../../../../../java/lang/IllegalStateException.js";
@@ -20,9 +20,9 @@ import type { RayCrossingSink } from "../element/RayCrossingSink.js";
 //=     Computer Science Press, 1988.                                       =
 
 import { PolyhedralBoundedSolidEulerOperators } from "./polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";
 import { PolyhedralBoundedSolid } from "./polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

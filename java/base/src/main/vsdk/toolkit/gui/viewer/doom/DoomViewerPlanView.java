@@ -1,7 +1,7 @@
 package vsdk.toolkit.gui.viewer.doom;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 
 /**

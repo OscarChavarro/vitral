@@ -1,8 +1,8 @@
 #ifndef __VSDK_DOOM_PLAYER_MOTION__
 #define __VSDK_DOOM_PLAYER_MOTION__
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/environment/scene/WalkCommand.h"
 #include "vsdk/toolkit/physics/doom/DoomBody.h"

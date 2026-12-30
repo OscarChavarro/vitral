@@ -1,6 +1,6 @@
 import { Double } from "../../../../java/lang/Double.js";
 import type { StringBuilder } from "../../../../java/lang/StringBuilder.js";
-import { Vector3Dd } from "../linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { CommandLineDiagnostics } from "./CommandLineDiagnostics.js";
 import { CommandLineOption } from "./CommandLineOption.js";
 import { CommandLineValueParser } from "./CommandLineValueParser.js";

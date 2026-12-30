@@ -1,5 +1,5 @@
 import { Logger } from "../logging/Logger.js";
-import type { Vector3Dd } from "../linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { BalancedKDTreeNode } from "./BalancedKDTreeNode.js";
 import { KDTreeNode } from "./KDTreeNode.js";
 import { KDQuery } from "./KDQuery.js";

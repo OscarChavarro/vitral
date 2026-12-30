@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { expectDoubleEq, expectEq, expectFalse, expectTrue } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
 import { AmbientLight } from "vsdk/toolkit/environment/light/AmbientLight.js";
 import type { Light } from "vsdk/toolkit/environment/light/Light.js";

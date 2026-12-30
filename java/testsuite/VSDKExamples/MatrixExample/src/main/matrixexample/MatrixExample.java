@@ -8,7 +8,7 @@ import java.nio.file.Paths;
 import java.util.Random;
 
 import matrixexample.config.CommandLineOptions;
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
 import vsdk.toolkit.processing.linealAlgebra.LinearAlgebraEngine;
 
 public class MatrixExample

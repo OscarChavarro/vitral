@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { CameraControlGizmo } from "../../gui/gizmo/CameraControlGizmo.js";
 import type { GizmoPrimitiveSink } from "./GizmoPrimitiveSink.js";

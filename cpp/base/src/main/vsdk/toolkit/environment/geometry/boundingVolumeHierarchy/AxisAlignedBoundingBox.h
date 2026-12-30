@@ -1,8 +1,8 @@
 #ifndef __AXIS_ALIGNED_BOUNDING_BOX__
 #define __AXIS_ALIGNED_BOUNDING_BOX__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/RaySlabReciprocals.h"
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 

@@ -1,7 +1,7 @@
 #ifndef __DOOM_SECTOR_REACH_PAIR__
 #define __DOOM_SECTOR_REACH_PAIR__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapLineFrame.h"
 
 class DoomBspLeafPolygons;

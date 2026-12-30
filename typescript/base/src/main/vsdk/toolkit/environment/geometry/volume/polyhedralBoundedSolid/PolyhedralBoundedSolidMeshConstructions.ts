@@ -7,7 +7,7 @@ import { IllegalStateException } from "../../../../../../java/lang/IllegalStateE
 import { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import { HashMap } from "../../../../../../java/util/HashMap.js";
 import type { List } from "../../../../../../java/util/List.js";
-import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "./PolyhedralBoundedSolidEulerOperators.js";
 import { PolyhedralBoundedSolidValidationEngine } from "./PolyhedralBoundedSolidValidationEngine.js";

@@ -1,5 +1,5 @@
-import type { Matrix4x4d } from "../common/linealAlgebra/Matrix4x4d.js";
-import { Vector4Dd } from "../common/linealAlgebra/Vector4Dd.js";
+import type { Matrix4x4d } from "../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector4Dd } from "../mathCore/linealAlgebra/Vector4Dd.js";
 import { HomogeneousClipper } from "./HomogeneousClipper.js";
 
 /**

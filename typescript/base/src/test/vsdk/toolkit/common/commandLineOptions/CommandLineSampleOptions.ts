@@ -14,8 +14,8 @@ import { LongOption } from "vsdk/toolkit/common/commandLineOptions/LongOption.js
 import { StringOption } from "vsdk/toolkit/common/commandLineOptions/StringOption.js";
 import { Vector2DdOption } from "vsdk/toolkit/common/commandLineOptions/Vector2DdOption.js";
 import { Vector3DdOption } from "vsdk/toolkit/common/commandLineOptions/Vector3DdOption.js";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 The options of a sample renderer, one of each kind, for the tests of the

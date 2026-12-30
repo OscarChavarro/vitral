@@ -1,7 +1,7 @@
 #ifndef __RFRNC_FRM_GZM_2D_PNTR__
 #define __RFRNC_FRM_GZM_2D_PNTR__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Gizmo2DDrawList;
 class ReferenceFrameGizmo;

@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/element/RaySolidClassificationTest.cpp
 import { describe, expect, it } from "vitest";
 import { Double } from "java/lang/Double.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayCrossingKind } from "vsdk/toolkit/environment/geometry/element/RayCrossingKind.js";
 import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.js";

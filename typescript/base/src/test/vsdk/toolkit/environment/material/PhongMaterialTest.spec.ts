@@ -1,7 +1,7 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/material/PhongMaterialTest.cpp
 import { describe, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { PhongLobe } from "vsdk/toolkit/environment/material/PhongLobe.js";
 import { PhongMaterial } from "vsdk/toolkit/environment/material/PhongMaterial.js";
 import { ScatteringComponent } from "vsdk/toolkit/environment/material/ScatteringComponent.js";

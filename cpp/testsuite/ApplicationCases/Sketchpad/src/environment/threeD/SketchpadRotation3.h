@@ -1,7 +1,7 @@
 #ifndef __SKETCHPAD_ROTATION_3__
 #define __SKETCHPAD_ROTATION_3__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Rotation vectors: axis times angle in radians, as in the 3D instances.

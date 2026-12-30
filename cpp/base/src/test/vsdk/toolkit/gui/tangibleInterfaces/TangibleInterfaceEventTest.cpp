@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent.h"
 
 /**

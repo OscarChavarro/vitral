@@ -1,4 +1,4 @@
-import type { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 
 /** Measures of a boundary representation, independent of the library. */

@@ -56,8 +56,8 @@ export class Md2Persistence {
     private static readonly FRAME_NAME_SIZE = 16;
     private static readonly MD2_MESH = "vsdk.toolkit.environment.geometry.surface.Md2Mesh";
     private static readonly STRING = "java.lang.String";
-    private static readonly VECTOR_2D = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
-    private static readonly VECTOR_3D = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+    private static readonly VECTOR_2D = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd";
+    private static readonly VECTOR_3D = "vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd";
     /** The label type of the frames and commands, which have no class. */
     private static readonly FRAME_TYPE = "Md2Frame";
     private static readonly GL_COMMAND_TYPE = "Md2GlCommand";

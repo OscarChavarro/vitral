@@ -5,7 +5,7 @@
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayLinkable.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class _PolyhedralBoundedSolidLoop;
 class _PolyhedralBoundedSolidEdge;
 class _PolyhedralBoundedSolidVertex;

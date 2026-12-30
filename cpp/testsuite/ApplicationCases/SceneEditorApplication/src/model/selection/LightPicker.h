@@ -1,7 +1,7 @@
 #ifndef __LIGHT_PICKER__
 #define __LIGHT_PICKER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Camera;
 class Light;

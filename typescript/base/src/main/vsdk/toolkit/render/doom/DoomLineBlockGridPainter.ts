@@ -1,9 +1,9 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Bounds2Di } from "../../common/linealAlgebra/Bounds2Di.js";
-import { Vector2Dd } from "../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector2Di } from "../../common/linealAlgebra/Vector2Di.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Bounds2Di } from "../../mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Dd } from "../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector2Di } from "../../mathCore/linealAlgebra/Vector2Di.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 import { DoomLineBlockGrid } from "../../environment/geometry/doom/DoomLineBlockGrid.js";

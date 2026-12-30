@@ -88,9 +88,9 @@ TEST(MonitoredPersistenceElementTest, given_aReadSequenceWithLabels_when_monitor
     static const char *const expected[] = {
         "0 LABEL_START NONE NOT_APPLICABLE 0+0 label=0/-1 Header:header",
         "1 READ INT32 LITTLE_ENDIAN 0+4 value=16909060 label=-1/0",
-        "2 LABEL_START NONE NOT_APPLICABLE 4+0 label=1/0 vsdk.toolkit.common.linealAlgebra.Vector3Dd:position",
+        "2 LABEL_START NONE NOT_APPLICABLE 4+0 label=1/0 vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd:position",
         "3 READ UINT16 BIG_ENDIAN 4+2 value=4660 label=-1/1",
-        "4 LABEL_END NONE NOT_APPLICABLE 4+2 label=1/0 vsdk.toolkit.common.linealAlgebra.Vector3Dd:position "
+        "4 LABEL_END NONE NOT_APPLICABLE 4+2 label=1/0 vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd:position "
         "error=implicitly closed",
         "5 LABEL_END NONE NOT_APPLICABLE 0+6 label=0/-1 Header:header",
         "6 READ FLOAT32 LITTLE_ENDIAN 6+4 value=1.5 label=-1/-1",
@@ -110,7 +110,7 @@ TEST(MonitoredPersistenceElementTest, given_aReadSequenceWithLabels_when_monitor
     header = in.startLabel("Header", "header");
     EXPECT_EQ(PERSISTENCE_OK, in.readInt32LE(&longValue));
     EXPECT_EQ(0x01020304L, longValue);
-    in.startLabel("vsdk.toolkit.common.linealAlgebra.Vector3Dd", "position");
+    in.startLabel("vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd", "position");
     EXPECT_EQ(PERSISTENCE_OK, in.readUInt16BE(&longValue));
     EXPECT_EQ(0x1234L, longValue);
     in.endLabel(header);

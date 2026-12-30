@@ -12,8 +12,8 @@ import com.jogamp.opengl.GL2;
 
 // VSDK Classes
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 import vsdk.toolkit.media.image.NormalMap;

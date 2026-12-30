@@ -1,6 +1,6 @@
 import type { WorkerTransferValue } from "../../../../../../java/concurrent/WorkerProtocol.js";
 import { ColorRgb } from "../../../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
 import { SharedArrayAllocator } from "../../../../common/memoryManagement/SharedArrayAllocator.js";
 import { SharedRegion } from "../../../../common/memoryManagement/SharedRegion.js";

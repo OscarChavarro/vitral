@@ -3,7 +3,7 @@
 // The documents are the minimal DOM of XmlTestDocuments (Node has no DOM).
 import { describe, expect, it } from "vitest";
 import type { Element } from "org/w3c/dom/Element.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "vsdk/toolkit/environment/geometry/curve/ParametricCurve.js";
 import { XmlException } from "vsdk/toolkit/io/XmlException.js";
 import { ParametricCurvePersistence } from "vsdk/toolkit/io/geometry/ParametricCurvePersistence.js";

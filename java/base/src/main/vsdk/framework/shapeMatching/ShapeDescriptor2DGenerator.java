@@ -6,7 +6,7 @@ import java.io.InputStream;
 
 // VSDK Classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.common.linealAlgebra.Complex;
+import vsdk.toolkit.mathCore.linealAlgebra.Complex;
 import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
 import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.processing.SignalProcessing;

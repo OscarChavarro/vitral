@@ -1,4 +1,4 @@
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 
 /**
 A transform given by "xf" arguments: a matrix (row vectors are multiplied

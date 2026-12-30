@@ -6,11 +6,11 @@ import { AffinePlacementStatus } from "vsdk/toolkit/environment/scene/AffinePlac
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
 import { Double } from "java/lang/Double.js";
 import { GeometryDistanceStatus } from "vsdk/toolkit/environment/geometry/element/GeometryDistanceStatus.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { OrthogonalEllipsoidDistance } from "vsdk/toolkit/environment/geometry/volume/OrthogonalEllipsoidDistance.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("AffineEllipsoidDistanceTest", () => {
     it("OrthogonalAxesCoverExteriorInteriorAndHardCase", () => {

@@ -5,7 +5,7 @@
 #define __POLYHEDRAL_BOUNDED_SOLID_MODELING_TOOLS__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "models/CsgOperationNames.h"
 #include "models/CsgSampleNames.h"
 

@@ -6,8 +6,8 @@
 #include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/color/ColorRgba.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/statistics/SolidTextureStatistics.h"
 #include "vsdk/toolkit/media/palette/RGBAColorPalette.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
 class TextureUtils {

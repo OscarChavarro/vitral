@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
-import { Vector3Df } from "vsdk/toolkit/common/linealAlgebra/Vector3Df.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector3Df } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.js";
 import { CubeMapBackground } from "vsdk/toolkit/environment/background/CubeMapBackground.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";

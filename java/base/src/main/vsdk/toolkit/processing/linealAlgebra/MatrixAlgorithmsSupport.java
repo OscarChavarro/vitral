@@ -1,8 +1,8 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixDimensionMismatchException;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixNotSquareException;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixDimensionMismatchException;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixNotSquareException;
 
 final class MatrixAlgorithmsSupport
 {

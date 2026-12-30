@@ -1,6 +1,6 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/volume/HeightFieldTestFactory.{h,cpp}
 import { Math as JavaMath } from "java/lang/Math.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { HeightFieldSolid } from "vsdk/toolkit/environment/geometry/volume/HeightFieldSolid.js";
 
 export class HeightFieldTestFactory {

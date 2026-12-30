@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /** Immutable camera state exported for consistent rendering of one frame. */
 export class CameraSnapshot {

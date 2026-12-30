@@ -5,10 +5,10 @@ import { AffinePlacementStatus } from "vsdk/toolkit/environment/scene/AffinePlac
 import { CsgBodyOperand } from "vsdk/toolkit/environment/scene/csg/CsgBodyOperand.js";
 import { CsgOperation } from "vsdk/toolkit/environment/scene/csg/CsgOperation.js";
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("CsgStructureTest", () => {
     it("OrderedBorrowedOperandsAndNestedTreesPreserveIdentity", () => {

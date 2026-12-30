@@ -147,7 +147,7 @@ class PersistenceElement {
     /**
     Starts a label over the data read or written until its `endLabel`.
     @param typeNameRef the qualified name of the class of the entity the data
-    describe, such as "vsdk.toolkit.common.linealAlgebra.Vector3D"
+    describe, such as "vsdk.toolkit.mathCore.linealAlgebra.Vector3D"
     @param nameRef the role of the data in that entity, such as "position"
     @return the label to give to `endLabel`, owned by the element;
     `&PersistenceLabel::NONE` when the implementation ignores labels

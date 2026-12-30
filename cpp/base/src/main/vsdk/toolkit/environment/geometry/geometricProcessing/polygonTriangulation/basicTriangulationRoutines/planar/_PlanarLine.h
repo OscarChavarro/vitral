@@ -15,7 +15,7 @@
 #ifndef PLANAR_LINE_H
 #define PLANAR_LINE_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 // Line xCoefficient*x + yCoefficient*y + constantCoefficient = 0 through two points.
 // Its coefficients are rounded.

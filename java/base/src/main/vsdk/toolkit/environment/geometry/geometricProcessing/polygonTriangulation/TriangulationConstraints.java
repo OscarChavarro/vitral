@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 Segments and points that must be edges and vertices of a triangulation, in the

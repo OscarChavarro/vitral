@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/VitralTest.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/render/HomogeneousClipper.h"
 
 /*

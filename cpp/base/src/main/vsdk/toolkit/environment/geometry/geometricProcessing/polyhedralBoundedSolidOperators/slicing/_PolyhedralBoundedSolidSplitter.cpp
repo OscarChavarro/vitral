@@ -9,7 +9,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidVertexNeighborhood.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/_PolyhedralBoundedSolidSplitter.h"

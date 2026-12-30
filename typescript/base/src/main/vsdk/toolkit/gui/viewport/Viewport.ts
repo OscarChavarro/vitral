@@ -1,6 +1,6 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { ViewportSetCommands } from "./ViewportSetCommands.js";

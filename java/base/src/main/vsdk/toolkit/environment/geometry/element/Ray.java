@@ -4,8 +4,8 @@ import java.util.Objects;
 
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.RaytraceStatistics;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.RaytraceStatistics;
 
 /**
  This class models a mathematical RAY.

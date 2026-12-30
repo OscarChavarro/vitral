@@ -1,7 +1,7 @@
 import { SharedCounter } from "../../../../java/concurrent/SharedCounter.js";
 import type { WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
 import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
-import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
+import { RaytraceStatistics } from "../../mathCore/statistics/RaytraceStatistics.js";
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import type { TriangleMeshAccelerationMethod } from "../../environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
 import type { SimpleSceneSnapshot } from "../../environment/scene/SimpleSceneSnapshot.js";

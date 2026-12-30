@@ -2,7 +2,7 @@
 #define __NORMAL_MAP_TEXTURE__
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/image/NormalMap.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class NormalMapTexture : public RGBImageUncompressed {
     /// OWN: deleted in `NormalMapTexture::~NormalMapTexture`.

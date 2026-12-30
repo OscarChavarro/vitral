@@ -1,5 +1,5 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { CameraController } from "./CameraController.js";
 import { KeyEvent } from "../KeyEvent.js";

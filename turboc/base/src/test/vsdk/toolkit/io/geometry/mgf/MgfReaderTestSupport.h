@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfMaterialConverter.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfSceneBuilder.h"

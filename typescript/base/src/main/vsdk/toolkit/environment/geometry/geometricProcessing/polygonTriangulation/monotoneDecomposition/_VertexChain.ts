@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 export class _VertexChain {
     private point = new Vector2Dd();
     private adjacentVertexIndices = new Int32Array(4);

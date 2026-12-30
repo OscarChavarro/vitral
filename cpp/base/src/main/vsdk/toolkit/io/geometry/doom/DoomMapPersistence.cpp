@@ -3,7 +3,7 @@
 #include "java/io/IOException.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 

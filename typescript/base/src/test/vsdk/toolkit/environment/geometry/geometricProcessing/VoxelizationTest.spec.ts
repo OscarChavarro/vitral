@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Voxelization } from "vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.js";
 import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
 import { VoxelVolume } from "vsdk/toolkit/environment/geometry/volume/VoxelVolume.js";

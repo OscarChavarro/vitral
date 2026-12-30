@@ -2,7 +2,7 @@
 #define __MATRIX_2_X_2_PRINTER__
 
 #include "java/io/PrintStream.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix2x2.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix2x2.h"
 class Matrix2x2Printer {
   public:
     /// BORROW: `streamRef`: valid during the call; never deleted here.

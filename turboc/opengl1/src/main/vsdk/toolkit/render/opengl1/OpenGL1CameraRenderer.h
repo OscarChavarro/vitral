@@ -2,7 +2,7 @@
 #define __VTRL_OPN_GL_1_CMR_RNDRR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Camera;
 

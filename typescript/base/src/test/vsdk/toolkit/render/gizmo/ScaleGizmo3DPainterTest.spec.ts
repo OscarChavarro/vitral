@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/ScaleGizmo3DPainterTest.java
 import { describe, expect, it } from "vitest";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { ScaleGizmo } from "vsdk/toolkit/gui/gizmo/ScaleGizmo.js";
 import { Gizmo3DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.js";
 import { ScaleGizmo3DPainter } from "vsdk/toolkit/render/gizmo/ScaleGizmo3DPainter.js";

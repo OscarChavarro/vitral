@@ -1,8 +1,8 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GeometryBounds } from "../../geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "../../geometry/element/GeometryContainment.js";
 import { Ray } from "../../geometry/element/Ray.js";

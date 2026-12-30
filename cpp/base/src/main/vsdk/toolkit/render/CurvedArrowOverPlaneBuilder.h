@@ -2,7 +2,7 @@
 #define __CURVED_ARROW_OVER_PLANE_BUILDER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Builds the segments of an arrow that goes from a point towards another one,

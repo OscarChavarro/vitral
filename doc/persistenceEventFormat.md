@@ -27,7 +27,7 @@ The fields appear in this order. Optional fields are left out when they do not a
 | `value` | string | when values are captured | The decoded value as text, cut at 64 characters; empty for `BYTES`. Integers in decimal, booleans `true`/`false`. For `LABEL_END`, whether values are captured or not: the text that the reader gave to the label (`PersistenceLabel.setText`), or none |
 | `labelId` | integer | always | For `LABEL_START` and `LABEL_END`: the label, numbered 0, 1, 2... per monitor. -1 otherwise |
 | `parentLabelId` | integer | always | The innermost label open around the event, or -1 |
-| `labelType`, `labelName` | string | `LABEL_START`, `LABEL_END` | The type of the labeled entity (a qualified Java class name such as `vsdk.toolkit.common.linealAlgebra.Vector3Dd`, or a name of the file format such as `Md2Frame`) and its role (`"position"`) |
+| `labelType`, `labelName` | string | `LABEL_START`, `LABEL_END` | The type of the labeled entity (a qualified Java class name such as `vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd`, or a name of the file format such as `Md2Frame`) and its role (`"position"`) |
 | `callSite` | object | Java, when captured | `{"className", "method", "file", "line"}`: the innermost stack frame outside the persistence elements. `file` may be `null`, `line` may be -1 |
 | `error` | string | `ERROR`; labels closed implicitly | The message of the failure (the exception is still thrown, or the status still returned), or `"implicitly closed"` |
 

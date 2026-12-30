@@ -13,7 +13,7 @@ import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayC
 import { RayCrossingTestCollector } from "../element/RayCrossingTestCollector.js";
 import { RayFirstHitStatus } from "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 class PointCloudTest {
     private static threePoints(): ArrayList<Vector3Dd> {

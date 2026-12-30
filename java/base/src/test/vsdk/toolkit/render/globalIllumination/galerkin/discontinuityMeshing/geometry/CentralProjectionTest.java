@@ -3,7 +3,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geo
 import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectGe;

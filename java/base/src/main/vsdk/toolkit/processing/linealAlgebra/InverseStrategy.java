@@ -1,6 +1,6 @@
 package vsdk.toolkit.processing.linealAlgebra;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
 
 public interface InverseStrategy
 {

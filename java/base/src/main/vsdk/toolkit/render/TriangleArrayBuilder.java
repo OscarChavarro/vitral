@@ -4,7 +4,7 @@ package vsdk.toolkit.render;
 import java.util.ArrayList;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Accumulates the triangles of a tessellated surface, for presentation, and

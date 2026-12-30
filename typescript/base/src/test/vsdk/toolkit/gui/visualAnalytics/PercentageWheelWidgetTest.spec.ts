@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { PercentageWheelWidget } from "vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.js";
 import { VisualVariableSet } from "vsdk/toolkit/gui/visualAnalytics/VisualVariableSet.js";
 

@@ -4,8 +4,8 @@ also built inside the tile workers of `render/raytracer-tile.worker.ts` (see
 the note there).
 */
 import { ArrayList } from '@vitral/base/java/util/ArrayList';
-import { Matrix4x4d } from '@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d';
-import { Vector3Dd } from '@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd';
+import { Matrix4x4d } from '@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d';
+import { Vector3Dd } from '@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd';
 import type { Geometry } from '@vitral/base/vsdk/toolkit/environment/geometry/Geometry';
 import { GeometryBounds } from '@vitral/base/vsdk/toolkit/environment/geometry/element/GeometryBounds';
 import { BezierPatchSubdivision } from '@vitral/base/vsdk/toolkit/environment/geometry/surface/BezierPatchSubdivision';

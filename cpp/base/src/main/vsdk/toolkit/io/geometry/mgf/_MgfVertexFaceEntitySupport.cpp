@@ -1,7 +1,7 @@
 #include <cstdlib>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateAxis.h"
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/logging/Logger.h"

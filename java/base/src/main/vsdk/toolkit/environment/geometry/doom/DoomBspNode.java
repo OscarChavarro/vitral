@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 A record of the NODES lump: an inner node of the BSP of a map. Its

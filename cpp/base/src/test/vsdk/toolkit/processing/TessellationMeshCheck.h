@@ -1,7 +1,7 @@
 #ifndef __TESSELLATION_MESH_CHECK__
 #define __TESSELLATION_MESH_CHECK__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class TriangleMesh;
 
 // Properties of tessellation results checked by the tests.

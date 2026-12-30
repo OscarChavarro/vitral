@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include <cmath>
 
 #include "java/lang/String.h"

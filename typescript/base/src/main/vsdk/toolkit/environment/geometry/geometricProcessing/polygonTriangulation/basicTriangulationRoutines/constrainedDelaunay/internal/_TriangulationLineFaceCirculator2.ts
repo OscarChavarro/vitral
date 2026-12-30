@@ -18,7 +18,7 @@
 //     Triangulation". International Journal of Foundations of Computer Science
 //     13(2), 2002, pp. 181-199.
 
-import { Vector2Dd } from "../../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _TriangulationCwCcw2 } from "../../triangulationDataStructure/_TriangulationCwCcw2.js";
 import type { _DelaunayMeshFaceBase2 } from "../_DelaunayMeshFaceBase2.js";
 import type { _DelaunayMeshVertexBase2 } from "../_DelaunayMeshVertexBase2.js";

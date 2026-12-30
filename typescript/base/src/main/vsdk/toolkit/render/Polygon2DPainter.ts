@@ -1,5 +1,5 @@
 import type { ColorRgb } from "../common/color/ColorRgb.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Polygon2D } from "../environment/geometry/surface/polygon/Polygon2D.js";
 import type { RendererConfiguration } from "../environment/material/RendererConfiguration.js";
 import type { Gizmo3DDrawList } from "./gizmo/Gizmo3DDrawList.js";

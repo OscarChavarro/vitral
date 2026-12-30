@@ -16,7 +16,7 @@ import model.PolygonClippingDebuggerModel;
 import model.PolygonSurfaceTessellationMode;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._DoubleLinkedListNode;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DContourWA;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DWA;

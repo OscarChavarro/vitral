@@ -2,7 +2,7 @@
 #define __DOOM_LINE_SIDE__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 /**
 A record of the SIDEDEFS lump: the face of a line towards one sector, with

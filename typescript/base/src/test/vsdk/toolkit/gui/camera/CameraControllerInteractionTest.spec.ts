@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CameraControllerAquynza } from "vsdk/toolkit/gui/camera/CameraControllerAquynza.js";
 import { CameraControllerOrbiter } from "vsdk/toolkit/gui/camera/CameraControllerOrbiter.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { MouseEvent } from "vsdk/toolkit/gui/MouseEvent.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";

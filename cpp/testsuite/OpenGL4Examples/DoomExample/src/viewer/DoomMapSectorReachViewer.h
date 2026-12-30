@@ -2,7 +2,7 @@
 #define __DOOM_EXAMPLE_DOOM_MAP_SECTOR_REACH_VIEWER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomMapLineRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomSectorReachPairRenderer.h"

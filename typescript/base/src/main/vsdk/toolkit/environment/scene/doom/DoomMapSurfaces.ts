@@ -1,8 +1,8 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { FixedPointDefs } from "../../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { FixedPointDefs } from "../../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import type { DoomMapMedia } from "../../../media/doom/DoomMapMedia.js";
 import { DoomBspLeafPolygons } from "../../geometry/doom/DoomBspLeafPolygons.js";
 import { DoomLineFlag } from "../../geometry/doom/DoomLineFlag.js";

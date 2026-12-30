@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { Ray } from "../element/Ray.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { AxisAlignedBoundingBox } from "./AxisAlignedBoundingBox.js";
 import type { RaySlabReciprocals } from "./RaySlabReciprocals.js";
 

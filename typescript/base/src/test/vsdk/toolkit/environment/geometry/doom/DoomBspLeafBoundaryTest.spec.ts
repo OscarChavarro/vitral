@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundaryTest.java
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import type { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
+import type { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
 import { DoomBspLeafBoundary } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundary.js";
 import { DoomBspLeafPolygons } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.js";
 import { DoomBspTree } from "vsdk/toolkit/environment/geometry/doom/DoomBspTree.js";

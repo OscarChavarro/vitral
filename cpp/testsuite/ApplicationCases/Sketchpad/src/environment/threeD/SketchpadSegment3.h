@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A part of a line that is completely visible or completely hidden in a view.

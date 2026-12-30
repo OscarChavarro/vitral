@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.material;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 What the directional functions of PhongMaterial read about the surface point

@@ -10,8 +10,8 @@ import { PolyhedralBoundedSolidEulerConstructions } from "../../../volume/polyhe
 //=     Computer Science Press, 1988.                                       =
 
 // Vitral classes
-import { Matrix4x4d } from "../../../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Box } from "../../../volume/Box.js";
 import { PolyhedralBoundedSolid } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";

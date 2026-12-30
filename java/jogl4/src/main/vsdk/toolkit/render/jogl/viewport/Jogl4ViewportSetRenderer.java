@@ -6,7 +6,7 @@ import java.util.Map;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.render.LabelImageProvider;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
 import vsdk.toolkit.render.viewport.ViewportDecorationPainter;

@@ -1,7 +1,7 @@
 #ifndef __SHADOW_REGIONS__
 #define __SHADOW_REGIONS__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 
 /**

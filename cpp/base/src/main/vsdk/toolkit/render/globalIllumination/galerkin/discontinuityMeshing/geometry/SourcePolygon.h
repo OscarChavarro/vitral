@@ -2,7 +2,7 @@
 #define __SOURCE_POLYGON__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A source of discontinuities (doc/discontinuityMeshing.md, "Sources"): the

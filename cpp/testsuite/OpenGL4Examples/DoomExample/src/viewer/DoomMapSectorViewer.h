@@ -2,7 +2,7 @@
 #define __DOOM_EXAMPLE_DOOM_MAP_SECTOR_VIEWER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Camera;
 class DoomMap;

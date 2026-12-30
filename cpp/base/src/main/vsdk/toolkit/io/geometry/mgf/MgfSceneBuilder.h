@@ -2,7 +2,7 @@
 #define __MGF_SCENE_BUILDER__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.h"
 #include "vsdk/toolkit/io/geometry/mgf/MgfWarningReporter.h"
 

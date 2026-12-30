@@ -1,4 +1,4 @@
-import type { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { ReferenceFrameGizmo } from "../../gui/gizmo/ReferenceFrameGizmo.js";
 import type { GizmoPrimitiveSink } from "./GizmoPrimitiveSink.js";
 

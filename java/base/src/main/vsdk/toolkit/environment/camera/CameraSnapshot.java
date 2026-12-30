@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.camera;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Immutable camera state used by the raytracer to guarantee per-frame

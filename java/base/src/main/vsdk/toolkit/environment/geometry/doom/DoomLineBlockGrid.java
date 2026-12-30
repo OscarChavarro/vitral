@@ -3,8 +3,8 @@ package vsdk.toolkit.environment.geometry.doom;
 import java.util.ArrayList;
 import java.util.TreeSet;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 The BLOCKMAP lump: a grid of square blocks of 128 map units over the map,

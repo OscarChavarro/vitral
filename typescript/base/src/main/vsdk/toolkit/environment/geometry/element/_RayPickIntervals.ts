@@ -4,7 +4,7 @@ import { Double } from "../../../../../java/lang/Double.js";
 import type { Ray } from "./Ray.js";
 import type { RayCrossingQuery } from "./RayCrossingQuery.js";
 import { RayFirstHitStatus } from "./RayFirstHitStatus.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Where the line of a ray is inside a union of convex pick volumes (the

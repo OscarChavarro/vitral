@@ -2,7 +2,7 @@
 #define __OPEN_GL_1_SIMPLE_CORRIDOR_SAMPLE__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/fixtures/SimpleCorridorSample.h"
 class OpenGL1SimpleCorridorSample {
 public:

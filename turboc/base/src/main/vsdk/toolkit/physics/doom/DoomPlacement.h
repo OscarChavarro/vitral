@@ -1,7 +1,7 @@
 #ifndef __VSDK_DOOM_PLACEMENT__
 #define __VSDK_DOOM_PLACEMENT__
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
 
 /**
 What a body finds at a position of a map (P_CheckPosition): whether no

@@ -8,7 +8,7 @@
 import { VSDK } from "../../../../common/VSDK.js";
 import { VSDKFatalException } from "../../../../common/VSDKFatalException.js";
 import { Logger } from "../../../../common/logging/Logger.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { _PolyhedralBoundedSolidEdge } from "./nodes/_PolyhedralBoundedSolidEdge.js";
 import type { _PolyhedralBoundedSolidFace } from "./nodes/_PolyhedralBoundedSolidFace.js";

@@ -2,7 +2,7 @@
 #define __DRAWING_AREA__
 
 #include "java/io/File.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "model/InteractionMode.h"
 #include "model/RenderTechnology.h"

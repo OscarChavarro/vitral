@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Geometry } from "../Geometry.js";
 import { Curve } from "../curve/Curve.js";
 import { FunctionalExplicitSurface } from "../surface/FunctionalExplicitSurface.js";

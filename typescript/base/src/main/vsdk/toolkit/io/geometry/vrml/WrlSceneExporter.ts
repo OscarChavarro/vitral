@@ -8,7 +8,7 @@ import { DirectionalLight } from "../../../environment/light/DirectionalLight.js
 import type { Geometry } from "../../../environment/geometry/Geometry.js";
 import type { Image } from "../../../media/image/Image.js";
 import type { Light } from "../../../environment/light/Light.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { PointCloud } from "../../../environment/geometry/point/PointCloud.js";
 import { PointLight } from "../../../environment/light/PointLight.js";
 import { PolylineSet } from "../../../environment/geometry/curve/PolylineSet.js";
@@ -21,7 +21,7 @@ import type { SimpleMaterial } from "../../../environment/material/SimpleMateria
 import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
 import { SpotLight } from "../../../environment/light/SpotLight.js";
 import { StringBuilder } from "../../../../../java/lang/StringBuilder.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { WrlCameraMapping } from "./WrlCameraMapping.js";
 import { WrlDiagnostic } from "./WrlDiagnostic.js";
 import { WrlDiagnosticSeverity } from "./WrlDiagnostic.js";

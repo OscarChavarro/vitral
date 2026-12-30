@@ -22,7 +22,7 @@
 //     and Applications 3(2), 2010, pp. 212-222.
 
 import { Math } from "../../../../../../../java/lang/Math.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import type { _DelaunayMeshVertexBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshVertexBase2.js";
 import { _PlanarConstructions } from "../basicTriangulationRoutines/planar/_PlanarConstructions.js";

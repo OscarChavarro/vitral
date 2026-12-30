@@ -1,14 +1,14 @@
 #include <string.h>
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 
 const char *const DoomMapPersistence::THINGS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing[]";
 const char *const DoomMapPersistence::THING_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomMapThing";
-const char *const DoomMapPersistence::VERTICES_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di[]";
-const char *const DoomMapPersistence::VERTEX_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
+const char *const DoomMapPersistence::VERTICES_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di[]";
+const char *const DoomMapPersistence::VERTEX_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
 const char *const DoomMapPersistence::SECTORS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector[]";
 const char *const DoomMapPersistence::SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomSector";
 const char *const DoomMapPersistence::SIDE_DEFS_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineSide[]";
@@ -21,8 +21,8 @@ const char *const DoomMapPersistence::SUB_SECTORS_TYPE = "vsdk.toolkit.environme
 const char *const DoomMapPersistence::SUB_SECTOR_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspLeaf";
 const char *const DoomMapPersistence::NODES_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode[]";
 const char *const DoomMapPersistence::NODE_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomBspNode";
-const char *const DoomMapPersistence::POINT_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Di";
-const char *const DoomMapPersistence::BOUNDS_TYPE = "vsdk.toolkit.common.linealAlgebra.Bounds2Di";
+const char *const DoomMapPersistence::POINT_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Vector2Di";
+const char *const DoomMapPersistence::BOUNDS_TYPE = "vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di";
 const char *const DoomMapPersistence::BLOCK_MAP_TYPE = "vsdk.toolkit.environment.geometry.doom.DoomLineBlockGrid";
 const char *const DoomMapPersistence::BLOCK_MAP_HEADER_TYPE = "blockMapHeader";
 const char *const DoomMapPersistence::BLOCK_MAP_OFFSETS_TYPE = "blockMapOffsets";

@@ -5,7 +5,7 @@
 #ifndef ___POLYHEDRAL_BOUNDED_SOLID_SECTOR_CLASSIFICATION__
 #define ___POLYHEDRAL_BOUNDED_SOLID_SECTOR_CLASSIFICATION__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
 
 class _PolyhedralBoundedSolidHalfEdge;

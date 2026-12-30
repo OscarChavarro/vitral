@@ -12,7 +12,7 @@ import { ArrayList } from "../../../../java/util/ArrayList.js";
 import type { List } from "../../../../java/util/List.js";
 import { Random } from "../../../../java/util/Random.js";
 import { ConcurrentLinkedQueue } from "../../../../java/util/concurrent/ConcurrentLinkedQueue.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import type { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import {

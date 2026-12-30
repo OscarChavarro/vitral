@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { RaySolidClassification } from "../../geometry/element/RaySolidClassification.js";
 import type { CsgOperandView } from "./CsgOperandView.js";
 import { CsgPointWitness } from "./CsgPointWitness.js";

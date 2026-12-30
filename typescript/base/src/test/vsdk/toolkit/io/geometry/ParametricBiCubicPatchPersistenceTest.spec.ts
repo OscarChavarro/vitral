@@ -2,7 +2,7 @@
 // java/base/src/test/vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest.java.
 // The documents are the minimal DOM of XmlTestDocuments (Node has no DOM).
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "vsdk/toolkit/environment/geometry/curve/ParametricCurve.js";
 import { ParametricBiCubicPatch } from "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.js";
 import { XmlException } from "vsdk/toolkit/io/XmlException.js";

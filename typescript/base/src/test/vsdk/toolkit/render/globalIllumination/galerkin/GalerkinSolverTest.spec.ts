@@ -2,7 +2,7 @@
 import { describe, it } from "vitest";
 import { expectEq, expectGt, expectLt, expectNe, expectNear, expectTrue } from "../../../GTestAssertions.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { AxisAlignedBoundingBox } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
 import { PlanarFace } from "vsdk/toolkit/environment/geometry/element/PlanarFace.js";
 import type { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";

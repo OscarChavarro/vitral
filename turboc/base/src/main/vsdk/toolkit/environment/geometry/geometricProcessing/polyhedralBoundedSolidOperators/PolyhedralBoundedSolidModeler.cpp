@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/PolyhedralBoundedSolidStatistics.h"
 #include <math.h>
 
 #include "java/util/ArrayList.txx"

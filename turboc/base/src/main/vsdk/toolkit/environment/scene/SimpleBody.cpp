@@ -23,7 +23,7 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 #include "vsdk/toolkit/environment/geometry/volume/Solid.h"
 #include "vsdk/toolkit/environment/scene/AffineToleranceMap.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacement.h"
 #include "vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.h"
 #include "vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBounds.h"

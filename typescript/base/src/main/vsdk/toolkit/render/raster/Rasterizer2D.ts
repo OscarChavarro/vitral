@@ -9,7 +9,7 @@ import type { Comparator } from "../../../../java/util/Comparator.js";
 import { Double } from "../../../../java/lang/Double.js";
 import { Integer } from "../../../../java/lang/Integer.js";
 import { VSDK } from "../../common/VSDK.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Vertex2D } from "../../environment/geometry/element/Vertex2D.js";
 import { RGBPixel } from "../../media/image/RGBPixel.js";
 import { Image } from "../../media/image/Image.js";

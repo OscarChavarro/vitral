@@ -2,7 +2,7 @@
 #include "java/lang/Double.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
-#include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.h"
 
 const double WrlTransformDecomposition::EQUAL_SCALE_TOLERANCE = 1e-12;

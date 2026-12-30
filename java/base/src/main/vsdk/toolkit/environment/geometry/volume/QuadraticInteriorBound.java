@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.volume;
 
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 
 /**
 Certified lower distance bound for the interior of an affine sphere.

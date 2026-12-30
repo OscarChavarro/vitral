@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexTestSupport.Answer;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexTestSupport.ClusteredScene;
 import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexTestSupport.Scene;

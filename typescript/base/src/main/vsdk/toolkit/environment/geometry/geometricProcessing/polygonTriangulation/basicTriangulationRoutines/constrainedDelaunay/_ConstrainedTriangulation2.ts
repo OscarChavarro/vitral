@@ -20,7 +20,7 @@
 //     Computational Geometry 48(8), 2015, pp. 554-574.
 
 import { ArrayDeque } from "../../../../../../../../java/util/ArrayDeque.js";
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _PlanarBox } from "../planar/_PlanarBox.js";
 import { _PlanarConstructions } from "../planar/_PlanarConstructions.js";
 import { _PlanarLine } from "../planar/_PlanarLine.js";

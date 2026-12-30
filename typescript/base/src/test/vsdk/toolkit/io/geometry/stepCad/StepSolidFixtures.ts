@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/io/geometry/stepCad/StepSolidFixtures.java
 import { ByteArrayInputStream } from "java/io/ByteArrayInputStream.js";
 import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ParametricCurve } from "vsdk/toolkit/environment/geometry/curve/ParametricCurve.js";
 import { PolyhedralBoundedSolidModeler } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

@@ -2,8 +2,8 @@
 #define __DOOM_LINE_BLOCK_GRID__
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Bounds2Di.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 /**
 The BLOCKMAP lump: a grid of square blocks of 128 map units over the map,

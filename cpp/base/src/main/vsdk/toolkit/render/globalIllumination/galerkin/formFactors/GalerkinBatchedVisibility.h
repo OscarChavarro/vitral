@@ -1,7 +1,7 @@
 #ifndef __GALERKIN_BATCHED_VISIBILITY__
 #define __GALERKIN_BATCHED_VISIBILITY__
 
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/BatchedVisibilityQuery.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinState.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityWorkspace.h"

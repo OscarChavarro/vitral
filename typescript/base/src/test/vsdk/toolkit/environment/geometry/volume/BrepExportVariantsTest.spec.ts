@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { expectNear } from "../../../GTestAssertions.js";
 import { StringBuilder } from "java/lang/StringBuilder.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Cone } from "vsdk/toolkit/environment/geometry/volume/Cone.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { Tube } from "vsdk/toolkit/environment/geometry/volume/Tube.js";

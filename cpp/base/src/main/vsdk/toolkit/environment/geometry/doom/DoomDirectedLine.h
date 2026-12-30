@@ -1,8 +1,8 @@
 #ifndef __VSDK_DOOM_DIV_LINE__
 #define __VSDK_DOOM_DIV_LINE__
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 
 /**
 A line of the map plane in fixed point, given by one of its points and its

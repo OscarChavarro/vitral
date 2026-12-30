@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactTransform.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactQuadric.h"

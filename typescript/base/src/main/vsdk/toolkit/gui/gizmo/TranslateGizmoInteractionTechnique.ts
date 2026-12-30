@@ -1,5 +1,5 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import type { Ray } from "../../environment/geometry/element/Ray.js";
 import { InfinitePlane } from "../../environment/geometry/surface/InfinitePlane.js";

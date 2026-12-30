@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/LightGizmo3DPainterTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { PointLight } from "vsdk/toolkit/environment/light/PointLight.js";
 import { LightGizmoOmniBillboard } from "vsdk/toolkit/gui/gizmo/LightGizmoOmniBillboard.js";

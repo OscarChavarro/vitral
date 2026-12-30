@@ -9,9 +9,9 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import type { Tube } from "../../environment/geometry/volume/Tube.js";
 import type { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

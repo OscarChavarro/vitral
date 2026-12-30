@@ -1,5 +1,5 @@
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 Packs the geometry the gizmos generate (arrays of `Vector3Dd` points in world

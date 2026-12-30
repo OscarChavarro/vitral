@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 A line of the map plane in fixed point, given by one of its points and its

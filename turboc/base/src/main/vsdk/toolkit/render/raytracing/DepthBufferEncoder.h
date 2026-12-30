@@ -1,7 +1,7 @@
 #ifndef __DEPTH_BUFFER_ENCODER__
 #define __DEPTH_BUFFER_ENCODER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 
 class CameraSnapshot;

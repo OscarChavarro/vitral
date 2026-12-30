@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /**
 A discontinuity segment on a patch, in the frame of the patch

@@ -1,5 +1,5 @@
 import type { Ray } from "../element/Ray.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { AxisAlignedBoundingBox } from "./AxisAlignedBoundingBox.js";
 import { BoundingVolumeHierarchy } from "./BoundingVolumeHierarchy.js";
 

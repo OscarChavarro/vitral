@@ -1,7 +1,7 @@
 package vsdk.toolkit.gui.viewer.doom;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 A horizontal line of the 3D model of a map of the Doom engine that the user picked in a view of the map

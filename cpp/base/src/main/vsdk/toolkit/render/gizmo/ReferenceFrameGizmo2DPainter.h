@@ -1,7 +1,7 @@
 #ifndef __REFERENCE_FRAME_GIZMO_2D_PAINTER__
 #define __REFERENCE_FRAME_GIZMO_2D_PAINTER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Gizmo2DDrawList;
 class ReferenceFrameGizmo;

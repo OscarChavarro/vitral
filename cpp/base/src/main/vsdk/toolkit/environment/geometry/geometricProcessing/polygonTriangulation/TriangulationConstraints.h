@@ -2,7 +2,7 @@
 #define __TRIANGULATION_CONSTRAINTS__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
 Segments and points that must be edges and vertices of a triangulation, in the

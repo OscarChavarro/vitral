@@ -29,7 +29,7 @@ import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { SpotLight } from "vsdk/toolkit/environment/light/SpotLight.js";
 import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { WrlDiagnostic } from "vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.js";
 import type { WrlDocument } from "vsdk/toolkit/io/geometry/vrml/WrlDocument.js";
 import { WrlSceneImporter } from "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.js";

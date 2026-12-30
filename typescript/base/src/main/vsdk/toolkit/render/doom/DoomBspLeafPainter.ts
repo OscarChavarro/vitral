@@ -1,7 +1,7 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector2Dd } from "../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../environment/camera/CameraRaySampler.js";
 import type { DoomBspLeafBoundary } from "../../environment/geometry/doom/DoomBspLeafBoundary.js";

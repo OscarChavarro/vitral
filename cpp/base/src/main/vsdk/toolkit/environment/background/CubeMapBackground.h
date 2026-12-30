@@ -1,7 +1,7 @@
 #ifndef __CUBE_MAP_BACKGROUND__
 #define __CUBE_MAP_BACKGROUND__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 #include "vsdk/toolkit/environment/background/Background.h"
 #include "vsdk/toolkit/media/image/RGBAPixel.h"
 

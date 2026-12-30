@@ -1,7 +1,7 @@
 // Translation of java/base/src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshTest.java
 // (itself a port of cpp/base/src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshTest.cpp)
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
 import { TriangleMeshAccelerationMethod } from "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";

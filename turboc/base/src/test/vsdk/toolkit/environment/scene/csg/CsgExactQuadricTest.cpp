@@ -3,7 +3,7 @@
 
 #include "java/lang/Double.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactQuadric.h"
 
 TEST(CsgExactQuadricTest, IndependentRationalHomogeneousTransforms) {

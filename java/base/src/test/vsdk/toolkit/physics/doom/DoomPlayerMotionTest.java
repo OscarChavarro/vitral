@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeaf;
 import vsdk.toolkit.environment.geometry.doom.DoomBspLineSegment;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
@@ -31,8 +31,8 @@ import vsdk.toolkit.io.geometry.doom.DoomMapPersistence;
 import vsdk.toolkit.io.geometry.doom.wad.DoomTestWads;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
-import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
+import vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPoint;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.expectEq;
@@ -42,9 +42,9 @@ import static vsdk.toolkit.GTestAssertions.expectLe;
 import static vsdk.toolkit.GTestAssertions.expectLt;
 import static vsdk.toolkit.GTestAssertions.expectNear;
 import static vsdk.toolkit.GTestAssertions.expectTrue;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
 
 /**
 The tests of DoomPlayerMotion, with their helpers.

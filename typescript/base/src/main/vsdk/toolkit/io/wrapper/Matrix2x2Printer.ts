@@ -1,5 +1,5 @@
 import { PrintStream } from "../../../../java/io/PrintStream.js";
-import { Matrix2x2 } from "../../common/linealAlgebra/Matrix2x2.js";
+import { Matrix2x2 } from "../../mathCore/linealAlgebra/Matrix2x2.js";
 
 export class Matrix2x2Printer {
     /// BORROW: `streamRef`: valid during the call

@@ -2,7 +2,7 @@
 #define __PARALLEL_JACOBI_SOLVER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/TriangleCubatureRule.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/shaftCulling/GalerkinVisibilityQuery.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinGeometryTable.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinRadiometry.h"

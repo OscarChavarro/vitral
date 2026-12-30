@@ -4,7 +4,7 @@
 #include "java/lang/String.h"
 
 #include "model/ObjSceneData.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
 #include "model/Scene.h"
 #include "model/WaveFrontMaterial.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"

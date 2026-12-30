@@ -12,7 +12,7 @@ import type { RaySolidClassification } from "./element/RaySolidClassification.js
 import type { RayHit } from "./element/RayHit.js";
 import type { RayQueryWorkspace } from "./RayQueryWorkspace.js";
 import { Entity } from "../../common/Entity.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Containment } from "../../processing/Containment.js";
 
 /** Structural intersection contracts implemented by Phase 19 ray elements. */

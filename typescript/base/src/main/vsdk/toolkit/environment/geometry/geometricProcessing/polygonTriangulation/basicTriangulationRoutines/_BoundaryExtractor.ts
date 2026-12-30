@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { Polygon2D } from "../../../surface/polygon/Polygon2D.js";
 import { _BoundaryEdge } from "./_BoundaryEdge.js";
 import { _ConstrainedTriangulationPlus2 } from "./constrainedDelaunay/_ConstrainedTriangulationPlus2.js";

@@ -1,6 +1,6 @@
-import type { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "../../../../../environment/geometry/element/Ray.js";
-import type { CubatureRule } from "../../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import type { CubatureRule } from "../../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 import { GalerkinRayExclusions } from "../../shaftCulling/GalerkinRayExclusions.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import { ShadowRegions } from "../discontinuities/ShadowRegions.js";

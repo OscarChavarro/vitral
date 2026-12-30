@@ -1,7 +1,7 @@
 #ifndef __POLYHEDRAL_EXAMPLE_JOGL4_HUD_OPERANDS_RENDERER__
 #define __POLYHEDRAL_EXAMPLE_JOGL4_HUD_OPERANDS_RENDERER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 
 class Camera;

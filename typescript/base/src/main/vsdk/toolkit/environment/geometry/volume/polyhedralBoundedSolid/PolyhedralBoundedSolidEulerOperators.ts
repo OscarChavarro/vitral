@@ -5,11 +5,11 @@
 //=     containing the C programs from [MANT1988]. Available at             =
 //=     http://www.cs.hut.fi/~mam . Last visited April 12 / 2008.           =
 
-import { PolyhedralBoundedSolidStatistics } from "../../../../common/statistics/PolyhedralBoundedSolidStatistics.js";
+import { PolyhedralBoundedSolidStatistics } from "../../../../mathCore/statistics/PolyhedralBoundedSolidStatistics.js";
 import { VSDK } from "../../../../common/VSDK.js";
 import { VSDKFatalException } from "../../../../common/VSDKFatalException.js";
 import { Logger } from "../../../../common/logging/Logger.js";
-import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
 import { _PolyhedralBoundedSolidEdge } from "./nodes/_PolyhedralBoundedSolidEdge.js";
 import { _PolyhedralBoundedSolidFace } from "./nodes/_PolyhedralBoundedSolidFace.js";

@@ -3,7 +3,7 @@
 //=     Computer Science Press, 1988.                                       =
 
 import { ArrayList } from "../../../../../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Geometry } from "../../../../Geometry.js";
 import { PolyhedralBoundedSolid } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidEulerOperators } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";

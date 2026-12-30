@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingCategory.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
 #include "vsdk/toolkit/physics/doom/DoomBody.h"
 #include "vsdk/toolkit/physics/doom/DoomPlayerMotion.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomMapThingRenderer.h"

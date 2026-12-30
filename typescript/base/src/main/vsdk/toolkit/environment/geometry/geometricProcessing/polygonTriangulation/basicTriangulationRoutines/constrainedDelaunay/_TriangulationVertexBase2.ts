@@ -14,7 +14,7 @@
 // [BOIS2002] Boissonnat, J.-D. et al. "Triangulations in CGAL". Computational
 //     Geometry 22(1-3), 2002, pp. 5-19.
 
-import { Vector2Dd } from "../../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _TriangulationDsVertexBase2 } from "../triangulationDataStructure/_TriangulationDsVertexBase2.js";
 
 /**

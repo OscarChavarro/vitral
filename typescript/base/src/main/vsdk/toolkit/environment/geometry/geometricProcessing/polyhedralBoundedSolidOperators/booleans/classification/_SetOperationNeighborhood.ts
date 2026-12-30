@@ -6,7 +6,7 @@
 //=     Computer Science Press, 1988.                                       =
 
 import { ArrayList } from "../../../../../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { InfinitePlane } from "../../../../surface/InfinitePlane.js";
 import { _PolyhedralBoundedSolidFace } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
 import { _PolyhedralBoundedSolidHalfEdge } from "../../../../volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";

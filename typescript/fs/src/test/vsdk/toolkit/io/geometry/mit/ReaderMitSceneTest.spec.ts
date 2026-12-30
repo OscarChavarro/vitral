@@ -15,8 +15,8 @@ import {
     expectGe,
 } from "../../../../../../../../base/src/test/vsdk/toolkit/GTestAssertions.js";
 import { Exception } from "@vitral/base/java/lang/Exception";
-import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Matrix4x4d";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Matrix4x4d } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import { BlobSolid } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/BlobSolid";
 import { TriangleMeshGroup } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup";
 import type { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";

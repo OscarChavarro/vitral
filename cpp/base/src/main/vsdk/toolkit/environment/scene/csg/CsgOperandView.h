@@ -2,7 +2,7 @@
 #define __CSG_OPERAND_VIEW__
 
 #include "vsdk/toolkit/environment/geometry/element/SignedDistanceQuality.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/AffinePlacementStatus.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
 #include "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.h"

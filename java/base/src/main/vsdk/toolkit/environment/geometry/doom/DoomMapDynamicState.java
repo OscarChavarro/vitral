@@ -2,7 +2,7 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
 
 /**
 The parts of a map of the Doom engine that change while it is played: the

@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/HomogeneousClipperTest.java
 import { describe, expect, it } from "vitest";
-import { Vector4Dd } from "vsdk/toolkit/common/linealAlgebra/Vector4Dd.js";
+import { Vector4Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.js";
 import { HomogeneousClipper } from "vsdk/toolkit/render/HomogeneousClipper.js";
 
 /**

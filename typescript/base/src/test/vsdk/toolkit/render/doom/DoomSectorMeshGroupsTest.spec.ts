@@ -2,7 +2,7 @@
 import { describe, it } from "vitest";
 import { expectEq, expectFalse, expectTrue } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspLeaf } from "vsdk/toolkit/environment/geometry/doom/DoomBspLeaf.js";
 import { DoomBspLineSegment } from "vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
@@ -14,7 +14,7 @@ import { DoomMapDynamicState } from "vsdk/toolkit/environment/geometry/doom/Doom
 import { DoomSector } from "vsdk/toolkit/environment/geometry/doom/DoomSector.js";
 import { DoomSectorReachRejectionTable } from "vsdk/toolkit/environment/geometry/doom/DoomSectorReachRejectionTable.js";
 import { DoomSkyBackground } from "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.js";
-import { FixedPointDefs } from "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { FixedPointDefs } from "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import { DoomSectorMeshGroups } from "vsdk/toolkit/render/doom/DoomSectorMeshGroups.js";
 
 /**

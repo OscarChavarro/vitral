@@ -1,5 +1,5 @@
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Torus } from "../environment/geometry/volume/Torus.js";
 import { GeometryTessellator } from "./GeometryTessellator.js";
 import type { Gizmo3DDrawList } from "./gizmo/Gizmo3DDrawList.js";

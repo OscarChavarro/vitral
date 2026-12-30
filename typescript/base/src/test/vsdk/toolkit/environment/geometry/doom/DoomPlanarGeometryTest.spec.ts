@@ -1,12 +1,12 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometryTest.cpp
 import { describe, it } from "vitest";
 import { expectEq, expectNear } from "../../../GTestAssertions.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomDirectedLine } from "vsdk/toolkit/environment/geometry/doom/DoomDirectedLine.js";
 import { DoomPlanarGeometry } from "vsdk/toolkit/environment/geometry/doom/DoomPlanarGeometry.js";
-import { FixedPointDefs } from "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
-import { LookUpTableTrigonometricDefs } from "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
+import { FixedPointDefs } from "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { LookUpTableTrigonometricDefs } from "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
 
 /**
 The C++ `angle_t` sums are unsigned: `>>> 0` here.

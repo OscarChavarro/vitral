@@ -1,7 +1,7 @@
 import { String as JavaString } from "../../../../../../java/lang/String.js";
 import { ColorRgbMutable } from "../../../../common/color/ColorRgbMutable.js";
 import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
-import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { GalerkinClusteringStrategy } from "../configuration/GalerkinClusteringStrategy.js";
 import { GalerkinElement } from "../hierarchicalModel/GalerkinElement.js";
 import { GalerkinState } from "../hierarchicalModel/GalerkinState.js";

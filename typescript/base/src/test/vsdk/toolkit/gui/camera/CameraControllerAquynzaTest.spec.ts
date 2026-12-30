@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { CameraControllerAquynza } from "vsdk/toolkit/gui/camera/CameraControllerAquynza.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";

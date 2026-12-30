@@ -1,8 +1,8 @@
 #ifndef __CLIP_SPACE_LINE_PROJECTOR__
 #define __CLIP_SPACE_LINE_PROJECTOR__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Calligraphic2DBuffer;
 class Camera;

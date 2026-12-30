@@ -1,11 +1,11 @@
 import type { ArrayList } from "../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { DoomMap } from "../../environment/geometry/doom/DoomMap.js";
 import { DoomMapDynamicState } from "../../environment/geometry/doom/DoomMapDynamicState.js";
 import type { DoomMapThing } from "../../environment/geometry/doom/DoomMapThing.js";
 import { SceneWalker } from "../../environment/scene/SceneWalker.js";
 import type { WalkCommand } from "../../environment/scene/WalkCommand.js";
-import { FixedPointDefs } from "../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { FixedPointDefs } from "../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import { DoomMapCollision } from "./DoomMapCollision.js";
 import { DoomPlayerMotion } from "./DoomPlayerMotion.js";
 

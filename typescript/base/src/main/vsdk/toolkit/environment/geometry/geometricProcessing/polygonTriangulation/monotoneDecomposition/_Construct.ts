@@ -1,5 +1,5 @@
 import { VSDKFatalException } from "../../../../../common/VSDKFatalException.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { _PlanarPredicates } from "../basicTriangulationRoutines/planar/_PlanarPredicates.js";
 import { _TriangulationSegment } from "./_TriangulationSegment.js";
 import { _TriangulationTrapezoid } from "./_TriangulationTrapezoid.js";

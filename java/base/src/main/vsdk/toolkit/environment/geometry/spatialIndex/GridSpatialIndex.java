@@ -9,7 +9,7 @@ package vsdk.toolkit.environment.geometry.spatialIndex;
 import vsdk.toolkit.common.Entity;
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 import vsdk.toolkit.common.memoryManagement.HeapArrayAllocator;
 import vsdk.toolkit.environment.geometry.element.Ray;

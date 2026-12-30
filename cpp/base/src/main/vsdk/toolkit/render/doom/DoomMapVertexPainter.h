@@ -2,7 +2,7 @@
 #define __DOOM_MAP_VERTEX_PAINTER__
 
 #include "java/lang/String.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.h"
 
 class Camera;

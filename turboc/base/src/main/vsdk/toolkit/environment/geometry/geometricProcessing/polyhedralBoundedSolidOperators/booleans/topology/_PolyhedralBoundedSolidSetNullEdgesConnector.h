@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/_PolyhedralBoundedSolidOperator.h"
 
 class _PolyhedralBoundedSolidEdge;

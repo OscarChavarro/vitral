@@ -273,14 +273,14 @@ Whichever it does, it must state its choice.
 |---|---|---|
 | 1 | Java runtime compatibility | the JDK and third-party APIs imported by `java/base` |
 | 2 | Common entity foundation | `toolkit/common` |
-| 3 | Linear algebra | `toolkit/common/linealAlgebra`, `.../exceptions` |
-| 4 | Symbolic algebra | `toolkit/common/symbolicAlgebra` |
+| 3 | Linear algebra | `toolkit/mathCore/linealAlgebra`, `.../exceptions` |
+| 4 | Symbolic algebra | `toolkit/mathCore/symbolicAlgebra` |
 | 5 | Color | `toolkit/common/color` |
 | 6 | Logging | `toolkit/common/logging` |
 | 7 | Memory management | `toolkit/common/memoryManagement` |
-| 8 | Numerics and quasi-Monte Carlo | `toolkit/common/numerics` |
+| 8 | Numerics and quasi-Monte Carlo | `toolkit/mathCore/numerics` |
 | 9 | Data structures | `toolkit/common/dataStructures` |
-| 10 | Statistics | `toolkit/common/statistics` |
+| 10 | Statistics | `toolkit/mathCore/statistics` |
 | 11 | Command-line options | (no package) |
 | 12 | Progress monitors | `toolkit/gui/feedback`, `.../parallel` |
 | 13 | Tangible interfaces | `toolkit/gui/tangibleInterfaces` |
@@ -299,7 +299,7 @@ Whichever it does, it must state its choice.
 | 26 | Lights | `toolkit/environment/light` |
 | 27 | Tone mapping | (no package) |
 | 28 | Scene model | `toolkit/environment/scene`, `.../csg` |
-| 29 | Numerical analysis | `toolkit/numericalAnalysis/**` |
+| 29 | Numerical analysis | `toolkit/mathCore/numericalAnalysis/**` |
 | 30 | I/O wrappers | `toolkit/io` (root), `toolkit/io/wrapper` |
 | 31 | I/O metadata | `toolkit/io/metadata` |
 | 32 | Binary I/O | `toolkit/io/PersistenceElement`, `toolkit/io/wrapper` |
@@ -328,7 +328,7 @@ To list the Java classes of an aspect, run this from the repository root,
 with the aspect's package:
 
 ```sh
-find java/base/src/main/vsdk/toolkit/common/linealAlgebra -name '*.java' | sort
+find java/base/src/main/vsdk/toolkit/mathCore/linealAlgebra -name '*.java' | sort
 ```
 
 The Java tests of an aspect are under the same packages in
@@ -385,7 +385,7 @@ grep -rhoE '^import (static )?(java|javax|org|com)\.[A-Za-z0-9_.]+' java/base/sr
   binary32.
 - Keep the overloads, the bounds checks, the mutability of each type, the
   matrix exceptions and the text of `toString`.
-- Translate the `common/linealAlgebra` tests.
+- Translate the `mathCore/linealAlgebra` tests.
 
 ### 4. Symbolic algebra
 

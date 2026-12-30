@@ -1,5 +1,5 @@
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PolygonRasterContext } from "./PolygonRasterContext.js";
 import { PolygonScanConverter } from "./PolygonScanConverter.js";
 import { RasterRectangle2D } from "./RasterRectangle2D.js";

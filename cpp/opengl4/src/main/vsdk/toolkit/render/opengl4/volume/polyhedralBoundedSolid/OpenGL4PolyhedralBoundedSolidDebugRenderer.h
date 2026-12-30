@@ -1,7 +1,7 @@
 #ifndef __OPEN_GL_4_POLYHEDRAL_BOUNDED_SOLID_DEBUG_RENDERER__
 #define __OPEN_GL_4_POLYHEDRAL_BOUNDED_SOLID_DEBUG_RENDERER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 class Camera;
 class PolyhedralBoundedSolid;

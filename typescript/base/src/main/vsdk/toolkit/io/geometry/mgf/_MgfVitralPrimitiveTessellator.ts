@@ -1,6 +1,6 @@
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Cone } from "../../../environment/geometry/volume/Cone.js";
 import { Prism } from "../../../environment/geometry/volume/Prism.js";
 import { Sphere } from "../../../environment/geometry/volume/Sphere.js";

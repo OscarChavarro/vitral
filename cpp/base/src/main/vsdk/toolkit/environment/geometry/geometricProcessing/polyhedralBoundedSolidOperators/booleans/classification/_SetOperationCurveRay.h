@@ -8,7 +8,7 @@
 #ifndef ___SET_OPERATION_CURVE_RAY__
 #define ___SET_OPERATION_CURVE_RAY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class _PolyhedralBoundedSolidFace;
 class _PolyhedralBoundedSolidHalfEdge;

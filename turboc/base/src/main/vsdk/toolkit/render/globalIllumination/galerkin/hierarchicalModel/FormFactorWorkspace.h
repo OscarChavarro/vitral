@@ -1,9 +1,9 @@
 #ifndef __FORM_FACTOR_WORKSPACE__
 #define __FORM_FACTOR_WORKSPACE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
-#include "vsdk/toolkit/numericalAnalysis/cubatureRules/CubatureRule.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.h"
 
 class GalerkinElement;
 

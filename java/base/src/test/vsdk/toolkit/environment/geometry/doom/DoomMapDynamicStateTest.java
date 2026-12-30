@@ -3,7 +3,7 @@ package vsdk.toolkit.environment.geometry.doom;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACUNIT;
 
 /**
 What the game changes in the two rooms of DoomMapTest, and the versions which tell what to draw again.

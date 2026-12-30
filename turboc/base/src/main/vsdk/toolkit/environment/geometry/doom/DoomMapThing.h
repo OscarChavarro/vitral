@@ -1,7 +1,7 @@
 #ifndef __VSDK_DOOM_THING__
 #define __VSDK_DOOM_THING__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Di.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMapThingType.h"
 
 /**

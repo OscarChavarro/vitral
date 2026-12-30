@@ -1,7 +1,7 @@
 package gui;
 
 import model.DebuggerModel;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.light.Light;
 
 public class KeyboardInteractionTechniques {

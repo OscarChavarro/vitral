@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.geometry.surface;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Node of the bounding sphere tree of an adaptively subdivided Bezier patch:

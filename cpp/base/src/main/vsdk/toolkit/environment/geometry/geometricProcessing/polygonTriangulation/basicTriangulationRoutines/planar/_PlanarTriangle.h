@@ -1,7 +1,7 @@
 #ifndef PLANAR_TRIANGLE_H
 #define PLANAR_TRIANGLE_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 // Triangle of the plane, with its three corners in order.
 class _PlanarTriangle {

@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Vertex } from "../../../environment/geometry/element/Vertex.js";
 import { QuadMesh } from "../../../environment/geometry/surface/QuadMesh.js";
 import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";

@@ -3,7 +3,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin;
 import java.util.ArrayList;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.render.globalIllumination.galerkin.clustering.ClusterCreationStrategy;

@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { ClusterEndpoint } from "./ClusterEndpoint.js";
 import type { ClusterPair } from "./ClusterPair.js";
 import type { ClusterTransport } from "./ClusterTransport.js";

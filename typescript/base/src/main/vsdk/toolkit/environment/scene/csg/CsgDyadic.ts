@@ -1,7 +1,7 @@
 import { CsgExactArithmetic } from "./CsgExactArithmetic.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 
 const INT_MAX = 2147483647;
 const INT_MIN = -2147483648;

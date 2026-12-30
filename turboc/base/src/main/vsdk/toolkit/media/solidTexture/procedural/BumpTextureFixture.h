@@ -1,7 +1,7 @@
 #ifndef __BUMP_TEXTURE_FIXTURE__
 #define __BUMP_TEXTURE_FIXTURE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
 
 class TextureUtils;

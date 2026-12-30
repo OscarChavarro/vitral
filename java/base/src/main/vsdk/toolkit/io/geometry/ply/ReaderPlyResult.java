@@ -2,7 +2,7 @@ package vsdk.toolkit.io.geometry.ply;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 
 public class ReaderPlyResult {

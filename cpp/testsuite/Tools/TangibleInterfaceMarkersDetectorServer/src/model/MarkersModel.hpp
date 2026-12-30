@@ -5,7 +5,7 @@
 #include "java/util/ArrayList.txx"
 #include "model/MarkerGroup.hpp"
 #include "model/PreviewOperationMode.hpp"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include <cmath>
 
 class MarkerTracker;

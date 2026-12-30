@@ -1,7 +1,7 @@
 #ifndef __CAMERA_NVIDIA_ORBIT_CONTROLLER__
 #define __CAMERA_NVIDIA_ORBIT_CONTROLLER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/camera/CameraController.h"
 class Camera;
 

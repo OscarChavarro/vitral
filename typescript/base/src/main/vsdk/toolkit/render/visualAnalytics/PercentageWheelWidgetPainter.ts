@@ -2,7 +2,7 @@ import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { StringTokenizer } from "../../../../java/util/StringTokenizer.js";
 import { VSDK } from "../../common/VSDK.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { PercentageWheelWidget } from "../../gui/visualAnalytics/PercentageWheelWidget.js";
 import type { GizmoPrimitiveSink } from "../gizmo/GizmoPrimitiveSink.js";
 import type { InputGizmo2DPainter } from "../gizmo/InputGizmo2DPainter.js";

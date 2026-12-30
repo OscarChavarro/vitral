@@ -1,10 +1,10 @@
 #ifndef __BEER_LAMBERT_PRESET_MAPPER__
 #define __BEER_LAMBERT_PRESET_MAPPER__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 
 class BeerLambertPresetMapper {
   public:

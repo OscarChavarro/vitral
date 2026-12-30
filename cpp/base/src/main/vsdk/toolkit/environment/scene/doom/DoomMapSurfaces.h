@@ -3,7 +3,7 @@
 
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomMap.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomSurface.h"
 

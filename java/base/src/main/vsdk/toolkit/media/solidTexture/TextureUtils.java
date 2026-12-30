@@ -1,8 +1,8 @@
 package vsdk.toolkit.media.solidTexture;
 
 import vsdk.toolkit.common.color.ColorRgba;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.common.statistics.SolidTextureStatistics;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.statistics.SolidTextureStatistics;
 import vsdk.toolkit.media.palette.RGBAColorPalette;
 import vsdk.toolkit.media.solidTexture.procedural.ProceduralNoise;
 

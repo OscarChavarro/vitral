@@ -1,6 +1,6 @@
 // Port of java/base/src/test/vsdk/toolkit/render/TorusPainterTest.java
 import { describe, expect, it } from "vitest";
-import type { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Torus } from "vsdk/toolkit/environment/geometry/volume/Torus.js";
 import { TorusPainter } from "vsdk/toolkit/render/TorusPainter.js";
 import { Gizmo3DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.js";

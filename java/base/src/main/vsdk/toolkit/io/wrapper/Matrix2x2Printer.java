@@ -3,7 +3,7 @@ package vsdk.toolkit.io.wrapper;
 import java.io.PrintStream;
 import java.util.Locale;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix2x2;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix2x2;
 
 public final class Matrix2x2Printer {
     private Matrix2x2Printer() {

@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4f.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
 
 class ObjectInstance {
   public:

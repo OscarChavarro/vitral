@@ -12,7 +12,7 @@ import { Double } from "../../../../../../../java/lang/Double.js";
 import { StringBuilder } from "../../../../../../../java/lang/StringBuilder.js";
 import { ArrayList } from "../../../../../../../java/util/ArrayList.js";
 import { VSDK } from "../../../../../common/VSDK.js";
-import { Vector3Dd } from "../../../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../../../common/logging/Logger.js";
 import { PolyhedralBoundedSolid } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolyhedralBoundedSolidGeometricValidator } from "../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.js";

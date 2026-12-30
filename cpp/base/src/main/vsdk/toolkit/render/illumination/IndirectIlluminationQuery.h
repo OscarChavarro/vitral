@@ -2,7 +2,7 @@
 #define __INDIRECT_ILLUMINATION_QUERY__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 class Image;
 class Light;

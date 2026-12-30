@@ -3,7 +3,7 @@ package vsdk.toolkit.media.image;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /** Snapshot with a float RGB payload for rendering and an RGB8 preview.
  * A flat normal encodes as exactly (0.5, 0.5, 1), without RGB8 bias.

@@ -1,7 +1,7 @@
 #ifndef __TRANSLATE_GIZMO_INTERACTION_TECHNIQUE__
 #define __TRANSLATE_GIZMO_INTERACTION_TECHNIQUE__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 

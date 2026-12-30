@@ -1,9 +1,9 @@
 import { ObjectGraphTransfer } from "../../../../java/concurrent/ObjectGraphTransfer.js";
 import type { WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Quaterniond } from "../../mathCore/linealAlgebra/Quaterniond.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { AffinePlacement } from "../../environment/scene/AffinePlacement.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";

@@ -1,6 +1,6 @@
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/element/Triangle.h"
 #include "vsdk/toolkit/environment/geometry/element/Vertex.h"
 #include "vsdk/toolkit/io/geometry/obj/_ReaderObjMeshBuilder.h"

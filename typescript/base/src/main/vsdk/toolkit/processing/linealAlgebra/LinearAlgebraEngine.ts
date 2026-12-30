@@ -1,4 +1,4 @@
-import type { MatrixNxM } from "../../common/linealAlgebra/MatrixNxM.js";
+import type { MatrixNxM } from "../../mathCore/linealAlgebra/MatrixNxM.js";
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
 import type { DeterminantStrategy } from "./DeterminantStrategy.js";
 import type { InverseStrategy } from "./InverseStrategy.js";

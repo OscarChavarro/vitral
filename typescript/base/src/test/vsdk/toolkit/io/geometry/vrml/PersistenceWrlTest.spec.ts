@@ -16,7 +16,7 @@ import { RGBPixel } from "vsdk/toolkit/media/image/RGBPixel.js";
 import { SimpleBackground } from "vsdk/toolkit/environment/background/SimpleBackground.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import type { WrlDiagnostic } from "vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.js";
 import { WrlExportConfiguration } from "vsdk/toolkit/io/geometry/vrml/WrlExportConfiguration.js";
 

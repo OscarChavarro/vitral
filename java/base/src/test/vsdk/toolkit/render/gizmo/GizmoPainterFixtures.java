@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.gizmo;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.gui.viewport.ViewportElementScaler;
 

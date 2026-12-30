@@ -1,6 +1,6 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
 A convex polygon of a map of the Doom engine, as the engine shows it: a

@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/raytracing/SnellRefraction.h"
 
 bool SnellRefraction::refract(const Vector3Dd& towardViewer, const Vector3Dd& normal,

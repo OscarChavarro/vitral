@@ -1,7 +1,7 @@
 #ifndef __POLYHEDRAL_BOUNDED_SOLID_PREDICATES__
 #define __POLYHEDRAL_BOUNDED_SOLID_PREDICATES__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidNumericPolicy.h"
 class PolyhedralBoundedSolid;
 

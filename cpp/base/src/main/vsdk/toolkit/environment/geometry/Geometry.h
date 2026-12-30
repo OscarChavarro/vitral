@@ -12,7 +12,7 @@
 #define __GEOMETRY__
 
 #include "vsdk/toolkit/common/Entity.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/processing/Containment.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingSink.h"

@@ -1,7 +1,7 @@
 #ifndef __DISCONTINUITY_SEGMENT__
 #define __DISCONTINUITY_SEGMENT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
 A discontinuity segment on a patch, in the frame of the patch

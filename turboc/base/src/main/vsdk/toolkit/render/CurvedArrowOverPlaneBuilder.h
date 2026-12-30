@@ -2,7 +2,7 @@
 #define __CRVD_ARRW_OVR_PLN_BLDR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 Builds the segments of an arrow that goes from a point towards another one,

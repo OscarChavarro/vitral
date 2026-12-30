@@ -5,9 +5,9 @@ import { Entity } from "../../../common/Entity.js";
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import type { RaytraceCounters } from "../../../common/statistics/RaytraceCounters.js";
-import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { RaytraceCounters } from "../../../mathCore/statistics/RaytraceCounters.js";
+import { RaytraceStatistics } from "../../../mathCore/statistics/RaytraceStatistics.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Ray } from "../element/Ray.js";
 import { Triangle } from "../element/Triangle.js";
 import type { RayQueryWorkspace } from "../RayQueryWorkspace.js";

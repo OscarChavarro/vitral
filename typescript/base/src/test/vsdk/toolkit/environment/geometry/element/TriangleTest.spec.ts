@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { expectDoubleEq, expectEq, expectFalse, expectNe, expectTrue } from "../../../GTestAssertions.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { Triangle } from "vsdk/toolkit/environment/geometry/element/Triangle.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("TriangleTest", () => {
     it("SharedKernelPreservesAffineRayAndBarycentrics", () => {

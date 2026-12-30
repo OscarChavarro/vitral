@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera, ClippedLine3DResult } from "vsdk/toolkit/environment/camera/Camera.js";
 
 // The camera is at the origin looking to +y, with a field of view of 90

@@ -2,8 +2,8 @@
 #define __THICK_LINE_TESSELLATOR__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.h"
 
 /**
 Turns a set of segments into the triangles of lines of a given width in

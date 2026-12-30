@@ -1,6 +1,6 @@
 import { HalfSpace } from "./HalfSpace.js";
 import { QuadMesh } from "./QuadMesh.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { VSDK } from "../../../common/VSDK.js";
 import { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";

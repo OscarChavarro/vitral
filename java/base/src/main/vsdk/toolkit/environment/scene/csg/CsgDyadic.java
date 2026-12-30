@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 
 /**
 Signed exact dyadic number. Fixed-capacity binary limbs avoid heap allocation;

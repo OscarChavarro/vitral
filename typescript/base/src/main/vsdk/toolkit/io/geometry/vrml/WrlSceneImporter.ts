@@ -12,7 +12,7 @@ import type { Geometry } from "../../../environment/geometry/Geometry.js";
 import { IOException } from "../../../../../java/io/IOException.js";
 import type { Image } from "../../../media/image/Image.js";
 import type { Light } from "../../../environment/light/Light.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import { PointLight } from "../../../environment/light/PointLight.js";
 import { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";
@@ -25,7 +25,7 @@ import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js"
 import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
 import { Sphere } from "../../../environment/geometry/volume/Sphere.js";
 import { SpotLight } from "../../../environment/light/SpotLight.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { WrlCameraMapping } from "./WrlCameraMapping.js";
 import { WrlDiagnostic } from "./WrlDiagnostic.js";
 import { WrlDiagnosticSeverity } from "./WrlDiagnostic.js";

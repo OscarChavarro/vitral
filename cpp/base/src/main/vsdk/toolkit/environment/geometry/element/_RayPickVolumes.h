@@ -1,7 +1,7 @@
 #ifndef __RAY_PICK_VOLUMES__
 #define __RAY_PICK_VOLUMES__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/RayCrossingSupport.h"
 #include "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.h"
 class Geometry;

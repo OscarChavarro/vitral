@@ -23,7 +23,7 @@
 
 import { Math } from "../../../../../../../java/lang/Math.js";
 import { TreeSet } from "../../../../../../../java/util/TreeSet.js";
-import { Vector2Dd } from "../../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { _ConstrainedMesh } from "../basicTriangulationRoutines/_ConstrainedMesh.js";
 import { _PlanarPointKey } from "../basicTriangulationRoutines/_PlanarPointKey.js";
 import type { _DelaunayMeshFaceBase2 } from "../basicTriangulationRoutines/constrainedDelaunay/_DelaunayMeshFaceBase2.js";

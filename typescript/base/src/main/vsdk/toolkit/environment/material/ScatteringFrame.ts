@@ -4,7 +4,7 @@
 //= [GLAS1989] Glassner, Andrew S. (ed.). "An Introduction to Ray Tracing".=
 //=     Academic Press, 1989.                                               =
 
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 
 import { ScatteringArithmetic } from "./ScatteringArithmetic.js";
 

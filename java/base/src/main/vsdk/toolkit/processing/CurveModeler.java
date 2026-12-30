@@ -1,7 +1,7 @@
 package vsdk.toolkit.processing;
 
 // Vitral classes
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
 
 /**

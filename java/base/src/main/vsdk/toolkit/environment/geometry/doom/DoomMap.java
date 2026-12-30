@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 The 3D world of a map of the Doom engine, as its lumps describe it: walls,

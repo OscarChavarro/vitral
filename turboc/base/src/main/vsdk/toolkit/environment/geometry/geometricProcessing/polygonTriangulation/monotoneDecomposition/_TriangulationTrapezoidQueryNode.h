@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
 Node of the query structure Q(S) of [SEID1991].3.

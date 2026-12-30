@@ -7,8 +7,8 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "ImageExporter.h"
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
-#include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RenderRayStatistics.h"
 #ifndef __TURBOC__
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #endif

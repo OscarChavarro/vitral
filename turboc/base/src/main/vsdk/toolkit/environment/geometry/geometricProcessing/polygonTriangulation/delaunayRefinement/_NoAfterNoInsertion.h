@@ -13,7 +13,7 @@
 #ifndef CGAL_NO_AFTER_NO_INSERTION_H
 #define CGAL_NO_AFTER_NO_INSERTION_H
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/mesherLevel/_TriangulationMesherLevelTraits2.h"
 
 /** This class implements an empty afterNoInsertionImpl()

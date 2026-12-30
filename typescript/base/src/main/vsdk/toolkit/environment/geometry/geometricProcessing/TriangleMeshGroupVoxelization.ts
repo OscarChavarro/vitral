@@ -1,4 +1,4 @@
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { ProgressMonitor } from "../../../gui/feedback/ProgressMonitor.js";
 import { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { VoxelVolume } from "../volume/VoxelVolume.js";

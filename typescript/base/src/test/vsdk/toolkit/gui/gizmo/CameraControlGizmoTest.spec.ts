@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/gui/gizmo/CameraControlGizmoTest.java
 import { describe, expect, it } from "vitest";
 import { expectNear } from "../../GTestAssertions.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
 import { Tube } from "vsdk/toolkit/environment/geometry/volume/Tube.js";

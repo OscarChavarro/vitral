@@ -1,8 +1,8 @@
 import { VSDK } from "../../common/VSDK.js";
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { Vector4Dd } from "../../common/linealAlgebra/Vector4Dd.js";
+import type { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
 import { HomogeneousClipper } from "../HomogeneousClipper.js";
 import type { Gizmo2DDrawList } from "./Gizmo2DDrawList.js";

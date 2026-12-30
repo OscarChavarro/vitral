@@ -4,7 +4,7 @@ import { IOException } from "@vitral/base/java/io/IOException";
 import { Integer } from "@vitral/base/java/lang/Integer";
 import { NumberFormatException } from "@vitral/base/java/lang/NumberFormatException";
 import { ArrayListOfInts } from "@vitral/base/vsdk/toolkit/common/dataStructures/ArrayListOfInts";
-import { Vector3Dd } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector3Dd";
+import { Vector3Dd } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd";
 import type { Geometry } from "@vitral/base/vsdk/toolkit/environment/geometry/Geometry";
 import { Vertex } from "@vitral/base/vsdk/toolkit/environment/geometry/element/Vertex";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";

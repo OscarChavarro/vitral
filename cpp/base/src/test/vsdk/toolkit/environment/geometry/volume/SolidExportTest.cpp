@@ -6,8 +6,8 @@
 #include <gtest/gtest.h>
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/BlobComponent.h"
 #include "vsdk/toolkit/environment/geometry/volume/BlobSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/Box.h"

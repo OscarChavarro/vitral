@@ -27,7 +27,7 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 import java.util.function.DoubleFunction;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /** Coordinates of a point, or of the vector between two points. */
 class _Coordinates<Number extends _PlanarNumber<Number>> {

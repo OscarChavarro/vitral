@@ -1,6 +1,6 @@
 package vsdk.toolkit.io.geometry.mgf;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /**
 A transform given by "xf" arguments: a matrix (row vectors are multiplied

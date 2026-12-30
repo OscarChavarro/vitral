@@ -1,9 +1,9 @@
 import { Double } from "../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { Entity } from "../../common/Entity.js";
-import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { FloatingInterval } from "../../common/numerics/FloatingInterval.js";
+import { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
+import { FloatingInterval } from "../../mathCore/numerics/FloatingInterval.js";
 import type { Geometry } from "../geometry/Geometry.js";
 import { GeometryBounds } from "../geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "../geometry/element/GeometryContainment.js";

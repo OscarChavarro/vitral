@@ -1,8 +1,8 @@
 // Port of cpp/base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest.cpp
 import { describe, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
-import { RaytraceStatistics } from "vsdk/toolkit/common/statistics/RaytraceStatistics.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
+import { RaytraceStatistics } from "vsdk/toolkit/mathCore/statistics/RaytraceStatistics.js";
 import { BinnedSahSpatialIndex } from "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.js";
 import { LinearSpatialIndex } from "vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.js";
 import { SpatialIndexWorkspace } from "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.js";

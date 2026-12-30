@@ -6,9 +6,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import vsdk.toolkit.common.linealAlgebra.MatrixNxM;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixNotSquareException;
-import vsdk.toolkit.common.linealAlgebra.exceptions.MatrixSingularException;
+import vsdk.toolkit.mathCore.linealAlgebra.MatrixNxM;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixNotSquareException;
+import vsdk.toolkit.mathCore.linealAlgebra.exceptions.MatrixSingularException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

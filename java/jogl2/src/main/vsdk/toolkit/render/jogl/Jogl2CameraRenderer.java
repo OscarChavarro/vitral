@@ -5,8 +5,8 @@ import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 
 // VSDK classes
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.render.CameraVolumePainter;
 import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;

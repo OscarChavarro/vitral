@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { FixedPointDefs } from "../../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { FixedPointDefs } from "../../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
 import type { DoomMap } from "./DoomMap.js";
 
 /**

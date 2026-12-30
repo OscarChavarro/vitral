@@ -1,5 +1,5 @@
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "../../environment/geometry/element/Ray.js";
 import { KeyEvent } from "../KeyEvent.js";
 import type { InputGizmo } from "./InputGizmo.js";

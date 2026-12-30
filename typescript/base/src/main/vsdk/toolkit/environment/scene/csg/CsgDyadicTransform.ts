@@ -1,4 +1,4 @@
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { CsgDyadic } from "./CsgDyadic.js";
 
 // Exact homogeneous inverse numerator; no intermediate binary64 rounding.

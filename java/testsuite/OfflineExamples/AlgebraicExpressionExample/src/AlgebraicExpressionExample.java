@@ -3,7 +3,7 @@
 // VSDK classes
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
-import vsdk.toolkit.common.symbolicAlgebra.AlgebraicExpression;
+import vsdk.toolkit.mathCore.symbolicAlgebra.AlgebraicExpression;
 
 public class AlgebraicExpressionExample 
 {

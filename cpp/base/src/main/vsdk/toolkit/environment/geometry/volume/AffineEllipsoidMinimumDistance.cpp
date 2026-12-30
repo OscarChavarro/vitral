@@ -2,9 +2,9 @@
 #include "vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistance.h"
 #include "vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBounds.h"
 #include "vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDualBound.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "java/lang/Double.h"
 
 GeometryDistanceStatus AffineEllipsoidMinimumDistance::query(const Vector3Dd& point,

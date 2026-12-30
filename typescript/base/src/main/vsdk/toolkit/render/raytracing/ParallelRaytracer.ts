@@ -5,8 +5,8 @@ import { SharedMemorySupport } from "../../../../java/concurrent/SharedMemorySup
 import type { WorkerExecutor, WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
 import type { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ConcurrentLinkedQueue } from "../../../../java/util/concurrent/ConcurrentLinkedQueue.js";
-import { RaytraceStatistics } from "../../common/statistics/RaytraceStatistics.js";
-import { RenderRayStatistics } from "../../common/statistics/RenderRayStatistics.js";
+import { RaytraceStatistics } from "../../mathCore/statistics/RaytraceStatistics.js";
+import { RenderRayStatistics } from "../../mathCore/statistics/RenderRayStatistics.js";
 import type { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
 import { ParallelProgressMonitorConsumer } from "../../gui/feedback/parallel/ParallelProgressMonitorConsumer.js";
 import { ParallelProgressMonitorEvent } from "../../gui/feedback/parallel/ParallelProgressMonitorEvent.js";

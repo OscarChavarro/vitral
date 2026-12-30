@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Vector2Dd } from "vsdk/toolkit/common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector2Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { ComputationalGeometry } from "vsdk/toolkit/processing/ComputationalGeometry.js";
 import { Containment } from "vsdk/toolkit/processing/Containment.js";
 

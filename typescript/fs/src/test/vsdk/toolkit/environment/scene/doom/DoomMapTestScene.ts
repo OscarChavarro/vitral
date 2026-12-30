@@ -1,8 +1,8 @@
 // The map and the images made by hand of java/base/src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.java,
 // shared with the tests of other classes
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
-import { Bounds2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Bounds2Di";
-import { Vector2Di } from "@vitral/base/vsdk/toolkit/common/linealAlgebra/Vector2Di";
+import { Bounds2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di";
+import { Vector2Di } from "@vitral/base/vsdk/toolkit/mathCore/linealAlgebra/Vector2Di";
 import { DoomBspLeaf } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLeaf";
 import { DoomBspLineSegment } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspLineSegment";
 import { DoomBspNode } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomBspNode";

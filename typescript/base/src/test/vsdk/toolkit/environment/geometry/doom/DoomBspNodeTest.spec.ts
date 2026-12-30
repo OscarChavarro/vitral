@@ -1,8 +1,8 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/environment/geometry/doom/DoomBspNodeTest.cpp
 import { describe, it } from "vitest";
 import { expectEq, expectFalse, expectTrue } from "../../../GTestAssertions.js";
-import { Bounds2Di } from "vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";
-import { Vector2Di } from "vsdk/toolkit/common/linealAlgebra/Vector2Di.js";
+import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
+import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
 
 /**

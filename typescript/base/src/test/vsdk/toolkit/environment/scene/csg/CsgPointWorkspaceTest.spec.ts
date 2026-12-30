@@ -13,14 +13,14 @@ import { CsgRaySurfaceEvents } from "vsdk/toolkit/environment/scene/csg/CsgRaySu
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { Double } from "java/lang/Double.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayCrossingQuery } from "vsdk/toolkit/environment/geometry/element/RayCrossingQuery.js";
 import { RaySolidQueryStatus } from "vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { UncertifiedTestBody } from "./UncertifiedTestBody.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("CsgPointWorkspaceTest", () => {
     // Random trees with repeated operands, a sheared placed subtree, an uncertain

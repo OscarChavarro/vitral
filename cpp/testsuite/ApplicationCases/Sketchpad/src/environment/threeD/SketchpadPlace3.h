@@ -1,7 +1,7 @@
 #ifndef __SKETCHPAD_PLACE_3__
 #define __SKETCHPAD_PLACE_3__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 A place of the space where a point is wanted: coordinates for a new one, or a

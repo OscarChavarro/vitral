@@ -13,7 +13,7 @@ import javax.swing.Timer;
 
 import gui.awt.AwtCommandExecutor;
 import gui.awt.AwtSelectorDialog;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportSet;
 import vsdk.toolkit.io.image.ImagePersistence;

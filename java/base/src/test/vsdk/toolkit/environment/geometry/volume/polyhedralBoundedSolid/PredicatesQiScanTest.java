@@ -1,7 +1,7 @@
 package vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
-import vsdk.toolkit.common.linealAlgebra.*;
+import vsdk.toolkit.mathCore.linealAlgebra.*;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.SimpleTestGeometryLibrary;
 
 /**

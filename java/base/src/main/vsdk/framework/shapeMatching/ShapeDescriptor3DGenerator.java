@@ -10,7 +10,7 @@ package vsdk.framework.shapeMatching;
 // Java basic classes
 
 // VSDK Classes
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
 import vsdk.toolkit.media.shapeDescriptor.PrimitiveCountShapeDescriptor;

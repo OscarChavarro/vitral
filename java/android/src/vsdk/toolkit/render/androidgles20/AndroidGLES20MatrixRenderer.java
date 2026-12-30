@@ -2,7 +2,7 @@ package vsdk.toolkit.render.androidgles20;
 
 // VSDK classes
 import android.opengl.Matrix;
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import static vsdk.toolkit.render.androidgles20.AndroidGLES20Renderer.GL_MODELVIEW;
 import static vsdk.toolkit.render.androidgles20.AndroidGLES20Renderer.GL_PROJECTION;
 import static vsdk.toolkit.render.androidgles20.AndroidGLES20Renderer.copyMatrix;

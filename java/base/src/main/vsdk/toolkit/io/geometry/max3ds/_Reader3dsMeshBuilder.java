@@ -3,8 +3,8 @@ package vsdk.toolkit.io.geometry.max3ds;
 import java.io.IOException;
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.io.PersistenceElement;

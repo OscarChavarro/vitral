@@ -1,7 +1,7 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
 import { GeometryContainment } from "../element/GeometryContainment.js";
 import { GeometryDistanceStatus } from "../element/GeometryDistanceStatus.js";
 import { AffineEllipsoidDistance } from "./AffineEllipsoidDistance.js";

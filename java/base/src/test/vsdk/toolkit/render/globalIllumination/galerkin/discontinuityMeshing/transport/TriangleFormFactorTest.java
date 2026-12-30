@@ -1,10 +1,10 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.transport;
 
 import org.junit.jupiter.api.Test;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureDegree;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.CubatureFamily;
-import vsdk.toolkit.numericalAnalysis.cubatureRules.TriangleCubatureRule;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureDegree;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.CubatureFamily;
+import vsdk.toolkit.mathCore.numericalAnalysis.cubatureRules.TriangleCubatureRule;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.ShadowRegions;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.TriangleElement;

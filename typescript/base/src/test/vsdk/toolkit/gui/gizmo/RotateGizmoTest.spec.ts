@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Double } from "java/lang/Double.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RotateGizmo } from "vsdk/toolkit/gui/gizmo/RotateGizmo.js";

@@ -3,7 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/volume/QuadricSurface.h"
 
 // PovRay 1.0 expansion of a quadric along a ray, Q(o + t d) = a t^2 + b t + c,

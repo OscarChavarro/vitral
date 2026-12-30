@@ -1,7 +1,7 @@
 #ifndef __CAMERA_SNAPSHOT__
 #define __CAMERA_SNAPSHOT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class CameraSnapshot {
 private:
     Vector3Dd eyePosition;

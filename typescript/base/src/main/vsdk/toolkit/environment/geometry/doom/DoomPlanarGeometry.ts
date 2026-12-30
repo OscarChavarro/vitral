@@ -1,8 +1,8 @@
-import type { Bounds2Di } from "../../../common/linealAlgebra/Bounds2Di.js";
-import { FixedPoint } from "../../../numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
-import { FixedPointDefs } from "../../../numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
-import { LookUpTableTrigonometric } from "../../../numericalAnalysis/lookUpTables/LookUpTableTrigonometric.js";
-import { LookUpTableTrigonometricDefs } from "../../../numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
+import type { Bounds2Di } from "../../../mathCore/linealAlgebra/Bounds2Di.js";
+import { FixedPoint } from "../../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPoint.js";
+import { FixedPointDefs } from "../../../mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.js";
+import { LookUpTableTrigonometric } from "../../../mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometric.js";
+import { LookUpTableTrigonometricDefs } from "../../../mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.js";
 import type { DoomDirectedLine } from "./DoomDirectedLine.js";
 
 /**

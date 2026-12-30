@@ -2,7 +2,7 @@
 #define __POLYHEDRAL_BOUNDED_SOLID_MODELER__
 
 #include "java/lang/IllegalStateException.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/processing/ProcessingElement.h"
 
 #include "java/lang/String.h"

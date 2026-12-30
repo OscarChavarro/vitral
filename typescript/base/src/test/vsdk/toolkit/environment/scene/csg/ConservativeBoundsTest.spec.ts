@@ -11,12 +11,12 @@ import { CsgSolidBounds } from "vsdk/toolkit/environment/scene/csg/CsgSolidBound
 import { CsgTree } from "vsdk/toolkit/environment/scene/csg/CsgTree.js";
 import { GeometryBounds } from "vsdk/toolkit/environment/geometry/element/GeometryBounds.js";
 import { GeometryContainment } from "vsdk/toolkit/environment/geometry/element/GeometryContainment.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { PlanarHalfSpace } from "vsdk/toolkit/environment/geometry/volume/PlanarHalfSpace.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 
 describe("ConservativeBoundsTest", () => {
     it("PlacedBoundsEncloseExactCornersAndStayExactWhenRepresentable", () => {

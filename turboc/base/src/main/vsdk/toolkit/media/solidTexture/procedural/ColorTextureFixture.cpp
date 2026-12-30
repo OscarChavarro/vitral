@@ -10,7 +10,7 @@ References:
 #include <math.h>
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ColorTextureFixture.h"
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"

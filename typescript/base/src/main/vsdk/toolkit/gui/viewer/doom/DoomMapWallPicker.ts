@@ -1,5 +1,5 @@
-import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { Vector2Di } from "../../../common/linealAlgebra/Vector2Di.js";
+import type { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import type { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 import type { Camera } from "../../../environment/camera/Camera.js";
 import { CameraRaySampler } from "../../../environment/camera/CameraRaySampler.js";
 import { DoomBspNode } from "../../../environment/geometry/doom/DoomBspNode.js";

@@ -1,6 +1,6 @@
 package vsdk.toolkit.common.dataStructures;
 
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 final class KDQuery<T> {
     /// BORROW: coordinates in a local array of `KDTree.query`; valid during the query.

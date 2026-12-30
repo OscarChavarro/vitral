@@ -1,7 +1,7 @@
 #ifndef __POLYGON_RASTER_CONTEXT__
 #define __POLYGON_RASTER_CONTEXT__
 
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/RasterRectangle2D.h"
 

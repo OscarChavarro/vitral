@@ -1,6 +1,6 @@
 import { Entity } from "../../common/Entity.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Double } from "../../../../java/lang/Double.js";
 import type { Material } from "./Material.js";
 

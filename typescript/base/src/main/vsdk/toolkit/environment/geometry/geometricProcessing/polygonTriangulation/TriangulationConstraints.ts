@@ -1,4 +1,4 @@
-import { Vector2Dd } from "../../../../common/linealAlgebra/Vector2Dd.js";
+import { Vector2Dd } from "../../../../mathCore/linealAlgebra/Vector2Dd.js";
 
 /**
 Segments and points that must be edges and vertices of a triangulation, in the

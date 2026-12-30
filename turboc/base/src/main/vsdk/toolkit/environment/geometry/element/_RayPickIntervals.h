@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/RayFirstHitStatus.h"
 class Ray;
 class RayCrossingQuery;

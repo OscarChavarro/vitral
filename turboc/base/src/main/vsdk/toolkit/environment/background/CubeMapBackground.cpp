@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <math.h>
 #include "vsdk/toolkit/media/image/ImageOperations.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Df.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 #include "vsdk/toolkit/media/image/RGBAPixel.h"
 
 #include "vsdk/toolkit/environment/background/CubeMapBackground.h"

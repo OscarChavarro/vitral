@@ -1,11 +1,11 @@
 import { Double } from "../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import { FloatingInterval } from "../../../common/numerics/FloatingInterval.js";
-import { PolynomialSolver } from "../../../numericalAnalysis/polynomial/PolynomialSolver.js";
-import { QuadraticSolver } from "../../../numericalAnalysis/polynomial/QuadraticSolver.js";
-import { QuarticSolver } from "../../../numericalAnalysis/polynomial/QuarticSolver.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
+import { FloatingInterval } from "../../../mathCore/numerics/FloatingInterval.js";
+import { PolynomialSolver } from "../../../mathCore/numericalAnalysis/polynomial/PolynomialSolver.js";
+import { QuadraticSolver } from "../../../mathCore/numericalAnalysis/polynomial/QuadraticSolver.js";
+import { QuarticSolver } from "../../../mathCore/numericalAnalysis/polynomial/QuarticSolver.js";
 import type { GeometryBounds } from "../element/GeometryBounds.js";
 import type { Geometry } from "../Geometry.js";
 import type { BlobComponent } from "./BlobComponent.js";

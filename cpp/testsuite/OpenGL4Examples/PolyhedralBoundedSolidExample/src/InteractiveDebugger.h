@@ -2,7 +2,7 @@
 #define __POLYHEDRAL_EXAMPLE_INTERACTIVE_DEBUGGER__
 
 #include "java/util/concurrent/atomic/AtomicLong.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "animation/SolidAnimationController.h"
 #include "gui/DebuggerKeyboardInteractionTechniques.h"

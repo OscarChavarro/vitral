@@ -19,8 +19,8 @@ import { RayFirstHitStatus } from "../element/RayFirstHitStatus.js";
 import { RayHit } from "../element/RayHit.js";
 import { Surface } from "./Surface.js";
 import { VSDK } from "../../../common/VSDK.js";
-import type { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 //= References:                                                             =
 //= [MANT1988] Mantyla Martti. "An Introduction To Solid Modeling",         =

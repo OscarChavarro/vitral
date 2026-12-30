@@ -1,6 +1,6 @@
 package vsdk.toolkit.environment.scene.csg;
 
-import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 
 /** Coefficient order: xx, yy, zz, xy, xz, yz, x, y, z, constant. */
 public class CsgExactQuadric {

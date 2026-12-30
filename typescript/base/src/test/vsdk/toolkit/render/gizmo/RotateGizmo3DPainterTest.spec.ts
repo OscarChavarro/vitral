@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/render/gizmo/RotateGizmo3DPainterTest.java
 import { describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math.js";
-import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
+import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { RotateGizmo } from "vsdk/toolkit/gui/gizmo/RotateGizmo.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";
 import { Gizmo3DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.js";

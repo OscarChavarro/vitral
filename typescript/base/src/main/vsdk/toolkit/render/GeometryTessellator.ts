@@ -1,7 +1,7 @@
 import { Double } from "../../../java/lang/Double.js";
 import { identityHashCode } from "../../../java/lang/_IdentityHashCode.js";
 import { ArrayList } from "../../../java/util/ArrayList.js";
-import { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import type { Geometry } from "../environment/geometry/Geometry.js";
 import { GeometryBounds } from "../environment/geometry/element/GeometryBounds.js";
 import { FunctionalExplicitSurface } from "../environment/geometry/surface/FunctionalExplicitSurface.js";

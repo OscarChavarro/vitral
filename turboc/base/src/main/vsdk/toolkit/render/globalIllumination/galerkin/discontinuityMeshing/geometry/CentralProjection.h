@@ -2,7 +2,7 @@
 #define __CENTRAL_PROJECTION__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 
 /**
 The 3D operations of the discontinuity location: clipping a convex polygon

@@ -3,7 +3,7 @@
 #include "java/io/File.h"
 #include "java/io/IOException.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomMapWallPicker.h"

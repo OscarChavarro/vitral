@@ -1,8 +1,8 @@
 #ifndef __VSDK_DOOM_BODY__
 #define __VSDK_DOOM_BODY__
 
-#include "vsdk/toolkit/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
-#include "vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/fixedPointArithmetic/FixedPointDefs.h"
+#include "vsdk/toolkit/mathCore/numericalAnalysis/lookUpTables/LookUpTableTrigonometricDefs.h"
 
 /**
 A body that moves on a map of the Doom engine, as the object of the player:

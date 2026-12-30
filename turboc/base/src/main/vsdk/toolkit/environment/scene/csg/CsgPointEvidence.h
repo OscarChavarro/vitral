@@ -2,7 +2,7 @@
 #define __CSG_POINT_EVIDENCE__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/element/GeometryContainment.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgPointWitness.h"
 // A leaf fact and the coordinates/tolerance at which it was certified.

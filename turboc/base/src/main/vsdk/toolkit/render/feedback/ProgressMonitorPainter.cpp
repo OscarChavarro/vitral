@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/render/feedback/ProgressMonitorPainter.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
 #include "vsdk/toolkit/render/gizmo/GizmoPrimitiveSink.h"
 

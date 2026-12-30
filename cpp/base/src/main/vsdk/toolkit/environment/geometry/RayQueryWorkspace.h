@@ -1,8 +1,8 @@
 #ifndef __RAY_QUERY_WORKSPACE__
 #define __RAY_QUERY_WORKSPACE__
 
-#include "vsdk/toolkit/common/statistics/RaymarchingStatistics.h"
-#include "vsdk/toolkit/common/statistics/RaytraceCounters.h"
+#include "vsdk/toolkit/mathCore/statistics/RaymarchingStatistics.h"
+#include "vsdk/toolkit/mathCore/statistics/RaytraceCounters.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.h"

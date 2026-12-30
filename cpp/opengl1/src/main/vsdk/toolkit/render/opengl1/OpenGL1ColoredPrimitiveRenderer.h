@@ -2,7 +2,7 @@
 #define __OPEN_GL_1_COLORED_PRIMITIVE_RENDERER__
 
 #include "java/util/ArrayList.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 
 /** Small fixed function renderer for non-lit, per-vertex coloured primitives. */
 class OpenGL1ColoredPrimitiveRenderer {

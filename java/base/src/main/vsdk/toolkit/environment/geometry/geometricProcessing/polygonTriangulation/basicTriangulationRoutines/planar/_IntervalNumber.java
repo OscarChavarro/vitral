@@ -25,7 +25,7 @@
 
 package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.basicTriangulationRoutines.planar;
 
-import vsdk.toolkit.common.numerics.FloatingInterval;
+import vsdk.toolkit.mathCore.numerics.FloatingInterval;
 
 /**
 Number known to be inside of an interval: dynamic filter of section [BRON2001].3.1. With respect

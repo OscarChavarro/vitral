@@ -1,4 +1,4 @@
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 // Node of the bounding sphere tree of an adaptively subdivided Bezier patch:
 // a leaf holds the four corners of a flat piece, an interior node the indices

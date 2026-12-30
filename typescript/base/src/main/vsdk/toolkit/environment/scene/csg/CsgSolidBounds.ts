@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
+import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { GeometryBounds } from "../../geometry/element/GeometryBounds.js";
 import { AffinePlacementStatus } from "../AffinePlacementStatus.js";
 import type { CsgExpression } from "./CsgExpression.js";

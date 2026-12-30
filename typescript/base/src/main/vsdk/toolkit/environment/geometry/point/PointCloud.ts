@@ -14,7 +14,7 @@ import type { RayCrossingSupport } from "../element/RayCrossingSupport.js";
 import { RayFirstHitStatus } from "../element/RayFirstHitStatus.js";
 import { RayHit } from "../element/RayHit.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { _RayPickIntervals } from "../element/_RayPickIntervals.js";
 import { _RayPickVolumesDefaults, type _RayPickVolumes } from "../element/_RayPickVolumes.js";
 

@@ -1,8 +1,8 @@
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/common/numerics/FloatingInterval.h"
-#include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/scene/AffineToleranceMap.h"
 
 AffinePlacementStatus::Value AffineToleranceMap::map(const Matrix4x4d& forward, const Vector3Dd& point,

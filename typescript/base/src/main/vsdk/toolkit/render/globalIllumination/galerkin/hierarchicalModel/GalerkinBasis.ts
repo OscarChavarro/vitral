@@ -1,9 +1,9 @@
 import { ColorRgbMath } from "./ColorRgbMath.js";
 import { ColorRgbMutable } from "../../../../common/color/ColorRgbMutable.js";
 import { Logger as VsdkLogger } from "../../../../common/logging/Logger.js";
-import { Matrix2x2 } from "../../../../common/linealAlgebra/Matrix2x2.js";
-import { Vector2Dd } from "../../../../common/linealAlgebra/Vector2Dd.js";
-import type { CubatureRule } from "../../../../numericalAnalysis/cubatureRules/CubatureRule.js";
+import { Matrix2x2 } from "../../../../mathCore/linealAlgebra/Matrix2x2.js";
+import { Vector2Dd } from "../../../../mathCore/linealAlgebra/Vector2Dd.js";
+import type { CubatureRule } from "../../../../mathCore/numericalAnalysis/cubatureRules/CubatureRule.js";
 import { BasisQuadGalerkin } from "./BasisQuadGalerkin.js";
 import { BasisTriGalerkin } from "./BasisTriGalerkin.js";
 import { GalerkinElement } from "./GalerkinElement.js";

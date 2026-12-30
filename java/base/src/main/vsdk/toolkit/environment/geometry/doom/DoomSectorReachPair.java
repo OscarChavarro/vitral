@@ -1,8 +1,8 @@
 package vsdk.toolkit.environment.geometry.doom;
 
 import java.util.ArrayList;
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector2Di;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 
 /**
 An ordered pair of different sectors of a map of the Doom engine, a cell of

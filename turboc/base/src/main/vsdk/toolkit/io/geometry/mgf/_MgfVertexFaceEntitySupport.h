@@ -2,9 +2,9 @@
 #define __MGF_VERTEX_FACE_ENTITY_SUPP__
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/common/linealAlgebra/CoordinateAxis.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector2Dd.h"
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/CoordinateAxis.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfReaderState.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfTransformContext.h"
 #include "vsdk/toolkit/io/geometry/mgf/_MgfVertexContext.h"

@@ -1,6 +1,6 @@
 // VSDK classes
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
+import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { PresentationElement } from "../PresentationElement.js";
 import type { VisualVariableSet } from "./VisualVariableSet.js";
 

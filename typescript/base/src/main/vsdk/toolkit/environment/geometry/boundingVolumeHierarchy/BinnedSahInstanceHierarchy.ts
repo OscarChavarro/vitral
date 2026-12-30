@@ -6,8 +6,8 @@ import { Entity } from "../../../common/Entity.js";
 
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
-import type { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
-import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
+import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Ray } from "../element/Ray.js";
 import { BinnedSahHierarchy } from "./BinnedSahHierarchy.js";
 import type { BinnedSahInstanceVisitor } from "./BinnedSahInstanceVisitor.js";

@@ -1,7 +1,7 @@
 #ifndef __COMPUTATIONAL_GEOMETRY__
 #define __COMPUTATIONAL_GEOMETRY__
 
-#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 class ComputationalGeometry {
 public:
     static double lineToPointDistance(

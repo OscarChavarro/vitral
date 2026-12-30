@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.scene.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
-import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 A convex polygon of a map of the Doom engine, as the engine shows it: a

@@ -1,15 +1,15 @@
 package vsdk.toolkit.environment.geometry.doom;
 
-import static vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG270;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
-import static vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.DBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPointDefs.FRACBITS;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG180;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG270;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANG90;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.ANGLETOFINESHIFT;
+import static vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometricDefs.DBITS;
 
-import vsdk.toolkit.common.linealAlgebra.Bounds2Di;
-import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPoint;
-import vsdk.toolkit.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
+import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
+import vsdk.toolkit.mathCore.numericalAnalysis.fixedPointArithmetic.FixedPoint;
+import vsdk.toolkit.mathCore.numericalAnalysis.lookUpTables.LookUpTableTrigonometric;
 
 /**
 Geometric queries on the map plane, in the fixed point of the Doom engine.
