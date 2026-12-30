@@ -5,11 +5,9 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.common.memoryManagement.ArrayAllocator;
 
 /**
-The lists of links of the elements of a Galerkin solve as a table (step 11.1e
-of `doc/typeScriptSharedMemoryAllocationPlan.md`): the list of an element
-number is a sequence of link rows (see GalerkinLinkTable) with index based
-operations, in the order the links were added, as the growable list per
-element it replaces.
+The lists of links of the elements of a Galerkin solve as a table: the list of
+an element number is a sequence of link rows (see GalerkinLinkTable) with
+index based operations, in the order the links were added.
 
 Per element number (chunks of `1 << CHUNK_BITS` rows that never move, as the
 GalerkinElementTable) the columns are `segmentClass` (uint8, NO_SEGMENT when

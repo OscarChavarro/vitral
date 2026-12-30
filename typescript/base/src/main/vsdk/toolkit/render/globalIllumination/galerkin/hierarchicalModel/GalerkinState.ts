@@ -210,7 +210,7 @@ export class GalerkinState {
     replaced when it has no elements (with the link table), and is an error
     otherwise. The link list table is created with it. The tables are
     allocated through getArrayAllocator (the heap, or shared memory for
-    parallel Jacobi, step 11.2 of the shared memory plan)
+    parallel Jacobi)
     */
     /// BORROW (return): attribute `elements`
     public prepareElements(): GalerkinElementTable {

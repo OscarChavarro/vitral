@@ -49,13 +49,11 @@ The compiler runs in `strict` mode with `noImplicitOverride`.
 
 ## Status with respect to the Java port
 
-The core follows `java/base` closely (see the feature table of the
-[main README](../README.md#feature-status-by-port)). Differences to keep in
+The core follows `java/base` closely (see the table of
+[features by port](../doc/features.md)). Differences to keep in
 mind:
 
-- The mesh readers are a subset (OBJ, MIT groups, altimetry, MD2, STL, part
-  of STEP); there is no 3DS, ASE, PLY, VRML, VTK or GTS reader, and no XML
-  scene importer.
+- The ASE and Need for Speed readers are in `@vitral/fs`, only for Node.js.
 - The web scene editor presents its viewports with one of two render
   technologies. The projection popup menu of a viewport always lists the
   four render modes, and choosing one that the technology in use does not
@@ -78,7 +76,7 @@ mind:
   configuration and `F11` requests the raytraced image, as in the other
   ports; a browser may keep `F11` for its own full screen mode.
 - As the port is literal, nullable Java references became non-null
-  assertions (`!`) in many places; see [doc/BUGS.txt](../doc/BUGS.txt).
+  assertions (`!`) in many places; see [doc/knownBugs.md](../doc/knownBugs.md).
 
 - The Java-like layer has no `ReentrantLock`, `ReentrantReadWriteLock` and
   `IllegalMonitorStateException`: the threads are workers, which share no
@@ -87,5 +85,5 @@ mind:
   `base/src/main/java/concurrent` (`SharedLock`, `SharedCounter`...). The
   classes of `java/util/concurrent/atomic` hold the state of one worker.
 
-See also [doc/portAspectsPlan.md](../doc/portAspectsPlan.md), the aspects every
+See also [doc/agents/portAspectsPlan.md](../doc/agents/portAspectsPlan.md), the aspects every
 port of the Java reference covers.

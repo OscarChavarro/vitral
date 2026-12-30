@@ -15,8 +15,7 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geom
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
 
 /**
-The discontinuity location of one receiver patch, before the solve
-(doc/discontinuityMeshing.md, "Discontinuity location"):
+The discontinuity location of one receiver patch, before the solve:
 
 - D0: the contact lines of the patches that touch or cross the receiver;
 - for every source polygon of level <= N facing the receiver: the shadow
@@ -35,11 +34,11 @@ faces), taken from the OccluderIndex candidates and inside the shaft, the
 convex hull of the source and the receiver (a patch outside it cuts no
 segment between them). An abandoned clip leaves
 the pair unclassified and without segments, and so does a pair over one of
-the budgets (decision 15): more than MAXIMUM_OCCLUDERS_PER_PAIR occluders,
-or more than MAXIMUM_EVENT_SEGMENTS_PER_PAIR VE and EV segments. They bound
-the work and the memory of one pair, so that the location of a large scene
-grows with its pairs, not with their product by the scene size; its
-unclassified pairs fall back to shadow rays.
+the budgets: more than MAXIMUM_OCCLUDERS_PER_PAIR occluders, or more than
+MAXIMUM_EVENT_SEGMENTS_PER_PAIR VE and EV segments. They bound the work and
+the memory of one pair, so that the location of a large scene grows with its
+pairs, not with their product by the scene size; its unclassified pairs fall
+back to shadow rays.
 Writes only the receiver's DiscontinuityTable; the clipper is the worker's.
 Stateless.
 
@@ -52,7 +51,7 @@ public final class DiscontinuityLocator {
     // times that are dropped (their shadow is negligible)
     private static final double MINIMUM_PIECE_WIDTH = 1.0e-3;
     private static final double CLIPPER_MERGE_DISTANCE = 2.0e-4;
-    // Decision 15: per (receiver, source) pair budgets
+    // Budgets of one (receiver, source) pair
     private static final int MAXIMUM_OCCLUDERS_PER_PAIR = 128;
     private static final int MAXIMUM_EVENT_SEGMENTS_PER_PAIR = 2048;
 
@@ -474,13 +473,13 @@ public final class DiscontinuityLocator {
 
     /**
     A region that contains the penumbra and the umbra of the source on the
-    receiver (doc/discontinuityMeshing.md, decision 15): the union, over the
-    occluder patches (convex), of the convex hull of the occluder projected from
-    every source vertex in front of the receiver, whatever the side the occluder
-    faces. The shadow of a convex occluder from any point of the convex hull of
-    the source lies in that hull. The union of the vertex shadows S_v alone
-    misses the part of a penumbra between them when the source is large or the
-    occluder near. A point outside it sees the whole source. Null when empty
+    receiver: the union, over the occluder patches (convex), of the convex
+    hull of the occluder projected from every source vertex in front of the
+    receiver, whatever the side the occluder faces. The shadow of a convex
+    occluder from any point of the convex hull of the source lies in that
+    hull. The union of the vertex shadows S_v alone misses the part of a
+    penumbra between them when the source is large or the occluder near. A
+    point outside it sees the whole source. Null when empty
     */
     /// BORROW: `receiverRef`, `sourceRef`, `clipperRef`, `abandonedRef`: valid during the call.
     /// OWN (return): new polygon, or null; the caller holds it.

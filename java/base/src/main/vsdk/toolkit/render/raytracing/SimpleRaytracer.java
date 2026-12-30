@@ -614,19 +614,15 @@ public class SimpleRaytracer extends RenderingElement {
     }
 
     /**
-    Macroalgoritmo de control para raytracing. Este m&eacute;todo recibe
-    el modelo de una escena 3D previamente construida en memoria y una
-    imagen, y modifica la imagen de tal forma que contiene una visualizacion
-    de la escena, result de aplicar la t&eacute;cnica de raytracing.
+    Control algorithm of raytracing. This method takes the model of a 3D
+    scene already built in memory and an image, and modifies the image so
+    that it contains a view of the scene, made by raytracing.
 
     PARAMETERS
-    - `inoutViewportRef`: imagen RGB en donde el algoritmo calcular&aacute; su
-       result.
-    - `sceneSnapshotRef`: los SimpleBodys que constituyen los objetos visibles
-      de la escena, sus Light'es (luces puntuales), el color de fondo (i.e. el
-      color que se ve si no se ve ning&uacute;n objeto!) y la c&aacute;mara: la
-      transformaci&oacute;n de proyecci&oacute;n 3D a 2D que se lleva a cabo en
-      el proceso de visualizaci&oacute;n.
+    - `inoutViewportRef`: RGB image where the algorithm writes its result.
+    - `sceneSnapshotRef`: the visible objects of the scene (its `SimpleBody`s),
+      its lights (point lights), the background (i.e. the color seen where
+      there is no object) and the camera: the 3D to 2D projection of the view.
     - `outDepthmapRef`: can be null or a reference to a ZBuffer. If it is null,
       nothing is done with this parameter. If it is not null, the associated
       ZBuffer is filled with the depth of the primary ray of each pixel,
@@ -638,24 +634,20 @@ public class SimpleRaytracer extends RenderingElement {
 
 
     PRE:
-    - Todas las referencias estan creadas, asi sea que apunten a estructuras
-      vac&iacute;as.
-    - La imagen `inoutViewportRef` esta creada, y es de el tama&ntilde;o que
-      el usuario desea para su visualizaci&oacute;n.
+    - Every reference exists, even if it points to an empty structure.
+    - The image `inoutViewportRef` is created, with the size that the user wants
+      for the view.
     - In the case the ZBuffer outDepthmap is not null, the ZBuffer must be
       initialized to the same size of the image inoutViewport.
 
     POST:
-    - `inoutViewportRef` contiene una representaci&oacute;n visual de la
-       escena 3D de `sceneSnapshotRef`, tal que corresponde a una
-       proyecci&oacute;n 3D a 2D controlada por su c&aacute;mara virtual
-       congelada.
+    - `inoutViewportRef` contains a view of the 3D scene of `sceneSnapshotRef`,
+      which corresponds to a 3D to 2D projection controlled by its frozen
+      virtual camera.
 
-    NOTA: Este algoritmo se inici&oacute; como una modificaci&oacute;n del 
-          raytracer del curso 6.837 (computaci&oacute;n gr&aacute;fica) de MIT,
-          original de Leonard McMillan y Tomas Lozano Perez, pero puede 
-          considerarse que es una re-escritura y re-estructuraci&oacute;n 
-          completa de Oscar Chavarro.
+    NOTE: This algorithm comes from the raytracer of the course 6.837
+          (computer graphics) of MIT, by Leonard McMillan and Tomas Lozano
+          Perez, rewritten and restructured by Oscar Chavarro.
 
     Raytraces a rectangular area of the image, exporting the depth buffer of
     the primary rays with the given encoder (with its own depth range).
@@ -733,7 +725,7 @@ public class SimpleRaytracer extends RenderingElement {
                     liveReportRef.update(0, inoutViewportRef.getYSize(), y);
                 }
                 for ( x = tileX0; x < tileX1; x++ ) {
-                    //- Trazado individual de un rayo --------------------------
+                    //- Trace of one ray ---------------------------------------
                     workspaceRef.getRayQuery().getStatistics().recordPrimaryRay();
                     // Through the pixel center
                     rayo = raySampler.generateRay(x + 0.5, y + 0.5);
@@ -743,7 +735,7 @@ public class SimpleRaytracer extends RenderingElement {
                             rayo.getOrigin(), rayo.getDirection(),
                             workspaceRef.getNearestHit().getHitDistance()));
                     }
-                    //- Exporto el result de color del pixel ----------------
+                    //- Write the resulting color of the pixel ---------------
                     outputPixel.setR((byte)(255 * color.r()));
                     outputPixel.setG((byte)(255 * color.g()));
                     outputPixel.setB((byte)(255 * color.b()));

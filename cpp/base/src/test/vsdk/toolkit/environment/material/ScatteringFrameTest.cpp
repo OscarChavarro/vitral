@@ -3,9 +3,8 @@
 #include "vsdk/toolkit/environment/material/ScatteringFrame.h"
 
 // Directions leave the surface (`in` back to the light), see PhongLobe.
-// Directional functions of the Phong scattering model (plan step 2b of
-// RenderPark's VITRAL alignment): conventions, normalization, sampling
-// against density, roulette and component masks.
+// Directional functions of the Phong scattering model: conventions,
+// normalization, sampling against density, roulette and component masks.
 
 namespace {
 

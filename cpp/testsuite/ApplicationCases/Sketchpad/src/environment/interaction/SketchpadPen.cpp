@@ -14,7 +14,7 @@ typedef SketchpadEntityKind K;
 typedef SketchpadButton B;
 typedef SketchpadConstraintType T;
 
-// Sides of the scope in a second (see the ledger, "flick")
+// Sides of the scope in a second that are a flick
 static const double FLICK_SPEED = 25.0;
 // Sizes of new things, of the half size of the scope
 static const double NEW_TEXT_SIZE = 0.06;

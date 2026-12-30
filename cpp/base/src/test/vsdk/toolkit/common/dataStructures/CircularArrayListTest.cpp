@@ -20,10 +20,7 @@ order of elements and the preconditions are the same.
 
 Traceability: this container replaces the intrusive nxt/prv pointers of
 [MANT1988] Ch. 10.2-10.3 and the list procedures of Ch. 11.2 (addlist,
-dellist). The cases marked "hidden defect" were found by the Fable 5.2
-kernel analysis (doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md,
-defects L-01 to L-03).
-C++ counterpart of Java's `CircularArrayListTest`.
+dellist). C++ counterpart of Java's `CircularArrayListTest`.
 */
 namespace {
 
@@ -154,11 +151,10 @@ TEST(CircularArrayListTest, ReverseMirrorsOrder) {
 }
 
 /*
-Defect L-01 (fixed): removeElemAtWindow() leaves `head` pointing at the
-removed node when the list becomes empty, so the next add() links the new
-element behind a stale node and get(0) resurrects the removed element.
-This is exactly the sequence lkev() performs when it kills the last edge
-of a loop (unlist both half-edges, then re-add the surviving one).
+A list emptied with removeElemAtWindow() keeps nothing of the removed
+element: the next add() gives a list of one. This is the sequence lkev()
+performs when it kills the last edge of a loop (unlist both half-edges,
+then re-add the surviving one).
 */
 TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddShowsOnlyNewElement) {
     // 1. Arrange
@@ -187,8 +183,8 @@ TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddShowsOnlyNewElement) {
 }
 
 /*
-Defect L-01 (fixed, continued): after the stale-head corruption the ring
-holds a phantom node, so neighbor queries disagree with indexed access.
+After emptying and refilling the list, neighbor queries agree with
+indexed access.
 */
 TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddAndInsertBeforeNeighborsMatchIndexOrder) {
     // 1. Arrange
@@ -219,9 +215,8 @@ TEST(CircularArrayListTest, ListEmptiedByRemoveThenAddAndInsertBeforeNeighborsMa
 }
 
 /*
-Defect L-02 (fixed): remove(index) with an out-of-range index used to
-delete whatever element the window was left on by an unrelated earlier
-call. It is now a hard error that leaves the list unchanged.
+remove(index) with an out-of-range index is a hard error that leaves
+the list unchanged.
 */
 TEST(CircularArrayListTest, RemoveWithInvalidIndexFailsAndRemovesNothing) {
     // 1. Arrange
@@ -240,11 +235,10 @@ TEST(CircularArrayListTest, RemoveWithInvalidIndexFailsAndRemovesNothing) {
 }
 
 /*
-Defect L-03 (fixed): insertBefore(newElem, pivot) with a pivot that is
-not in the list used to insert at the head silently. It is now a hard
-error that leaves the list unchanged. Euler operators rely on this call
-(addhe) to place new half-edges, so a wrong pivot corrupts a loop without
-any diagnostic.
+insertBefore(newElem, pivot) with a pivot that is not in the list is a
+hard error that leaves the list unchanged. Euler operators rely on this
+call (addhe) to place new half-edges, so a wrong pivot must not
+corrupt a loop silently.
 */
 TEST(CircularArrayListTest, InsertBeforeMissingPivotFailsAndListIsNotModified) {
     // 1. Arrange

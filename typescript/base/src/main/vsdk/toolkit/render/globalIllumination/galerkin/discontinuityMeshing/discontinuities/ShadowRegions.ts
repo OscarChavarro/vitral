@@ -4,10 +4,10 @@ import { PlanarClipping } from "../geometry/PlanarClipping.js";
 
 /**
 The umbra and the penumbra of one source polygon on one patch, in the frame
-of the patch and clipped to it (doc/discontinuityMeshing.md, step 3 of the
-location). Outside both, the whole source is visible. An unclassified pair
-(a Weiler-Atherton clip was abandoned) has no regions: its elements are
-always partially visible. Owns its polygons. Immutable once built.
+of the patch and clipped to it. Outside both, the whole source is visible. An
+unclassified pair (a Weiler-Atherton clip was abandoned) has no regions: its
+elements are always partially visible. Owns its polygons. Immutable once
+built.
 */
 export class ShadowRegions {
     private readonly classified: boolean;

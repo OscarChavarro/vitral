@@ -150,7 +150,7 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     single-threaded): "normal-pipeline" for the [MANT1988] Ch. 15 pipeline, or the name
     of the case that answered instead. Recorded before the
     strict postcondition runs, so it is also available after a strict
-    validation failure. Fable5.2Analysis.md Stage A step 4.
+    validation failure.
     */
     private static lastResultPath: string | null = null;
 
@@ -172,15 +172,15 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     }
 
     /**
-    Post-connect invariant ([MANT1988] Sec. 14.7 and 15.7; Fable5.2Analysis.md
-    Stage C step 1), checked when connect left no loose ends:
+    Post-connect invariant ([MANT1988] Sec. 14.7 and 15.7), checked when
+    connect left no loose ends:
     <ul>
     <li>every null face recorded for finish (sonfa, sonfb) has exactly two
         loops, the two copies of its section curve;</li>
     <li>no other face carries two loops that coincide vertex by vertex. A
         section ring strictly inside a face must leave that face with the
         ring as a hole and the disk as a separate face; two coincident
-        loops in one face mean the hole was moved into the disk (B-01).</li>
+        loops in one face mean the hole was moved into the disk.</li>
     </ul>
     */
     /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call
@@ -417,8 +417,9 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         }
         const contact = _PolyhedralBoundedSolidSetOperator.findNonManifoldContact(result);
         if (contact !== null) {
-            // Same policy as B-04: pieces of the result that touch only
-            // along an edge or at a vertex form a non-manifold solid.
+            // As for unions in edge contact: pieces of the result that
+            // touch only along an edge or at a vertex form a
+            // non-manifold solid.
             throw new NonManifoldBooleanResultException(
                 _PolyhedralBoundedSolidSetOperator.operationName(op) +
                     " result is non-manifold (" +
@@ -552,7 +553,7 @@ export class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         // Operand preparation, on the copies this operation owns: edges
         // shorter than the tolerance are collapsed, so that generate does
         // not meet two vertices at one point. Validation, below, only
-        // reads (plan-stage11 Phase C).
+        // reads.
         _PolyhedralBoundedSolidSetOperator.weldCoincidentVerticesOfOperand(inSolidARef, "A");
         _PolyhedralBoundedSolidSetOperator.weldCoincidentVerticesOfOperand(inSolidBRef, "B");
         // Faces of B inside the tolerance band of a parallel face of A are

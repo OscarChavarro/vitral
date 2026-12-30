@@ -9,7 +9,7 @@ label squares**. Each square contains:
 - A black label title placed in the upper half of the square, supporting
   multiple lines through embedded `\n`.
 
-This first version emits a fixed set of labels:
+The set of labels is fixed:
 
 - `Ray`
 - `Omni\nLight`

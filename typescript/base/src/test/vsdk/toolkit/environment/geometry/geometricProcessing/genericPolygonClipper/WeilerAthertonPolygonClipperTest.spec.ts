@@ -403,7 +403,7 @@ describe("WeilerAthertonPolygonClipperTest", () => {
         },
     );
 
-    // The vertices used to be removed, as the angles between the edges are small
+    // The vertices are kept, although the angles between the edges are small
     it.each([12, 500, 720])("given a circle of %d sides when clipped by its diameter then it is halved", (sides) => {
         // 1. Arrange
         const circle = new Polygon2D();
@@ -585,7 +585,7 @@ describe("WeilerAthertonPolygonClipperTest", () => {
         expect(errors).toBe(0);
     }, 120_000);
 
-    // The traversal used to stop after 5000 vertices
+    // The traversal has no limit of vertices
     it("ClipsContoursOfMoreThanFiveThousandVertices", () => {
         // 1. Arrange
         const n = 20000;

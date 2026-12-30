@@ -30,13 +30,12 @@ GalerkinFaceTable to which it belongs, they have only irregular sub-elements,
 and no up trans
 
 The element is the handle of one row of the GalerkinElementTable of its
-state, where its Galerkin data lives (step 11.1d of
-doc/typeScriptSharedMemoryAllocationPlan.md); the handle itself is created
-with new and destroyed with delete, as before, so a `GalerkinElement *` is
-stable. The handle keeps the data that cannot be a flat column yet: the
-face or node index, the state, the id, the up-transform, the parent and
-child pointers and the irregular sub-element list. The list of its links lives in the
-GalerkinLinkListTable of the state (step 11.1e).
+state, where its Galerkin data lives; the handle itself is created with new
+and destroyed with delete, so a `GalerkinElement *` is stable. The handle
+keeps the data that cannot be a flat column yet: the face or node index, the
+state, the id, the up-transform, the parent and child pointers and the
+irregular sub-element list. The list of its links lives in the
+GalerkinLinkListTable of the state.
 */
 class GalerkinElement final {
   private:

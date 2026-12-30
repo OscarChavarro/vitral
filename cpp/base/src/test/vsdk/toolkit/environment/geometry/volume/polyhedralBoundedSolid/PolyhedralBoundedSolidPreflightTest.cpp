@@ -10,11 +10,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
 
 /*
-Acceptance tests for the boolean-input preflight stage (Level 1 of the
-stage-2 hardening plan, section 3.5): the solid construction pipeline (sphere,
-cylinder, star, moon) produces geometrically and topologically valid solids
-before the boolean pipeline starts.
-C++ counterpart of Java's `PolyhedralBoundedSolidPreflightTest`.
+Acceptance tests for the boolean-input preflight stage (the check of the
+operands): the solid construction pipeline (sphere, cylinder, star, moon)
+produces geometrically and topologically valid solids before the boolean
+pipeline starts. C++ counterpart of Java's
+`PolyhedralBoundedSolidPreflightTest`.
 */
 namespace {
 

@@ -74,9 +74,9 @@ class CertifiedContainmentTest
     }
 
 /*
-Certified containment for the basic solid families (stage F-1). Expected
-results come from independent closed-form distances; placed cases are also
-checked for soundness by sampling the world tolerance ball in long double.
+Certified containment for the basic solid families. Expected results come from
+independent closed-form distances; placed cases are also checked for soundness
+by sampling the world tolerance ball in long double.
 */
 
     @Test

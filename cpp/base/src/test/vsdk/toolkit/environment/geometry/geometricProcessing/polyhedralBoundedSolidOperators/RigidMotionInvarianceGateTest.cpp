@@ -18,11 +18,11 @@ A boolean must commute with a rigid motion applied to both operands. This
 gate runs every reference pair of CsgSampleCorpus under the four operations
 twice, as built and after one fixed generic rotation, and compares
 face/edge/vertex/shell counts and the divergence-theorem volume. It
-measures how much of the green reference matrix depends on axis alignment
-(Fable5.2Analysis.md Stage A step 3, defect B-05).
+measures how much of the green reference matrix depends on axis
+alignment.
 
 Ratchet: the number of invariant cases must not drop below
-MINIMUM_INVARIANT. Raise it when a fix lands.
+MINIMUM_INVARIANT. Raise it, never lower it.
 
 Slow (Java `@Tag("slow")`): built into `vitral_base_slow_tests`.
 
@@ -35,10 +35,8 @@ namespace {
 typedef PolyhedralBoundedSolidModeler Modeler;
 
 /**
-Stage A measured 24; Stage D raised it to 31. With the fallbacks retired
-(every answer from the Ch. 15 pipeline) all 36 cases are invariant; the
-same exception on both sides (CROSS_PAIR A-B, rejected as non-manifold)
-counts as invariant.
+All 36 cases are invariant; the same exception on both sides (CROSS_PAIR
+A-B, rejected as non-manifold) counts as invariant.
 */
 const int MINIMUM_INVARIANT = 36;
 

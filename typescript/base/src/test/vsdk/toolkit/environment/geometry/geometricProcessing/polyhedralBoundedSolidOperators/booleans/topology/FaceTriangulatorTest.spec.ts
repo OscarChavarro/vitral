@@ -10,8 +10,8 @@ import { CellSolid } from "../../CellSolid.js";
 
 /**
 Division in triangles of the faces of a result whose vertices are not on one
-plane. It used to cut the first corner with some area, also a reflex one,
-which left a triangle upside down over the next one.
+plane. A reflex corner must not be cut: it would leave a triangle upside
+down over the next one.
  */
 describe("FaceTriangulatorTest", () => {
     /** Raises the corners of the upper side so that it is not a plane. */

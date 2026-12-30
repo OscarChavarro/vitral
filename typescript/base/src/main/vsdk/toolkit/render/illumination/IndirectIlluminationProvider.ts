@@ -3,9 +3,9 @@ import type { IndirectIlluminationQuery } from "./IndirectIlluminationQuery.js";
 import type { IndirectIlluminationReflectance } from "./IndirectIlluminationReflectance.js";
 
 /**
-A scheme of indirect illumination (doc/commonMaterialPlan.md, section 4):
-the irradiance that reaches a surface point by ways other than the direct
-lights sampled by the shader.
+A scheme of indirect illumination (doc/agents/commonMaterialPlan.md): the
+irradiance that reaches a surface point by ways other than the direct lights
+sampled by the shader.
 
 Contract:
 - `evaluateIrradiance` is in the units of the emission of the lights of the

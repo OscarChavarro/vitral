@@ -48,11 +48,10 @@ PROGRAMS=(
 )
 
 # Documents that tell how to run a C++ program (besides the READMEs and the
-# scripts of cpp/testsuite). doc/polyhedralBoundedSolidDevelopment gives the
-# command lines of the Java port, which change with that port.
+# scripts of cpp/testsuite).
 CHECKED_DOCUMENTS=(
     doc/portability.md
-    doc/bvhPlan.md
+    doc/agents/bvhPlan.md
     doc/flatBinaryTreeContract.md
     etc/solids/kurlanderBowlHiddenLines.txt
     cpp/x86_64_smp_kernel/README.md

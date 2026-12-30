@@ -89,9 +89,8 @@ build the same list from this module, so the indexes agree. The listeners of
 an `Entity` (a Java `transient` field, pointing to objects of the GUI) are not
 carried.
 
-Shared bulk data (main step 5 of the shared memory plan of RenderPark): the
-arrays an object allocates through its `ArrayAllocator` are shared with the
-workers, not copied, when the owner built the scene with a
+Shared bulk data: the arrays an object allocates through its `ArrayAllocator`
+are shared with the workers, not copied, when the owner built the scene with a
 `SharedArrayAllocator`; the rest of the graph is copied. Expected to be
 shared:
   - `TriangleMesh`: vertex positions, normals, binormals, tangents, colors and

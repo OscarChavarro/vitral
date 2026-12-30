@@ -367,9 +367,9 @@ export class PolyhedralBoundedSolidEulerOperators {
             heRef = heRef.mirrorHalfEdge()!.next()!;
         }
 
-        // The surviving vertex must keep a live emanating half-edge
-        // (defect E-05): he1.next() starts at he2's vertex; when that is he2
-        // itself (strut seen from the other side) use he2.next() instead.
+        // The surviving vertex must keep a live emanating half-edge:
+        // he1.next() starts at he2's vertex; when that is he2 itself (strut
+        // seen from the other side) use he2.next() instead.
         /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this function
         let he1nextRef: _PolyhedralBoundedSolidHalfEdge | null;
         he1nextRef = he1Ref.next();
@@ -590,8 +590,8 @@ export class PolyhedralBoundedSolidEulerOperators {
             return null;
         }
         if (he1Ref.getParentLoop() !== he2Ref.getParentLoop()) {
-            // [MANT1988] Sec. 11.3.3 precondition (defect E-06): rejected
-            // before any change to the solid.
+            // [MANT1988] Sec. 11.3.3 precondition: rejected before any
+            // change to the solid.
             PolyhedralBoundedSolidStatistics.recordOperationFailureCase();
             Logger.reportMessage(
                 solidRef,
@@ -671,11 +671,11 @@ export class PolyhedralBoundedSolidEulerOperators {
     }
 
     /**
-    `lmef(he, he)`: the "circular" face of Program 11.7 (defect E-04). The new
-    edge starts and ends at `he.startingVertex`; one half lies alone in the
-    new face's loop, the other is inserted before `heRef` in the old loop. When
-    `heRef` is the edge-less half-edge of an empty loop it becomes the new
-    face's half-edge, as `addhe` reuses it in the book.
+    `lmef(he, he)`: the "circular" face of Program 11.7. The new edge starts
+    and ends at `he.startingVertex`; one half lies alone in the new face's
+    loop, the other is inserted before `heRef` in the old loop. When `heRef` is
+    the edge-less half-edge of an empty loop it becomes the new face's
+    half-edge, as `addhe` reuses it in the book.
     */
     /// ARENA: `heRef`: half-edge of the `halfEdgesList` of its loop; released with the solid
     /// BORROW: `solidRef`: solid of the caller, read or edited in place
@@ -789,8 +789,8 @@ export class PolyhedralBoundedSolidEulerOperators {
         // two halves of the bridge are deleted. A component that ends up
         // without half-edges keeps its bridge half as the edge-less
         // half-edge of an empty loop (the book's delhe), so both "one
-        // resulting loop empty" cases of Sec. 11.3.4 are handled (defect
-        // E-02). Every vertex keeps a live emanating half-edge (E-03).
+        // resulting loop empty" cases of Sec. 11.3.4 are handled. Every
+        // vertex keeps a live emanating half-edge.
         /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, element of `ring`; valid in this function
         let heRef: _PolyhedralBoundedSolidHalfEdge;
         /// OWN: released at the end of this function
@@ -1242,9 +1242,7 @@ export class PolyhedralBoundedSolidEulerOperators {
         // The loop of `he2Ref` is the one removed. When it is the outer loop of
         // the face (`he1Ref` is on a ring and `he2Ref` on the outer boundary), the
         // merged loop is the outer boundary from now on and must take its
-        // place. It used to stay where the ring of `he1Ref` was, and whatever
-        // other ring came first in the list was taken for the outer loop
-        // (plan-stage11 Phase F).
+        // place: the first loop of the list is the outer loop.
         const killsOuterLoop = ringToKillRef.getParentFace().getBoundariesList().get(0) === ringToKillRef;
 
         ringToKillRef.getHalfEdgesList().clear();
@@ -1294,7 +1292,7 @@ export class PolyhedralBoundedSolidEulerOperators {
             he1Ref.getParentLoop().getHalfEdgesList().insertBefore(heRef, heLastRef!);
         }
         // heLast starts at v2 and is always in the merged loop; a lone ring
-        // vertex had its edge-less half-edge dropped above (defect E-03).
+        // vertex had its edge-less half-edge dropped above.
         v2Ref.setEmanatingHalfEdge(heLastRef);
     }
 

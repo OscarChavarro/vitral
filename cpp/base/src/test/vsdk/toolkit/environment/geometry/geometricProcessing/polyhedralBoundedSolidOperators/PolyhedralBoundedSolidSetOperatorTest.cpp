@@ -63,8 +63,7 @@ void checkDifferenceBAOfMant1988Section15_1()
     expectSizes(result, 8, 18, 12);
     expectIntermediateValid(result);
     EXPECT_TRUE(Engine::validateStrict(result.get()));
-    // Answered by the normal pipeline since Stage D (formerly by the
-    // profile-difference fallback): compare with a tolerance.
+    // Answered by the normal pipeline: compare with a tolerance.
     expectBounds(result, { 1.0 / 3.0, 0.0, 0.25, 1.0, 1.0, 1.0 }, 1e-12);
 }
 
@@ -234,7 +233,7 @@ TEST(PolyhedralBoundedSolidSetOperatorTest, given_mant1988Section15_2WedgeOnTheU
 
 /**
 The wedge pierces the block through two faces: two section rings
-strictly inside faces (Fable5.2Analysis.md B-01).
+strictly inside faces, which must not leave zero-area ring faces.
 */
 TEST(PolyhedralBoundedSolidSetOperatorTest, given_mant1988Section15_2HoledIntersection_when_finalMaximizeFacesEnabled_then_resultIsTheStrictValidPrism)
 {
@@ -275,10 +274,8 @@ TEST(PolyhedralBoundedSolidSetOperatorTest, given_mant1988Section15_1DifferenceB
 }
 
 /**
-Originally this test toggled the "flexibleEndpointChains" path (and four
-sibling flags). After section 6.1-A of plan-csg-boolean-fix-stage2 that path
-was removed: the classic Connect (the only one left) must still produce the
-same B-A subtract result topology documented by Mantyla section 15.1 figure.
+Connect must produce the B-A subtract result topology documented by Mantyla
+section 15.1 figure.
 */
 TEST(PolyhedralBoundedSolidSetOperatorTest, given_mant1988Section15_1DifferenceBA_when_classicConnectRuns_then_resultClosesDoubleLoop)
 {

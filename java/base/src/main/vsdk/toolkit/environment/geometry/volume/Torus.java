@@ -95,8 +95,8 @@ public class Torus extends Solid
     quartic equation is solved with the ray origin moved to the point of the
     ray nearest to the center of the torus, so its coefficients stay small
     however far the origin is; its real roots are found in a deterministic
-    way (see `findRealRoots`), as the iterative solver previously used gave
-    real roots that did not belong to the torus, and lost ones that did.
+    way (see `findRealRoots`), as an iterative solver can give real roots
+    that do not belong to the torus, and lose ones that do.
     @param inOut_ray ray to intersect, in the coordinates of the torus
     @return the ray with the distance to the nearest hit at its `t`, or null if
     it does not hit the torus ahead of its origin

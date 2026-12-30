@@ -8,16 +8,15 @@ import vsdk.toolkit.environment.geometry.volume.Sphere;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Acceptance tests for the boolean-input preflight stage (Level 1 of the
-stage-2 hardening plan, §3.5).
+Acceptance tests for the operands of the set operations.
 
 <p>These tests verify that the solid construction pipeline (sphere, cylinder,
 star, moon) produces geometrically and topologically valid solids before the
-boolean pipeline starts.  They serve as the baseline for the claim that
-preprocessing bugs do not contaminate the Intersect/Classify/Connect phases.</p>
+boolean pipeline starts. So a failure of the Intersect/Classify/Connect phases
+does not come from the operands.</p>
 
-<p>Traceability: §3.1 (validateBooleanInputs), §3.2 (Newell faceeq),
-§3.3 (IdNamespace), §3.4 (snap in generators), plan stage-2 2026-05-13.</p>
+<p>They cover validateBooleanInputs, the Newell face equation, the
+id namespace and the rounding of the generators.</p>
 */
 class PolyhedralBoundedSolidPreflightTest
 {

@@ -26,8 +26,8 @@ export const PARALLEL_RAYTRACER_BAND_FIELDS = 4;
 /**
 The image (and depth buffer) the workers of a `ParallelRaytracer` write in
 place: objects over shared memory, carried to each worker as a small graph
-whose arrays are the shared ones (main step 6 of the shared memory plan of
-RenderPark). Bands never overlap, so each pixel has one writer.
+whose arrays are the shared ones. Bands never overlap, so each pixel has one
+writer.
 */
 export interface ParallelRaytracerSharedOutput {
     readonly image: RGBImageUncompressed;

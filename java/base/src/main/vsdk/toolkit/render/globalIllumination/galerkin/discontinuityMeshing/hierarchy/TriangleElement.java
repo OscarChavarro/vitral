@@ -10,12 +10,12 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.link
 
 /**
 A triangle of the element tree of one patch, with a constant radiance
-(constant basis, decision 8 of doc/discontinuityMeshing.md). Its vertices
-are kept in the frame of the patch (PatchFrame) and in space. It owns its
-children (2 or 3, or none for a leaf) and the links that have it as their
-receiver. It keeps the discontinuity segments of its patch that cross its
-interior, clipped to it: they decide where it is split, and an element
-without the segments of a source lies in one shadow region of that source.
+(constant basis). Its vertices are kept in the frame of the patch (PatchFrame)
+and in space. It owns its children (2 or 3, or none for a leaf) and the links
+that have it as their receiver. It keeps the discontinuity segments of its
+patch that cross its interior, clipped to it: they decide where it is split,
+and an element without the segments of a source lies in one shadow region of
+that source.
 */
 public final class TriangleElement {
     private static final int MAXIMUM_CHILDREN = 3;

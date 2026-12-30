@@ -19,10 +19,10 @@ Decides whether the interiors of two solids overlap: whether some point is
 strictly inside both. The "this result cannot be empty" guard of `setOp`
 rests on this decision ([MANT1988] 15.4, problem 15.1).
 
-The decision follows from the boundaries, with no sampling of space
-(plan-stage11 Phase D). If the interiors overlap in a region R, the
-boundary of R is made of pieces of the two boundaries, so one of these
-holds, and each of them is enough:
+The decision follows from the boundaries, with no sampling of space.
+If the interiors overlap in a region R, the boundary of R is made of
+pieces of the two boundaries, so one of these holds, and each of them
+is enough:
 - part of a face of one solid is strictly inside the other;
 - a face of one lies on a face of the other with the material of both on
   the same side (then the points just under the shared part are inside

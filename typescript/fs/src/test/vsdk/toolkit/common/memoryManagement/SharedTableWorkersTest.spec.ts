@@ -8,12 +8,11 @@ import { SharedStringTable } from "@vitral/base/vsdk/toolkit/common/memoryManage
 import { SharedTable } from "@vitral/base/vsdk/toolkit/common/memoryManagement/SharedTable";
 
 /*
-Main step 9 of the shared memory plan of RenderPark: workers attach a
-`SharedTable` and a `SharedStringTable` of the owner. Each worker writes the
-cells of its own rows (one writer per cell) and reads the strings; the owner
-then sees every write, with no copy back. The workers can not use the aliases
-of this test runner, so they load the compiled `@vitral/base` (`npm run build`
-first, as `npm run verify` does).
+Workers attach a `SharedTable` and a `SharedStringTable` of the owner. Each
+worker writes the cells of its own rows (one writer per cell) and reads the
+strings; the owner then sees every write, with no copy back. The workers can
+not use the aliases of this test runner, so they load the compiled
+`@vitral/base` (`npm run build` first, as `npm run verify` does).
 */
 const baseDist: URL = new URL("../../../../../../../base/dist/", import.meta.url);
 

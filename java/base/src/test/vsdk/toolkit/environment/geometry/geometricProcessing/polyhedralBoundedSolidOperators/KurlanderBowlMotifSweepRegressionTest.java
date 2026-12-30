@@ -26,14 +26,12 @@ class KurlanderBowlMotifSweepRegressionTest
 {
     /**
     Minimum number of motifs that must classify as OK.
-    Observed since mythosPlan Phase 3 (2026-06-11): 40/40, all stars and
-    all moons.
+    All 40: the 20 stars and the 20 moons.
     */
     private static final int MINIMUM_OK_COUNT = 40;
 
     /**
     Maximum allowed sum of EMPTY + INVALID + BLACK_FACES + EXCEPTION.
-    Observed after mythosPlan Phase 3 (2026-06-11): 0.
     */
     private static final int MAXIMUM_FAILURE_COUNT = 0;
 

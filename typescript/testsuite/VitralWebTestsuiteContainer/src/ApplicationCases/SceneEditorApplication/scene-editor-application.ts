@@ -16,9 +16,9 @@ import { HtmlWebGLSceneEditorApplication } from './application/html-webgl-scene-
  *
  * Java's command line arguments are read from the `arg` parameters of the
  * page URL, as a page has no command line. The agent API,
- * `window.vitralEditorMCP`, is always installed (`?arg=-s` is still accepted,
- * but no longer needed). When the application closes itself (Java's
- * `System.exit`), the module is deactivated.
+ * `window.vitralEditorMCP`, is always installed (`?arg=-s` is accepted, but
+ * not needed). When the application closes itself (Java's `System.exit`), the
+ * module is deactivated.
  */
 @Component({
   selector: 'app-scene-editor-application',

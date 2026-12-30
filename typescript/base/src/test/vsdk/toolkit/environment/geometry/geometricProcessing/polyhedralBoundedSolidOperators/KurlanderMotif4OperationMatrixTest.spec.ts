@@ -21,14 +21,12 @@ const KURLANDER_TIMEOUT_MS = 1_800_000;
 BLACK_FACES / EXCEPTION and document the `TopologicalSummary` when the
 result is valid.
 
-<p>See `doc/plan-csg-boolean-fix-stage3.md` §6 for the full workflow.</p>
 
-<p>Every motif must give OK in the four operations (all 40 since
-2026-11-16; the per-motif switch that skipped the failing ones was
-removed). Motifs 0, 1, 2, 5, 7, 10, 12, 14, 15, 21 and 23 also have their
-topology summaries pinned. The printed matrix is a utility, not a test:
-Java runs it from `main` with the test classpath; here it stays skipped
-(Vitest has no main entry point), un-skip it locally to print it.</p>
+<p>Every motif must give OK in the four operations. Motifs 0, 1, 2, 5,
+7, 10, 12, 14, 15, 21 and 23 also have their topology summaries pinned.
+The printed matrix is a utility, not a test: Java runs it from `main`
+with the test classpath; here it stays skipped (Vitest has no main entry
+point), un-skip it locally to print it.</p>
 */
 describe("KurlanderMotif4OperationMatrixTest", () => {
     /** Java's private `OpStatus` enum. */

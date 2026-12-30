@@ -1,13 +1,12 @@
 // TypeScript counterpart of Java's `vsdk.toolkit.render.raytracing.ParallelRaytracerStressTest`:
-// concurrency gate of phase P6 (doc/typeScriptSharedMemoryAllocationPlan.md of
-// RenderPark). One prepared snapshot traced by 1, 2, N and 4 N workers (N
-// processors) gives the image of the serial raytracer (AE = 0), for the
+// concurrency gate. One prepared snapshot traced by 1, 2, N and 4 N workers
+// (N processors) gives the image of the serial raytracer (AE = 0), for the
 // triangle meshes of a `RaytracingOfflineExample` scene and for the same
 // meshes in a `TriangleMeshGroup`, under BVH and grid acceleration.
 //
-// The workers are `node:worker_threads` (main step 6 of the plan): the owner
-// prepares the snapshot once, with its acceleration structures in shared
-// memory (a `SharedArrayAllocator`), and every worker decodes it from the same
+// The workers are `node:worker_threads`: the owner prepares the snapshot
+// once, with its acceleration structures in shared memory (a
+// `SharedArrayAllocator`), and every worker decodes it from the same
 // descriptor, reading those structures instead of building its own, as the
 // Java threads read the one prepared snapshot; the workers write their bands
 // in place into the shared image. The workers can not use the aliases of this

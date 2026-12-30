@@ -179,7 +179,7 @@ hidden surfaces chosen from the menu of the viewport title); there is no OpenGL.
 The raymarching mode ("CPU: Raymarching (signed distances)", also in the XLIB
 canvas of the Xt variants) draws the solids that have a signed distance, and
 lists the other ones in the console; the Xt variants built with Vulkan 1.4 have it
-in the GPU too. Its methods and state are in
+in the GPU too. Its methods are in
 [doc/sdf.md](../../../../doc/sdf.md).
 The hidden surfaces mode fills the visible polygons of the solids that are
 (or export to) a `PolyhedralBoundedSolid`, flat shaded, computed by Weiler
@@ -198,13 +198,13 @@ export, palettes, the raytraced image, messages and the scene selector
 (`h`). The application
 class (`src/application/framebuffer/FramebufferSceneEditor`) only uses the
 framebuffer interfaces; only its `main` knows Xlib, so the same class can
-run on the svgalib and future BGI backends. The `sceneEditor` program of
+run on the svgalib backend. The `sceneEditor` program of
 the minimal kernel (`cpp/x86_64_smp_kernel`) compiles these sources (all
 but the Xlib `main`) with its own svgalib `main` and runs the whole editor,
 including the parallel raytracer. It runs from
 `/media/ramdisk/cpp/testsuite/ApplicationCases/SceneEditorApplication` in
 its root image, so `../../../../etc` reaches the `etc` copied into the
-image. Not available yet in this variant: the tangible interface client,
+image. Not available in this variant: the tangible interface client,
 the MCP service and the editors of the modify panel of the other variants.
 
 To configure and build every variant without running it:

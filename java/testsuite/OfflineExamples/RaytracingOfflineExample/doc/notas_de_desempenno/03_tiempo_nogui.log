@@ -3,6 +3,6 @@ user    0m1.380s
 sys     0m0.240s
 
 
-Cambiado el uso de la clase Color por COLOR (que tiene a r, g y b como
-atributos publicos, y se puede estar ahorrando las llamadas a los
-metodos "get", solo si ellos no estan inline o final...)
+With the class COLOR in place of Color (it has r, g and b as public attributes,
+which may save the calls to the "get" methods, only if they are not inline or
+final...)

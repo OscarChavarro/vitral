@@ -9,10 +9,8 @@ made of points, lines, arcs, instances of other drawings and *constraints*
 between them, and the program keeps the constraints true while something
 moves.
 
-The specification is in
-[doc/sketchpadImplementationPlan.md](../../../../doc/sketchpadImplementationPlan.md),
-and what was decided where the sources say nothing in
-[doc/sketchpadDecisionsLedger.md](../../../../doc/sketchpadDecisionsLedger.md).
+The specification, with what was decided where the sources say nothing, is in
+[doc/agents/sketchpadPlan.md](../../../../doc/agents/sketchpadPlan.md).
 
 ## Variants
 
@@ -122,8 +120,8 @@ An output implements `SketchpadDisplayOutput` (what it can do, and how it
 shows a display file) and calls `SketchpadShell` with the pen and the keys.
 Any renderer of `Calligraphic2DBuffer` can be used with
 `SketchpadCalligraphicExporter`, which gives a buffer for each class of line.
-Add its folder in `src/`, a line in `CMakeLists.txt`, and its checks (section
-15.1 of the plan).
+Add its folder in `src/`, a line in `CMakeLists.txt`, and its checks ("More
+outputs" in the specification).
 
 ## Tests
 

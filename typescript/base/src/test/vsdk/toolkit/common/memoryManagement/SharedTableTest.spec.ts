@@ -9,10 +9,9 @@ import { SharedTable, type SharedColumnSpecification } from "vsdk/toolkit/common
 import { SharedTableHandles } from "vsdk/toolkit/common/memoryManagement/SharedTableHandles.js";
 
 /*
-Main step 9 of the shared memory plan of RenderPark: records of `Entity` data
-as columns in shared memory (`SharedTable`), with their strings
-(`SharedStringTable`), kind tags (`SharedKindRegistry`) and handles
-(`SharedTableHandles`). The worker side is in
+Records of `Entity` data as columns in shared memory (`SharedTable`), with
+their strings (`SharedStringTable`), kind tags (`SharedKindRegistry`) and
+handles (`SharedTableHandles`). The worker side is in
 `fs/src/test/vsdk/toolkit/common/memoryManagement/SharedTableWorkersTest.spec.ts`.
 */
 const VERTEX_COLUMNS: readonly SharedColumnSpecification[] = [

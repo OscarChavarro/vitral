@@ -104,8 +104,7 @@ describe("Niederreiter31Test", () => {
         Support.checkRangeSearch(viewOf31(generator));
     }, 60_000);
 
-    // Fixed bug: the old static search corrupted its state on overflow and
-    // returned nullptr; now it fails without side effects
+    // On overflow the search fails without side effects
     it("given_endOfIndexRange_when_nextPointInRangeSearched_then_failsWithoutChanges", () => {
         // 1. Arrange
         const generator = new Niederreiter31();

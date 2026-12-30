@@ -138,9 +138,9 @@ export class PolyhedralBoundedSolidTopologyEditing {
             PolyhedralBoundedSolidTopologyEditing.remakeLoopBoundaryStartHalfEdgesReferences(solidRef);
             return;
         }
-        // §9.5: A degenerate ring (size < 3) cannot be bridged by lmekr
-        // without creating a self-loop edge. The gluePair search may return
-        // either loop as h1 or h2 — check both to cover the swapped case.
+        // A degenerate ring (size < 3) cannot be bridged by lmekr without
+        // creating a self-loop edge. The gluePair search may return either
+        // loop as h1 or h2 — check both to cover the swapped case.
         if (PolyhedralBoundedSolidTopologyEditing.isDegenerateLoop(solidRef, h2Ref.getParentLoop())) {
             PolyhedralBoundedSolidTopologyEditing.removeLoop(faceRef, h2Ref.getParentLoop());
             PolyhedralBoundedSolidTopologyEditing.remakeLoopBoundaryStartHalfEdgesReferences(solidRef);
@@ -716,7 +716,7 @@ export class PolyhedralBoundedSolidTopologyEditing {
     }
 
     /**
-    §9.3 planarity guard: collects vertices from both loops of an edge's two
+    Planarity guard: collects vertices from both loops of an edge's two
     adjacent faces and checks that all combined points are coplanar. Prevents
     {@code maximizeFaces} from merging two faces whose union would be
     non-planar even though their individual planes nominally overlap.
@@ -897,10 +897,11 @@ export class PolyhedralBoundedSolidTopologyEditing {
                     ) {
                         continue;
                     }
-                    // §9.3 guard: even though both face planes overlap, the
-                    // merged polygon may be non-planar due to floating-point
-                    // drift (e.g. triangulated curved surfaces). Skip if the
-                    // combined vertex set is not coplanar.
+                    // Planarity guard: even though both face planes overlap,
+                    // the merged polygon may be non-planar due to
+                    // floating-point drift (e.g. triangulated curved
+                    // surfaces). Skip if the combined vertex set is not
+                    // coplanar.
                     if (
                         !PolyhedralBoundedSolidTopologyEditing.wouldMergedFaceBeCoplanar(
                             rightHalfRef,
@@ -1017,8 +1018,8 @@ export class PolyhedralBoundedSolidTopologyEditing {
             //- Merge coplanar overlapping faces when one lies entirely over
             //- another that already carries rings. This completes the
             //- "maximal face" reduction expected by [MANT1988].15.5.
-            // Which faces have a plane is computed once per sweep (Stage G):
-            // the sweep restarts as soon as a reduction changes the solid.
+            // Which faces have a plane is computed once per sweep: the sweep
+            // restarts as soon as a reduction changes the solid.
             const hasPlane: boolean[] = new Array<boolean>(solidRef.getPolygonsList().size()).fill(false);
             for (i = 0; i < hasPlane.length; i++) {
                 hasPlane[i] = solidRef.getPolygonsList().get(i)!.getContainingPlane() !== null;

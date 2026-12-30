@@ -150,10 +150,9 @@ TEST(SetOpContractTest, given_disjointOrContainedOperands_when_emptyByDefinition
 }
 
 /**
-The rotated cross pair used to come back as an empty solid without any
-report (Stage D notes). Union and intersection give the solid; the
-difference leaves two bars that touch only along an edge, a non-manifold
-result that is rejected (policy of B-04).
+The rotated cross pair must never come back as an empty solid. Union and
+intersection give the solid; the difference leaves two bars that touch
+only along an edge, a non-manifold result that is rejected.
 */
 static void
 checkRotatedCrossPair(int op)

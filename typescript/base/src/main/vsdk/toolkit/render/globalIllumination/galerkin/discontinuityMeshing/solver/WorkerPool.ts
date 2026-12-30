@@ -1,8 +1,7 @@
 /**
-The workers of the parallel phases (doc/discontinuityMeshing.md, decision
-15). In C++ the pool keeps its threads from its construction to its
-destruction, worker 0 being the calling thread, and run hands a task to
-every worker and returns when all of them have finished it.
+The workers of the parallel phases. In C++ the pool keeps its threads from its
+construction to its destruction, worker 0 being the calling thread, and run
+hands a task to every worker and returns when all of them have finished it.
 
 TypeScript: no threads. A Node worker has a heap of its own, so the
 workers of the solver would need its element trees, links and patch meshes

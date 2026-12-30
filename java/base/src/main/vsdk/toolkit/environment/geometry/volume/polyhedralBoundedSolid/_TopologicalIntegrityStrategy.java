@@ -23,7 +23,7 @@ public class _TopologicalIntegrityStrategy
     {
         // Validation only reads. A dangling pointer left by an operator is
         // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
-        // request (plan-stage11 Phase C).
+        // request.
         boolean backPointersOk = _PolyhedralBoundedSolidTopologicalValidator
             .validateBackPointers(solidRef, msg);
         if ( !_PolyhedralBoundedSolidTopologicalValidator

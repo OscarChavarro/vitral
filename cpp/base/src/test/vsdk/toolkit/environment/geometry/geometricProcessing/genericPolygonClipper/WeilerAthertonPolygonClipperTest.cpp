@@ -287,7 +287,7 @@ TEST(WeilerAthertonPolygonClipperTest, GivesTheAreasOfRectangles)
     }
 }
 
-// The vertices used to be removed, as the angles between the edges are small
+// The vertices are kept, although the angles between the edges are small
 TEST(WeilerAthertonPolygonClipperTest, KeepsTheVerticesOfACircle)
 {
     // 1. Arrange
@@ -675,7 +675,7 @@ TEST(WeilerAthertonPolygonClipperTest, JoinsPiecesOverAThinStrip)
     }
 }
 
-// The traversal used to stop after 5000 vertices
+// The traversal has no limit of vertices
 TEST(WeilerAthertonPolygonClipperTest, ClipsContoursOfMoreThanFiveThousandVertices)
 {
     // 1. Arrange

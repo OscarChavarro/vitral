@@ -6,21 +6,21 @@
 
 /**
 The visibility class of a link from the shadow regions of its source
-polygon on the receiver patch (doc/discontinuityMeshing.md, "Global pass"):
-a receiver element without segments of that source lies in one region, the
-one of its centroid: OCCLUDED in the umbra (the link carries nothing),
-VISIBLE outside the penumbra (no shadow ray), PARTIAL otherwise. A receiver
-still crossed by a segment of the source, a source that is not on a source
-polygon of level 1, an unclassified pair, or a solve without the event
-discontinuities give PARTIAL (visibility by shadow rays). The regions of a whole source
-polygon hold for a source element that is a part of it. Immutable.
+polygon on the receiver patch: a receiver element without segments of that
+source lies in one region, the one of its centroid: OCCLUDED in the umbra (the
+link carries nothing), VISIBLE outside the penumbra (no shadow ray), PARTIAL
+otherwise. A receiver still crossed by a segment of the source, a source that
+is not on a source polygon of level 1, an unclassified pair, or a solve
+without the event discontinuities give PARTIAL (visibility by shadow rays).
+The regions of a whole source polygon hold for a source element that is a part
+of it. Immutable.
 */
 class VisibilityClassifier {
   private:
     static const double RELATIVE_TOLERANCE;
-    // Source level whose shadow regions are trusted (decision 15): the
-    // primary sources. The higher levels are large reflectors, often
-    // touched by their occluders, and use shadow rays
+    // Source level whose shadow regions are trusted: the primary sources. The
+    // higher levels are large reflectors, often touched by their occluders,
+    // and use shadow rays
     static const int TRUSTED_LEVEL = 1;
 
     BOOLEAN withRegions;

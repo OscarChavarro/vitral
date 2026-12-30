@@ -13,13 +13,13 @@ import { LinkShader } from "./LinkShader.js";
 import { QuadraticTriangle } from "./QuadraticTriangle.js";
 
 /**
-The local pass of one patch ([LISC1993] section 6; doc/discontinuityMeshing.md,
-"Local pass"): the patch polygon triangulated in its frame with the
-discontinuity segments as constraint segments and the corners of the leaf
-elements as constraint points, and a quadratic radiance on every triangle.
-The node values (LinkShader) are shared by the neighbor triangles, except
-across a contact (D0) segment, where each side takes the values of its own
-leaves. A uniform grid over the triangles finds the one of a point.
+The local pass of one patch ([LISC1993] section 6): the patch polygon
+triangulated in its frame with the discontinuity segments as constraint
+segments and the corners of the leaf elements as constraint points, and a
+quadratic radiance on every triangle. The node values (LinkShader) are shared
+by the neighbor triangles, except across a contact (D0) segment, where each
+side takes the values of its own leaves. A uniform grid over the triangles
+finds the one of a point.
 It is built in three steps, so that the solver can spread the costly node
 values of all the patches over its workers: the constructor triangulates and
 places the nodes; shadeNodes computes the values of a range of nodes (ranges

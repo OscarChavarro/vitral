@@ -10,8 +10,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 
 /**
-The discontinuity location of one receiver patch, before the solve
-(doc/discontinuityMeshing.md, "Discontinuity location"):
+The discontinuity location of one receiver patch, before the solve:
 
 - D0: the contact lines of the patches that touch or cross the receiver;
 - for every source polygon of level <= N facing the receiver: the shadow
@@ -30,11 +29,11 @@ faces), taken from the OccluderIndex candidates and inside the shaft, the
 convex hull of the source and the receiver (a patch outside it cuts no
 segment between them). An abandoned clip leaves
 the pair unclassified and without segments, and so does a pair over one of
-the budgets (decision 15): more than MAXIMUM_OCCLUDERS_PER_PAIR occluders,
-or more than MAXIMUM_EVENT_SEGMENTS_PER_PAIR VE and EV segments. They bound
-the work and the memory of one pair, so that the location of a large scene
-grows with its pairs, not with their product by the scene size; its
-unclassified pairs fall back to shadow rays.
+the budgets: more than MAXIMUM_OCCLUDERS_PER_PAIR occluders, or more than
+MAXIMUM_EVENT_SEGMENTS_PER_PAIR VE and EV segments. They bound the work and
+the memory of one pair, so that the location of a large scene grows with its
+pairs, not with their product by the scene size; its unclassified pairs fall
+back to shadow rays.
 Writes only the receiver's DiscontinuityTable; the clipper is the worker's.
 Stateless.
 */
@@ -46,7 +45,7 @@ class DiscontinuityLocator {
     // times that are dropped (their shadow is negligible)
     static const double MINIMUM_PIECE_WIDTH;
     static const double CLIPPER_MERGE_DISTANCE;
-    // Decision 15: per (receiver, source) pair budgets
+    // Budgets of one (receiver, source) pair
     static const long MAXIMUM_OCCLUDERS_PER_PAIR = 128;
     static const long MAXIMUM_EVENT_SEGMENTS_PER_PAIR = 2048;
 

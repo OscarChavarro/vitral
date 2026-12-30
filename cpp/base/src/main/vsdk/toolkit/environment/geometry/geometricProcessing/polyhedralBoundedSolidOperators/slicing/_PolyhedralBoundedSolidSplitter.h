@@ -92,9 +92,8 @@ public:
     its faces), a copy of the solid goes to the list of its side and an
     empty solid to the other one.
 
-    `inSolidRef` is not modified: the algorithm runs on a structural copy
-    (Fable5.2Analysis.md Stage E), and the output lists never receive the
-    input object.
+    `inSolidRef` is not modified: the algorithm runs on a structural
+    copy, and the output lists never receive the input object.
 
     Current macro-algorithm follows the strategy outlined on sections
     [MANT1988].14.1, [MANT1988].14.2 and [MANT1988].14.3 and program
@@ -115,7 +114,7 @@ private:
     /**
     Working state of one split call. The global variables of program
     [MANT1988].14.1 live here instead of in static fields, so that split is
-    reentrant and leaves nothing behind (Fable5.2Analysis.md Stage E).
+    reentrant and leaves nothing behind.
 
     C++ port note: the Java identity set `struts` is a `java::HashMap`
     keyed by pointer whose values are not used.

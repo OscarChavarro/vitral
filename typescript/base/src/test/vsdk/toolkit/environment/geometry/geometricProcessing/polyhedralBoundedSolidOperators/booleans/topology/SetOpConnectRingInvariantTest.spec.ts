@@ -12,12 +12,11 @@ const rotation = PolyhedralBoundedSolidVolumeOracle.rotation;
 const translation = PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
-Post-connect invariant (Fable5.2Analysis.md Stage C step 1): when connect
-leaves no loose ends, every null face handed to finish has exactly two loops,
-and no other face carries two coincident loops. The second rule is what
-defect B-01 broke: a section ring strictly inside a face must stay in that
-face as a hole while the disk becomes a separate face; before the fix the
-hole was moved into the disk, leaving the carrier without hole and an
+Post-connect invariant: when connect leaves no loose ends, every null face
+handed to finish has exactly two loops, and no other face carries two
+coincident loops. The second rule means that a section ring strictly inside
+a face stays in that face as a hole while the disk becomes a separate face;
+a hole moved into the disk would leave the carrier without hole and an
 annular zero-area face.
 
 <p>Traceability: [MANT1988] Sec. 14.7 (join, laringmv), Sec. 15.6.1 (null
@@ -123,7 +122,7 @@ describe("SetOpConnectRingInvariantTest", () => {
         // Action
         for (const family of Family.values()) {
             if (family === Family.INTEGER_GRID || family === Family.COPLANAR_TOP_BOTTOM_ROTATED_45) {
-                // Coplanar contacts: Stage D (defects B-02, B-05).
+                // Coplanar contacts.
                 continue;
             }
             const pairs = BooleanOracleFuzz.pairs(family);

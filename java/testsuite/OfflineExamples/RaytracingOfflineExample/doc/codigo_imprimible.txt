@@ -16,12 +16,10 @@ import vitral.toolkits.media.IMAGEN_RGB;
 import vitral.framework.UNIVERSO;
 
 /**
-Esta clase solo provee un m&eacute;todo que encapsula un algoritmo de
-control de visualizaci&oacute;n. Su raz&oacute;n de ser (y por la cual
-NO poner ese m&eacute;todo en la clase cliente que la utiliza) es facilitar
-la abstracci&oacute;n de la operaci&oacute;n de visualizaci&oacute;n, la
-cual puede ser cambiada por otro algoritmo de visualizaci&oacute;n (i.e.
-zbuffer o radiosidad), pero manteniendo el mismo modelo de escena 3D.
+This class only has a method with a control algorithm of visualization. It is
+not in the client class that uses it so that the operation of visualization is
+an abstraction, which can be changed for another algorithm (i.e. zbuffer or
+radiosity) with the same model of the 3D scene.
 */
 public class RAYTRACER_MIT {
     private static final float INFINITO = Float.MAX_VALUE;
@@ -30,7 +28,7 @@ public class RAYTRACER_MIT {
 
     public RAYTRACER_MIT()
     {
-        // Machete similar al descrito en ESFERA::intersect
+        // Same trick as the one of ESFERA::intersect
         static_tmp = new VECTOR();
     }
 
@@ -143,9 +141,9 @@ public class RAYTRACER_MIT {
         }
 
         // Add code for refraction here
-        // <No implementado>
+        // <Not implemented>
 
-        // Clamp resultado to MAX 1.0 intensity.
+        // Clamp result to MAX 1.0 intensity.
         resultado.r = (resultado.r > 1f) ? 1f : resultado.r;
         resultado.g = (resultado.g > 1f) ? 1f : resultado.g;
         resultado.b = (resultado.b > 1f) ? 1f : resultado.b;
@@ -153,9 +151,8 @@ public class RAYTRACER_MIT {
     }
 
     /**
-    Si el `in_rayo` se intersecta con al menos uno de los `in_arr_objetos`,
-    se retorna una referencia al objeto mas cercano de los intersectados.
-    De lo contrario se retorna null.
+    If the `in_rayo` intersects at least one of the `in_arr_objetos`, this
+    returns a reference to the nearest one. Otherwise it returns null.
     */
     public GEOMETRIA 
     trazar_rayo_en_escena(RAYO in_rayo, Vector in_arr_objetos) {
@@ -202,8 +199,8 @@ public class RAYTRACER_MIT {
     }
 
 /*
-    // SIN MODELO DE ILUMINACION: SOLO LUZ AMBIENTE (Borrar luego de aqui,
-    // dejar solo en el estudio paso a paso de las etapas!
+    // WITHOUT ILLUMINATION MODEL: ONLY AMBIENT LIGHT (for the study of the
+    // stages step by step)
     private COLOR seguimiento_rayo(RAYO rayo, Vector in_objetos, 
                          Vector in_luces, COLOR in_fondo)
     {
@@ -222,40 +219,32 @@ public class RAYTRACER_MIT {
 */
 
     /**
-    Macroalgoritmo de control para raytracing. Este m&eacute;todo recibe
-    el modelo de una escena 3D previamente construida en memoria y una
-    imagen, y modifica la imagen de tal forma que contiene una visualizacion
-    de la escena, resultado de aplicar la t&eacute;cnica de raytracing.
+    Control algorithm of raytracing. This method takes the model of a 3D
+    scene already built in memory and an image, and modifies the image so
+    that it contains a view of the scene, made by raytracing.
 
-    PAR&Aacute;METROS:
-    - `inout_viewport`: imagen RGB en donde el algoritmo calcular&aacute; su
-       resultado.
-    - `in_objetos`: arreglo din&aacute;mico de GEOMETRIAs que constituyen los
-       objetos visibles de la escena.
-    - `in_luces`: arreglo din&aacute;mico de LUZes (luces puntuales)
-    - `in_fondo`: especificaci&oacute;n de un color de fondo para la escena
-      (i.e. el color que se ve si no se ve ning&uacute;n objeto!)
-    - `in_camara`: especificaci&oacute;n de la transformaci&oacute;n de
-      proyecci&oacute;n 3D a 2D que se lleva a cabo en el proceso de 
-      visualizaci&oacute;n.
+    PARAMETERS:
+    - `inout_viewport`: RGB image where the algorithm writes its result.
+    - `in_objetos`: dynamic array of the GEOMETRIAs that are the visible
+       objects of the scene.
+    - `in_luces`: dynamic array of LUZes (point lights)
+    - `in_fondo`: background color of the scene (i.e. the color seen where
+      there is no object)
+    - `in_camara`: the 3D to 2D projection of the view.
 
     PRE:
-    - Todas las referencias estan creadas, asi sea que apunten a estructuras
-      vac&iacute;as.
-    - La imagen `inout_viewport` esta creada, y es de el tama&ntilde;o que
-      el usuario desea para su visualizaci&oacute;n.
+    - Every reference exists, even if it points to an empty structure.
+    - The image `inout_viewport` is created, with the size that the user wants
+      for the view.
 
     POST:
-    - `inout_viewport` contiene una representaci&oacute;n visual de la
-       escena 3D (`in_objetos`, `in_luces`, `in_fondo`), tal que corresponde a
-       una proyecci&oacute;n 3D a 2D controlada por la c&aacute;mara
-       virtual `in_camara`.
+    - `inout_viewport` contains a view of the 3D scene (`in_objetos`,
+       `in_luces`, `in_fondo`), which corresponds to a 3D to 2D projection
+       controlled by the virtual camera `in_camara`.
 
-    NOTA: Este algoritmo se inicio como una modificacion del raytracer del
-          curso 6.837 (computaci&oacute;n gr&aacute;fica) de MIT, original
-          de Leonard McMillan y Tomas Lozano Perez, pero puede considerarse
-          que es una re-escritura y re-estructuraci&oacute;n completa de
-          Oscar Chavarro / FUSM.
+    NOTE: This algorithm comes from the raytracer of the course 6.837
+          (computer graphics) of MIT, by Leonard McMillan and Tomas Lozano
+          Perez, rewritten and restructured by Oscar Chavarro / FUSM.
     */
     public void ejecutar(IMAGEN_RGB inout_viewport, UNIVERSO in_escena)
     {
@@ -270,14 +259,14 @@ public class RAYTRACER_MIT {
                 System.out.print(".");
             }
             for ( x = 0; x < inout_viewport.xtam(); x++ ) {
-                //- Trazado individual de un rayo --------------------------
-                // Es importante que la operacion generar_rayo sea inline
+                //- Trace of one ray ---------------------------------------
+                // It is important that the operation generar_rayo is inline
                 // (i.e. "final")
                 rayo = in_escena.camara.generar_rayo(x, y);
                 color = seguimiento_rayo(rayo, in_escena.arr_cosas, 
                     in_escena.arr_luces, in_escena.color_de_fondo);
 
-                //- Exporto el resultado de color del pixel ----------------
+                //- Write the resulting color of the pixel -----------------
                 inout_viewport.putpixel(x, y, (byte)(255 * color.r), 
                                               (byte)(255 * color.g), 
                                               (byte)(255 * color.b));
@@ -295,7 +284,7 @@ public class RAYTRACER_MIT {
 
 package vitral.framework;
 
-// Paquetes de java utilizados para la agregacion multiple
+// Java packages used for multiple aggregation
 import java.util.Vector;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -304,7 +293,7 @@ import java.io.BufferedReader;
 import java.io.StreamTokenizer;
 import java.io.IOException;
 
-// Paquetes internos al sistema de raytracing / modelamiento
+// Internal packages of the raytracing / modeling system
 import vitral.toolkits.common.VECTOR;
 import vitral.toolkits.common.COLOR;
 import vitral.toolkits.entorno.CAMARA;
@@ -314,10 +303,10 @@ import vitral.toolkits.geom.ESFERA;
 
 public class UNIVERSO
 {
-    // Variables especificas para la depuracion / desarrollo
+    // Variables for debugging / development
     private static final boolean depurar = false;
 
-    // El modelo del mundo
+    // The model of the world
     public Vector arr_cosas;
     public Vector arr_luces;
     public COLOR color_de_fondo;
@@ -330,17 +319,17 @@ public class UNIVERSO
         color_de_fondo.r = 0;
         color_de_fondo.g = 0;
         color_de_fondo.b = 0;
-        int CHUNKSIZE = 100; // Incremento de arreglos
+        int CHUNKSIZE = 100; // Increment of the arrays
 
-        // Arreglo de GEOMETRIAs
+        // Array of GEOMETRIAs
         arr_cosas = new Vector(CHUNKSIZE, CHUNKSIZE);  
-        // Arreglo de LUZes
+        // Array of LUZes
         arr_luces = new Vector(CHUNKSIZE, CHUNKSIZE);
     }
 
     public void dispose()
     {
-        // OJO: Falta ver si la destruccion de la escena esta OK...
+        // NOTE: the destruction of the scene has to be checked...
         camara = null;
         color_de_fondo = null;
         arr_cosas = null;
@@ -372,7 +361,7 @@ public class UNIVERSO
         boolean fin_de_lectura = false;
         MATERIAL material_actual;
 
-        // Material por defecto...
+        // Default material...
         material_actual = new MATERIAL(0.8f, 0.2f, 0.9f, 
                                        0.2f, 0.4f, 0.4f, 
                                        10.0f, 0f, 0f, 1f);
@@ -521,7 +510,7 @@ public class VECTOR {
     public final void normalizar( ) {
         float t = x*x + y*y + z*z;
         if (t != 0 && t != 1) t = (float) (1 / Math.sqrt(t));
-        x *= t; // Falta implementar VECTOR::escalar(float m);
+        x *= t; // VECTOR::escalar(float m) is not implemented
         y *= t;
         z *= t;
     }
@@ -574,8 +563,8 @@ public class RAYO {
 package vitral.toolkits.entorno;
 
 public class MATERIAL {
-    public float ir, ig, ib;        // Color intrinseco de la superficie
-    public float ka, kd, ks, ns;    // Constantes para el modelo phong
+    public float ir, ig, ib;        // Intrinsic color of the surface
+    public float ka, kd, ks, ns;    // Constants of the phong model
     public float kt, kr, nt;
 
     public MATERIAL(float rval, float gval, float bval, float a, float d, 
@@ -633,35 +622,31 @@ package vitral.toolkits.entorno;
 import vitral.toolkits.common.VECTOR;
 
 public class CAMARA {
-    // Modelo basico de la camara
+    // Basic model of the camera
     public VECTOR posicion;
     public VECTOR puntoObservado;
     public VECTOR up;
     public float fov;
 
-    // Vectores privados que se preprocesan para agilizar los calculos
+    // Private vectors, computed before to speed up the calculations
     private VECTOR dx, dy, _dir;
 
     /**
-    Una `CAMARA` debe saber de qu&eacute; tama&ntilde;o es el viewport para
-    el cual est&aacute; generando una proyecci&oacute;n, para poder modificar
-    sus par&aacute;metros internos en funci&oacute;n del &aacute;ngulo de
-    vision (`fov`) y de la actual proporci&oacute;n de ancho/alto del
-    viewport. Las variables internas `ventana_xtam` y `ventana_ytam`
-    representan el tama&nacute;o en pixels para el viewport, y son valores
-    que solo pueden ser cambiados por el m&eacute;todo 
-    `CAMARA::procesar_resize`. Estos dos valores son para uso interno de
-    la clase c&aacute;mara y no pueden ser consultados (i.e. son una copia
-    de la configuraci&oacute;n del viewport, que debe ser administrado por
-    la aplicaci&oacute;n que use `CAMARA`s).
+    A `CAMARA` has to know the size of the viewport that it makes a projection
+    for, to change its internal parameters after the angle of vision (`fov`) and
+    the current width / height ratio of the viewport. The internal variables
+    `ventana_xtam` and `ventana_ytam` are the size of the viewport in pixels,
+    and only the method `CAMARA::procesar_resize` changes them. Both are for
+    internal use of the camera and can not be asked for (i.e. they are a copy of
+    the configuration of the viewport, which the application that uses the
+    `CAMARA`s manages).
     */
     private float ventana_xtam;
-    /// Ver la documentaci&oacute;n de `ventana_xtam`
+    /// See the documentation of `ventana_xtam`
     private float ventana_ytam;
 
     public CAMARA() {
-        // Modelo de camara por defecto propuesto por el raytracer original
-        // de MIT
+        // Default camera of the original raytracer of MIT
         posicion = new VECTOR(0,0,10);
         puntoObservado = new VECTOR(0,0,0);
         up = new VECTOR(0,1,0);
@@ -669,7 +654,7 @@ public class CAMARA {
         ventana_xtam = 320;
         ventana_ytam = 320;
 
-        // OJO: dx, dy y _dir no estan inicializados!
+        // NOTE: dx, dy and _dir are not initialized!
     }
 
     public void procesar_resize(int dx, int dy)
@@ -680,11 +665,11 @@ public class CAMARA {
 
     /**
     PRE:
-      - puntoObservado y posicion tienen que ser diferentes!
+      - puntoObservado and posicion have to be different!
     POST:
-      - dx queda normalizado
-      - dy queda normalizado
-      - _dir ... no se ha entendido bien!
+      - dx is normalized
+      - dy is normalized
+      - _dir ... is not well understood!
     */
     public void preprocesar_vista()
     {
@@ -712,18 +697,17 @@ public class CAMARA {
 
     public final RAYO generar_rayo(int x, int y)
     {
-        // OJO: Es posible que esto este siendo lento por asignar a memoria
-        //      dinamica estas dos variables. Notese que podrian ser estaticos
-        //      y reutilizarse...
-        // Notese como se utiliza un vector preprocesado `dy` para calcular
-        // las coordenadas en la pantalla que aumentan hacia abajo
+        // NOTE: This may be slow because it takes dynamic memory for these two
+        //       variables. They could be static and be used again...
+        // The vector `dy`, computed before, gives the coordinates of the screen
+        // that grow downwards
         VECTOR dir = new VECTOR(
             x*dx.x + y*dy.x + _dir.x,
             x*dx.y + y*dy.y + _dir.y,
             x*dx.z + y*dy.z + _dir.z);
 
-        // La direccion de este rayo es un vector unitario, dado que en la
-        // version actual de RAYO::RAYO se normaliza...
+        // The direction of this ray is a unit vector, since the current version
+        // of RAYO::RAYO normalizes it...
         RAYO ray = new RAYO(posicion, dir);
 
         return ray;
@@ -781,39 +765,28 @@ public class ESFERA extends GEOMETRIA {
     }
 
     /**
-    Dado un RAYO `inout_rayo`, esta operaci&oacute;n determina si el rayo se
-    intersecta con la superficie de este objeto o no. Si el rayo no intersecta
-    al objeto se retorna 0, y de lo contrario se retorna la distancia desde
-    el origen del rayo hasta el punto de interseccion.
+    Given a RAYO `inout_rayo`, this operation finds if the ray intersects the
+    surface of this object or not. If the ray does not intersect the object it
+    returns 0, and otherwise it returns the distance from the origin of the ray
+    to the point of intersection.
 
-    En caso de intersecci&oacute;n, se modifica `inout_rayo.t` para que 
-    contenga la distancia entre el punto de intersecci&oacute;n y el origen
-    del `inout_rayo`.
+    When there is an intersection, `inout_rayo.t` gets the distance between the
+    point of intersection and the origin of the `inout_rayo`.
     */
     public boolean
     interseccion(RAYO inout_rayo) {
-        /* OJO: Como en Java, a diferencia de C no hay sino objetos por
-                referencia, no se puede hacer una declaraci&oacute;n 
-                est&aacute;tica de un objeto, y poder hacerla es importante 
-                porque la constructora VECTOR::VECTOR se ejecuta muchas veces, 
-                y no se debe gastar tiempo creando objetos (i.e. haciento 
-                VECTOR delta; delta = new VECTOR(); ...).  El c&oacute;digo
-                original de MIT resolvi&oacute; &eacute;sto usando unos 
-                flotantes float dx, dy, dz; e implementando una versi&oacute;n
-                adicional de VECTOR::producto_punto() que recibe 3 floats.  
-                Se considera que esa soluci&oacute;n es "fea" y que al ofrecer
-                el nuevo m&eacute;todo `VECTOR::producto_punto` se le 
-                desorganiza la mente al usuario/programador.  Por eso, se 
-                resolvi&oacute; implementar otra soluci&oacute;n (tal vez 
-                igual de fea): a&ntilde;adir un nuevo atributo de clase en
-                ESFERA, y utilizarlo como su fuese una variable est&aacute;tica
-                de tipo VECTOR dentro del m&eacute;todo.  Esto no es bueno 
-                porque gasta memoria, pero ... que m&aacute;s podr&aacute; 
-                hacerse? Al menos el tiempo de ejecuci&oacute;n se mantiene 
-                igual respecto al c&oacute;digo original de MIT.
-                NOTA: Comparar este m&eacute;todo modificado con la 
-                      versi&oacute;n original en la etapa 1, con la 
-                      ayuda de un profiler. ... */
+        /* NOTE: Java, unlike C, only has objects by reference, so an object
+                 can not be declared as static storage. That matters because the
+                 constructor VECTOR::VECTOR runs many times, and no time should
+                 be spent creating objects (i.e. with VECTOR delta; delta = new
+                 VECTOR(); ...). The original code of MIT solves this with
+                 float dx, dy, dz, and one more version of
+                 VECTOR::producto_punto() that takes 3 floats, which confuses
+                 the programmer. Here ESFERA has a class attribute that is used
+                 as if it were a static variable of type VECTOR inside the
+                 method. It takes memory, but the execution time is the one of
+                 the original code of MIT.
+                 */
         _static_delta.x = _centro.x - inout_rayo.origin.x;
         _static_delta.y = _centro.y - inout_rayo.origin.y;
         _static_delta.z = _centro.z - inout_rayo.origin.z;
@@ -846,16 +819,15 @@ public class ESFERA extends GEOMETRIA {
     }
 
     /**
-    Dado un `in_rayo` que se intersecta con este objeto (a una distancia `in_t`
-    desde su origen), este m&eacute;todo escribe en los vectores `out_p` y 
-    `out_n` la siguiente informacio&nacute;n:
-      - out_p: las coordenadas del punto en el que el `in_rayo` intersecta al 
-           objeto.
-      - out_n: un vector unitario con la normal de la superficie del objeto en
-           el punto de intersecci&oacute;n `out_p`.
+    Given an `in_rayo` that intersects this object (at a distance `in_t` from
+    its origin), this method writes in the vectors `out_p` and `out_n`:
+      - out_p: the coordinates of the point where the `in_rayo` intersects the
+           object.
+      - out_n: a unit vector with the normal of the surface of the object at the
+           point of intersection `out_p`.
 
-    PRE: Las referencias a VECTOR out_p y out_n YA deben existir. El 
-         m&eacute;todo solo coloca informaci&oacute;n dentro de ellos.
+    PRE: The references to VECTOR out_p and out_n must ALREADY exist. The
+         method only puts information inside them.
     */
     public void informacion_extra(RAYO in_rayo, float in_t, 
                                   VECTOR out_p, VECTOR out_n) {
@@ -890,8 +862,8 @@ public class IMAGEN_RGB {
     private int y_tam;
 
     /**
-    Constructora de imagen. OJO: No la inicializa, antes de usarla debe
-    llamarse el m&eacute;todo init.
+    Constructor of the image. NOTE: It does not initialize it; the method init
+    must be called before using it.
     */
     public IMAGEN_RGB()
     {
@@ -901,8 +873,8 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Esta es la destructora de la clase.  Si es usted tan gentil, por favor 
-    llame este metodo al final del alcance de su objeto.
+    This is the destructor of the class. Please call this method at the end of
+    the scope of your object.
     */
     public void dispose()
     {
@@ -920,17 +892,15 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Inicializaci&oacute;n del contenido de una imagen.
+    Initialization of the content of an image.
 
-    Recibe el ancho y el alto que debe tener esta IMAGEN_RGB (n&oacute;tese
-    que una imagen puede asi cambiar de tama&ntilde;o en cualquier momento)
-    y asigna la memoria necesaria para hacerlo.
+    It takes the width and the height of this IMAGEN_RGB (so an image can change
+    its size at any moment) and allocates the memory that it needs.
 
-    OJO: NO inicializa la imagen, solo asigna la memoria necesaria.
+    NOTE: It does NOT initialize the image, it only allocates the memory.
 
-    Este m&eacute;todo retorna true si todo sale bien, o false si no
-    se pudo asignar la cantidad de memoria necesaria para almacenar la
-    imagen del tama&ntilde;o seleccionado.
+    This method returns true if everything goes well, or false if the memory for
+    an image of that size could not be allocated.
     */
     public boolean init(int ancho, int alto)
     {
@@ -950,8 +920,8 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Este m&eacute;todo cambia la posicion (x, y) de la matriz de imagen y
-    escribe en ella un pixel con coordenadas (r, g, b).
+    This method changes the position (x, y) of the matrix of the image, and
+    writes there a pixel with coordinates (r, g, b).
     */
     public void putpixel(int x, int y, byte r, byte g, byte b)
     {
@@ -962,8 +932,8 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Este m&eacute;todo retorna las coordenadas de color (r, g, b) para el pixel
-    de la posicion (x, y) de la imagen.
+    This method returns the color coordinates (r, g, b) of the pixel at the
+    position (x, y) of the image.
     */
     public PIXEL_RGB getpixel(int x, int y)
     {
@@ -977,9 +947,9 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Este m&eacute;todo genera un patron de prueba visual tipo ajedrez, con
-    un par de lineas de colores atravezandolo por el centro.  Puede utilizarse
-    para probar otras operaciones de imagenes, o para inicializarlas.
+    This method makes a visual test pattern, as a chess board, with a pair of
+    colored lines through its center. It can be used to test other operations of
+    images, or to initialize them.
     */
     public void crear_patron_de_prueba()
     {
@@ -1018,10 +988,10 @@ public class IMAGEN_RGB {
     }
 
     /**
-    Este m&eacute;todo escribe los contenidos de la imagen actual en un
-    archivo de imagen en formato PPM RGB (i.e. P6). Retorna true si todo
-    sale bien o false si algo falla (i.e. como un problema de permisos o
-    que se acabe el espacio en el dispositivo de almacenamiento `fd`).
+    This method writes the contents of the current image in an image file in PPM
+    RGB format (i.e. P6). It returns true if everything goes well, or false if
+    something fails (i.e. a problem of permissions, or no space left in the
+    storage device `fd`).
     */
     public boolean exportar_ppm(File fd)
     {
@@ -1088,41 +1058,41 @@ public class PIXEL_RGB {
 
 //===========================================================================
 
-// Paquetes de java utilizados para el manejo de archivos
+// Java packages used for files
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.IOException;
 
-// Paquetes de java utilizados para la agregacion multiple
+// Java packages used for multiple aggregation
 import java.util.Vector;
 
-// Paquetes internos al sistema de raytracing / modelamiento
+// Internal packages of the raytracing / modeling system
 import vitral.toolkits.media.IMAGEN_RGB;
 import vitral.framework.visual.RAYTRACER_MIT;
 import vitral.framework.UNIVERSO;
 import vitral.toolkits.entorno.CAMARA;
 
 public class RaytracerSimple {
-//- Atributos ---------------------------------------------------------------
+//- Attributes --------------------------------------------------------------
 
-    // Modelo de la aplicacion
+    // Model of the application
     private UNIVERSO la_escena;
     private IMAGEN_RGB la_imagen_resultado;
     private RAYTRACER_MIT el_visualizador;
 
-//- Metodos -----------------------------------------------------------------
+//- Methods -----------------------------------------------------------------
 
     public RaytracerSimple()
     {
-        // Inicializacion del modelo (independiente de swing)
+        // Initialization of the model (independent of swing)
         la_escena = new UNIVERSO();
     }
 
     private void
     pintar_offline(String nombre_de_archivo)
     {
-        //- 1. Crear una imagen -------------------------------------------
+        //- 1. Create an image --------------------------------------------
         File fd = new File("./salida.ppm");
 
         la_imagen_resultado = new IMAGEN_RGB();
@@ -1131,8 +1101,8 @@ public class RaytracerSimple {
             System.exit(1);
         }
 
-        //- 2. Calcular la imagen -----------------------------------------
-        // 2.1. Leer la escena
+        //- 2. Compute the image ------------------------------------------
+        // 2.1. Read the scene
         System.out.println("Leyendo " + nombre_de_archivo);
         InputStream is = null;
         try {
@@ -1145,13 +1115,13 @@ public class RaytracerSimple {
             System.exit(-1);
         }
 
-        // 2.2. Procesar la escena
+        // 2.2. Process the scene
         el_visualizador = new RAYTRACER_MIT();
         la_escena.camara.procesar_resize(la_imagen_resultado.xtam(), 
                                          la_imagen_resultado.ytam());
         el_visualizador.ejecutar(la_imagen_resultado, la_escena);
 
-        //- 3. Exportar la imagen a un archivo ----------------------------
+        //- 3. Export the image to a file ---------------------------------
         if ( !la_imagen_resultado.exportar_ppm(fd) )
         {
             System.err.println("Error grabando la imagen!!");
@@ -1161,17 +1131,17 @@ public class RaytracerSimple {
         System.out.println("En Unix / Linux puede verla con el comando");
         System.out.println("  display salida.ppm");
 
-        //- 4. Destruir las estructuras de datos --------------------------
-        // 4.1. Destruir la imagen
+        //- 4. Destroy the data structures --------------------------------
+        // 4.1. Destroy the image
         la_imagen_resultado.dispose();
         la_imagen_resultado = null;
 
-        // 4.2. Destruir la escena
+        // 4.2. Destroy the scene
         el_visualizador = null;
         la_escena.dispose();
         la_escena = null;
 
-        // 4.3. Sugerir al recolector de basura de Java que libere la memoria
+        // 4.3. Suggest the garbage collector of Java to free the memory
         System.gc();
     }
 

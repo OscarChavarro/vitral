@@ -226,7 +226,7 @@ class ParametricCurveTest
         expectPoint(polyline.get(size - 1), 4, 4);
     }
 
-    /// The first segment after a break used to be drawn as a straight line
+    /// The first segment after a break is a curve, not a straight line
     @Test
     void given_aPieceAfterABreak_when_sampling_then_itsFirstSegmentIsCurved()
     {

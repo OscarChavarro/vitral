@@ -18,11 +18,10 @@ import { HiddenLineRenderer } from "vsdk/toolkit/render/hiddenLine/HiddenLineRen
 /**
 Round trip of the `PolyhedralBoundedSolidDescriptor` that carries a solid to
 the workers of `ParallelHiddenLineRenderer` (no Java counterpart: Java threads
-share the solid; required by step 4 of doc/appelParalelizationPlan.md). A
-solid rebuilt from its descriptor, after a structured clone as a worker gets
-it, is the one `PolyhedralBoundedSolidStructuralCopy` makes: the same nodes,
-identifiers, list order and references, the same position bits, and the
-same hidden lines.
+share the solid). A solid rebuilt from its descriptor, after a structured
+clone as a worker gets it, is the one `PolyhedralBoundedSolidStructuralCopy`
+makes: the same nodes, identifiers, list order and references, the same
+position bits, and the same hidden lines.
 */
 
 /** The topology and geometry of a solid, by position of each node in its list */

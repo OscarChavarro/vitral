@@ -11,11 +11,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.offset;
 
 /**
-Reentrancy (Fable5.2Analysis.md Section 8 and pending item 9): a boolean
-that fails in the middle of the pipeline must leave nothing behind that
-changes the next one. The connect stage keeps its working state in the
-connector instance, so an unrelated boolean after a failure gives the same
-answer as on a fresh JVM.
+Reentrancy: a boolean that fails in the middle of the pipeline must leave
+nothing behind that changes the next one. The connect stage keeps its
+working state in the connector instance, so an unrelated boolean after a
+failure gives the same answer as on a fresh JVM.
  */
 class SetOpReentrancyTest
 {
@@ -44,10 +43,7 @@ class SetOpReentrancyTest
     /**
     CROSS_PAIR A - B: the two pieces left of A touch along an edge, so the
     result is rejected as non-manifold, by decision, after generate,
-    classify, connect and finish have all run. (This test used three
-    defects in turn as its failing boolean, a rotated non-convex pair, one
-    with coplanar bottoms and one inside the tolerance band; plan-stage11
-    fixed each of them. A rejection by decision does not go away.)
+    classify, connect and finish have all run.
     */
     private static void failingBoolean()
     {

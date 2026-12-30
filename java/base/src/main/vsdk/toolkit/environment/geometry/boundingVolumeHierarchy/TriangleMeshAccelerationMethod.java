@@ -27,8 +27,8 @@ public enum TriangleMeshAccelerationMethod {
     /**
     Binary bounding volume hierarchy built top-down with the binned surface
     area heuristic of [WALD2007].3 (`BinnedSahTriangleHierarchy`), the same
-    build and traversal of `VulkanBvhBuilder` and
-    `computeAccelerationStructure.glsl` in the Vulkan 1.4 raytracer.
+    hierarchy that `VulkanComputeAccelerationStructure` uploads and
+    `computeAccelerationStructure.glsl` traverses in the Vulkan 1.4 raytracer.
     */
     WALD2007_BINNED_SAH,
 

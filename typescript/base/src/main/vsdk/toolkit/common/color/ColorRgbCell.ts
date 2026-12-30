@@ -5,9 +5,8 @@ A ColorRgbMutable whose three components are cells of a Float64Array
 column (red, green and blue at offset, offset + 1 and offset + 2): every
 ColorRgbMutable operation on it reads and writes the column, so code written
 for colour objects works unchanged on the flat colour columns of the Galerkin
-element table (step 11 of `doc/typeScriptSharedMemoryAllocationPlan.md`).
-The arithmetic is that of ColorRgbMutable (inherited), on the same doubles:
-a Float64Array cell holds a number exactly.
+element table. The arithmetic is that of ColorRgbMutable (inherited), on the
+same doubles: a Float64Array cell holds a number exactly.
 
 The components are accessors on the prototype (defined below, not as class
 accessors, because TypeScript does not let an accessor override the declared

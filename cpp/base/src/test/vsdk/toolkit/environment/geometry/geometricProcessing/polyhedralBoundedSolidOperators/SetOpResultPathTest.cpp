@@ -8,9 +8,8 @@
 /*
 The result path names which code produced a boolean result: the [MANT1988]
 Ch. 15 pipeline ("normal-pipeline") or the resolution of the "no
-intersections found" case. Tests can then tell one from the other
-(Fable5.2Analysis.md Stage A step 4).
-C++ counterpart of Java's `SetOpResultPathTest`.
+intersections found" case. Tests can then tell one from the
+other. C++ counterpart of Java's `SetOpResultPathTest`.
 */
 namespace {
 
@@ -62,13 +61,11 @@ TEST(SetOpResultPathTest, DisjointBoxesSetOpPathNamesTheNonPipelineAnswer) {
 }
 
 /*
-Two blocks that share part of a face (plan-stage11 Phase E). Until then a
-preflight written for this case answered the intersection and the two
-differences. Now generate and classify run, find no null edge, and the
-"no intersections found" case of [MANT1988] 15.4 answers from the operands
-as they were before generate: the differences are the operands, with their
-own 8 vertices, and the intersection is the shared part of the face as a
-lamina.
+Two blocks that share part of a face. Generate and classify run, find no
+null edge, and the "no intersections found" case of [MANT1988] 15.4
+answers from the operands as they were before generate: the differences
+are the operands, with their own 8 vertices, and the intersection is the
+shared part of the face as a lamina.
 */
 TEST(SetOpResultPathTest, StackedBlocksSetOpGenerateAndClassifyRunAndFindNoIntersection) {
     // 1. Arrange

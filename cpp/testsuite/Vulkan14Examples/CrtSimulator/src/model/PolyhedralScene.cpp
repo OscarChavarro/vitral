@@ -94,9 +94,9 @@ PolyhedralScene::createDefaultScene()
     addSolid(cone.exportToPolyhedralBoundedSolid(14, 1, true),
         Vector3Dd(-1.2, 2.2, 0.0), identity, Vector3Dd(1.0, 1.0, 1.0));
 
-    // In front, apart from the APPE1967 object (which it used to cross) and
-    // from the other solids: the footprints on the ground are at least 0.15
-    // apart, and nothing stands between it and the default camera
+    // In front, apart from the APPE1967 object and from the other solids:
+    // the footprints on the ground are at least 0.15 apart, and nothing
+    // stands between it and the default camera
     Torus torus(0.87, 0.28);
     addSolid(torus.exportToPolyhedralBoundedSolid(18, 8),
         Vector3Dd(3.2, -0.8, 0.28), identity, Vector3Dd(1.0, 1.0, 1.0));

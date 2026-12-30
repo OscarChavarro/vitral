@@ -34,7 +34,7 @@ static void expectPixel(Vector3Dd *actual, const int pixel[2]) {
     delete actual;
 }
 
-// The objects used to be projected smaller than they are seen
+// The objects are projected with the size they are seen
 TEST(WireframeRendererTest, DrawsTheVerticesInTheirPixels) {
     // 1. Arrange
     const int pixels[3][2] = {{40, 60}, {250, 90}, {100, 180}};

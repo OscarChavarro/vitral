@@ -24,17 +24,13 @@ box/box configurations that are NOT part of the fixture corpus.
 
 <p>Every row runs one operation (A u B, A n B, A \ B or B \ A) through the
 public default entry point (strict validation on) and asserts both the
-strict B-Rep postcondition and the exact expected volume. Rows that pass
-today form a regression guard; rows that fail are kept in a disabled
-work-queue test, one row per (configuration, operation).</p>
+strict B-Rep postcondition and the exact expected volume. There is one
+row per (configuration, operation).</p>
 
 <p>Traceability: [MANT1988] Ch. 15 (set operations), Sec. 15.3 (8-way
 boundary classification and "on" reclassification, Eq. 15.3), Sec. 15.6.1
 (vertex/face classification: null edges inserted as an internal loop of the
-pierced face, Fig. 15.6), Sec. 15.8 (result generation). Cases marked
-"hidden defect" were found by the Fable 5.2 kernel analysis
-(doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md, defects B-01
-to B-05) and stay disabled until the production fix lands.</p>
+pierced face, Fig. 15.6), Sec. 15.8 (result generation).</p>
  */
 class BooleanVolumeOracleTest
 {
@@ -56,8 +52,8 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-01: the four peg edges pierce the interior of the block's top face, so
-    the section polygon is a ring strictly inside one face ([MANT1988] Fig.
+    The four peg edges pierce the interior of the block's top face, so the
+    section polygon is a ring strictly inside one face ([MANT1988] Fig.
     15.6).
     */
     private static OrientedBox[] pegEndingInsideBlock()
@@ -67,7 +63,7 @@ class BooleanVolumeOracleTest
             new OrientedBox(0.5, 0.5, 1.5, translation(0.1, 0.2, 1.0)) };
     }
 
-    /** B-01 with two interior rings (entry and exit faces), peg rotated. */
+    /** Two interior rings (entry and exit faces), peg rotated. */
     private static OrientedBox[] pegThroughBlock()
     {
         return new OrientedBox[] {
@@ -78,10 +74,9 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-01 with a triangular ring: a cube corner pokes through the interior of
-    a slab face (three edges pierce one face). This is the generic case for
-    rotated boxes: about 46% of a random sample of generically rotated box
-    pairs fails because of it.
+    A triangular ring: a cube corner pokes through the interior of a slab
+    face (three edges pierce one face). This is the generic case for rotated
+    boxes.
     */
     private static OrientedBox[] cubeCornerThroughSlabFace()
     {
@@ -93,9 +88,8 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-05 control: top and bottom faces coplanar, both operands axis-aligned.
-    Answered by the Ch. 15 pipeline (the cell-decomposition fallback that
-    used to answer three of the operations was retired).
+    Top and bottom faces coplanar, both operands axis-aligned: the control
+    of the rotated pair below.
     */
     private static OrientedBox[] coplanarAxisAligned()
     {
@@ -105,11 +99,10 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-05 (rigid-motion invariance): coplanarAxisAligned() with one rigid
-    rotation applied to BOTH operands. A boolean must be invariant under a
-    common rigid motion; the pipeline handles both orientations the same
-    way on coplanar overlapping faces
-    ([MANT1988] Figs. 15.1 and 15.5).
+    Rigid-motion invariance: coplanarAxisAligned() with one rigid rotation
+    applied to BOTH operands. A boolean must be invariant under a common
+    rigid motion; the pipeline handles both orientations the same way on
+    coplanar overlapping faces ([MANT1988] Figs. 15.1 and 15.5).
     */
     private static OrientedBox[] coplanarRigidlyRotated()
     {
@@ -121,10 +114,8 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-02: coplanar top and bottom faces, B rotated 30 degrees about z, so
-    edges of the coplanar faces cross each other properly. Today A\B
-    silently returns A unchanged (wrong volume, strict-valid) and A n B dies
-    with a fatal IndexOutOfBounds in the finisher.
+    Coplanar top and bottom faces, B rotated 30 degrees about z, so edges of
+    the coplanar faces cross each other properly.
     */
     private static OrientedBox[] coplanarWithCrossingEdges()
     {
@@ -135,11 +126,9 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-02 (containment with tangent faces): B is inside A except that its top
-    and bottom faces lie on A's. Classify finds the 8 vertex/face contacts
-    but emits no null edge; the "no intersection after classify" branch then
-    treats the operands as disjoint, so A u B returns both overlapping
-    shells.
+    Containment with tangent faces: B is inside A except that its top and
+    bottom faces lie on A's. The operands are not disjoint although their
+    surfaces only touch.
     */
     private static OrientedBox[] innerBoxWithFacesOnOuterFaces()
     {
@@ -150,11 +139,11 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-03: B is a cube rotated 45 degrees whose vertical diagonal plane
+    B is a cube rotated 45 degrees whose vertical diagonal plane
     coincides with A's face x = 1, so two edges of B lie IN that face and
-    half of B sticks out. A preflight used to take B for contained in A:
-    A u B returned A, A n B returned B, B \ A returned the empty solid.
-    Those three pass strict validation, so the wrong answer was silent.
+    half of B sticks out: B is not contained in A, although no vertex of
+    B in contact says so. A wrong answer here would pass strict
+    validation; only the volume tells.
     */
     private static OrientedBox[] diamondStraddlingFace()
     {
@@ -165,9 +154,8 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-04: two unit cubes sharing one full face. The regularized union is a
-    single 1 x 1 x 2 box; a preflight used to return the two unglued shells
-    instead, which the default strict postcondition rejected.
+    Two unit cubes sharing one full face. The regularized union is a single
+    glued 1 x 1 x 2 box.
     */
     private static OrientedBox[] cubesSharingAFace()
     {
@@ -177,10 +165,10 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    B-04: two boxes touching along an edge segment only. [MANT1988] Sec.
-    15.2 criterion 3' would admit the two-shell pseudomanifold union; the
-    kernel rejects it by design as non-manifold (decision 2026-11-16). The
-    other three operations are manifold and checked against the oracle.
+    Two boxes touching along an edge segment only. [MANT1988] Sec. 15.2
+    criterion 3' would admit the two-shell pseudomanifold union; the
+    kernel rejects it by design as non-manifold. The other three
+    operations are manifold and checked against the oracle.
     */
     private static OrientedBox[] boxesTouchingAlongAnEdge()
     {
@@ -189,14 +177,14 @@ class BooleanVolumeOracleTest
             new OrientedBox(2, 2, 2, translation(-1.0, 2.0, 2.0)) };
     }
 
-    // -- Operations that match the oracle today (regression guard) ---------
+    // -- Operations checked against the oracle ---------
 
     static Stream<Arguments> operationsThatMatchTheOracleToday()
     {
         return Stream.of(
             operations("corner-in-corner", cornerInCorner(),
                 UNION, INTERSECTION, A_MINUS_B, B_MINUS_A),
-            // B-01 fixed 2026-11-16: all four operations.
+            // Section rings strictly inside a face: all four operations.
             operations("peg-ending-inside-block", pegEndingInsideBlock(),
                 UNION, INTERSECTION, A_MINUS_B, B_MINUS_A),
             operations("peg-through-block", pegThroughBlock(),
@@ -206,8 +194,7 @@ class BooleanVolumeOracleTest
                 UNION, INTERSECTION, A_MINUS_B, B_MINUS_A),
             operations("coplanar-axis-aligned", coplanarAxisAligned(),
                 UNION, INTERSECTION, A_MINUS_B, B_MINUS_A),
-            // Stage D (2026-11-16): vertex/face neighbourhood fix, witness
-            // containment and face-contact union.
+            // Coplanar faces, containment and unions in face contact.
             operations("coplanar-rigidly-rotated", coplanarRigidlyRotated(),
                 UNION, INTERSECTION, A_MINUS_B, B_MINUS_A),
             operations("coplanar-with-crossing-edges",
@@ -235,7 +222,7 @@ class BooleanVolumeOracleTest
         assertBooleanMatchesOracle(a, b, op);
     }
 
-    // -- Non-manifold results are rejected (B-04) -------------------------
+    // -- Non-manifold results are rejected -------------------------
 
     /**
     The union of two solids that share only an edge (or a vertex) is two
@@ -263,11 +250,10 @@ class BooleanVolumeOracleTest
     }
 
     /**
-    Contract C-01 (fixed in Stage F): setOp no longer consumes its operands.
-    The book's algorithm does ([MANT1988] Sec. 15.8: "the parts of A and B
-    not required in the final result will remain in the original solids");
-    setOp now runs on structural copies, and the consuming form is
-    setOpDestructive.
+    setOp does not consume its operands. The book's algorithm does
+    ([MANT1988] Sec. 15.8: "the parts of A and B not required in the final
+    result will remain in the original solids"); setOp runs on
+    structural copies, and the consuming form is setOpDestructive.
     */
     @Test
     void given_operands_when_setOp_then_operandsAreStillTheSameValidSolids()

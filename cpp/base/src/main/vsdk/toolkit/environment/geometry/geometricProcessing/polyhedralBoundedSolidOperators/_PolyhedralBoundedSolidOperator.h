@@ -92,7 +92,7 @@ private:
     The outer loop of a face as `_RingSideTest` needs it: its vertices in
     order and the coordinate dropped to project it. Built once per face, so
     that testing many rings against the same division walks the loop and
-    computes the plane once (performance.md P-04). The answers are those of
+    computes the plane once. The answers are those of
     `outerLoopParityContains`, and the distance from a point to the outer
     loop (3D segments).
     */

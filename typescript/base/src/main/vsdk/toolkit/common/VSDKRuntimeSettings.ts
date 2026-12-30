@@ -1,4 +1,4 @@
-/** Shared fatal-report configuration used by VSDK now and Logger in phase 6. */
+/** Shared fatal-report configuration used by VSDK and Logger. */
 let withSystemExit = true;
 let withFatalExceptions = true;
 

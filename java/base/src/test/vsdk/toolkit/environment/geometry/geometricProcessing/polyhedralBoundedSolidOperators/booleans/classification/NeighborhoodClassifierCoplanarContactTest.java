@@ -34,9 +34,6 @@ class NeighborhoodClassifierCoplanarContactTest
         // 1. Arrange
         // Two unit cubes sharing a whole face. The regularised union is one
         // 2 x 1 x 1 box glued along the AonB- faces ([MANT1988] Eq. 15.2).
-        // Until Stage D (Fable5.2Analysis.md B-04) the touching-only
-        // preflight returned the two shells (Euler 4), which strict
-        // validation rejects; this test used to assert that.
         PolyhedralBoundedSolid[] pair =
             PolyhedralBoundedSolidTestFixtures.createTouchingBoxPair();
 

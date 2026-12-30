@@ -17,7 +17,7 @@ bool _TopologicalIntegrityStrategy::validate(PolyhedralBoundedSolid* solidRef,
     (void)numericContext;
     // Validation only reads. A dangling pointer left by an operator is
     // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
-    // request (plan-stage11 Phase C).
+    // request.
     java::String localMsg;
     bool backPointersOk = _PolyhedralBoundedSolidTopologicalValidator
         ::validateBackPointers(solidRef, msgRef != 0 ? msgRef : &localMsg);

@@ -128,7 +128,7 @@ class CameraClippingTest
         assertThat(line.accepted()).isFalse();
     }
 
-    /// The transformation used to be the one previous to the changes
+    /// The transformation is the one of the camera after the changes
     @Test
     void given_aChangedCamera_when_clippingWithTheCanonicVolume_then_itUsesTheChanges()
     {

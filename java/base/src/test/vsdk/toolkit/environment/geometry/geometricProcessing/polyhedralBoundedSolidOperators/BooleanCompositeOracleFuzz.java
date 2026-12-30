@@ -15,8 +15,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 
 /**
 Seeded fuzz of booleans on non-convex operands and on chains of booleans,
-checked against {@link CompositeShapeOracle} (Fable5.2Analysis.md Section 8,
-"further tests worth writing"):
+checked against {@link CompositeShapeOracle}:
 
 <ul>
 <li>non-convex operands (L, U, stepped block, frame with a through hole),

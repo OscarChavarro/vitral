@@ -38,8 +38,8 @@ const buildGroupOfSixtyMeshes = (prepareMeshes: boolean): TriangleMeshGroup => {
 };
 
 describe("RayHitTest", () => {
-    // The identity of a hit (P1 of the shared memory plan): the hit carries its
-    // triangle, so two queries over one mesh never see each other's result.
+    // The identity of a hit: the hit carries its triangle, so two queries
+    // over one mesh never see each other's result.
     it("CarriesTheHitPrimitive", () => {
         // 1. Arrange
         const mesh = new TriangleMesh();
@@ -93,10 +93,10 @@ describe("RayHitTest", () => {
         expect(firstHit.getTriangleIndex()).toBe(-1);
     });
 
-    // P1b of the shared memory plan: with the primitive of the first-hit query
-    // in the RayHit, doExtraInformation tests only that triangle of that mesh
-    // and gives the data of the full search, bit for bit; a primitive it can
-    // not use (out of range) makes it search again.
+    // With the primitive of the first-hit query in the RayHit,
+    // doExtraInformation tests only that triangle of that mesh and gives the
+    // data of the full search, bit for bit; a primitive it can not use (out
+    // of range) makes it search again.
     it("KnownPrimitiveGivesTheSameSurfaceData", () => {
         // 1. Arrange
         const group = buildGroupOfSixtyMeshes(true);

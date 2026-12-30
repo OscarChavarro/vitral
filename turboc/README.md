@@ -590,138 +590,13 @@ cmake -DWITH_JPEG=ON -DWITH_PNG=ON -DVITRAL_BUILD_TESTS=ON ..
 
 ## Requirements
 
-The C++ port requires the following dependencies:
+A C++ compiler of 1992 or later and either CMake 2.4.6 or GNU make. Optional
+libraries: libpng, libjpeg, FreeType, OpenGL with GLU and GLUT, Xt with Motif or
+Athena. On a current Debian or Ubuntu they are the packages of
+[doc/install.md](../doc/install.md#c). Reading an image of a format that was left
+out prints which option to recompile with.
 
-### Core Requirements
-
-- **C++ compiler** compatible with the port's legacy language subset
-- **CMake** 2.4.6 or higher (Ubuntu 7.04), or GNU make alone (Debian 1.1)
-
-### Optional: Image Format Support
-
-To build with JPEG and PNG image support, install the corresponding development libraries:
-
-#### Linux (Debian/Ubuntu)
-
-**PNG Support:**
-
-```bash
-sudo apt-get update
-sudo apt-get install libpng-dev
-```
-
-**JPEG Support:**
-
-```bash
-sudo apt-get update
-sudo apt-get install libjpeg-dev
-```
-
-**Both (recommended):**
-
-```bash
-sudo apt-get update
-sudo apt-get install libpng-dev libjpeg-dev
-```
-
-#### macOS (using Homebrew)
-
-**PNG Support:**
-
-```bash
-brew install libpng
-```
-
-**JPEG Support:**
-
-```bash
-brew install libjpeg
-```
-
-**Both (recommended):**
-
-```bash
-brew install libpng libjpeg
-```
-
-#### Verification
-
-After installation, verify the libraries are available:
-
-**Linux:**
-
-```bash
-pkg-config --cflags --libs libpng
-pkg-config --cflags --libs libjpeg
-```
-
-**macOS:**
-
-```bash
-ls /usr/local/opt/libpng/include
-ls /usr/local/opt/libjpeg/include
-```
-
-### Optional: OpenGL Rendering
-
-To build with OpenGL support:
-
-#### Linux (Debian/Ubuntu)
-
-```bash
-sudo apt-get install libglfw3-dev libglu1-mesa-dev freeglut3-dev
-```
-
-#### macOS
-
-```bash
-brew install glfw3
-```
-
-### Optional: GTK 4 frontend
-
-The native GTK 4 frontend (`vitral_gtk4`) and the GTK variant of
-`SceneEditorApplication` use GTK development headers and `pkg-config`.
-On Ubuntu 22.04, install the available GTK 4.6 development package with:
-
-```bash
-sudo apt-get update
-sudo apt-get install libgtk-4-dev pkg-config
-```
-
-The current GTK target supports GTK 4.6 or newer.  Newer GTK APIs must remain
-behind version checks so the Ubuntu 22.04 baseline (GTK 4.6.9) keeps working.
-
-### Optional: OpenCV and OCCT
-
-Some testsuite tools use native libraries outside the core toolkit:
-
-- **OpenCV** is used by `TangibleInterfaceMarkersDetectorServer` for camera
-  capture, calibration, image processing, and preview.  It is optional; CMake
-  skips that tool when OpenCV is absent.
-- **Open CASCADE Technology (OCCT)** is used by the optional
-  `booleanSetOperator` API test for CAD/B-Rep boolean-operation comparison.
-  It is not a core dependency.
-
-For Ubuntu/Debian systems, OpenCV can be installed with:
-
-```bash
-sudo apt-get install libopencv-dev
-```
-
-Ubuntu packages OCCT by component; the following development packages provide
-the usual foundation, modeling and data-exchange modules:
-
-```bash
-sudo apt-get install libocct-foundation-dev libocct-modeling-data-dev \
-  libocct-modeling-algorithms-dev libocct-data-exchange-dev
-```
-
-The OCCT comparison target also accepts a self-built OCCT installation through
-`-DOCCT_ROOT=/path/to/occt` (or the `OCCT_ROOT` environment variable), which
-is the recommended route when its CMake package configuration is needed.
-
-### Optional: Xt GUI with Motif or Athena (Linux only)
+### Xt GUI with Motif or Athena (Linux only)
 
 The `xt` module (`vitral_xt`) is the Xt layer of the toolkit, the C++
 counterpart of the Java `awt` module: the options of the window system and the
@@ -752,49 +627,85 @@ cmake -DVITRAL_XT_WIDGET_SET=xaw ..           # to build with Athena
 The `xt_layers` test (`scripts/checkXtLayers.py`) checks that the Xt layer
 uses neither widget set and that they do not use each other.
 
-## Building with Image Format Support
+## Turbo C++ 3.0 / DOS maintenance notes
 
-Once you have installed the required libraries, build with support enabled:
+The `turboc/` port is built on MS-DOS with Borland Turbo C++ 3.0. It is a
+working legacy target. Keep these rules in mind when changing sources that
+reach it:
 
-```bash
-mkdir build
-cd build
-cmake -DWITH_JPEG=ON -DWITH_PNG=ON ..
-cmake --build .
-```
+- Transform every changed source and header with `turboc/scripts/map_to_83.py`
+  before copying it to DOS. The guest uses mapped 8.3 paths, rewritten includes,
+  and shortened class identifiers.
+- Transferred sources and batch files must use **CRLF**. Verify the generated
+  text and the mounted floppy image before executing a batch file.
+- Do not use class temporaries in conditional (`?:`) expressions. TCC cannot
+  reliably destroy them; use default construction followed by `if` assignment.
+  This affects `String`, `ColorRgb`, `Vector3Dd`, and similar value types.
+- Avoid `new T[count]()` and `for (int i = ...)`. Allocate normally, initialize
+  elements explicitly, and declare loop indices before the loop.
+- Do not name variables or parameters `near`, `far`, `huge`, `pascal`,
+  `cdecl`, `interrupt` or `asm`: they are Turbo C++ keywords.
+- A variable declared in a `for` header belongs to the enclosing block
+  (pre-ISO scoping): two `for (int i ...)` loops in one block, or one and
+  a plain `int i`, are a "Multiple declaration". No declarations inside
+  `if`/`while` conditions either.
+- Do not define a nested class outside its enclosing class
+  (`class Outer::Inner { ... };`): make it a top-level class and name it
+  inside `Outer` with a `typedef`. Legacy compilers (TCC, gcc 2.7.2) do not
+  let a nested class read the private members of its enclosing class: give
+  it what it needs through public members or constructor parameters.
+- Vitral does not use `friend` declarations (in any port).
+- No `static` function templates, and no template functions whose
+  parameter must be deduced through another template (`List<T*>&`): use
+  overloads, generated with a macro when there are several types.
+- Overloads that take a derived pointer and `const void*` are ambiguous in
+  TCC (it ranks both conversions equally); use an ellipsis fallback.
+- In the definition of a static array member, qualify the constants of its
+  bound (`Class::SIZE`, not `SIZE`).
+- No loops in an `inline` constructor defined outside its class
+  (`inline A::A(...) { for (...) ... }` in a header): TCC reports
+  "Expression syntax". Define such a constructor in the `.cpp`
+  (constructors with loops written inside the class body compile).
+- No function template deduction from a pointer argument through
+  `const T &`: add a non-template overload (i.e. `hashMapKey(const void*)`).
+- Run `turboc/scripts/checkTurboCpp.py` before a transfer: it finds most
+  of these constructs on the host.
+- TCC rejects `delete` on const-qualified pointers. Keep a non-const local
+  pointer when an owned `const T*` must be released.
+- Its nested-class access rules are stricter: qualify calls to outer static
+  members.
+- With `VITRAL_WITHOUT_PTHREADS`, provide a synchronous path for code that
+  otherwise creates `Future`, `FutureTask`, or `ExecutorService` objects.
+- TCC response files need one option per line. Batch builds should print a
+  compact `Compiling <source>` line, redirect successful output to a log, and
+  print the log only after an error.
+- DOS release batches use `-O1 -d -v- -vi-`: optimize for size, merge
+  duplicate strings, explicitly omit debug records, and do not expand inline
+  functions (`-vi-` after `-v-`, which enables expansion again; without it
+  the code is some 15% larger, and a TLINK image must fit in 1 MB). Debug the
+  corresponding source on a modern platform instead.
+- The generated `BASE.BAT` compiles the objects and `BASELINK.BAT` archives
+  them into `BUILD\BASE.LIB`. Run the latter separately when investigating a
+  Turbo Librarian failure; it does not need to recompile the base library.
 
-### Without Optional Dependencies
+When a DOS error repeats, inspect the actual guest copy of the source before
+changing the host version again.
 
-If you want to build the core library without image format support, simply use:
+### DOS runtime memory direction
 
-```bash
-mkdir build
-cd build
-cmake ..
-cmake --build .
-```
+For future DOS applications, prefer **XMS** as the backing store for code
+overlays and large, pageable assets.  Keep a deliberately small conventional
+memory core: application state needed at all times, the event loop, and the
+active overlay buffer.  Turbo C++'s overlay manager can swap inactive code
+segments through XMS; it does not make XMS directly executable.  Load file
+I/O or rendering functionality only for the operation that needs it, and page
+large images, meshes, and other assets rather than retaining them in the
+conventional-memory model.
 
-The build will succeed but JPEG and PNG image loading will display an error message at runtime suggesting which option to recompile with.
-
-## Runtime Behavior
-
-### Missing Library Warning
-
-If you attempt to load a JPEG or PNG image without having compiled that support, the program will print a message like:
-
-```
-ERROR: ImagePersistence: JPEG support not compiled in.
-       Recompile with -DWITH_JPEG=ON to enable JPEG support.
-```
-
-or
-
-```
-ERROR: ImagePersistence: PNG support not compiled in.
-       Recompile with -DWITH_PNG=ON to enable PNG support.
-```
-
-This allows you to defer building optional dependencies until needed.
+Splitting the base into thematic static libraries is still useful for build
+and linker memory pressure, but static libraries are selected at link time.
+It does not by itself make a DOS executable dynamically unloadable; that
+requires overlay-aware module boundaries or an explicit runtime loader.
 
 ## Legacy C++98 Build (turboc port)
 
@@ -1018,8 +929,8 @@ cpp port:
 `environment/scene/PreparedScene`, `SceneRayQuery` and `PreparedSimpleScene`,
 the face table `environment/geometry/element/PlanarFaceTable`, the CSG code
 `environment/scene/csg/CsgMembershipCode` and `render/sampling` are the cpp
-port's (see `doc/genericRaytracerPlan.md`), with the same order of tests,
-tolerances and results. Accepted deviations from the cpp port:
+port's (see `doc/agents/genericRaytracerPlan.md`), with the same order of
+tests, tolerances and results. Accepted deviations from the cpp port:
 
 - The queries of the cpp port are member templates on the class of the exact
   test. Here they take abstract classes: `PrimitiveRayTest` (a virtual call per
@@ -1108,7 +1019,7 @@ Changes from the OpenGL 4 versions:
 `MD2Example` is the OpenGL 1 port of the Java `Jogl4Examples/MD2Example`: a
 reusable `Md2AssetViewer` (a `GuiViewerController`, without a window) and a
 thin GLUT host, `Md2MeshExample`, with the options of
-`doc/modularVisualizerPluginsPlan.md`:
+`doc/agents/modularVisualizerPluginsPlan.md`:
 
 ```bash
 testsuite/OpenGL1Examples/MD2Example/run.sh [--events FILE] [--commands FILE] \
@@ -1189,7 +1100,7 @@ display.
 
 - [Main README](../README.md)
 - [Portability and test environment](../doc/portability.md)
-- [Known bugs and technical debt](../doc/BUGS.txt)
+- [Known bugs and technical debt](../doc/knownBugs.md)
 - [C++ port](../cpp/README.md)
 
 ## Contributing

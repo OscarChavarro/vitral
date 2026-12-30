@@ -1,61 +1,46 @@
-Cosas ejecutadas o en proceso:
-  - A partir del codigo original publicado en MIT, hacer que el 
-    raytracer corra.  Para eso toca desactivar el codigo de TriangleMesh y
-    Triangle, porque no esta implementado, y hacer una pagina .html que
-    invoque el applet en "RayTraceApplet.java".
-    (Todo esto se hizo en un tiempo indeterminado, pero presumiblemente
-    corto) --- 2 horas?
-  - Construyendo Makefile y dando forma basica al proyecto (untabify,
-    make docs, renombramiento basico de clases, ubicacion en paquetes y
-    eliminacion de metodos no usados en VECTOR): 2h15min
-  - Arreglando warning de deprecation en APLICACION: 40min
-  - Estudiando la estructura del programa: creada la clase CAMARA,
-    entendido a fondo el modulo principal APLICACION 1h20min
+Work log of the raytracer of ./codigo_imprimible.txt (see readme.txt):
 
-Diciembre 29 de 2003:
-  - Retomado el raytracer en etapa 2
+  - From the original code published by MIT, make the raytracer run. The code of
+    TriangleMesh and Triangle is left out, because it is not implemented, and an
+    .html page calls the applet of "RayTraceApplet.java": 2 hours?
+  - Makefile and basic shape of the project (untabify, make docs, basic names of
+    classes, packages and removal of the methods of VECTOR that are not used):
+    2h15min
+  - Deprecation warning in APLICACION: 40min
+  - Study of the structure of the program: class CAMARA, and the main module
+    APLICACION: 1h20min
 
-Enero 11 de 2004 (3h 20min):
-  - Creando y probando una clase IMAGEN propia, con algoritmo de prueba,
-    putpixel/getpixel/init y exportar_ppm: 50min
-  - Integrando el raytracer al modo imagen: 60 min
-  - Cambios leves y graduales a la estructura para acercar el disenno mas
-    a AQUYNZA (pero sin cambos funcionales de fondo), documentacion: 
-    1h30min
+December 29, 2003:
+  - Back to the raytracer, in stage 2
 
-Enero 12 de 2004 (4h 10min):
-  - Cambiar el uso de java.awt.Color por COLOR: 1h
-  - Re-estructurando el RAYTRACER para seguir un macroalgoritmo de control
-    AQUYNZA: 1h50 
-  - Construyendo modelo UML (ingenieria reversa)
-    . primera version: 30min
-  - A partir de la primera version del diagrama UML se decidio implementar
-    una clase UNIVERSO: 30min
-  - Construyendo modelo UML (ingenieria reversa)
-    . segunda version: 20min
+January 11, 2004 (3h 20min):
+  - Class IMAGEN, with a test algorithm, putpixel/getpixel/init and
+    exportar_ppm: 50min
+  - Raytracer in image mode: 60 min
+  - Small and gradual changes of the structure, to bring the design nearer to
+    AQUYNZA (without functional changes), and documentation: 1h30min
 
-Enero 23 de 2004:
-  - Escribiendo el articulo: 3h
+January 12, 2004 (4h 10min):
+  - COLOR in place of java.awt.Color: 1h
+  - RAYTRACER structured after a control algorithm of AQUYNZA: 1h50
+  - UML model (reverse engineering)
+    . first version: 30min
+  - Class UNIVERSO, after the first version of the UML diagram: 30min
+  - UML model (reverse engineering)
+    . second version: 20min
 
-Enero 25 de 2004:
-  - Escribiendo el articulo: 4h
+January 23, 2004:
+  - Writing of the article: 3h
 
-Cosas pendientes:
-  * Mover MATERIAL::ejecutar_modelo_de_iluminacion a RAYTRACER_* ... por
-    ahora es mejor dejar las cosas 100% al estilo AQUYNZA.
+January 25, 2004:
+  - Writing of the article: 4h
 
-  - Aclarar en el documento que "el raytracing es un algoritmo que recibe un 
-    UNIVERSO o escena y retornna una IMAGEN..."
+Ideas:
+  - Say in the document that "raytracing is an algorithm that takes a UNIVERSO
+    or scene and gives back an IMAGEN..."
 
-  - Tener dos versiones: una con todo de tipo float (original de MIT) y 
-    otra con todo double (a la AQUYNZA), y hacer comparaciones de desempenno.
+  - Have two versions, one with float everywhere (as MIT) and another with
+    double (as AQUYNZA), and compare their performance.
 
-  - "Hacer la tarea" que dejaron en MIT, implementando las 
-    operaciones faltantes para triangulos. Deben funcionar los ejemplos
-    "test" y "cow".
-
-  - Reimplementar el mismo raytracer (igualito a lo que haya en 
-    la java) en C++. OJO: La idea es NO usar AQUYNZA C++, sino hacer
-    codigo C++ desde 0's, y que quede igual al codigo java de la etapa 2.
-
-  - Annadir a IMAGEN_RGB, un metodo exportar_swing o exportar_awt que la pinte
+  - "Do the homework" of MIT: the missing operations of the triangles. The
+    examples "test" and "cow" should work.

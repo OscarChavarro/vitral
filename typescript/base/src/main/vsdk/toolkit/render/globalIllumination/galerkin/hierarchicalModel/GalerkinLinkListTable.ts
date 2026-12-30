@@ -44,10 +44,10 @@ export class GalerkinLinkListTableChunk {
 }
 
 /**
-The lists of links of the elements of a Galerkin solve as a table (step 11.1e
-of `doc/typeScriptSharedMemoryAllocationPlan.md`), 1:1 with C++: the list of
-an element number is a sequence of link rows (see GalerkinLinkTable) with
-index based operations, in the order the links were added.
+The lists of links of the elements of a Galerkin solve as a table, 1:1 with
+C++: the list of an element number is a sequence of link rows (see
+GalerkinLinkTable) with index based operations, in the order the links were
+added.
 
 Per element number (chunks of `1 << CHUNK_BITS` rows that never move, as the
 GalerkinElementTable) the columns are `segmentClass` (uint8, NO_SEGMENT when
@@ -232,8 +232,8 @@ export class GalerkinLinkListTable {
         elementChunkRef.getSizeCells()[index] = 0;
     }
 
-    // TypeScript, for the parallel Jacobi workers (step 11.2): the chunks the
-    // owner allocated, given to the attached tables of the workers
+    // TypeScript, for the parallel Jacobi workers: the chunks the owner
+    // allocated, given to the attached tables of the workers
 
     public getNumberOfChunks(): number {
         return this.chunks.length;

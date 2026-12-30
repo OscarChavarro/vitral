@@ -49,17 +49,16 @@ public class Jogl2LightRenderer extends Jogl2Renderer {
 */
         gl.glPushMatrix();
         gl.glLoadIdentity();
-        gl.glLightModelfv(GL2.GL_LIGHT_MODEL_AMBIENT, global_ambient, 0);   // OJO! Esta
-        gl.glLightModelfv(GL2.GL_LIGHT_MODEL_TWO_SIDE, global_twoside, 0);  // cableado!
-        gl.glLightModeli(GL2.GL_LIGHT_MODEL_LOCAL_VIEWER, GL.GL_TRUE); // OJO: ?
+        gl.glLightModelfv(GL2.GL_LIGHT_MODEL_AMBIENT, global_ambient, 0);   // NOTE: this is
+        gl.glLightModelfv(GL2.GL_LIGHT_MODEL_TWO_SIDE, global_twoside, 0);  // hard-coded
+        gl.glLightModeli(GL2.GL_LIGHT_MODEL_LOCAL_VIEWER, GL.GL_TRUE); // To be reviewed
         gl.glEnable(GL2.GL_LIGHTING);  // Is it right to have this here and re-set all the time?
         gl.glEnable(GL2.GL_LIGHT0 + lightNumber);
 
-        // Light no longer carries a per-light ambient/diffuse/specular
-        // triplet (that OpenGL fixed-function-pipeline model was dropped:
-        // it has no physical analogue and every light used to hard-code
-        // black ambient / white diffuse anyway, so only emission ever
-        // varied). Reproduce the same constants here directly.
+        // Light has no per-light ambient/diffuse/specular triplet: that
+        // OpenGL fixed-function-pipeline model has no physical analogue.
+        // Here ambient is black and diffuse white, and only the emission
+        // varies.
         float[] blackAmbient = {0, 0, 0, 1};
         float[] whiteDiffuse = {1, 1, 1, 1};
         gl.glLightfv(GL2.GL_LIGHT0 + lightNumber, GL2.GL_POSITION, lightPosition, 0);

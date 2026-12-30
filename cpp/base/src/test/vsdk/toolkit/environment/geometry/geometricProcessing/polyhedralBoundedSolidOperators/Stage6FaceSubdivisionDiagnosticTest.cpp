@@ -13,17 +13,15 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 /*
-Stage-6 regression net (doc/plan-csg-boolean-fix-stage6.md): moons 23/28/33/38
-(all at z=9.0, one per quadrant) visually showed spurious face subdivisions on
-bowl faces far away from the moon imprint, caused by the unguarded vertex snap
-in `_PolyhedralBoundedSolidSetIntersector` dragging remote vertices onto
-extended face planes. This test takes an OK moon (21) and the four formerly
-failing moons, with and without the post-process stage (maximizeFaces +
+Checks the locality of the subtraction of a moon: a vertex may be moved onto
+the plane of a face only if it projects into the face. Otherwise subtracting
+the moons 23/28/33/38 (all at z=9.0, one per quadrant) would subdivide bowl
+faces far away from the moon imprint. This test takes the moon 21 and these
+four, with and without the post-process stage (maximizeFaces +
 triangulateNonPlanarFaces), and asserts that no non-planar faces remain, that
 finish() never needs to ear-clip, and that the bowl region antipodal to the
-moon stays identical to the untouched operand.
-C++ counterpart of Java's `Stage6FaceSubdivisionDiagnosticTest`, without the
-listings that it prints.
+moon stays identical to the untouched operand. C++ counterpart of Java's
+`Stage6FaceSubdivisionDiagnosticTest`, without the listings that it prints.
 */
 namespace {
 
@@ -111,9 +109,8 @@ TEST(Stage6FaceSubdivisionDiagnosticTest, diagnose_backRegionVertexDisplacement)
 
     // Assert
     // The bowl region diametrically opposite the moon imprint must be
-    // identical to the untouched bowl operand. Before the stage-6 fix, the
-    // Generate vertex snap moved the bowl vertex antipodal to the moon by
-    // ~2e-5 onto an extended face plane of the moon cylinder.
+    // identical to the untouched bowl operand. No vertex of it may move
+    // onto the extended face planes of the moon cylinder.
     std::vector<std::string> expected = regionVertices(reference.first);
     EXPECT_FALSE(expected.empty());
     EXPECT_EQ(expected, regionVertices(result));

@@ -1,11 +1,10 @@
 import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 
 /**
-A source of discontinuities (doc/discontinuityMeshing.md, "Sources"): the
-union of adjacent coplanar patches of one material and one source level,
-as its boundary loops in space (counter clockwise around the normal for an
-outer loop), with no collinear vertices, so that its vertices and edges are
-the ones that cast discontinuities. Immutable.
+A source of discontinuities: the union of adjacent coplanar patches of one
+material and one source level, as its boundary loops in space (counter
+clockwise around the normal for an outer loop), with no collinear vertices, so
+that its vertices and edges are the ones that cast discontinuities. Immutable.
 */
 export class SourcePolygon {
     private readonly index: number;

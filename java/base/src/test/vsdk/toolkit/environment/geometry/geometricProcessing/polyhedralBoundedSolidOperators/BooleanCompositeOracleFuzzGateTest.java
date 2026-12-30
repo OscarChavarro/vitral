@@ -12,12 +12,12 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSo
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Ratchet gate over the seeded non-convex oracle fuzz (Fable5.2Analysis.md
-Section 8, pending item 2): L, U, stepped and genus-1 operands, rotated,
-scaled to 10^-3 and 10^3, and chains of three operations, checked against
-the exact volume of {@link CompositeShapeOracle}. Every family must keep at
-least its recorded number of correct, strict-valid results. Raise a minimum
-when a fix lands; never lower one.
+Ratchet gate over the seeded non-convex oracle fuzz: L, U, stepped and
+genus-1 operands, rotated, scaled to 10^-3 and 10^3, and chains of three
+operations, checked against the exact volume of {@link
+CompositeShapeOracle}. Every family must keep at least its recorded number
+of correct, strict-valid results. Raise a minimum when more cases are
+answered; never lower one.
 
 <p>The three rotated families replay the same configurations at three
 sizes, so their counts must stay equal: a difference means a tolerance that
@@ -29,18 +29,9 @@ Ch. 15 (set operations).</p>
 class BooleanCompositeOracleFuzzGateTest
 {
     /**
-    Ratchet: raise only. First measurement (2026-11-16), after the
-    scale-aware tolerances and the ring placement of join: the rotated
-    families 47 of 72, the chains 23 of 36 and the coplanar bottoms 46 of
-    72. In general position a non-manifold rejection counts as a failure.
-    After plan-stage11 Phase F (connect joins curve neighbours only; lmekr
-    keeps the outer loop first; finish keeps whole shells): rotated 65,
-    chains 31, coplanar bottoms 50, and the 72 axis-aligned ones are
-    answered, none rejected. No family returns a wrong volume any more,
-    and that is now a condition of its own: see the test. With rings
-    redistributed on both solids for every operation: rotated 72 of 72 at
-    the three scales, chains 36 of 36, coplanar bottoms 54; 72 once
-    contact nodes are removed before connect. Every family is complete.
+    Ratchet: raise only. In general position a non-manifold rejection
+    counts as a failure, and a wrong volume fails the test whatever the
+    ratchet says. Every family is complete.
     */
     private static final Map<Family, Integer> MINIMUM_OK = new EnumMap<>(
         Family.class);

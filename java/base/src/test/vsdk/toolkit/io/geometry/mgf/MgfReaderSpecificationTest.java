@@ -18,7 +18,7 @@ defines, also what RenderPark's scenes, where the reader comes from, do not
 use: prism, cct, cspec, cmix, td, ts, ir, sides, ies, the vertex and
 material templates, xf -mx/-mz/-i, includes and the face rules. Each test
 checks the rule of one entity page, not the reader's exact numbers:
-RenderPark's trace gate (rpkCpp doc/mgfPlan.md) pins those.
+the trace gate of RenderPark pins those.
 */
 class MgfReaderSpecificationTest
 {
@@ -840,8 +840,8 @@ class MgfReaderSpecificationTest
 
     // ed: "using the current color to determine the spectral characteristics".
     // By default the lumens become watts through the efficacy of the color (the
-    // "ed" page, owner decision D6); with the option off, through the white
-    // efficacy of the color space
+    // "ed" page); with the option off, through the white efficacy of the
+    // color space
     @Test
     void emittanceByColorEfficacyOption()
     {

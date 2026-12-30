@@ -150,7 +150,7 @@ TEST(SetOpConnectRingInvariantTest, given_nonCoplanarFuzzFamilies_when_setOp_the
             (BooleanOracleFuzz::Family)familyIndex;
         if ( family == BooleanOracleFuzz::INTEGER_GRID ||
              family == BooleanOracleFuzz::COPLANAR_TOP_BOTTOM_ROTATED_45 ) {
-            // Coplanar contacts: Stage D (defects B-02, B-05).
+            // Coplanar contacts.
             continue;
         }
         ArrayList<BooleanOracleFuzz::BoxPair> pairs =

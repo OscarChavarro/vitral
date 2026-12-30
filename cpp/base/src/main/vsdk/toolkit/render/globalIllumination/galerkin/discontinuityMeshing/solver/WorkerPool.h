@@ -9,13 +9,12 @@
 
 /**
 The threads of the parallel phases, created once and kept until the pool is
-destroyed (doc/discontinuityMeshing.md, decision 15). A thread per worker
-per phase made a solve of the cube create 26 thousand threads, and every
-thread start and exit flushes the TLBs of the other processors (tens of
-thousands of shootdown interrupts). Here run hands a task to the workers,
-worker 0 being the calling thread, and returns when every worker has
-finished it. The tasks are dispatched by a generation number under one
-lock, so a spurious wake-up does nothing.
+destroyed. A thread per worker per phase would mean thousands of threads in a
+small solve, and every thread start and exit flushes the TLBs of the other
+processors (tens of thousands of shootdown interrupts). Here run hands a task
+to the workers, worker 0 being the calling thread, and returns when every
+worker has finished it. The tasks are dispatched by a generation number under
+one lock, so a spurious wake-up does nothing.
 */
 class WorkerPool {
   public:

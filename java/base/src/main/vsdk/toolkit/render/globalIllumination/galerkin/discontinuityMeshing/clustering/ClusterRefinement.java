@@ -95,10 +95,10 @@ public final class ClusterRefinement {
     clustering ([SILL1995a]): structural splits first (overlapping endpoints),
     then the error estimate decides. A sampled transport of zero gives a zero
     estimate, and the link is kept: the sampled extrema are an estimate, not a
-    mathematical bound (doc/discontinuityMeshing.md, decision 14). When the
-    estimate is too large and the receiver holds discontinuities relevant to the
-    source, the endpoints are split towards triangles, so that the triangle
-    links can use the shadow regions and the discontinuity split
+    mathematical bound. When the estimate is too large and the receiver holds
+    discontinuities relevant to the source, the endpoints are split towards
+    triangles, so that the triangle links can use the shadow regions and the
+    discontinuity split
     */
     public static Decision decide(ClusterPair pair, ClusterTransport transport,
         double minimumArea, double thresholdNumerator) {

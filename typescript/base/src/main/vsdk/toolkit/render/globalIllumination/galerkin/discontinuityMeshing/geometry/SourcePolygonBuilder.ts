@@ -3,23 +3,22 @@ import type { PatchMesh } from "../hierarchy/PatchMesh.js";
 import { SourcePolygon } from "./SourcePolygon.js";
 
 /**
-Merges the patches that have a source level into source polygons
-(doc/discontinuityMeshing.md, "Sources"): patches of the same level and
-material, coplanar, and connected through shared edges form one polygon.
-Its boundary is found by cancelling the edges that two members share in
-opposite directions and chaining the rest into loops; the collinear
-vertices are removed. When the edges do not chain (a non-conforming
-mesh), every member becomes a polygon of its own. Works in patch order, so
-the result does not depend on the threads.
+Merges the patches that have a source level into source polygons: patches of
+the same level and material, coplanar, and connected through shared edges form
+one polygon. Its boundary is found by cancelling the edges that two members
+share in opposite directions and chaining the rest into loops; the collinear
+vertices are removed. When the edges do not chain (a non-conforming mesh),
+every member becomes a polygon of its own. Works in patch order, so the result
+does not depend on the threads.
 
-Luminaires (decision 15): the emitters (level 1) of one material that
-touch each other, through a shared vertex, form a luminaire. A luminaire
-made of more than MAXIMUM_POLYGONS_PER_LUMINAIRE source polygons is a
-tessellated curved emitter (a sphere, a cylinder): the edges of its facets
-are not discontinuities of the true source, and locating the events of its
-hundreds of facets would multiply the location work by their number. Its
-patches get no source polygon: they cast no discontinuities and their links
-are classified by shadow rays. Stateless.
+Luminaires: the emitters (level 1) of one material that touch each other,
+through a shared vertex, form a luminaire. A luminaire made of more than
+MAXIMUM_POLYGONS_PER_LUMINAIRE source polygons is a tessellated curved emitter
+(a sphere, a cylinder): the edges of its facets are not discontinuities of the
+true source, and locating the events of its hundreds of facets would multiply
+the location work by their number. Its patches get no source polygon: they
+cast no discontinuities and their links are classified by shadow rays.
+Stateless.
 */
 export class SourcePolygonBuilder {
     private static readonly RELATIVE_TOLERANCE = 1.0e-6;

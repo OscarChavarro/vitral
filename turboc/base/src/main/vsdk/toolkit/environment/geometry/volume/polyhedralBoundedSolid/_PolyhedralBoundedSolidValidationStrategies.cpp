@@ -18,7 +18,7 @@ BOOLEAN _TopologicalIntegrityStrategy::validate(PolyhedralBoundedSolid* solidRef
     (void)numericContext;
     // Validation only reads. A dangling pointer left by an operator is
     // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
-    // request (plan-stage11 Phase C).
+    // request.
     BOOLEAN backPointersOk = _PolyhedralBoundedSolidTopologicalValidator
         ::validateBackPointers(solidRef, msgRef);
     if ( !_PolyhedralBoundedSolidTopologicalValidator

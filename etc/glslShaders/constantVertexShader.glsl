@@ -1,7 +1,7 @@
 //===========================================================================
 //= This vertex shader follows the parameters indicated in the VitralSDK    =
 //= shader programming guidelines, as documented in the file                =
-//= ./doc/shaderStandards.txt inside the main VitralSDK distribution        =
+//= ./doc/shaderStandards.md inside the main VitralSDK distribution         =
 //= directory.  Please refer to that file to get a clear understanding of   =
 //= variable names and common programming patterns used.                    =
 //= Note that any variable name change could make the shader incompatible   =

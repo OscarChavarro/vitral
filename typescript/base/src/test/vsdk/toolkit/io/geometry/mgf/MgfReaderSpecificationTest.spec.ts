@@ -6,7 +6,7 @@
 // use: prism, cct, cspec, cmix, td, ts, ir, sides, ies, the vertex and
 // material templates, xf -mx/-mz/-i, includes and the face rules. Each test
 // checks the rule of one entity page, not the reader's exact numbers:
-// RenderPark's trace gate (rpkCpp doc/mgfPlan.md) pins those.
+// the trace gate of RenderPark pins those.
 import { describe, expect, it } from "vitest";
 import { Cie } from "vsdk/toolkit/common/color/Cie.js";
 import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
@@ -753,8 +753,8 @@ describe("MgfReaderSpecificationTest", () => {
 
     // ed: "using the current color to determine the spectral characteristics".
     // By default the lumens become watts through the efficacy of the color (the
-    // "ed" page, owner decision D6); with the option off, through the white
-    // efficacy of the color space
+    // "ed" page); with the option off, through the white efficacy of the
+    // color space
     it("emittanceByColorEfficacyOption", () => {
         const scene = read(TRIANGLE + "c green =\n cxy .3 .6\n" + "m lamp =\n c green\n ed 100\nf a b c\n");
         expect(scene.materials.length).toBe(1);

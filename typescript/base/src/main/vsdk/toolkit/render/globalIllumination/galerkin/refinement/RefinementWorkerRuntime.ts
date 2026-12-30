@@ -17,9 +17,8 @@ called by the worker module of the application: it joins the threads of the
 main one and serves the refinement phase of every iteration, over the
 Galerkin state it makes from the input of the first table layout
 (RefinementWorkerInput) and the visibility query the host's restorer makes,
-until the program ends. It runs nothing else of the program (step 10 of
-`doc/typeScriptSharedMemoryAllocationPlan.md`). TypeScript adaptation, without
-C++ counterpart.
+until the program ends. It runs nothing else of the program. TypeScript
+adaptation, without C++ counterpart.
 */
 export class RefinementWorkerRuntime {
     private constructor() {}

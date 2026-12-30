@@ -14,8 +14,7 @@ Explicit repairs of a solid. Validation
 anything here. A caller that wants a structure repaired asks for it and
 gets a report of what changed.
 
-Before plan-stage11 Phase C the repair below ran inside every
-validation, so validating a solid could change it.
+No validation calls it: validating a solid never changes it.
 */
 class PolyhedralBoundedSolidRepair {
 public:

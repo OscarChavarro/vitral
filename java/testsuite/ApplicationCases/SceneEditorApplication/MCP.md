@@ -98,8 +98,7 @@ values documented below.
     of vertices, edges and faces of a `PolyhedralBoundedSolid`, of vertices
     and triangles of each mesh, of points of a `ParametricCurve`, and the
     `type` of a `ParametricBiCubicPatch`. Other geometries report `null`.
-  - `radius` for spheres, also at the level of the body, as in the first
-    version of this tool.
+  - `radius` for spheres, also at the level of the body.
 - `scene.serialize`: like `scene.describe`, with all the data needed to
   create the bodies again: each body also reports its `material` (colors,
   coefficients, `opacity`, `doubleSided`) and the full data of the
@@ -112,6 +111,12 @@ values documented below.
   (Bezier) of a `ParametricBiCubicPatch`. Spot lights also report
   `pointsAt`, `coefficient`, `radius` and `falloff`. Arguments: `index`
   (optional: only that body, and no lights).
+- `scene.import`: reads a scene file as **File → Import** does, without its
+  dialog. 3ds, obj, ply and VRML 97 files (`.wrl`, `.wrl.gz`) add their
+  objects to the scene (undoable); an MIT `.ray` scene replaces it. A file
+  with an error leaves the scene as it was. Arguments: `path`. Returns
+  `imported`, the status `message`, `messages` (the warnings, or the error; for
+  VRML each with its line), and the number of bodies and lights of the scene.
 - `scene.clear`: removes all bodies, lights and debug groups. Returns
   `{"ok":true}`.
 - `scene.add_point_light`: creates a point light. Without arguments, the light
@@ -161,8 +166,8 @@ recorded in the scene history, so they can be undone as the ones of the user
   Scene changes are recorded in the scene history.
 - `gui.import_scene_dialog`: opens the native Swing selector used by **File →
   Import**. Files `.ray` replace the scene; `.md2` models add their first
-  key frame as a triangle mesh; other mesh formats add their objects. The MCP request remains pending while the dialog is open and
-  returns after the user selects a file or cancels it.
+  key frame as a triangle mesh; other mesh formats add their objects. The MCP
+  request remains pending while the dialog is open and returns after the user selects a file or cancels it.
 - `gui.dialog.choose_file`: on a second MCP connection, selects `path` in the
   open import chooser. An empty path cancels it. This completes the pending
   `gui.import_scene_dialog` request.

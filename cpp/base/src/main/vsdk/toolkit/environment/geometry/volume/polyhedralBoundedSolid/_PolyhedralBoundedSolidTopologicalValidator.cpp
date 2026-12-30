@@ -105,7 +105,7 @@ bool _PolyhedralBoundedSolidTopologicalValidator::validateTopologicalIntegrity(
 
 /**
 Back-pointer invariants of the half-edge structure ([MANT1988] Sec.
-10.2; Fable5.2Analysis.md Stage B step 3):
+10.2):
 - every loop's `boundaryStartHalfEdge` is a member of the loop, and every
   member half-edge names that loop as `parentLoop`;
 - every vertex has a non-null emanating half-edge that starts at the

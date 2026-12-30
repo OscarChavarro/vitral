@@ -5,18 +5,16 @@
 
 /**
 Splitting of a leaf triangle element into children
-(doc/discontinuityMeshing.md, "Splitting", [LISC1993] figure 2 with
-triangles). An element that holds discontinuity segments is cut along the
-line of one of them: contact lines first, then by ascending source level,
-then the one that splits the area most evenly, ties by segment index. The
-line leaves a triangle and a quadrilateral, split along its shorter
-diagonal (3 children), or two triangles when it passes through a vertex.
-An element without segments, or whose cut would leave a child below the
-minimum area or degenerate, is bisected from the midpoint of its longest
-edge (2 children). The segments of the parent are clipped to the children.
-The split depends only on the element, so it is idempotent and
-deterministic. The children start with the radiance of the parent.
-Stateless.
+([LISC1993] figure 2 with triangles). An element that holds discontinuity
+segments is cut along the line of one of them: contact lines first, then by
+ascending source level, then the one that splits the area most evenly, ties by
+segment index. The line leaves a triangle and a quadrilateral, split along its
+shorter diagonal (3 children), or two triangles when it passes through a
+vertex. An element without segments, or whose cut would leave a child below
+the minimum area or degenerate, is bisected from the midpoint of its longest
+edge (2 children). The segments of the parent are clipped to the children. The
+split depends only on the element, so it is idempotent and deterministic. The
+children start with the radiance of the parent. Stateless.
 */
 class TriangleSplitter {
   private:

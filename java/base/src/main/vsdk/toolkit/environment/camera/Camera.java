@@ -53,17 +53,14 @@ public class Camera extends Entity
     private String name;
 
     /**
-    Una `Camera` debe saber de qu&eacute; tama&ntilde;o es el viewport para
-    el cual est&aacute; generando una proyecci&oacute;n, para poder modificar
-    sus par&aacute;metros internos en funci&oacute;n del &aacute;ngulo de
-    vision (`fov`) y de la actual proporci&oacute;n de ancho/alto del
-    viewport. Las variables internas `viewportXSize` y `viewportYSize`
-    representan el tama&nacute;o en pixels para el viewport, y son valores
-    que solo pueden ser cambiados por el m&eacute;todo 
-    `Camera::updateViewportResize`. Estos dos valores son para uso interno de
-    la clase c&aacute;mara y no pueden ser consultados (i.e. son una copia
-    de la configuraci&oacute;n del viewport, que debe ser administrado por
-    la aplicaci&oacute;n que use `Camera`s).
+    A `Camera` has to know the size of the viewport that it makes a projection
+    for, to change its internal parameters after the angle of vision (`fov`) and
+    the current width / height ratio of the viewport. The internal variables
+    `viewportXSize` and `viewportYSize` are the size of the viewport in pixels,
+    and only the method `Camera::updateViewportResize` changes them. Both are for
+    internal use of the camera and can not be asked for (i.e. they are a copy of
+    the configuration of the viewport, which the application that uses the
+    `Camera`s manages).
     */
     private double viewportXSize;
     /// Check `viewportXSize`'s documentation
@@ -294,8 +291,7 @@ public class Camera extends Entity
     }
 
     /**
-    En este metodo no se tiene en cuenta si up y front quedan mirando 
-    para el mismo lado.
+    This method does not check if up and front point in the same direction.
     @param up
      */
     public void setUpMaintainingOrthogonality(Vector3Dd up)
@@ -380,10 +376,10 @@ public class Camera extends Entity
 
     /**
     PRE:
-      - focusedPosition y eyePosition tienen que ser diferentes!
+      - focusedPosition and eyePosition must be different!
     POST:
-      - left queda normalizado
-      - up queda normalizado
+      - left is normalized
+      - up is normalized
     \todo  Document the way in which vectors are calculated, acording to
     the projection transformation.
     */

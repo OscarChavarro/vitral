@@ -595,10 +595,10 @@ static void appendLoopPoints(_PolyhedralBoundedSolidHalfEdge* startRef,
 }
 
 /**
-Section 9.3 planarity guard: collects vertices from both loops of an edge's
-two adjacent faces and checks that all combined points are coplanar.
-Prevents `maximizeFaces` from merging two faces whose union would be
-non-planar even though their individual planes nominally overlap.
+Planarity guard: collects vertices from both loops of an edge's two
+adjacent faces and checks that all combined points are coplanar. Prevents
+`maximizeFaces` from merging two faces whose union would be non-planar even
+though their individual planes nominally overlap.
 */
 /// BORROW: `rightHalfRef`, `leftHalfRef`: valid during the call; never deleted here.
 static BOOLEAN wouldMergedFaceBeCoplanar(
@@ -719,9 +719,9 @@ void PolyhedralBoundedSolidTopologyEditing::loopGlue(
         remakeLoopBoundaryStartHalfEdgesReferences(solidRef);
         return;
     }
-    // Section 9.5: A degenerate ring (size < 3) cannot be bridged by lmekr
-    // without creating a self-loop edge. The gluePair search may return
-    // either loop as h1 or h2 - check both to cover the swapped case.
+    // A degenerate ring (size < 3) cannot be bridged by lmekr without
+    // creating a self-loop edge. The gluePair search may return either
+    // loop as h1 or h2 - check both to cover the swapped case.
     if ( isDegenerateLoop(solidRef, h2Ref->getParentLoop()) ) {
         removeLoop(solidRef, faceRef, h2Ref->getParentLoop());
         remakeLoopBoundaryStartHalfEdgesReferences(solidRef);
@@ -938,8 +938,8 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
                          numericContext) ) {
                     continue;
                 }
-                // Section 9.3 guard: even though both face planes overlap,
-                // the merged polygon may be non-planar due to floating-point
+                // Planarity guard: even though both face planes overlap, the
+                // merged polygon may be non-planar due to floating-point
                 // drift (e.g. triangulated curved surfaces). Skip if the
                 // combined vertex set is not coplanar.
                 if ( !wouldMergedFaceBeCoplanar(
@@ -1029,8 +1029,8 @@ void PolyhedralBoundedSolidTopologyEditing::maximizeFaces(PolyhedralBoundedSolid
         //- Merge coplanar overlapping faces when one lies entirely over
         //- another that already carries rings. This completes the
         //- "maximal face" reduction expected by [MANT1988].15.5.
-        // Which faces have a plane is computed once per sweep (Stage G):
-        // the sweep restarts as soon as a reduction changes the solid.
+        // Which faces have a plane is computed once per sweep: the sweep
+        // restarts as soon as a reduction changes the solid.
         ArrayList<BOOLEAN> hasPlane;
         for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
             /// OWN: deleted in this function.

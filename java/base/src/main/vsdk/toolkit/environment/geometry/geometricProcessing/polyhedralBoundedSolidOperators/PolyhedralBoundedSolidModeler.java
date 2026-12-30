@@ -30,7 +30,7 @@ Utility class with static modeling and boolean operations specific to
 `PolyhedralBoundedSolid`.
 
 This class contains creation/sweep/split/set-op helpers and centralizes the
-polyhedral B-Rep operations previously exposed through `GeometricModeler`.
+polyhedral B-Rep operations.
 */
 public class PolyhedralBoundedSolidModeler extends ProcessingElement
 {
@@ -40,7 +40,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
     /**
     Serializes the public set operations and splits: the kernel keeps
-    per-call state in static fields (Fable5.2Analysis.md Stage F step 3).
+    per-call state in static fields.
     */
     /// OWN: created at program start and never released; lets one thread at a time use the
     /// operators.

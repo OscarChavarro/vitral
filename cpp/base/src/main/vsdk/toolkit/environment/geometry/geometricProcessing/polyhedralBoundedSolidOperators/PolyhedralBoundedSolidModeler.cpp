@@ -425,7 +425,7 @@ PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
 
 /**
 Serializes the public set operations and splits: the kernel keeps per-call
-state in static fields (Fable5.2Analysis.md Stage F step 3).
+state in static fields.
 */
 java::ReentrantLock PolyhedralBoundedSolidModeler::kernelLock;
 

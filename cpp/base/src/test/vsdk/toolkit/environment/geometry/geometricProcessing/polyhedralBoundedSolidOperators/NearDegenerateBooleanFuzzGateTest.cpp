@@ -6,19 +6,16 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NearDegenerateBooleanFuzz.h"
 
 /*
-Gate over `NearDegenerateBooleanFuzz` (plan-stage11 Phase B): box pairs in
-degenerate contact, displaced by -100 to 100 tolerances, as built and
-rotated; 36 operations per row.
+Gate over `NearDegenerateBooleanFuzz`: box pairs in degenerate contact,
+displaced by -100 to 100 tolerances, as built and rotated; 36 operations
+per row.
 
 Two conditions per row:
 - No wrong solid, ever. An operation either returns a strict-valid solid
-  with the right volume or throws a typed exception. Before this gate,
-  FLUSH_FACE_CROSSING rotated at 0.1 tolerances returned B - A with one
-  of its two pieces missing: connect had left loose null edges on an open
-  intersection curve and finish went on. That is now rejected.
-- Ratchet on the count of answered operations: raise it when a fix
-  lands, never lower it. Every row is at its total except EDGE_CONTACT,
-  whose unions near contact are rejected by decision.
+  with the right volume or throws a typed exception.
+- Ratchet on the count of answered operations: raise it, never lower
+  it. Every row is at its total except EDGE_CONTACT, whose unions near
+  contact are rejected by decision.
 
 C++ counterpart of Java's `NearDegenerateBooleanFuzzGateTest`.
 */
@@ -40,10 +37,9 @@ void PrintTo(const Row& v, std::ostream* os)
 }
 
 /**
-First measurement (2026-11-16): 363 of 432 answered, 69 rejected. With
-the operands aligned inside the tolerance band: 422 answered. The 10
-left are the unions of EDGE_CONTACT at 0, 0.1 and 1 tolerances, which
-are edge contacts and are rejected by decision (B-04).
+422 of the 432 operations are answered. The other 10 are the unions of
+EDGE_CONTACT at 0, 0.1 and 1 tolerances, which are edge contacts and
+are rejected by decision.
 */
 const Row ROWS[] = {
     { Fuzz::STACKED_PARTIAL, false, 36 },

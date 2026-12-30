@@ -8,10 +8,9 @@
 typedef NearDegenerateBooleanFuzz Fuzz;
 
 /**
-First measurement (2026-11-16): 363 of 432 answered, 69 rejected. With
-the operands aligned inside the tolerance band: 422 answered. The 10
-left are the unions of EDGE_CONTACT at 0, 0.1 and 1 tolerances, which
-are edge contacts and are rejected by decision (B-04).
+422 of the 432 operations are answered. The other 10 are the unions of
+EDGE_CONTACT at 0, 0.1 and 1 tolerances, which are edge contacts and
+are rejected by decision.
 */
 struct NearDegenerateRow
 {

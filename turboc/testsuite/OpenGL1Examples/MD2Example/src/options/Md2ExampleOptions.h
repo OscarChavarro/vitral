@@ -13,7 +13,7 @@ class CommandLineParseResult;
 
 /**
 The options of the MD2 model viewer and of its connections with external
-tools (`doc/modularVisualizerPluginsPlan.md`); the model is the operand of
+tools (`doc/agents/modularVisualizerPluginsPlan.md`); the model is the operand of
 the command line (`[options] [MODEL.md2]`). The Turbo C++ port has no
 `--connect HOST:PORT`: its base library has no socket transport.
 */

@@ -22,14 +22,13 @@ import { SimpleRaytracer } from "@vitral/base/vsdk/toolkit/render/raytracing/Sim
 import { encodeSimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer";
 
 /*
-Main step 5 of the shared memory plan of RenderPark: a scene built with a
-`SharedArrayAllocator` and carried by `encodeSimpleSceneSnapshot` is shared by
-the workers that decode it, not copied. One worker writes a vertex of the
-mesh and another one, which decoded the same descriptor, reads the value it
-wrote; so does the owner. (A worker must not write a prepared snapshot; this
-one does only to show that the memory is one.) The workers can not use the
-aliases of this test runner, so they load the compiled `@vitral/base`
-(`npm run build` first, as `npm run verify` does).
+A scene built with a `SharedArrayAllocator` and carried by
+`encodeSimpleSceneSnapshot` is shared by the workers that decode it, not
+copied. One worker writes a vertex of the mesh and another one, which decoded
+the same descriptor, reads the value it wrote; so does the owner. (A worker
+must not write a prepared snapshot; this one does only to show that the memory
+is one.) The workers can not use the aliases of this test runner, so they load
+the compiled `@vitral/base` (`npm run build` first, as `npm run verify` does).
 */
 const baseDist: URL = new URL("../../../../../../../base/dist/", import.meta.url);
 

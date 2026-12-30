@@ -25,8 +25,8 @@ associated entity in the scene.
 
 ### Marker groups
 
-Marker groups are loaded from `etc/markerGroups/*.json` (relative to the binary,
-at `../../../etc/markerGroups`). Each file describes one rigid group:
+Marker groups are loaded from `etc/markerGroups/*.json` of the repository, as
+`../../../../etc/markerGroups`: run the program from its own folder. Each file describes one rigid group:
 
 ```json
 {

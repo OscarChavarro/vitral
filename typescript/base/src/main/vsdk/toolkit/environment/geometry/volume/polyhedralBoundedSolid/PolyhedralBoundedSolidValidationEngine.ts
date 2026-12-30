@@ -76,10 +76,8 @@ export class PolyhedralBoundedSolidValidationEngine {
     unique face and vertex ids. Returns true only when both solids pass all
     checks; the reasons go to `msgRef`.
 
-    <p>It only reads. Until plan-stage11 Phase C it welded the coincident
-    vertices it found and validated again, so validating could change the
-    operands. The set operator now prepares its own copies of the operands
-    before calling this (see
+    <p>It only reads: coincident vertices are reported, not welded. The set
+    operator prepares its own copies of the operands before calling this (see
     {@link PolyhedralBoundedSolidTopologyEditing#weldCoincidentVertices}).</p>
     */
     /// BORROW: `solidARef`, `solidBRef`, `msgRef`: valid during the call

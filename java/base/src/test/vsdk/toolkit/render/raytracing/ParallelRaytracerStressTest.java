@@ -20,8 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;
 
 /**
-Concurrency gate of phase P6 (doc/typeScriptSharedMemoryAllocationPlan.md
-of RenderPark): one prepared snapshot traced by 1, 2, N and 4 N threads (N
+Concurrency gate: one prepared snapshot traced by 1, 2, N and 4 N threads (N
 processors; many more threads than cores shake out interleavings) gives the
 image of the serial raytracer (AE = 0), for the triangle meshes of a
 `RaytracingOfflineExample` scene and for the same meshes in a

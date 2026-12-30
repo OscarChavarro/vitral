@@ -15,10 +15,10 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/slicing/SplitterOracleFuzzCheck.h"
 
 /*
-Seeded oracle fuzz for the splitter with planes in general position
-(plan-stage11 Phase B). SplitterOracleFuzzTest cuts the reference corpus
-with planes through its vertices; this one cuts solids the corpus does not
-have, with planes through random interior points:
+Seeded oracle fuzz for the splitter with planes in general position.
+`SplitterOracleFuzzTest` cuts the reference corpus with planes through its
+vertices; this one cuts solids the corpus does not have, with planes
+through random interior points:
 - star prisms (N reflex edges crossed at once);
 - regular prisms of many sides;
 - L, U, stepped and frame shapes (the frame has a through hole, genus 1),
@@ -29,7 +29,7 @@ C++ counterpart of Java's `SplitterGeneralPlaneOracleFuzzTest`.
 */
 namespace {
 
-/** First measurement (2026-11-16): 240 of 240. */
+/** Every case is correct. */
 const int MINIMUM_CORRECT = 240;
 
 /** A value in the middle 80 % of [lo, hi]. */

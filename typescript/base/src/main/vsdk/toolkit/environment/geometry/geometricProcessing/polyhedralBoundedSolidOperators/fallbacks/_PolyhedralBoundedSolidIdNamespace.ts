@@ -130,9 +130,8 @@ export class _PolyhedralBoundedSolidIdNamespace {
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. Increments the face and vertex identifiers of
     `solidToUpdateRef` so that they do not overlap with `referenceSolidRef`
-    identifiers. Centralized here in Stage 7 R3 so the ID-renaming policy
-    lives in one place; {@link _PolyhedralBoundedSolidSetOperator#updmaxnames}
-    delegates to this method.
+    identifiers. The ID-renaming policy lives only here; {@link
+    _PolyhedralBoundedSolidSetOperator#updmaxnames} delegates to this method.
     @param solidToUpdateRef solid whose IDs are offset past the reference.
     @param referenceSolidRef solid whose maxima define the offset.
     */

@@ -13,13 +13,13 @@ import { OrientedBox, PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBou
 const translation = PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
-Lamina policy (decision of 2026-11-16): a lamina, two faces back to back
-with zero volume, is a valid result. The intersection of two solids that
-share part of a face is returned as such a lamina, not as the regularised
-empty set, because it is topologically sound and easy to display. A
-collapsed lamina, whose area is below EPSILON scaled by the square of the
-model scale, is not valid. Tolerances follow the size of the model, so a
-small lamina is valid at its own scale; collapsed means a sliver.
+Lamina policy: a lamina, two faces back to back with zero volume, is a
+valid result. The intersection of two solids that share part of a face is
+returned as such a lamina, not as the regularised empty set, because it
+is topologically sound and easy to display. A collapsed lamina, whose
+area is below EPSILON scaled by the square of the model scale, is not
+valid. Tolerances follow the size of the model, so a small lamina is
+valid at its own scale; collapsed means a sliver.
  */
 describe("LaminaPolicyTest", () => {
     /**

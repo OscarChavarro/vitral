@@ -3,9 +3,8 @@ import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { scatteringArithmetic } from "vsdk/toolkit/environment/material/ScatteringFrame.js";
 
 // Directions leave the surface (`in` back to the light), see PhongLobe.
-// Directional functions of the Phong scattering model (plan step 2b of
-// RenderPark's VITRAL alignment): conventions, normalization, sampling
-// against density, roulette and component masks.
+// Directional functions of the Phong scattering model: conventions,
+// normalization, sampling against density, roulette and component masks.
 export const UP = new Vector3Dd(0.0, 0.0, 1.0);
 
 // A deterministic low-discrepancy pair: Hammersley points

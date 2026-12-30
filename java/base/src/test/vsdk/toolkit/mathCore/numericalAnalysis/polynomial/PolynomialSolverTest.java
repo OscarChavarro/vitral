@@ -185,7 +185,7 @@ class PolynomialSolverTest
         assertThat(roots).containsExactly(new double[] {0.0, 0.0, 4.0}, Offset.offset(1.0e-6));
     }
 
-    /// The only visible root used to be reported as the middle of the search interval
+    /// The only visible root is reported, not the middle of the search interval
     @Test
     void given_onlyOneVisibleRoot_when_solved_then_itIsNotTheMiddleOfTheInterval()
     {

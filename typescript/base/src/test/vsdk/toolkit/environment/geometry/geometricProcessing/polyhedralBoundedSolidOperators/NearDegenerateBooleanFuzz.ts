@@ -48,12 +48,12 @@ function javaDouble(value: number): string {
 
 /**
 Box pairs in degenerate contact, displaced by a multiple of the kernel
-tolerance (plan-stage11 Phase B). Each configuration starts from an exact
-contact and moves B along the contact normal by d = k x bigEpsilon, with k
-in {-100, -10, -1, -0.1, 0, 0.1, 1, 10, 100}: from a clear overlap, through
-the band where the kernel must decide whether two faces coincide, to a
-clear gap. The whole pair is also tested rotated, so that the decision does
-not rest on axis-aligned coordinates.
+tolerance. Each configuration starts from an exact contact and moves B
+along the contact normal by d = k x bigEpsilon, with k in {-100, -10, -1,
+-0.1, 0, 0.1, 1, 10, 100}: from a clear overlap, through the band where the
+kernel must decide whether two faces coincide, to a clear gap. The whole
+pair is also tested rotated, so that the decision does not rest on
+axis-aligned coordinates.
 
 <p>Outcomes of one operation:</p>
 <ul>

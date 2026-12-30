@@ -9,8 +9,7 @@ structures a mesh builds take the allocator of the mesh.
 The heap implementation allocates ordinary typed arrays. The point of the
 interface is this port: `SharedArrayAllocator` places the arrays in shared
 memory (`SharedArrayBuffer`s of a `SharedRegion`) so that workers read one
-copy of the scene (main step 3 of the shared memory plan); the other ports
-keep the same calls, so the ports stay 1:1.
+copy of the scene; the other ports keep the same calls, so the ports stay 1:1.
 
 The arrays come filled with zeros. The names follow the element types of
 the typed arrays.

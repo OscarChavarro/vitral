@@ -173,7 +173,7 @@ class CameraProjectionTest
         assertThat(projectedWithRay.y()).isCloseTo(y + 1, offset(1.0e-6));
     }
 
-    /// A point behind the eye used to give the pixel of the opposite one
+    /// A point behind the eye does not give the pixel of the opposite one
     @Test
     void given_aPointNotInFrontOfThePerspectiveCamera_when_projecting_then_returnsNull()
     {

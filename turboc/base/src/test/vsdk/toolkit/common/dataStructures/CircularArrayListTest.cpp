@@ -81,11 +81,10 @@ TEST(CircularArrayListTest, given_threeElements_when_reverse_then_orderIsMirrore
 }
 
 /**
-Defect L-01 (fixed): removeElemAtWindow() leaves `head` pointing at the
-removed node when the list becomes empty, so the next add() links the new
-element behind a stale node and get(0) resurrects the removed element.
-This is exactly the sequence lkev() performs when it kills the last edge
-of a loop (unlist both half-edges, then re-add the surviving one).
+A list emptied with removeElemAtWindow() keeps nothing of the removed
+element: the next add() gives a list of one. This is the sequence lkev()
+performs when it kills the last edge of a loop (unlist both half-edges,
+then re-add the surviving one).
 */
 TEST(CircularArrayListTest, given_listEmptiedByRemove_when_add_then_onlyTheNewElementIsVisible)
 {
@@ -105,8 +104,8 @@ TEST(CircularArrayListTest, given_listEmptiedByRemove_when_add_then_onlyTheNewEl
 }
 
 /**
-Defect L-01 (fixed, continued): after the stale-head corruption the ring
-holds a phantom node, so neighbor queries disagree with indexed access.
+After emptying and refilling the list, neighbor queries agree with
+indexed access.
 */
 TEST(CircularArrayListTest, given_listEmptiedByRemove_when_addAndInsertBefore_then_neighborsMatchIndexOrder)
 {
@@ -128,9 +127,8 @@ TEST(CircularArrayListTest, given_listEmptiedByRemove_when_addAndInsertBefore_th
 }
 
 /**
-Defect L-02 (fixed): remove(index) with an out-of-range index used to
-delete whatever element the window was left on by an unrelated earlier
-call. It is now a hard error that leaves the list unchanged.
+remove(index) with an out-of-range index is a hard error that leaves
+the list unchanged.
 */
 TEST(CircularArrayListTest, given_windowLeftOnAnElement_when_removeWithInvalidIndex_then_errorAndNothingIsRemoved)
 {
@@ -148,11 +146,10 @@ TEST(CircularArrayListTest, given_windowLeftOnAnElement_when_removeWithInvalidIn
 }
 
 /**
-Defect L-03 (fixed): insertBefore(newElem, pivot) with a pivot that is
-not in the list used to insert at the head silently. It is now a hard
-error that leaves the list unchanged. Euler operators rely on this call
-(addhe) to place new half-edges, so a wrong pivot corrupts a loop without
-any diagnostic.
+insertBefore(newElem, pivot) with a pivot that is not in the list is a
+hard error that leaves the list unchanged. Euler operators rely on this
+call (addhe) to place new half-edges, so a wrong pivot must not
+corrupt a loop silently.
 */
 TEST(CircularArrayListTest, given_missingPivot_when_insertBefore_then_errorAndListIsNotModified)
 {

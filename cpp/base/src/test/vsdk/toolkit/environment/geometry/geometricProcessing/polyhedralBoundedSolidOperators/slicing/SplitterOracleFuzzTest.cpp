@@ -18,16 +18,16 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/ThrowableSimpleName.h"
 
 /*
-Seeded oracle fuzz for the splitter (Fable5.2Analysis.md Stage E). Every
-solid of the reference corpus is split by planes through its own vertices:
-random normals, axis normals and diagonal normals. The L-shaped hollow
-brick also gets 40 planes through its two reflex vertices, where a face is
-crossed twice at the same vertex.
+Seeded oracle fuzz for the splitter. Every solid of the reference corpus
+is split by planes through its own vertices: random normals, axis normals
+and diagonal normals. The L-shaped hollow brick also gets 40 planes
+through its two reflex vertices, where a face is crossed twice at the same
+vertex.
 
 A case is correct when the pieces conserve the volume, each piece is on
 the side its list names, each is strict-valid, and no piece is empty while
 the plane really cuts the solid. The count of correct cases is a ratchet:
-raise it when a fix lands, never lower it.
+raise it, never lower it.
 
 When the section is pinched at a reflex vertex (two section regions meeting
 at the vertex), the splitter splits the self-touching section loop into
@@ -40,8 +40,7 @@ C++ counterpart of Java's `SplitterOracleFuzzTest`.
 namespace {
 
 /**
-Before Stage E: 37 / 256. Stage E: 252 / 256. Pinched sections resolved
-(2026-11-16): 256 / 256.
+Every case is correct.
 */
 const int MINIMUM_CORRECT = 256;
 const double TOLERANCE = 1.0e-6;

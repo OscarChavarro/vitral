@@ -16,19 +16,17 @@ tasks.named('test') {
     useJUnitPlatform()
     // Tests run serially inside each JVM (the kernel keeps per-call state in
     // static fields and ThreadLocals), but test classes are spread over
-    // several forked JVMs, which share nothing (Fable5.2Analysis.md Stage F
-    // step 3). Override with -PtestForks=N; -PtestForks=1 restores the old
-    // single-JVM run.
+    // several forked JVMs, which share nothing. Override with -PtestForks=N
+    // (1 for a single JVM).
     maxParallelForks = (project.findProperty('testForks') ?:
         Math.max(1, Math.min(8,
             Runtime.runtime.availableProcessors().intdiv(2)))).toString()
             .toInteger()
     systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
-    // Fatal kernel errors must fail a test, never kill the Gradle worker
-    // (Fable5.2Analysis.md Stage A step 5).
+    // Fatal kernel errors must fail a test, never kill the Gradle
+    // worker.
     systemProperty 'vsdk.withSystemExit', 'false'
-    // Slow oracle fuzz families run in the 'slowTest' task
-    // (Fable5.2Analysis.md Stage A step 2).
+    // Slow oracle fuzz families run in the 'slowTest' task.
     useJUnitPlatform {
         excludeTags 'slow'
     }
@@ -51,7 +49,7 @@ tasks.named('test') {
 
 tasks.register('slowTest', Test) {
     group = 'verification'
-    description = 'Runs the slow-tagged oracle fuzz gates (Fable5.2Analysis.md Stage A).'
+    description = 'Runs the slow-tagged oracle fuzz gates.'
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
     useJUnitPlatform {

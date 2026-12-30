@@ -457,9 +457,8 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
         );
     }
 
-    // Refreshed 2026-11-16 (Fable5.2Analysis.md B-01): the wedge pierces the
-    // block through two faces; the old snapshot kept two zero-area ring
-    // faces. Exact volume 0.04125 is asserted in PolyhedralBoundedSolidSetOperatorTest.
+    // The wedge pierces the block through two faces. Exact volume 0.04125 is asserted
+    // in PolyhedralBoundedSolidSetOperatorTest.
     function expectedMANT1988_15_2HoledIntersection(): TopologicalSummary {
         return TopologicalSummary.of(
             1,
@@ -492,7 +491,7 @@ describe("BooleansFromReferenceObjectPairsTest", () => {
         );
     }
 
-    // Refreshed 2026-11-16 (B-01): two prism stubs, no zero-area rings.
+    // Two prism stubs, no zero-area rings.
     function expectedMANT1988_15_2HoledDifferenceBA(): TopologicalSummary {
         return TopologicalSummary.of(
             2,

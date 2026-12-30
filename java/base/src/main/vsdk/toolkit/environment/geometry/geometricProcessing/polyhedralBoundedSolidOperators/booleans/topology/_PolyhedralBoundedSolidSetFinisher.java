@@ -29,7 +29,7 @@ integration step of program [MANT1988].15.15.
 final class _PolyhedralBoundedSolidSetFinisher
     extends _PolyhedralBoundedSolidOperator
 {
-    /** §9.2 instrumentation: faces triangulated in the most recent finish(). */
+    /** Instrumentation: faces triangulated in the most recent finish(). */
     private static final ThreadLocal<int[]> lastTriangulatedFaceCount =
         ThreadLocal.withInitial(() -> new int[1]);
 
@@ -77,7 +77,7 @@ final class _PolyhedralBoundedSolidSetFinisher
                 /// ARENA: loop of the `boundariesList` of its face; released with the solid.
                 _PolyhedralBoundedSolidLoop loop0Ref =
                     faceRef.getBoundariesList().get(0);
-                // §9.5-degenerate: size-1 self-referential face with orphaned
+                // Degenerate: size-1 self-referential face with orphaned
                 // mirror cannot be killed via lkef. Prune it directly — the
                 // edge is dangling (mirror has no parentLoop) so removing the
                 // face and edge is safe and leaves the solid consistent.

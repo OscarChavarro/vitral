@@ -604,10 +604,9 @@ export class ParallelRaytracer {
     }
 
     /**
-    Shared memory mode (main step 6 of the shared memory plan of RenderPark):
-    one request per worker, which takes bands from the shared counter of
-    `bandControl` and writes them in place; the owner reads the rows done
-    to report progress.
+    Shared memory mode: one request per worker, which takes bands from the
+    shared counter of `bandControl` and writes them in place; the owner reads
+    the rows done to report progress.
     */
     /// BORROW: `resultingImageRef`, `outDepthRef`, `rendererConfigurationRef`: valid during the call
     private async renderInSharedMemory(

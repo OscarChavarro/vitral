@@ -253,7 +253,7 @@ TEST(CsgKurlanderBowlFirstStarRegressionTest, BowlMinusFifthStarIsValidAndPairIn
     EXPECT_GT(result->getVerticesList().size(), 0);
 
     // Action
-    // Section 9.1: pairIndex matching worked for the curved-surface case;
+    // The pairIndex matching worked for the curved-surface case;
     // otherwise finish would have thrown SolidOperationFailedException.
     const bool intermediatelyValid =
         PolyhedralBoundedSolidValidationEngine::validateIntermediate(result, false);

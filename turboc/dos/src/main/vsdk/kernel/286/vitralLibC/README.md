@@ -8,13 +8,12 @@ Source filenames already fit DOS 8.3. This directory is independent of
 the portable raytracer and is not added to Unix builds.
 
 `heap.cpp` supplies a first-fit allocator with splitting and coalescing.
-Its address-ordered free lists skip occupied blocks, while retaining the
-eight-byte Turbo block header and the original first-fit allocation order.
+Its address-ordered free lists skip occupied blocks, with the eight-byte
+Turbo block header and the first-fit allocation order.
 Per-arena free capacity skips exhausted arenas; free capacity includes the
-headers of free regions. Host differential checks of 100000 randomized
-operations preserved the original allocation positions and live payloads.
-`CrtTest.cpp` also repeatedly fills, fragments and reuses both test arenas;
-the same probe passes under Turbo C++ with the hosted large-model ABI.
+headers of free regions.
+`CrtTest.cpp` repeatedly fills, fragments and reuses both test arenas, on
+the host and under Turbo C++ with the hosted large-model ABI.
 The loader must zero BSS before calling `crt286Initialize`, then supply
 disjoint, aligned, writable arenas through `crt286AddArena`. Each arena
 must fit within one valid selector and is at most 65534 bytes. An allocation
@@ -57,22 +56,22 @@ contract needed to replace cpp's std::set/std::map in the BREP algorithms.
 The C++ module also supplies malloc/free and diagnostic termination paths.
 `helpers.asm` implements the Borland register/stack ABI for long multiply,
 signed/unsigned division and remainder, shifts and structure copy. The independent
-`helptst.asm` probe passed in the DOS VM, linked without C0L or CL:
+`helptst.asm` probe checks them, linked without C0L or CL:
 
 From the DOS directory, assemble `SRC\TEST\V\KERNEL\286\VLIBC\HELPTST.ASM`
 and link it with the runtime's `HELPERS.OBJ`. The hosted test BAT files in the
 test tree also run from the DOS directory after the runtime is built.
 
-This proves the tested arithmetic/copy calling conventions in real mode;
-it does not prove protected-mode entry, descriptor setup or renderer startup.
+The probe covers the arithmetic/copy calling conventions in real mode;
+it does not cover protected-mode entry, descriptor setup or renderer startup.
 `scan.cpp` implements the scanner subset needed by the MIT scene reader:
 `%s` with optional field width, `%d`, `%i`, `%ld`, `%f`, `%lf`, `%e`, `%g`,
 assignment suppression and literal percent signs. Floating conversion accepts
 finite decimal input, including exponents. Numeric fields are limited to 255
 characters; out-of-range floats fail conversion with ERANGE. Other directives
 are unsupported and fail with EINVAL. This is not a full ISO scanf replacement.
-`ScanTest.cpp` passed both the Linux sanitizer check and Turbo C++'s hosted
-real-mode ABI probe (`TSTSCAN.BAT`). Only that test uses the Borland CRT to
+`ScanTest.cpp` runs on Linux and as a hosted real-mode ABI probe of
+Turbo C++ (`TSTSCAN.BAT`). Only that test uses the Borland CRT to
 initialize the FPU and provide assert; the application link does not.
 `format.cpp` supplies the common formatting engine for printf/fprintf and
 sprintf/vsprintf. Its bounded `crt286Format` API always terminates nonempty
@@ -85,14 +84,13 @@ floating precision to 18 and floating magnitude to DBL_MAX, including for
 fail with EINVAL; range limits fail with ERANGE. The `ll` modifier follows
 Turbo C++'s 32-bit-long ABI, not a modern 64-bit long long ABI. Standard
 sprintf/vsprintf remain unbounded; callers must provide sufficient space.
-`FormatTest.cpp` passed on Linux and in Turbo C++ via `TSTFMT.BAT`.
+`FormatTest.cpp` runs on Linux and in Turbo C++ (`TSTFMT.BAT`).
 
 `dirs.cpp` implements Borland DIR handles over FAT root enumeration,
 getcwd returning the captured DOS working directory, and an empty environment (getenv returns null).
-Directory enumeration currently covers the root only; mkdir explicitly fails with EACCES because
+Directory enumeration covers the root only; mkdir explicitly fails with EACCES because
 creating subdirectories is outside this runtime's filesystem contract.
-`TSTDIR.BAT` passed in the VM using a fake backend to check the directory
-ABI; `Protected286FatTest.cpp` separately tests FAT12/FAT16 root traversal and multi-cluster
+`TSTDIR.BAT` checks the directory ABI with a fake backend; `Protected286FatTest.cpp` separately tests FAT12/FAT16 root traversal and multi-cluster
 round trips in RAM. Its populated FAT16 fixture also checks that allocation
 uses cached sectors and that both FAT copies agree after writing.
 
@@ -101,8 +99,8 @@ constructor callbacks, four-byte count cookies, optional element-size cookies,
 reverse-order destruction and the hidden destructor argument. Each complete
 allocation must fit one selector; oversized arrays fail allocation. Near,
 Pascal and huge-vector modes are unsupported and take the diagnostic abort
-path. The actual compiler-generated new[]/delete[] sequence passed in
-`VectorTest.cpp` via `TSTREST.BAT`, with a hosted allocation backend.
+path. `VectorTest.cpp` (`TSTREST.BAT`) checks the compiler-generated
+new[]/delete[] sequence with a hosted allocation backend.
 
 `time.cpp` implements ftime by polling the AT CMOS RTC, validating stable
 snapshots and decoding BCD/binary and 12/24-hour fields. It interprets the RTC
@@ -121,10 +119,8 @@ The loader fills `_psp` and `_version` from real DOS before copying the image.
 The signal-handler registry is intentionally null: Borland FPERR checks for
 that case, prints an error and invokes our abort implementation.
 
-The complete BASE/DOS/raytracer build linked successfully in the DOS VM at
-`C:\VITRAL\TC294\TESTSUIT\OFFLEXAM\RAYOFFEX`, with TLINK /n and without
-C0L.OBJ or CL.LIB. All seven previously unresolved symbols are now resolved
-or eliminated by the replacement conversion routine.
+The complete BASE/DOS/raytracer program (`TESTSUIT\OFFLEXAM\RAYOFFEX` in
+8.3 names) links with TLINK /n, without C0L.OBJ or CL.LIB.
 
 `fpu.asm` verifies and initializes a hardware 287-compatible FPU before PE,
 supplies Borland's absolute hardware fixup symbols, and implements native

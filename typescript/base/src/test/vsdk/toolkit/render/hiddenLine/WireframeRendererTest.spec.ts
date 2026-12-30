@@ -38,7 +38,7 @@ function createScene(camera: Camera, pixels: [number, number][]): ArrayList<Simp
 }
 
 describe("WireframeRendererTest", () => {
-    // The objects used to be projected smaller than they are seen
+    // The objects are projected with the size they are seen
     it("draws the vertices in their pixels", () => {
         // 1. Arrange
         const pixels: [number, number][] = [

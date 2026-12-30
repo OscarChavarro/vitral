@@ -17,7 +17,7 @@
 
 typedef PolyhedralBoundedSolidVolumeOracle Oracle;
 
-/** First measurement (2026-11-16): 240 of 240. */
+/** Every case is correct. */
 static const int MINIMUM_CORRECT = 240;
 
 /** A value in the middle 80 % of [lo, hi]. */

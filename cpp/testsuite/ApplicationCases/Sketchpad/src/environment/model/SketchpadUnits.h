@@ -5,8 +5,7 @@
 
 /**
 Sizes of the drawing. A page unit is one inch of the historical display when
-the window has its default scale, where the scope shows 7 x 7 inches
-(decision "page unit" of the ledger).
+the window has its default scale, where the scope shows 7 x 7 inches.
 */
 class SketchpadUnits {
   public:

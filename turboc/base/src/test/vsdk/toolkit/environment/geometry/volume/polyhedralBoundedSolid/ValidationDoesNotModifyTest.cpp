@@ -232,8 +232,8 @@ TEST(ValidationDoesNotModifyTest, given_brokenBackPointer_when_validated_then_re
 }
 
 /**
-validateBooleanInputs used to weld the coincident vertices it found.
-Now an operand with an edge of zero length is reported and left alone.
+validateBooleanInputs does not weld coincident vertices: an operand
+with an edge of zero length is reported and left alone.
 */
 TEST(ValidationDoesNotModifyTest, given_coincidentVertices_when_booleanInputsAreValidated_then_reportedAndNotWelded)
 {

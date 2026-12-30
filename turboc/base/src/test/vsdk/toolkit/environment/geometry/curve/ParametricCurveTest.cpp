@@ -101,7 +101,7 @@ TEST(ParametricCurveTest, GoesForwardInTheSegmentsOfABspline) {
     expectPoint(next, end.x(), end.y());
 }
 
-// The first segment after a break used to be drawn as a straight line
+// The first segment after a break is a curve, not a straight line
 TEST(ParametricCurveTest, SamplesTheFirstSegmentAfterABreakAsACurve) {
     // 1. Arrange
     ParametricCurve curve;
@@ -162,7 +162,7 @@ TEST(ParametricCurveTest, HasATightBoxWithNegativeCoordinates) {
     delete[] minMax;
 }
 
-// The inner points of a straight segment used to be outside
+// The inner points of a straight segment are on it
 TEST(ParametricCurveTest, ItsSegmentsAreItsLimit) {
     // 1. Arrange
     const double cases[][3] = {

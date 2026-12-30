@@ -18,9 +18,9 @@ class DiscontinuityTable {
     enum UnclassifiedCause {
         // The Weiler-Atherton clipper abandoned a clip
         CLIP_ABANDONED = 0,
-        // More occluders than the budget of a pair (decision 15)
+        // More occluders than the budget of a pair
         TOO_MANY_OCCLUDERS = 1,
-        // More VE and EV segments than the budget of a pair (decision 15)
+        // More VE and EV segments than the budget of a pair
         TOO_MANY_SEGMENTS = 2
     };
     static constexpr int NUMBER_OF_UNCLASSIFIED_CAUSES = 3;

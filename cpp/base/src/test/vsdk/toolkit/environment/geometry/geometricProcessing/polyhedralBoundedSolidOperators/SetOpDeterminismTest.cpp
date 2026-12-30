@@ -16,10 +16,10 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/ThrowableSimpleName.h"
 
 /*
-Determinism (plan-stage11 Phase B): the same operation on the same operands
-gives the same solid, whatever ran before in the process. "Same" means the
-same topology summary and the same vertex positions in the same order, bit
-for bit; a typed failure must repeat as the same failure.
+Determinism: the same operation on the same operands gives the same solid,
+whatever ran before in the process. "Same" means the same topology summary
+and the same vertex positions in the same order, bit for bit; a typed
+failure must repeat as the same failure.
 
 The kernel keeps global counters (ids) and per-operation state; a result
 that depends on them shows up here as a difference between two runs.

@@ -16,10 +16,8 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Validation only reads (plan-stage11 Phase C). Until then every validation
-rebuilt the vertex back-pointers and removed the vertices it found without
-half-edges, so a validator could turn an invalid solid into a valid one and
-report it as valid.
+Validation only reads: a validator that repaired the solid could turn an
+invalid one into a valid one and report it as valid.
 
 <p>The snapshot compared here is the whole structure: the order of the
 face, loop, half-edge, edge and vertex lists, every link between nodes,
@@ -104,8 +102,8 @@ class ValidationDoesNotModifyTest
     }
 
     /**
-    validateBooleanInputs used to weld the coincident vertices it found.
-    Now an operand with an edge of zero length is reported and left alone.
+    validateBooleanInputs does not weld coincident vertices: an operand
+    with an edge of zero length is reported and left alone.
     */
     @Test
     void given_coincidentVertices_when_booleanInputsAreValidated_then_reportedAndNotWelded()

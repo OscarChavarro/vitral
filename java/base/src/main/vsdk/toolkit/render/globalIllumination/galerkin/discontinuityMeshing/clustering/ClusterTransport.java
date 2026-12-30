@@ -9,8 +9,8 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.tran
 
 /** Fixed-sample form-factor estimate for pairs containing a cluster.
     Every sample pair uses the cosines of its two triangles (both must face
-    each other), not the isotropic cosine 1/4 of [SILL1995a] (decision 15).
-    Coincident samples require subdivision; the estimate alone is not valid. */
+    each other), not the isotropic cosine 1/4 of [SILL1995a]. Coincident
+    samples require subdivision; the estimate alone is not valid. */
 public final class ClusterTransport {
     // Distinct interior locations remain distinct when several area samples
     // select the same triangle; repeated centroids hide spatial variation.
@@ -78,9 +78,9 @@ public final class ClusterTransport {
                 }
                 direction = direction.multiply(1.0 / distance);
                 // The cosines of the sample triangles, not the isotropic 1/4 of
-                // [SILL1995a]: tried on the cube (decision 15), the isotropic term
-                // underestimates the error of the cluster links of flat clusters
-                // facing each other and stops their refinement early
+                // [SILL1995a]: the isotropic term underestimates the error of
+                // the cluster links of flat clusters facing each other and
+                // stops their refinement early
                 final double cs = direction.dotProduct(sRef.getMesh().getFrame().getNormal());
                 final double cr = -direction.dotProduct(rRef.getMesh().getFrame().getNormal());
                 if ( cs <= 0.0 || cr <= 0.0 ) {

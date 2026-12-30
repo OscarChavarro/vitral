@@ -5,7 +5,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 
 /**
 The options of the program: the model whose solids are exported and read
-back (formerly the system property `-Dmodel`)
+back
 */
 final class PolyhedralBoundedSolidExportImportOptions extends CommandLineOptionGroup
 {

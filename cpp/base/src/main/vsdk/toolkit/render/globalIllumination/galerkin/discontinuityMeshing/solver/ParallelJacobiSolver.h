@@ -24,10 +24,9 @@
 The global pass of the discontinuity meshing method: Jacobi iterations of
 the constant-basis hierarchical radiosity system over the triangle element
 trees, in phases in which every value is written by one task in a fixed
-order (doc/discontinuityMeshing.md, "Parallel Jacobi, deterministic by
-construction"). Before the first iteration: the source levels, the source
-polygons and the discontinuity location (each patch by its own task), then
-the initial links. Every iteration:
+order. Before the first iteration: the source levels, the source polygons and
+the discontinuity location (each patch by its own task), then the initial
+links. Every iteration:
 
 - A. evaluate: the decision of every link (keep, split the receiver, split
   the source); the elements to split are requested per worker;

@@ -14,9 +14,8 @@
 
 /*
 Division in triangles of the faces of a result whose vertices are not on one
-plane. It used to cut the first corner with some area, also a reflex one,
-which left a triangle upside down over the next one.
-C++ counterpart of Java's `FaceTriangulatorTest`.
+plane. A reflex corner must not be cut: it would leave a triangle upside
+down over the next one. C++ counterpart of Java's `FaceTriangulatorTest`.
 */
 typedef _PolyhedralBoundedSolidFaceTriangulator Triangulator;
 

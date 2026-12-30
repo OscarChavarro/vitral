@@ -12,7 +12,7 @@ class CommandLineParseResult;
 
 /**
 The options of the MD2 model viewer and of its connections with external
-tools (`doc/modularVisualizerPluginsPlan.md`); the model is the operand of
+tools (`doc/agents/modularVisualizerPluginsPlan.md`); the model is the operand of
 the command line (`[options] [MODEL.md2]`)
 */
 class Md2ExampleOptions : public CommandLineOptionGroup {

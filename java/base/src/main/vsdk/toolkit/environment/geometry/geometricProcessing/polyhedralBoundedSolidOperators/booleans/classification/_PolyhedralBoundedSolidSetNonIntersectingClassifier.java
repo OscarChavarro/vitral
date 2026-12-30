@@ -125,8 +125,8 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     points against the same unmutated solid, so computing each plane once
     (instead of once per point per face) removes the dominant
     Newell/tolerance-context recompute from the hot path, and the box skips
-    the point-in-face test for points far from the face (Stage G). The
-    returned array is only valid while {@code solidRef} is not mutated.
+    the point-in-face test for points far from the face. The returned
+    array is only valid while {@code solidRef} is not mutated.
     */
     /// BORROW: `solidRef`: valid during the call.
     private static PolyhedralBoundedSolidFaceGeometry[] precomputeFacePlanes(
@@ -262,10 +262,10 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     }
 
     /**
-    Witness test used to tell a right empty result from a lost solid
-    (Fable5.2Analysis.md Stage F step 4): true when some point is interior
-    to both solids, so their intersection cannot be empty. The operands
-    must be intact (not consumed by a set operation).
+    Witness test used to tell a right empty result from a lost solid: true
+    when some point is interior to both solids, so their intersection
+    cannot be empty. The operands must be intact (not consumed by a set
+    operation).
     */
     /// BORROW: `solidARef`, `solidBRef`: valid during the call.
     static boolean interiorsOverlap(PolyhedralBoundedSolid solidARef,

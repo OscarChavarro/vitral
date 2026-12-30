@@ -32,7 +32,7 @@
 
 /*
 A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
-it to external tools (`doc/modularVisualizerPluginsPlan.md`):
+it to external tools (`doc/agents/modularVisualizerPluginsPlan.md`):
 
     Md2MeshExample [--events FILE] [--commands FILE] [--select NAME TYPE]
                    [-geometry WxH+X+Y] [-title TEXT] [-display NAME] [-iconic]

@@ -44,7 +44,7 @@ import viewer.Md2AssetViewer;
 
 /**
 A window that shows a Quake II MD2 model with `Md2AssetViewer`, and connects
-it to external tools (`doc/modularVisualizerPluginsPlan.md`):
+it to external tools (`doc/agents/modularVisualizerPluginsPlan.md`):
 
 <pre>
 MD2Example [options] [MODEL.md2]

@@ -20,9 +20,9 @@ Neighbourhood of a vertex classified against a plane through it, following
 section [MANT1988].14.5.2 and program [MANT1988].14.4. Problem
 [MANT1988].15.4 observes that the vertex/face classifier of the set
 operations is the same procedure as the splitter's; both build their
-neighbourhood here (Fable5.2Analysis.md pending item 11) and keep their own
-reclassification rules: [MANT1988].14.5 for the splitter, table
-[MANT1988].15.3 (which depends on the operation) for the set operations.
+neighbourhood here and keep their own reclassification rules:
+[MANT1988].14.5 for the splitter, table [MANT1988].15.3 (which depends on
+the operation) for the set operations.
 */
 class _PolyhedralBoundedSolidVertexNeighborhood
     : public _PolyhedralBoundedSolidOperator {

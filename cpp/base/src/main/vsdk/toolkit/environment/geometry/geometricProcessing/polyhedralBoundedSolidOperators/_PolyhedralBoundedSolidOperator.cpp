@@ -235,7 +235,7 @@ As `laringmv(f1, f2)` but never moves `keepRef`. `join` passes the remainder
 of an inner ring it has just divided: that remainder is the hole the section
 polygon leaves in `f1Ref`, while the divided-off part became the outer loop of
 `f2Ref` (the disk). Both coincide geometrically, so no containment test can
-tell them apart; topology does (Fable5.2Analysis.md defect B-01).
+tell them apart; topology does.
 */
 void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1Ref,
                                                _PolyhedralBoundedSolidFace* f2Ref,
@@ -247,11 +247,10 @@ void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1Re
 
     // [MANT1988].13.5 moves the rings that are not inside the outer loop
     // of `f1`. A ring clearly inside `f1` only (_RingSideTest) stays;
-    // every other ring follows the legacy rule and moves to `f2`. A
-    // containment test for every ring was tried (mythosPlan Phase 3) and
-    // regressed reference flows: mid-connect loops are not simple
-    // regions and pending strut rings usually sit on the dividing chord,
-    // so only unambiguous geometry overrides the legacy rule.
+    // every other ring moves to `f2`. Containment cannot decide for
+    // every ring: mid-connect loops are not simple regions and pending
+    // strut rings usually sit on the dividing chord, so only unambiguous
+    // geometry keeps a ring in `f1`.
     _RingSideTest sides(f1Ref, f2Ref);
     for ( i = 1; i < f1Ref->getBoundariesList().size(); i++ ) {
         lRef = f1Ref->getBoundariesList().get(i);
@@ -278,8 +277,7 @@ Decides on which side of a face division a pending ring belongs
 `f1Ref` (keeping the old outer loop side) and `f2Ref`, a ring belongs to the
 half whose region geometrically contains its representative point.
 Containment is evaluated by 2D parity against each half's outer loop on
-the dominant projection plane. The three observed regimes (mythosPlan
-Phase 3 shadow study):
+the dominant projection plane. There are three cases:
 - Chord division (regions disjoint): exactly one parity test is true
   — the ring follows it. This keeps cusp-region strut rings with
   their junction partners instead of stranding them.
@@ -288,7 +286,7 @@ Phase 3 shadow study):
   (decided by testing one vertex of f2's outer loop against f1's).
 - Ring on the dividing boundary (zero clearance: the common
   single-chord pending strut): both tests are unreliable/false —
-  the legacy behavior (move to `f2Ref`) is preserved.
+  the ring moves to `f2Ref`.
 @param f1Ref face that kept the original outer loop side
 @param f2Ref face created by the division
 @param lRef pending ring currently parented by `f1Ref`
@@ -331,7 +329,7 @@ bool _PolyhedralBoundedSolidOperator::ringBelongsToOtherHalf(
         }
         return f2NestedInF1 == 1;
     }
-    // Outside both (on the dividing boundary or degenerate): legacy.
+    // Outside both (on the dividing boundary or degenerate): it moves.
     return true;
 }
 
@@ -491,9 +489,9 @@ _PolyhedralBoundedSolidOperator::_RingSideTest::~_RingSideTest()
 1 when the representative point of `lRef` is inside the outer loop of
 the first face only, 2 when inside that of the second face only, both
 times farther than the tolerance from either outer loop; 0 otherwise
-(ambiguous: the caller keeps its legacy rule). A ring clearly inside one
-region cannot belong to the other, whatever the shape of the loops in
-the middle of the connect stage.
+(ambiguous: the caller moves the ring). A ring clearly inside one region
+cannot belong to the other, whatever the shape of the loops in the
+middle of the connect stage.
 */
 int _PolyhedralBoundedSolidOperator::_RingSideTest::side(
     _PolyhedralBoundedSolidLoop* lRef)
@@ -596,16 +594,15 @@ int _PolyhedralBoundedSolidOperator::outerLoopParityContains(
 }
 
 /**
-Diagnostic shadow for the ring redistribution decision (mythosPlan
-Phase 3): computes — without changing behavior — whether the ring's
-representative point lies inside `f1Ref`'s outer loop (2D parity on the
-dominant projection plane) and its clearance from the outer-loop edges,
-then logs one line when the pipeline trace property is set. The legacy
-behavior (move every ring to `f2Ref`) is preserved by the caller; this
-trace exists to map where that behavior is load-bearing versus where it
-mis-parents pending null-edge strut rings (crescent-cusp faces).
+Diagnostic of the ring redistribution decision: computes, without
+changing the decision, whether the ring's representative point lies
+inside `f1Ref`'s outer loop (2D parity on the dominant projection
+plane) and its clearance from the outer-loop edges, then logs one line
+when the pipeline trace property is set. The trace shows where moving
+every ring to `f2Ref` would misplace pending null-edge strut rings
+(crescent-cusp faces).
 @param f1Ref face whose rings are being redistributed
-@param f2Ref destination face of the legacy unconditional move
+@param f2Ref destination face of the rings that move
 @param lRef ring about to be moved
 */
 void _PolyhedralBoundedSolidOperator::traceRingMoveShadowDecision(
@@ -745,7 +742,7 @@ the h1 side in `newfRef` whatever its winding, so when the remainder left in
 `oldfRef` is wound as a disk and `newfRef`'s outer loop is wound as a hole, the
 two loops are exchanged. Returns the loop that is now the hole of `oldfRef`
 (and must not be moved by laringmv), or null when the division does not
-have that shape (Fable5.2Analysis.md defect B-01).
+have that shape.
 */
 _PolyhedralBoundedSolidLoop* _PolyhedralBoundedSolidOperator::holeLeftByDividedRing(
     _PolyhedralBoundedSolidFace* oldfRef,
@@ -893,13 +890,10 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1Re
         int fid2 = (idNamespaceRef != nullptr)
             ? idNamespaceRef->nextFaceId(sRef)
             : sRef->getMaxFaceId() + 1;
-        // The second division used to leave every ring in the face it
-        // splits. That stranded strut rings far from their junction
-        // partners, which the connector then had to rescue (pending item
-        // 3 of Fable5.2Analysis.md). Moving every ring regressed
-        // MOON_BLOCK; moving only rings that clearly lie in the new half
-        // (below) removed every rescue of the reference corpus and the
-        // box fuzz.
+        // In the second division only the rings that clearly lie in the
+        // new half move (below). Leaving them all in the face it splits
+        // strands strut rings far from their junction partners, and
+        // moving them all breaks MOON_BLOCK.
         /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
         /// never deleted here.
         _PolyhedralBoundedSolidFace* splitFace2Ref =
@@ -940,12 +934,9 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1Re
         }
         if ( newfRef != nullptr && oldfRef->getBoundariesList().size() >= 2 ) {
             // Rings are redistributed on both solids and for every
-            // operation. Connect used to skip this on solid A unless
-            // the operation was an intersection; the rings that then
-            // stayed in the wrong half were what the ring rescue of
-            // connect moved back later, and a hole already cut by
-            // another curve was never moved back (plan-stage11 Phase
-            // F).
+            // operation. Nothing moves back later a ring that stays
+            // in the wrong half, such as a hole already cut by
+            // another curve.
             laringmv(oldfRef, newfRef,
                 holeLeftByDividedRing(oldfRef, newfRef, dividedInnerRingRef));
         }

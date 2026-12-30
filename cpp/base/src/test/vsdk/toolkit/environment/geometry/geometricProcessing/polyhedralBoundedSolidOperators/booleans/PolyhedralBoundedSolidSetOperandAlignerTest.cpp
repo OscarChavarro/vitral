@@ -191,9 +191,8 @@ TEST(PolyhedralBoundedSolidSetOperandAlignerTest, OperandsInsideTheBandSetOpAnsw
 
 /*
 B inside A with one face on a face of A: A - B is A with a pocket open
-to the outside (11 faces), not A with a cavity. The containment
-decision used to answer it with a cavity, which strict validation
-rejected.
+to the outside (11 faces), not A with a cavity. A cavity would
+fail the strict validation.
 */
 TEST(PolyhedralBoundedSolidSetOperandAlignerTest, BoxInsideTouchingAFaceSubtractedResultIsAPocket) {
     // 1. Arrange

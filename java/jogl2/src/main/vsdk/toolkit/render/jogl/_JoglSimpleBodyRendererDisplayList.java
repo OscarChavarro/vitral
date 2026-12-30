@@ -27,7 +27,7 @@ implements Comparable<_JoglSimpleBodyRendererDisplayList>
     // Value
     private int displayListId;
 
-    // Internal numbering of geometries used to make them "comparable"
+    // Internal numbering of geometries, to make them "comparable"
     private static HashMap<Geometry, Integer> geometryIds = null;
     private static int nextId = 1;
 

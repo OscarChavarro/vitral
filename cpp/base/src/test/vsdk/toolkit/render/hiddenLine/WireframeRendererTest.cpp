@@ -34,7 +34,7 @@ static void expectPixel(Vector3Dd *actual, const int pixel[2]) {
     delete actual;
 }
 
-// The objects used to be projected smaller than they are seen
+// The objects are projected with the size they are seen
 static const double TAN_30 = 0.57735026918962576451;
 
 static TriangleMesh *createTriangle(const Vector3Dd &a, const Vector3Dd &b, const Vector3Dd &c) {

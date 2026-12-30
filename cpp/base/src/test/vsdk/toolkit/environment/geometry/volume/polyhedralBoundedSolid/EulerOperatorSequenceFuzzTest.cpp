@@ -18,9 +18,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.h"
 
 /*
-Random sequences of Euler operators and their inverses (plan-stage11 Phase
-B). On each solid a seeded sequence of edge splits (lmev) and face splits
-(lmef) is applied and then undone in reverse order (lkev, lkef).
+Random sequences of Euler operators and their inverses. On each solid a
+seeded sequence of edge splits (lmev) and face splits (lmef) is applied
+and then undone in reverse order (lkev, lkef).
 
 After every single operator:
 - the solid passes the intermediate validation (planar faces, every edge

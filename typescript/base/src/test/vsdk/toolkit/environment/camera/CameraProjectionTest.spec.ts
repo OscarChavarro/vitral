@@ -145,7 +145,7 @@ describe("CameraProjectionTest", () => {
         }
     });
 
-    // A point behind the eye used to give the pixel of the opposite one
+    // A point behind the eye does not give the pixel of the opposite one
     it("does not project the points which are not in front of the camera", () => {
         // 1. Arrange
         const camera = createObliqueCamera(PERSPECTIVE);

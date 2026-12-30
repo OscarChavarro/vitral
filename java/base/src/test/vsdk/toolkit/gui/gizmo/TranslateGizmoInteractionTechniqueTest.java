@@ -202,8 +202,8 @@ class TranslateGizmoInteractionTechniqueTest
     void given_xAxisDrag_when_cursorSweepsHorizontallyWithRepeatedSamples_then_movementIsSmooth()
     {
         // 1. Arrange
-        // Regression of the plane flip-flop that depended on the
-        // last cursor delta (repeated samples or leftward moves jumped)
+        // The drag plane does not depend on the last cursor delta:
+        // repeated samples and leftward moves do not jump
         Camera camera = createCamera();
         TranslateGizmo gizmo = createGizmo(camera);
         TranslateGizmoInteractionTechnique technique =

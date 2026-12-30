@@ -4,9 +4,9 @@
 #include <cstdint>
 
 /**
-One node of a flat binary tree (`doc/flatBinaryTreeContract.md` of vitral)
-in single precision, 32 bytes, laid out as the GLSL `std430` struct
-`CasNode` of `computeAccelerationStructure.glsl`:
+One node of a flat binary tree (`doc/flatBinaryTreeContract.md`) in single
+precision, 32 bytes, laid out as the GLSL `std430` struct `CasNode` of
+`computeAccelerationStructure.glsl`:
 
 ```
 struct CasNode { vec3 lo; int leftOrFirst; vec3 hi; int count; };

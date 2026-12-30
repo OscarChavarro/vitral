@@ -5,18 +5,17 @@ import { _PolyhedralBoundedSolidSetFinisher } from "vsdk/toolkit/environment/geo
 import { PolyhedralBoundedSolidTestFixtures } from "../../../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTestFixtures.js";
 
 /**
-§9 regression guard for the Finisher invariants:
+Regression guard for the Finisher invariants:
 <ul>
-<li>§9.1 — `sanitizePairedFaces` pairs null faces by the index
-    connect gave them. The old fallback to list order is gone: an unpaired
-    set of null faces throws `SolidOperationFailedException`, so the
-    baseline fixtures must finish without it.</li>
-<li>§9.2 — `triangulateNonPlanarFaces` must not triangulate any
+<li>`sanitizePairedFaces` pairs null faces by the index
+    connect gave them. There is no fallback to list order: an unpaired set
+    of null faces throws `SolidOperationFailedException`, so the baseline
+    fixtures must finish without it.</li>
+<li>`triangulateNonPlanarFaces` must not triangulate any
     face in the baseline fixtures that already pass validation. A non-zero
     count indicates the loopGlue produced a non-planar face, which is a
-    signal for §9 follow-up work.</li>
+    defect of the connect or finish stages.</li>
 </ul>
-Traceability: plan-csg-boolean-fix-stage2.md §9.1 and §9.2.
  */
 describe("SetOpFinishInvariantsTest", () => {
     type FixtureCase = [string, PolyhedralBoundedSolid, PolyhedralBoundedSolid, number];

@@ -13,16 +13,15 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
 
 /**
-Stage-6 diagnostic and regression net (doc/plan-csg-boolean-fix-stage6.md):
-moons 23/28/33/38 (all at z=9.0, one per quadrant) visually showed spurious
-face subdivisions on bowl faces far away from the moon imprint, caused by the
-unguarded vertex snap in {@code _PolyhedralBoundedSolidSetIntersector}
-dragging remote vertices onto extended face planes.  This test quantifies the
-result face structure for an OK moon (21) and the four formerly failing moons,
-with and without the post-process stage (maximizeFaces +
-triangulateNonPlanarFaces), and asserts that no non-planar faces remain, that
-finish() never needs to ear-clip, and that the bowl region antipodal to the
-moon stays bit-identical to the untouched operand.
+Checks the locality of the subtraction of a moon: a vertex may be moved onto
+the plane of a face only if it projects into the face. Otherwise subtracting
+the moons 23/28/33/38 (all at z=9.0, one per quadrant) would subdivide bowl
+faces far away from the moon imprint. This test quantifies the result face
+structure for the moon 21 and these four, with and without the post-process
+stage (maximizeFaces + triangulateNonPlanarFaces), and asserts that no
+non-planar faces remain, that finish() never needs to ear-clip, and that the
+bowl region antipodal to the moon stays bit-identical to the untouched
+operand.
 */
 class Stage6FaceSubdivisionDiagnosticTest
 {
@@ -80,11 +79,9 @@ class Stage6FaceSubdivisionDiagnosticTest
         dumpNonPlanarOrMarginalFaces("[STAGE6] res23", result);
 
         // Assert
-        // Stage-6 regression net: the bowl region diametrically opposite the
-        // moon imprint must be bit-identical to the untouched bowl operand.
-        // Before the stage-6 fix, the Generate vertex snap moved the bowl
-        // vertex antipodal to the moon by ~2e-5 onto an extended face plane
-        // of the moon cylinder.
+        // The bowl region diametrically opposite the moon imprint must be
+        // bit-identical to the untouched bowl operand. No vertex of it may
+        // move onto the extended face planes of the moon cylinder.
         assertThat(resultLines)
             .as("back-region vertices after bowl-moon subtraction")
             .containsExactlyElementsOf(referenceLines);
@@ -92,8 +89,8 @@ class Stage6FaceSubdivisionDiagnosticTest
 
     /**
     Prints vertices whose cylindrical coordinates fall in the back-region
-    window (azimuth 20..70 degrees, z 1.0..1.7) where the spurious face
-    subdivisions of motifs 23/28/33/38 were observed.
+    window (azimuth 20..70 degrees, z 1.0..1.7) which the subtraction
+    of the motifs 23/28/33/38 must leave as it is.
     @return the sorted, formatted vertex lines for comparison.
     */
     private ArrayList<String> dumpRegionVertices(
@@ -265,12 +262,8 @@ class Stage6FaceSubdivisionDiagnosticTest
             dumpTriangleCentroids(tag, result);
         }
 
-        // Stage-6 regression net: subtracting a single moon must not leave any
-        // non-planar face in the result, and finish() must not need to
-        // ear-clip any face. Before the stage-6 fix (containment-guarded
-        // vertex snap in _PolyhedralBoundedSolidSetIntersector), motifs
-        // 23/28/33/38 produced 14 ear-clipped faces from bowl vertices that
-        // the Generate snap had dragged onto far-away face planes.
+        // Subtracting a single moon must not leave any non-planar face in the
+        // result, and finish() must not need to ear-clip any face.
         assertThat(nonPlanarCount)
             .as("non-planar faces in result of motif " + motifIndex)
             .isZero();

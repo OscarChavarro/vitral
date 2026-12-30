@@ -15,11 +15,11 @@ import static vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBo
 import static vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
-Seeded box-pair fuzz over the six families of Fable5.2Analysis.md Section 1,
-judged by {@link PolyhedralBoundedSolidVolumeOracle}: a result counts as
-correct only when setOp returns without exception, the result passes
-validateStrict and its divergence-theorem volume matches the exact
-inclusion-exclusion volume. Each pair runs A u B, A n B, A \ B and B \ A.
+Seeded box-pair fuzz over six families of contact and position, judged by
+{@link PolyhedralBoundedSolidVolumeOracle}: a result counts as correct only
+when setOp returns without exception, the result passes validateStrict and
+its divergence-theorem volume matches the exact inclusion-exclusion volume.
+Each pair runs A u B, A n B, A \ B and B \ A.
 
 <p>The same generator is used by the slow gate test and can be run as a
 program to print the per-family table:
@@ -55,7 +55,7 @@ final class BooleanOracleFuzz
     {
         OK,
         /** Union of solids touching only along edges or at vertices,
-        rejected by design as non-manifold (B-04): a correct answer. */
+        rejected by design as non-manifold: a correct answer. */
         REJECTED_NON_MANIFOLD,
         WRONG_VOLUME,
         STRICT_REJECTED,

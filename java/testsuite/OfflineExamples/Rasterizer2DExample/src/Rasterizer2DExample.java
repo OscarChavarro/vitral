@@ -16,9 +16,8 @@ import vsdk.toolkit.render.raster.Rasterizer2D;
 import vsdk.toolkit.io.image.ImagePersistence;
 
 /**
-Draws with the 2D rasterizer the drawing that `--mode` selects (formerly
-the LineTest, PolygonTest and SmoothPolygonTest programs) and writes it as
-a PNG image.
+Draws with the 2D rasterizer the drawing that `--mode` selects and writes
+it as a PNG image.
 */
 public class Rasterizer2DExample
 {

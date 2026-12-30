@@ -19,8 +19,7 @@ typedef SketchpadEntityKind K;
 static const char *const VIEWS[] = {"top", "front", "side", "perspective"};
 
 /**
-Example 12 of the plan: the drawings of Johnson, made with the pen in the
-four views. With the folder SKETCHPAD_SCENES the scenes stay there, and with
+The drawings of Johnson, made with the pen in the four views. With the folder SKETCHPAD_SCENES the scenes stay there, and with
 SKETCHPAD_CAPTURE also their images.
 */
 class SketchpadJohnsonTest : public testing::Test {

@@ -22,10 +22,7 @@ unchanged and must not appear in the output lists.
 be "general, i.e., it must work correctly for all possible geometric
 configurations of solids and planes"; Sections 14.4-14.5 (splitgenerate,
 ON-vertex neighborhoods, reclassification rules, Figs. 14.7-14.9) exist
-precisely for vertices that lie on the splitting plane. The planes through
-vertices reproduce defect S-01 of the Fable 5.2 kernel analysis
-(doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md), fixed in
-Stage E.</p>
+precisely for vertices that lie on the splitting plane.</p>
  */
 describe("PolyhedralBoundedSolidSplitterDegeneratePlaneTest", () => {
     const TOLERANCE = 1.0e-6;
@@ -35,7 +32,7 @@ describe("PolyhedralBoundedSolidSplitterDegeneratePlaneTest", () => {
         ["axis plane through the middle", new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0.1)],
         ["plane containing one cube edge", new Vector3Dd(1, -0.5, 0), new Vector3Dd(1, 1, 0)],
         ["diagonal plane through two opposite edges", new Vector3Dd(1, -1, 0), new Vector3Dd(0, 0, 0)],
-        // S-01 (Stage E): planes through vertices.
+        // Planes through vertices.
         ["corner cut through three vertices (x+y+z=1)", new Vector3Dd(1, 1, 1), new Vector3Dd(1, 1, -1)],
         ["generic plane through exactly one vertex", new Vector3Dd(1, 0.7, 0.4), new Vector3Dd(1, 1, -1)],
         ["corner cut with the normal reversed", new Vector3Dd(-1, -1, -1), new Vector3Dd(1, 1, -1)],
@@ -118,8 +115,7 @@ describe("PolyhedralBoundedSolidSplitterDegeneratePlaneTest", () => {
 
     /**
     A plane that does not cut the solid leaves it whole: a copy goes to the
-    list of the side it lies on, an empty solid to the other one. Before
-    Stage E the input object itself always went to "above".
+    list of the side it lies on, an empty solid to the other one.
     */
     it.each(planesThatDoNotCut)(
         "given_planeThatDoesNotCut_when_split_then_aCopyGoesToItsSide: %s",

@@ -425,13 +425,13 @@ DiscontinuityLocator::shadowFromVertex(
 
 /**
 A region that contains the penumbra and the umbra of the source on the
-receiver (doc/discontinuityMeshing.md, decision 15): the union, over the
-occluder patches (convex), of the convex hull of the occluder projected from
-every source vertex in front of the receiver, whatever the side the occluder
-faces. The shadow of a convex occluder from any point of the convex hull of
-the source lies in that hull. The union of the vertex shadows S_v alone
-misses the part of a penumbra between them when the source is large or the
-occluder near. A point outside it sees the whole source. Null when empty
+receiver: the union, over the occluder patches (convex), of the convex hull of
+the occluder projected from every source vertex in front of the receiver,
+whatever the side the occluder faces. The shadow of a convex occluder from any
+point of the convex hull of the source lies in that hull. The union of the
+vertex shadows S_v alone misses the part of a penumbra between them when the
+source is large or the occluder near. A point outside it sees the whole
+source. Null when empty
 */
 Polygon2D *
 DiscontinuityLocator::penumbraOuterBound(

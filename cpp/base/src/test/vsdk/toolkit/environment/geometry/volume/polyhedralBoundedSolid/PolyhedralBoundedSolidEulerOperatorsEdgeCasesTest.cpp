@@ -22,11 +22,8 @@ integrity (vertex -> emanating half-edge).
 Traceability: [MANT1988] Ch. 11.2.2 (addhe/delhe special cases for the
 edge-less half-edge of an empty loop), Programs 11.6-11.8, Problems 11.3 and
 11.4, and the lkemr text of Section 11.3.4 ("the special cases that one or
-both of the resulting loops are empty"). Cases marked "hidden defect" were
-found by the Fable 5.2 kernel analysis
-(doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md, defects E-01 to
-E-06).
-C++ counterpart of Java's `PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest`.
+both of the resulting loops are empty"). C++ counterpart of Java's
+`PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest`.
 */
 namespace {
 
@@ -100,10 +97,9 @@ java::String describeBrokenEmanatingReferences(PolyhedralBoundedSolid* solid)
 }
 
 /*
-Defect (fixed) E-01: mvfs -> lmev (strut) -> lkev returns to the skeletal
-count, but the loop's half-edge list is left with a stale head node (list
-defect L-01). The next lmev on the same vertex then yields a
-two-half-edge loop whose next() chain does not visit both half-edges.
+mvfs -> lmev (strut) -> lkev returns to the skeletal solid, and the next
+lmev on the same vertex yields a two-half-edge loop whose next() chain
+visits both half-edges.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, StrutKilledBackToSkeletonNewStrutIsAddedLoopTraversalVisitsBothHalfEdges) {
     // 1. Arrange
@@ -129,11 +125,10 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, StrutKilledBackToSkeleto
 }
 
 /*
-Defect (fixed) E-02: the lkemr documentation (after [MANT1988] Sec.
-11.3.4) says the arguments can be swapped to choose which component stays
-as the outer loop. With the arguments swapped so that the outer component
-collapses to a single vertex, the operator raised the fatal "Case B Should
-not happen!" instead of leaving an empty (edge-less) loop.
+The lkemr documentation (after [MANT1988] Sec. 11.3.4) says the arguments
+can be swapped to choose which component stays as the outer loop. With
+the arguments swapped so that the outer component collapses to a single
+vertex, the operator leaves an empty (edge-less) loop.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, StrutInsideFaceLkemrArgumentsAreSwappedOuterLoopBecomesLoneVertex) {
     // 1. Arrange
@@ -159,11 +154,10 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, StrutInsideFaceLkemrArgu
 }
 
 /*
-Defect (fixed) E-03: lkemr leaves the vertex of a single-vertex ring with a
-null emanating half-edge, and the inverse lmekr does not restore it, so
-lkemr -> lmekr is not an identity on the vertex back-pointers. Any later
-pass that treats "null emanating half-edge" as "orphan vertex" (e.g.
-remakeEmanatingHalfedgesReferences) will delete a live vertex.
+lkemr -> lmekr is an identity on the vertex back-pointers, also for the
+vertex of a single-vertex ring. With a null emanating half-edge there, any
+later pass that treats "null emanating half-edge" as "orphan vertex" (e.g.
+`remakeEmanatingHalfedgesReferences`) would delete a live vertex.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, LoneVertexRingLmekrReconnectsItEveryVertexHasALiveEmanatingHalfEdge) {
     // 1. Arrange
@@ -188,10 +182,9 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, LoneVertexRingLmekrRecon
 }
 
 /*
-Defect (fixed) E-04: lmef(he, he) is documented (after Program 11.7) as
-creating a "circular" face with one edge. The container-based port inserted
-both new half-edges in the old loop and returned a face whose loop is
-empty.
+lmef(he, he) creates a "circular" face with one edge (Program 11.7): one
+new half-edge goes to the loop of the new face and the other to the old
+loop.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, SameHalfEdgeTwiceLmefNewFaceOwnsASingleSelfLoopEdge) {
     // 1. Arrange
@@ -214,10 +207,8 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, SameHalfEdgeTwiceLmefNew
 }
 
 /*
-Defect (fixed) E-05: after lkev removes a strut from a box face, the
-surviving vertex kept an emanating half-edge that was unlisted from its
-loop (dangling back-pointer). validateIntermediate still reported the solid
-as valid, so the validator had a matching gap.
+After lkev removes a strut from a box face, the surviving vertex has an
+emanating half-edge that is a member of its loop.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, BoxWithStrutLkevRemovesStrutEveryVertexHasALiveEmanatingHalfEdge) {
     // 1. Arrange
@@ -248,10 +239,9 @@ TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, BoxWithStrutLkevRemovesS
 }
 
 /*
-Defect (fixed) E-06: lmef did not check its precondition he1.parentLoop ==
-he2.parentLoop ([MANT1988] Sec. 11.3.3). With half-edges from two different
-faces it silently migrated a whole loop, returned a non-null face and left
-the solid invalid. A rejected call must leave the solid untouched.
+lmef checks its precondition he1.parentLoop == he2.parentLoop ([MANT1988]
+Sec. 11.3.3). Half-edges from two different faces are rejected. A rejected
+call must leave the solid untouched.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest, HalfEdgesFromDifferentLoopsLmefOperationIsRejectedWithoutSideEffects) {
     // 1. Arrange

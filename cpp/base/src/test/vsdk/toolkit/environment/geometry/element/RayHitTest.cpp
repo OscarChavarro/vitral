@@ -88,8 +88,8 @@ static Ray randomRay(TriangleAccelerationTestRandom &random, int k)
     return Ray(origin, direction);
 }
 
-// The identity of a hit (P1 of the shared memory plan): the hit carries its
-// triangle, so two queries over one mesh never see each other's result.
+// The identity of a hit: the hit carries its triangle, so two queries over
+// one mesh never see each other's result.
 TEST(RayHitTest, CarriesTheHitPrimitive) {
     // 1. Arrange
     TriangleMesh mesh;
@@ -148,10 +148,10 @@ TEST(RayHitTest, CarriesTheHitPrimitive) {
 // Leaf size parameter: leaves never exceed twice the requested size (they
 // may keep up to that when a split is not cheaper), and size 1 gives one
 // primitive per leaf on boxes that never share a centroid.
-// P1b of the shared memory plan: with the primitive of the first-hit query in
-// the RayHit, doExtraInformation tests only that triangle of that mesh and
-// gives the data of the full search, bit for bit; a primitive it can not use
-// (out of range) makes it search again.
+// With the primitive of the first-hit query in the RayHit, doExtraInformation
+// tests only that triangle of that mesh and gives the data of the full
+// search, bit for bit; a primitive it can not use (out of range) makes it
+// search again.
 TEST(RayHitTest, KnownPrimitiveGivesTheSameSurfaceData) {
     // 1. Arrange
     TriangleMeshGroup group;

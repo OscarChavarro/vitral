@@ -179,7 +179,8 @@ TEST(ArrayListTest, DefaultListIsEmptyAndGrowsOnAdd)
 TEST(ArrayListTest, AddAtIndexOnEmptyListInsertsTheFirstElement)
 {
     // 1. Arrange
-    // Hidden defect: add(0, e) on a default list read Data[0] with no storage
+    // A default list has no storage: add(0, e) must allocate it before any
+    // access
     java::ArrayList<int> list;
 
     // Action

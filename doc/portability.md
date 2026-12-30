@@ -137,8 +137,7 @@ session is the VirtualBox console, reached through VNC (VRDE, port 5904 in
 `secrets.json`) or directly with `VBoxManage controlvm DOS
 keyboardputstring` / `keyboardputscancode 1c 9c` (Enter) and `VBoxManage
 controlvm DOS screenshotpng`; typing in chunks of about 12 characters is
-reliable. The mTCP tools of `C:\NETDOS` (`FTP.EXE`, a `TELNETD` at
-192.168.1.250 when it is running) are not used for source trees.
+reliable. The mTCP tools of `C:\NETDOS` (`FTP.EXE`, a `TELNETD` when it is running) are not used for source trees.
 
 Rules for agents on DOS machines:
 
@@ -176,20 +175,13 @@ The same machine tests both DOS ports:
   and run `RUN1.BAT`, which renders the Appel 3 scene to `APPEL3.PPM`. The
   test passes when `C:\DOSVIEW\DOSVIEW` shows that image.
 
-Results of 2026-11-18:
-
-- 8086: passes. `SCENEDIT.EXE` shows its menu bar (640x480, 256 colours)
-  and F10 opens the File menu.
-- 80286: blocked. The base, `CRT286.LIB`, `LOADER.EXE` and `DOS.LIB` build,
-  but TLINK stops at "Relocation item exceeds 1Meg DOS limit": the payload
-  needs about 1.27 MB (1.15 MB of code, most of it the PolyhedralBoundedSolid
-  booleans that the Appel fixture uses, 64 KB of near data, 16 KB of far
-  data and the 32 KB stack), and a TLINK image, whose segments are 16-bit
-  paragraph numbers, ends at 1 MB even though the loader copies it to
-  extended memory. All the linked modules are used. The planned solution
-  is to overlay code segments (TLINK `/o`, compiled with `-Y`) and to have
-  `LOADER.EXE` copy each overlaid segment to extended memory with its own
-  selector, replacing the overlay stubs by direct far jumps.
+Present state: the 8086 part passes. The 80286 part does not link: its libraries
+build, but the payload of the raytracer needs about 1.27 MB (1.15 MB of code),
+and a TLINK image, whose segments are 16-bit paragraph numbers, ends at 1 MB
+("Relocation item exceeds 1Meg DOS limit"). All the linked modules are used. A
+way to solve it: overlay code segments (TLINK `/o`, compiled with `-Y`), and let
+`LOADER.EXE` copy each one to extended memory with its own selector, with far
+jumps in place of the overlay stubs.
 
 `turboc/scripts/dosVm.sh` drives the console for agents (`type`, `wait`,
 `full`, `patch`, and `get`, which copies guest files such as link maps to
@@ -208,7 +200,7 @@ pthreads (`VITRAL_WITHOUT_PTHREADS`).
   `tar --format=gnu` archive (`curl -T`) and extract it with
   `gzip -dc file.tgz | tar xf -`. GNU tar 1.11.8 mishandles members whose
   path is 99 or 100 characters long: it extracts them under a name cut to
-  98 or 99 characters (i.e. `XlibDrawingAreaRenderer.cp`) and leaves the
+  98 or 99 characters (for example `XlibDrawingAreaRenderer.cp`) and leaves the
   old copy of the real file in place, so the build compiles a stale
   source. Send those files in a second archive made from `turboc/` (shorter
   paths), and remove the truncated names. The guest clock may be ahead of
@@ -237,31 +229,7 @@ pthreads (`VITRAL_WITHOUT_PTHREADS`).
   and then waits for the user to place the window. The user's
   `~/.Xresources` sets `Mwm*usePPosition: on`.
 
-Results of 2026-11-18:
-
-- Build: passes (0 errors), including the Motif and Athena OpenGL 1
-  variants of the scene editor.
-- Raytracer: passes, the 30 MIT scenes rendered (about 14 minutes, single
-  threaded).
-- Scene editor: passes. The MCP session built 3 bodies and a light and
-  exported the OpenGL, wireframe, APPEL and raytracing views, and the
-  320x240 raytraced PNG.
-
-Results of 2026-11-28 (commit `ace00725` plus the `KDTree` fix below):
-
-- Build: passes after two fixes. `KDTree<T>::KD_MAX_RADIUS` was a static
-  data member of a template, which gcc 2.7.2 does not implement ("sorry,
-  not implemented: static data member templates"); it is now a file scope
-  constant of `KDTree.h`. The scene editor first failed on a stale
-  `XlibDrawingAreaRenderer.cpp` left by the tar truncation described above.
-- Raytracer: passes, the 31 MIT scenes rendered (about 6 minutes, single
-  threaded).
-- Scene editor: passes in both variants, `xaw_opengl1` and `xm_opengl1`
-  (Mesa 3.0, OpenGL 1.2). The MCP session built a sphere, a cone, a
-  cylinder and a light and exported the OpenGL, CPU, APPEL and raytracing
-  views, and the 320x240 raytraced PNG, with identical images in both
-  variants. Known problem, also on the development host, so not specific
-  to this node: the cone is missing from the CPU and raytraced views.
+The full run of the raytracer takes 6 to 14 minutes, with one thread.
 
 ### Example: Tru64 node
 
@@ -302,23 +270,11 @@ built statically in `~/mesa` (the X server has no GLX). It tests the
   (`runXmOpenGL1.sh`, `runXawOpenGL1.sh`, MCP on `vmtru64:1234`) tests as
   on Debian 1.1.
 
-Results of 2026-11-28:
-
-- Build: passes. `RaytracingOfflineExample` built, and both scene editor
-  variants (`xaw_opengl1`, `xm_opengl1`) were rebuilt over the built base
-  library with the colormap and palette changes (`BUILD_EXIT 0`).
-- Scene editor: passes in both variants. They show the CDE colors,
-  readable texts and color icons on `:0` (8-bit PseudoColor).
-- Raytracer: passes, the 31 MIT scenes rendered with the binary built
-  that afternoon (about 4 h 16 min, single threaded; the slowest scene,
-  `balls_featured_object`, took 39 min). `run.sh` was not used, because it
-  first runs `compileWithMake.sh`: the loop of `runAll.sh` called
-  `./build/RaytracingOfflineExample` directly. Compared with the Debian 1.1
-  images of the same day, 28 are bit identical; the other 3 differ only by
-  floating point rounding (Alpha IEEE doubles against the x87 extended
-  precision of i386): `cubemap` by at most 1 level in 3219 pixels,
-  `heightfield_terrain` in 64 pixels of grazing rays along the edges of the
-  terrain, and `test` in a single pixel.
+The raytracer takes about 4 hours for the MIT scenes. To avoid the rebuild of
+`run.sh`, call `./build/RaytracingOfflineExample` for each scene. Its images are
+the ones of Debian 1.1, except for the rounding of floating point (IEEE doubles
+in Alpha, x87 extended precision in i386), which changes some pixels of
+`cubemap`, `heightfield_terrain` and `test`.
 
 ### Example: Ubuntu 22.04 node
 
@@ -337,8 +293,7 @@ GLFW 3.3.6, libjpeg-turbo and libpng. It tests the `cpp` port.
   screen is visible through the VirtualBox VRDE server (VNC on port 5902) or
   `VBoxManage controlvm LinuxUbuntu22.04 screenshotpng`.
 - **Display**: the kernel boots with `nomodeset`, so Xorg can only use the
-  `vesa` driver (`xserver-xorg-video-vesa`); a hung Xorg of this driver
-  needed a reset of the virtual machine once. The editor needs the
+  `vesa` driver (`xserver-xorg-video-vesa`). The editor needs the
   Helvetica fonts of `xfonts-75dpi` and `xfonts-100dpi` (without them it
   stops with `Could not create the UTF-8 menu font set`).
 - **Build and unit tests**: `./scripts/compile.sh` in `cpp`.
@@ -351,15 +306,6 @@ GLFW 3.3.6, libjpeg-turbo and libpng. It tests the `cpp` port.
   (`render.set_technology`, `technology: xlib`), exports, and switches back
   to `opengl4`.
 
-Results of 2026-11-18:
-
-- Build: passes; ctest 631 of 631 tests passed (47 s).
-- Raytracer: passes, the 30 MIT scenes rendered (4 min 15 s with 4
-  threads).
-- Scene editor (`xm_opengl4`): passes. The MCP session built 3 bodies and a
-  light and exported the OpenGL (Phong), wireframe, APPEL (Xlib) and
-  raytracing views, and the 320x240 raytraced PNG.
-
 ### Example: boobies node (Ubuntu 26.04)
 
 The `boobies` node is a real server: two Intel Xeon X5650 sockets (12
@@ -371,13 +317,12 @@ Ubuntu 22.04 node, with `parallelTests: true`.
 - **Transfer**: its own clone of the repository; `git status`, then
   `git pull --ff-only`.
 - **Session**: ssh with a key. The graphical tests use the X session of
-  jedilink on `:0` (Xorg 21.1.22 started by xdm, vt7); `~/.Xauthority` is
+  the user on `:0` (started by xdm, vt7); `~/.Xauthority` is
   enough.
-- **Stale CMake cache**: after the upgrade of libfreetype-dev to 2.14.2, its
-  headers are only in `/usr/include/freetype2`, and an old `cpp/build`
-  failed at the generate step (`Imported target "Freetype::Freetype"
-  includes non-existent path`). Remove `cpp/build` (or run
-  `cmake -U FREETYPE_INCLUDE_DIR_freetype2`) after such an upgrade.
+- **Stale CMake cache**: after an upgrade of `libfreetype-dev` an old
+  `cpp/build` may stop at the generate step (`Imported target
+  "Freetype::Freetype" includes non-existent path`). Remove `cpp/build`, or run
+  `cmake -U FREETYPE_INCLUDE_DIR_freetype2`.
 - **Minimalistic kernel**: `kernel64.bin` is installed in `/boot/vitral`,
   with the "Vitral Kernel (x86_64)" entry in `/etc/grub.d/40_custom` (BIOS
   GRUB 2.14, `i386-pc`; see `cpp/x86_64_smp_kernel/README.md`). The menu
@@ -394,17 +339,7 @@ Ubuntu 22.04 node, with `parallelTests: true`.
 - **Kernel network**: the onboard Broadcom BCM5764M (`tg3`, PCI 1:0.0)
   works under the minimalistic kernel at 1000 Mb/s full duplex: ping, the
   `httpd` page, `/api/system` and the `system`, `cpu` and `log` WebSocket
-  feeds at http://192.168.1.199/ (verified 2026-11-18).
-
-Results of 2026-11-18 (commit `c8c514e7`):
-
-- Build: passes; ctest 631 of 631 tests passed (2 min 18 s).
-- Raytracer: passes, the 30 MIT scenes rendered with 24 threads in 40 s.
-- Scene editor (`xm_opengl4`, OpenGL 4.1 context on the GTX 1060): passes.
-  The MCP session built 3 bodies and a light and exported the OpenGL
-  (Phong), wireframe, APPEL (Xlib) and raytracing views, and the 320x240
-  raytraced PNG. `runXmOpenGL4.sh` then built without `-j` (about 5 minutes
-  before the MCP service started); it now builds with one job per CPU.
+  feeds over HTTP.
 
 ## Testing the minimalistic kernel
 
@@ -416,8 +351,8 @@ same way. The `vitral-kernel-qemu` node of `secrets.json` lists them.
 The scripts must be run with `sudo`: their default network is bridged on
 the host's interface, which needs root. Build first as the normal user
 with `-n`, so that the build directories are not owned by root; the `sudo`
-run then only boots QEMU. The procedure was tested from Linux Ubuntu 22.04
-(x86_64 host) and macOS Golden Gate 27.2.1 (Apple M1 host).
+run then only boots QEMU. It works from Linux
+(x86_64 host) and macOS (Apple M1 host).
 
 ```sh
 cd cpp
@@ -453,13 +388,12 @@ draw on the screen, which can be captured from the X display (for example
 
 Notes:
 
-- **Memory.** The scripts give the guest 512 MB of RAM and one CPU per host logical CPU. With the former
-  default of 64 MB, hosts with many CPUs (72 on the Ubuntu 22.04 test host) ended the raytracer threads with
-  `std::bad_alloc`; `QEMU_RAM` and `SMP` still override both values.
+- **Memory.** The scripts give the guest 512 MB of RAM and one CPU per host logical CPU;
+  `QEMU_RAM` and `SMP` override both values. With little memory and many CPUs the raytracer threads end with
+  `std::bad_alloc`.
 - **GRUB 2.** The same images boot from an installed GRUB 2 (see "Installing on a GRUB 2 system" in
-  `cpp/x86_64_smp_kernel/README.md`). Tested in QEMU, `kernel32.bin` behaves as `run32.sh`; `kernel64.bin` runs
-  the programs but draws no text, because the kernel copies its font from VGA plane 2, which GRUB's graphics
-  framebuffer leaves empty.
+  `cpp/x86_64_smp_kernel/README.md`). `kernel32.bin` behaves as `run32.sh`; the limits of `kernel64.bin` are in the
+  table of supported systems.
 - **16-bit CPUs.** The kernel has no 16-bit implementation. On an 8086,
   8088, 80186 or 80286 the boot loader detects the CPU before leaving real
   mode and prints the `CPU ERROR` above. For those machines use the DOS

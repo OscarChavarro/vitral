@@ -21,10 +21,8 @@
 typedef PolyhedralBoundedSolidModeler Modeler;
 
 /**
-Stage A measured 24; Stage D raised it to 31. With the fallbacks retired
-(every answer from the Ch. 15 pipeline) all 36 cases are invariant; the
-same exception on both sides (CROSS_PAIR A-B, rejected as non-manifold)
-counts as invariant.
+All 36 cases are invariant; the same exception on both sides (CROSS_PAIR
+A-B, rejected as non-manifold) counts as invariant.
 */
 static const int MINIMUM_INVARIANT = 36;
 

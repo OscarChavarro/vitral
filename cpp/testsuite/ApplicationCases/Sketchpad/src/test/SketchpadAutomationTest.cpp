@@ -71,7 +71,7 @@ class SketchpadAutomationTest : public testing::Test {
         return JsonWriter::toString(SketchpadPersistence::writeDocument(workspace->getUserSession().getDocument()));
     }
 
-    // Example 3 of the plan: a careless quadrilateral made a square
+    // A careless quadrilateral made a square
     void drawSquare()
     {
         run("line_create", "{\"start\":[0,0],\"end\":[2.1,0.1]}");

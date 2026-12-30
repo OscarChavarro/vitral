@@ -12,14 +12,13 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/CsgSampleCorpusFixtures.h"
 
 /*
-The box tests of the face geometry snapshot (Fable5.2Analysis.md Stage G)
-are only allowed to skip work: whenever `projectionExcludes` answers
-true, the point-in-face test must answer OUTSIDE, and whenever the
-point-in-face test accepts a point, that point lies inside the face box
-grown by `containmentMargin`. Checked on every face of the reference
-corpus with points on the face plane, near its vertices and edges, and far
-away.
-C++ counterpart of Java's `PolyhedralBoundedSolidFaceGeometryTest`.
+The box tests of the face geometry snapshot are only allowed to skip work:
+whenever `projectionExcludes` answers true, the point-in-face test must
+answer OUTSIDE, and whenever the point-in-face test accepts a point, that
+point lies inside the face box grown by `containmentMargin`. Checked on
+every face of the reference corpus with points on the face plane, near its
+vertices and edges, and far away. C++ counterpart of Java's
+`PolyhedralBoundedSolidFaceGeometryTest`.
 */
 namespace {
 

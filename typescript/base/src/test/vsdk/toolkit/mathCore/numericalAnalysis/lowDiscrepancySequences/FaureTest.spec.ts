@@ -222,8 +222,8 @@ describe("FaureTest", () => {
         expect(wrong, `first wrong seed ${firstWrong[0]}`).toBe(0);
     }, 60_000);
 
-    // Fixed bug: i^(m + n - 2q) through a double power cast to int overflows
-    // (3^26 for dimension 4), which corrupted every point from seed ~3.9e5 on
+    // i^(m + n - 2q) must not overflow an int (3^26 for dimension 4), which
+    // would corrupt every point from seed ~3.9e5 on
     it("given_generalizedFaure_when_seedAbove392098_then_matchModularReference", () => {
         // 1. Arrange
         const firstWrong = [0];
@@ -236,8 +236,8 @@ describe("FaureTest", () => {
         expect(wrong, `first wrong seed ${firstWrong[0]}`).toBe(0);
     });
 
-    // Fixed bug: the generator entry was multiplied by the whole remaining index
-    // instead of its digit, which overflows int for indices above 2^31 / p
+    // The generator entry is multiplied by the digit, not by the whole remaining
+    // index, which overflows int for indices above 2^31 / p
     it("given_anyVariant_when_seedNear2pow31_then_matchModularReference", () => {
         for (let generalized = 0; generalized <= 1; generalized++) {
             // 1. Arrange
@@ -255,9 +255,7 @@ describe("FaureTest", () => {
         }
     });
 
-    // Fixed bug (shared static matrices: a generalized initialization left stale
-    // entries in a later original one) cannot happen with instances; this checks
-    // that two instances of different variants alive together stay independent
+    // Two instances of different variants alive together stay independent
     it("given_generalizedAndOriginalInstances_when_interleaved_then_eachMatchesItsReference", () => {
         // 1. Arrange
         const firstWrong = [0];
@@ -420,8 +418,7 @@ describe("FaureTest", () => {
     }, 60_000);
 
     /**
-    Hashes of the first 20000 points of every dimension, taken from the static
-    implementation after the fixes of its two overflow bugs, before the immutable redesign (RenderPark, 2026)
+    Hashes of the first 20000 points of every dimension, of the implementation in static tables of RenderPark
     */
     it("given_everyDimension_when_first20000PointsHashed_then_matchPreRedesignOutput", () => {
         const expected = [

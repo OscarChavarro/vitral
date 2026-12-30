@@ -13,9 +13,8 @@ structures a mesh builds take the allocator of the mesh.
 
 The heap implementation allocates ordinary arrays. The point of the
 interface is the TypeScript port, where a shared implementation places the
-arrays in shared memory so that workers read one copy of the scene (main
-step 3 of the shared memory plan); the other ports keep the same calls, so
-the ports stay 1:1.
+arrays in shared memory so that workers read one copy of the scene; the other
+ports keep the same calls, so the ports stay 1:1.
 
 The arrays come filled with zeros. C++ port note: Java returns the new
 array; here the caller's list becomes it (an output parameter, so no array

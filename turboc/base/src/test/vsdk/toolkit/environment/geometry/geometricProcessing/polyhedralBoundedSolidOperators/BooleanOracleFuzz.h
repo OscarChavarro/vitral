@@ -38,7 +38,7 @@ public:
     {
         OK,
         /** Union of solids touching only along edges or at vertices,
-        rejected by design as non-manifold (B-04): a correct answer. */
+        rejected by design as non-manifold: a correct answer. */
         REJECTED_NON_MANIFOLD,
         WRONG_VOLUME,
         STRICT_REJECTED,

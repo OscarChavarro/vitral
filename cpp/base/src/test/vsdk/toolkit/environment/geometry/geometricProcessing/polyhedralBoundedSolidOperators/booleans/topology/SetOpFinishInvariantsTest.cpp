@@ -27,15 +27,14 @@ void releaseAll(java::ArrayList<PolyhedralBoundedSolid*>& pair,
 // SetOpFinishInvariantsTest
 //
 // Regression guard for the Finisher invariants:
-// - 9.1: sanitizePairedFaces pairs null faces by the index connect gave
-//   them. The old fallback to list order is gone: an unpaired set of null
+// - sanitizePairedFaces pairs null faces by the index connect gave
+//   them. There is no fallback to list order: an unpaired set of null
 //   faces throws SolidOperationFailedException, so the baseline fixtures
 //   must finish without it.
-// - 9.2: triangulateNonPlanarFaces must not triangulate any face in the
+// - triangulateNonPlanarFaces must not triangulate any face in the
 //   baseline fixtures that already pass validation. A non-zero count
-//   indicates the loopGlue produced a non-planar face, which is a signal
-//   for 9 follow-up work.
-// Traceability: plan-csg-boolean-fix-stage2.md 9.1 and 9.2.
+//   indicates the loopGlue produced a non-planar face, which is a defect
+//   of the connect or finish stages.
 struct FinishFixture
 {
     const char* label;

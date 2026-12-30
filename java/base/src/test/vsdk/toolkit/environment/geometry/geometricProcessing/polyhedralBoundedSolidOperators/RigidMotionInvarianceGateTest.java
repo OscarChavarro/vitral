@@ -19,10 +19,10 @@ gate runs every reference pair of {@link CsgSampleCorpus} under the four
 operations twice, as built and after one fixed generic rotation, and
 compares face/edge/vertex/shell counts and the divergence-theorem volume.
 It measures how much of the green reference matrix depends on axis
-alignment (Fable5.2Analysis.md Stage A step 3, defect B-05).
+alignment.
 
 <p>Ratchet: the number of invariant cases must not drop below
-{@link #MINIMUM_INVARIANT}. Raise it when a fix lands.</p>
+{@link #MINIMUM_INVARIANT}. Raise it, never lower it.</p>
 
 <p>Traceability: [MANT1988] Ch. 15; Appendix B (regularised operations are
 defined on point sets, hence invariant under isometries).</p>
@@ -31,10 +31,8 @@ defined on point sets, hence invariant under isometries).</p>
 class RigidMotionInvarianceGateTest
 {
     /**
-    Stage A measured 24; Stage D raised it to 31. With the fallbacks retired
-    (every answer from the Ch. 15 pipeline) all 36 cases are invariant; the
-    same exception on both sides (CROSS_PAIR A-B, rejected as non-manifold)
-    counts as invariant.
+    All 36 cases are invariant; the same exception on both sides (CROSS_PAIR
+    A-B, rejected as non-manifold) counts as invariant.
     */
     private static final int MINIMUM_INVARIANT = 36;
 

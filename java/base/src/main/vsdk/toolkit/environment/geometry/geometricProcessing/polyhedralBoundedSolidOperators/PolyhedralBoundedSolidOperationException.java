@@ -3,8 +3,8 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedS
 /**
 Base of the typed failures raised by the public operations of
 {@link PolyhedralBoundedSolidModeler} (set operations and split). It extends
-{@link IllegalStateException} so that callers written against the earlier
-untyped failures keep working (Fable5.2Analysis.md Stage F).
+{@link IllegalStateException} so that callers that only handle that class
+work too.
 
 <ul>
   <li>{@link NonManifoldBooleanResultException}: the regularized result

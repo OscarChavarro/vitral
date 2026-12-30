@@ -149,7 +149,7 @@ TEST(SegmentTracingTest, given_solids_when_askingTheAdvance_then_theRayDoesNotCh
     }
 }
 
-/** @return the steps of 3000 rays, whose hits must be those of the precise solution of phase 4 or of the raytracer */
+/** @return the steps of 3000 rays, whose hits must be those of the methods that isolate roots or of the raytracer */
 static long long stepsWithAnalyticHits(const PreparedSimpleScene& prepared, RaymarchingMethod method, double tolerance)
 {
     RaymarchingConfiguration configuration;

@@ -139,9 +139,7 @@ The links (interactions) of a Galerkin solve as a flat table: one row per
 link, the columns being the receiver and source element numbers (see
 GalerkinElementTable), the coupling coefficients (a fixed number per row,
 the square of the basis size of the solve), the error estimate `deltaK`, the
-visibility and the basis and cubature counts. This is the link layout of
-`doc/gpuPlanResidentSolver.md`, as the CPU data structure (step 11 of
-`doc/typeScriptSharedMemoryAllocationPlan.md`); the columns are allocated
+visibility and the basis and cubature counts. The columns are allocated
 through an ArrayAllocator, so that they can be placed in shared memory
 (`SharedArrayAllocator` over a `SharedRegion`) instead of the heap.
 
@@ -155,14 +153,14 @@ row given by `allocate` is cleared; the row released last is given first.
 
 TypeScript adaptation: `allocate` and `release` take no lock (the C++ ones
 do): only the thread that owns the table allocates in it. In parallel Jacobi
-(step 11.2) the owner's table lives in a SharedRegion, and only the main
-thread allocates the rows of the new links, while committing the records in
-serial order; the workers have attached tables (no allocator, attachChunk)
-over the same chunks, whose handles are made on demand (getLink), so that a
-worker holds no handle per link; their work links (refineSubInteraction) are
-rows of a scratch table of their own. So no other thread writes next to the
-state of `allocate` (fields of this object, in the heap of its thread), and the
-C++ padding that isolates it in its cache lines has no counterpart.
+the owner's table lives in a SharedRegion, and only the main thread allocates
+the rows of the new links, while committing the records in serial order; the
+workers have attached tables (no allocator, attachChunk) over the same chunks,
+whose handles are made on demand (getLink), so that a worker holds no handle
+per link; their work links (refineSubInteraction) are rows of a scratch table
+of their own. So no other thread writes next to the state of `allocate`
+(fields of this object, in the heap of its thread), and the C++ padding that
+isolates it in its cache lines has no counterpart.
 
 The receiver and source columns are Int32 (-1 for no element); the
 visibility and the counts are Uint8 columns, so they hold 0..255 as the C++

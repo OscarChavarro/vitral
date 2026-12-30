@@ -35,9 +35,9 @@ releases the whole region, and the memory returns to the platform when no
 view of it is left in any thread.
 
 Writing: the owner of a region is the only thread that allocates in it, and
-it fills the arrays before handing the region to the workers (main step 1 of
-the flow of the plan: build, then attach). A worker gets the region with
-`attach(describe())`: it reads the same bytes and can not allocate.
+it fills the arrays before handing the region to the workers (build, then
+attach). A worker gets the region with `attach(describe())`: it reads the same
+bytes and can not allocate.
 
 Growable buffers (`maxByteLength`), when the platform has them, let a chunk
 take address space for `chunkBytes` but commit memory only as it is used;

@@ -1,7 +1,7 @@
 # glad OpenGL loader
 
 Loader of the OpenGL functions used by `vitral_opengl4` and the applications
-built over it (it replaces GLEW): OpenGL 4.1 core profile, the version every
+built over it: OpenGL 4.1 core profile, the version every
 port of the toolkit requests (and the highest one on macOS), plus the
 `GL_EXT_texture_compression_s3tc` extension.
 

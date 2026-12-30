@@ -10,18 +10,14 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Protected invariant (see {@code KurlanderBowlFixPlan.md} §4-ter): every Kurlander
-star motif (indices 0..19), subtracted from the bowl, must produce a valid,
-non-empty, correctly-oriented solid.
+Protected invariant: every Kurlander star motif (indices 0..19), subtracted from
+the bowl, must produce a valid, non-empty, correctly-oriented solid.
 
-<p>This locks in the result of Step 2 (commit {@code 56be7fb6}): the connect
-phase now preserves the classifier emission order for all-singleton null-edge
-sets, so all 20 stars close cleanly ({@code looseA == 0}). Any future change to
-the boolean pipeline must keep this green.</p>
+<p>The connect stage must close the section curve of every star without loose
+ends.</p>
 
-<p>The moon motifs (indices 20..39) are <b>not</b> covered here on purpose; they
-are the open investigation of §4-bis. Their status is tracked by the {@code
-ENABLED[]}/{@code assumeTrue} mechanism in {@link KurlanderMotif4OperationMatrixTest}.</p>
+<p>The moon motifs (indices 20..39) are covered by
+`KurlanderMotif4OperationMatrixTest`.</p>
 */
 class KurlanderBowlStarInvariantTest
 {

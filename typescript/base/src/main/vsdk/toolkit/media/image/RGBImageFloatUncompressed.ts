@@ -22,7 +22,7 @@ JPEG) of `ImagePersistence`. The full range of the components is kept by
 `putPixel` / `getPixel` and by the high dynamic range exporters (RGBE).
 
 Java's `serialVersionUID` has no counterpart: Java object serialization is a
-runtime boundary of this port (see Phase 14 of the TypeScript port plan).
+runtime boundary of this port.
 */
 export class RGBImageFloatUncompressed extends Image {
     private static readonly COMPONENTS_PER_PIXEL = 3;

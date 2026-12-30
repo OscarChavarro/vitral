@@ -29,7 +29,7 @@ Finish stage (big phase 4) for set operations, corresponding to the answer
 integration step of program [MANT1988].15.15.
 */
 export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidOperator {
-    /** §9.2 instrumentation: faces triangulated in the most recent finish(). */
+    /** Instrumentation: faces triangulated in the most recent finish(). */
     private static lastTriangulatedFaceCount = 0;
 
     public static getLastTriangulatedFaceCount(): number {
@@ -70,7 +70,7 @@ export class _PolyhedralBoundedSolidSetFinisher extends _PolyhedralBoundedSolidO
                 // Degenerate or collinear small face.
                 /// BORROW: result of `CircularArrayList.get`; valid in this function
                 let loop0Ref: _PolyhedralBoundedSolidLoop = faceRef.getBoundariesList().get(0)!;
-                // §9.5-degenerate: size-1 self-referential face with orphaned
+                // Degenerate: size-1 self-referential face with orphaned
                 // mirror cannot be killed via lkef. Prune it directly — the
                 // edge is dangling (mirror has no parentLoop) so removing the
                 // face and edge is safe and leaves the solid consistent.

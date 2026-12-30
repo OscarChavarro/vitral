@@ -16,8 +16,9 @@ The C++ port includes:
   `java::util::concurrent`) that the toolkit uses instead, which keeps the
   code close to the Java port and lets `turboc/` derive from it. The math,
   geometry, material and IO wrapper classes are shared, file by file, with
-  the rpkCpp project, from which radiosity and global illumination are being
-  brought in (they are not in this port yet).
+  the rpkCpp project. Hierarchical Galerkin radiosity with discontinuity meshing
+  is in `render/globalIllumination/galerkin`; the stochastic methods and the
+  photon maps of RenderPark are in rpkCpp.
 - **Raytracing in the GPU** with Vulkan 1.4 (`vulkan14/`), optional: see
   [doc/vulkan.md](../doc/vulkan.md).
 - **Rendering backends**: OpenGL 4.1 core with GLSL shaders (`opengl4/`),
@@ -141,120 +142,16 @@ The indexed palette cases need an additional run on an 8-bit X server:
 
 ## Requirements
 
-The C++ port requires the following dependencies:
+A C++11 compiler and CMake 3.16. [doc/install.md](../doc/install.md#c) has the
+packages of each platform and what each one is for. `WITH_JPEG` is off by default
+in `base` and on in `scripts/compile.sh`; reading an image of a format that was
+left out prints which option to recompile with.
 
-### Core Requirements
+The GTK 4 modules (`vitral_gtk4`, the GTK variant of the Scene Editor) support
+GTK 4.6 or newer. Newer GTK APIs must remain behind version checks, so that
+Ubuntu 22.04 (GTK 4.6.9) keeps working.
 
-- **C++ compiler** with C++11 support (GCC, Clang, MSVC, or Apple Clang)
-- **CMake** 3.16 or higher
-
-### Optional: Image Format Support
-
-To build with JPEG and PNG image support, install the corresponding development libraries:
-
-#### Linux (Debian/Ubuntu)
-
-**PNG Support:**
-
-```bash
-sudo apt-get update
-sudo apt-get install libpng-dev
-```
-
-**JPEG Support:**
-
-```bash
-sudo apt-get update
-sudo apt-get install libjpeg-dev
-```
-
-**Both (recommended):**
-
-```bash
-sudo apt-get update
-sudo apt-get install libpng-dev libjpeg-dev
-```
-
-#### macOS (using Homebrew)
-
-**PNG Support:**
-
-```bash
-brew install libpng
-```
-
-**JPEG Support:**
-
-```bash
-brew install libjpeg
-```
-
-**Both (recommended):**
-
-```bash
-brew install libpng libjpeg
-```
-
-#### Verification
-
-After installation, verify the libraries are available:
-
-**Linux:**
-
-```bash
-pkg-config --cflags --libs libpng
-pkg-config --cflags --libs libjpeg
-```
-
-**macOS:**
-
-```bash
-ls /usr/local/opt/libpng/include
-ls /usr/local/opt/libjpeg/include
-```
-
-### Optional: OpenGL Rendering
-
-To build with OpenGL support:
-
-#### Linux (Debian/Ubuntu)
-
-```bash
-sudo apt-get install libglfw3-dev libglu1-mesa-dev freeglut3-dev
-```
-
-#### macOS
-
-```bash
-brew install glfw3
-```
-
-### Optional: GTK 4 frontend
-
-The native GTK 4 frontend (`vitral_gtk4`) and the GTK variant of
-`SceneEditorApplication` use GTK development headers and `pkg-config`.
-On Ubuntu 22.04, install the available GTK 4.6 development package with:
-
-```bash
-sudo apt-get update
-sudo apt-get install libgtk-4-dev pkg-config
-```
-
-The current GTK target supports GTK 4.6 or newer.  Newer GTK APIs must remain
-behind version checks so the Ubuntu 22.04 baseline (GTK 4.6.9) keeps working.
-
-### Optional: sound
-
-The sound library of Linux (`vitral_alsa`) and the programs that play sound
-(`SoundPlayerExample` and `AudioNoteSynth` in `testsuite/OfflineExamples`) need the ALSA headers; without
-them they are skipped with a message. macOS needs nothing: Core Audio is part
-of the system.
-
-```bash
-sudo apt-get install libasound2-dev
-```
-
-### Optional: OpenCV and OCCT
+### OpenCV and OCCT
 
 Some testsuite tools use native libraries outside the core toolkit:
 
@@ -283,7 +180,7 @@ The OCCT comparison target also accepts a self-built OCCT installation through
 `-DOCCT_ROOT=/path/to/occt` (or the `OCCT_ROOT` environment variable), which
 is the recommended route when its CMake package configuration is needed.
 
-### Optional: Xt GUI with Motif or Athena (Linux only)
+### Xt GUI with Motif or Athena (Linux only)
 
 The `xt` module (`vitral_xt`) is the Xt layer of the toolkit, the C++
 counterpart of the Java `awt` module: the options of the window system and the
@@ -325,50 +222,6 @@ cells of a `ColorCube` (base, `render/dithering`; 5 x 9 x 5 levels, the
 dither palette of Mesa) allocated read-only on demand, with ordered
 dithering for images and the nearest color when the colormap is full.
 
-## Building with Image Format Support
-
-Once you have installed the required libraries, build with support enabled:
-
-```bash
-mkdir build
-cd build
-cmake -DWITH_JPEG=ON -DWITH_PNG=ON ..
-cmake --build . -j"$(nproc)"
-```
-
-### Without Optional Dependencies
-
-If you want to build the core library without image format support, simply use:
-
-```bash
-mkdir build
-cd build
-cmake ..
-cmake --build . -j"$(nproc)"
-```
-
-The build will succeed but JPEG and PNG image loading will display an error message at runtime suggesting which option to recompile with.
-
-## Runtime Behavior
-
-### Missing Library Warning
-
-If you attempt to load a JPEG or PNG image without having compiled that support, the program will print a message like:
-
-```
-ERROR: ImagePersistence: JPEG support not compiled in.
-       Recompile with -DWITH_JPEG=ON to enable JPEG support.
-```
-
-or
-
-```
-ERROR: ImagePersistence: PNG support not compiled in.
-       Recompile with -DWITH_PNG=ON to enable PNG support.
-```
-
-This allows you to defer building optional dependencies until needed.
-
 ## Porting Notes
 
 ### Differences from Java Implementation
@@ -392,7 +245,7 @@ This allows you to defer building optional dependencies until needed.
 
 - [Main README](../README.md)
 - [Portability and test environment](../doc/portability.md)
-- [Known bugs and technical debt](../doc/BUGS.txt)
+- [Known bugs and technical debt](../doc/knownBugs.md)
 - [Minimalistic kernel](x86_64_smp_kernel/README.md)
 - [Legacy port](../turboc/README.md)
 

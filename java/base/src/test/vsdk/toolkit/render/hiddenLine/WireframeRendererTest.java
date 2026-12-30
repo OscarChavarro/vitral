@@ -57,7 +57,7 @@ class WireframeRendererTest
         assertThat(actual.y()).isCloseTo(1 - (pixel[1] + 1)/100.0, within(1.0e-6));
     }
 
-    /// The objects used to be projected smaller than they are seen
+    /// The objects are projected with the size they are seen
     @Test
     void given_aMesh_when_drawn_then_itsVerticesAreInTheirPixels()
     {

@@ -243,8 +243,8 @@ TEST(FaureTest, given_generalizedFaure_when_firstPointsGenerated_then_matchModul
     }
 }
 
-// Fixed bug: i^(m + n - 2q) through a double power cast to int overflows
-// (3^26 for dimension 4), which corrupted every point from seed ~3.9e5 on
+// i^(m + n - 2q) must not overflow an int (3^26 for dimension 4), which
+// would corrupt every point from seed ~3.9e5 on
 TEST(FaureTest, given_generalizedFaure_when_seedAbove392098_then_matchModularReference) {
     // 1. Arrange
     long firstWrong;
@@ -259,8 +259,8 @@ TEST(FaureTest, given_generalizedFaure_when_seedAbove392098_then_matchModularRef
     }
 }
 
-// Fixed bug: the generator entry was multiplied by the whole remaining index
-// instead of its digit, which overflows int for indices above 2^31 / p
+// The generator entry is multiplied by the digit, not by the whole remaining
+// index, which overflows int for indices above 2^31 / p
 TEST(FaureTest, given_anyVariant_when_seedNear2pow31_then_matchModularReference) {
     int generalized;
     for ( generalized = 0; generalized <= 1; generalized++ ) {
@@ -279,9 +279,7 @@ TEST(FaureTest, given_anyVariant_when_seedNear2pow31_then_matchModularReference)
     }
 }
 
-// Fixed bug (shared static matrices: a generalized initialization left stale
-// entries in a later original one) cannot happen with instances; this checks
-// that two instances of different variants alive together stay independent
+// Two instances of different variants alive together stay independent
 TEST(FaureTest, given_generalizedAndOriginalInstances_when_interleaved_then_eachMatchesItsReference) {
     // 1. Arrange
     long firstWrong;
@@ -478,9 +476,8 @@ TEST(FaureTest, given_everyDimension_when_alignedBlockOfPoints_then_eachElementa
 }
 
 /**
-Hashes of the first 20000 points of every dimension, taken from the static
-implementation after the fixes of its two overflow bugs, before the immutable
-redesign (RenderPark, 2026); the 64 bit constants of the cpp test are given
+Hashes of the first 20000 points of every dimension, of the
+implementation in static tables of RenderPark; the 64 bit constants of the cpp test are given
 by their high and low 32 bit halves
 */
 TEST(FaureTest, given_everyDimension_when_first20000PointsHashed_then_matchPreRedesignOutput) {

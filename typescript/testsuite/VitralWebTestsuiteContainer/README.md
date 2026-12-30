@@ -1,56 +1,71 @@
 # Vitral Web Testsuite Container
 
-Frontend Angular para alojar progresivamente los ejemplos gráficos de Vitral.
-El panel izquierdo contiene el árbol de navegación y el panel derecho reserva el
-`DIV` en el que se crearán los futuros contextos Canvas, WebGL o WebGPU.
+An Angular application that hosts the graphic examples of the TypeScript port.
+The left panel has the tree of examples, and the right one the element where
+the chosen example draws on its WebGL canvas.
 
-## Estructura de los ejemplos
+## Structure of the examples
 
-Cada programa de `java/testsuite/Jogl4Examples` se migra como un módulo Angular
-dentro de esta aplicación, en `src/WebGLExamples/<NombreDelProyectoJava>/`, y se
-abre desde el árbol del explorador. El módulo posee un único `<canvas>`: `init`
-corresponde a `ngAfterViewInit`, `reshape` a un `ResizeObserver`, `display` al
-método de cuadro y `dispose` a `ngOnDestroy`; `KEY_ESC` y el cierre de la
-ventana Java corresponden a la salida `deactivate`, que regresa al explorador.
+Each program of `java/testsuite/Jogl4Examples` is an Angular module of this
+application, in `src/WebGLExamples/<NameOfTheJavaProject>/`, opened from the
+tree. The module has one `<canvas>`:
 
-Los recursos de `etc/` (shaders GLSL, imágenes, texturas) se publican en
-`public/etc` mediante `scripts/sync-etc.sh`, de modo que donde Java usa una ruta
-de archivo relativa el módulo usa una URL. Todo el dibujo pasa por las clases
-`vsdk.toolkit.render.webgl` de `@vitral/webgl`; un cuadro nunca debe esperar una
-lectura de red, por lo que los recursos de GPU se preparan antes con
-`prepare(gl)`. Los aspectos que estos programas verifican están en
-`doc/portAspectsPlan.md` (aspecto 41 y sección «Reference programs»).
+| Java program                      | Angular module                                       |
+| --------------------------------- | ---------------------------------------------------- |
+| `init`                            | `ngAfterViewInit`                                    |
+| `reshape`                         | a `ResizeObserver`                                   |
+| `display`                         | the method of a frame                                |
+| `dispose`                         | `ngOnDestroy`                                        |
+| `KEY_ESC`, and closing the window | the output `deactivate`, which goes back to the tree |
 
-Módulos migrados:
+- `scripts/sync-etc.sh` publishes the resources of `etc/` (GLSL shaders, images,
+  textures) in `public/etc`, so a module uses a URL where Java uses the relative
+  path of a file.
+- The classes `vsdk.toolkit.render.webgl` of `@vitral/webgl` do all the drawing. A
+  frame never waits for the network: `prepare(gl)` makes the GPU resources
+  before.
+- `MD2Example` and `DoomExample` are hosts of the viewers of `@vitral/webgl`
+  (`doc/assetViewerContract.md`).
 
-- `CameraExample`
-- `ImageExample`
+Modules:
 
-## Requisitos
+- `src/WebGLExamples`: `CameraExample`, `DoomExample`, `ImageExample`,
+  `MD2Example`, `MeshExample`, `PolygonClippingExample`,
+  `PolyhedralBoundedSolidExample`, `ShadersExample` and `SolidTextureExample`
+- `src/ApplicationCases`: `SceneEditorApplication`
+- `src/_APITests`: `_WebGLHelloWorld`
 
-- Node.js 22 o posterior
-- npm 11 o posterior
-- El paquete local `../../base` compilado
+## Requirements
 
-## Ejecutar
+- Node.js 22 or later
+- npm 11 or later
+- The local packages `../../base` and `../../webgl`, built
+  (`typescript/scripts/compile.sh`)
+
+## Running it
 
 ```bash
 ./run.sh
 ```
 
-El script instala las dependencias cuando es necesario y levanta el servidor de
-desarrollo en `http://localhost:4200`. Se pueden pasar opciones adicionales a
-Angular, por ejemplo:
+The script installs the dependencies when they are missing, and starts the
+development server at `http://localhost:4200`. It passes its arguments to
+Angular, for example:
 
 ```bash
 ./run.sh --port 4300
 ```
 
-## Verificar
+The server sends the headers of cross-origin isolation, so that the workers of
+the raytracer share the scene and the image (`SharedArrayBuffer`). The sound of
+the Doom viewer needs `localhost` or HTTPS.
+
+## Checking it
 
 ```bash
 npm run build
 npm test -- --watch=false
 ```
 
-`@vitral/base` se declara como dependencia local mediante `file:../../base`.
+`@vitral/base` and `@vitral/webgl` are local dependencies
+(`file:../../base`, `file:../../webgl`).

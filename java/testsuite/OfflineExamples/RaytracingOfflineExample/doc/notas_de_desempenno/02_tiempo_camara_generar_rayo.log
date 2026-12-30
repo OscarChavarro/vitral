@@ -1,7 +1,7 @@
-El tiempo es peor que el original por haber encapsulado un codigo en
-CAMARA::generar_rayo.  Para recuperarlo solo hay que hacer ese metodo
-inline (como se hace eso en java?)... o copy-pastear el contenido para
-hacerlo inline "manualmente".
+The time is worse than the original one because there is code inside
+CAMARA::generar_rayo.  To get it back, that method has to be inline
+(how is that done in java?)... or its content copied and pasted, to make it
+inline "by hand".
 
 real    0m3.870s
 user    0m2.030s

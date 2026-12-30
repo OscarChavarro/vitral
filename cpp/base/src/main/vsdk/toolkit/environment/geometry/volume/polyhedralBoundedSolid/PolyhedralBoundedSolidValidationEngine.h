@@ -37,11 +37,9 @@ public:
     unique face and vertex ids. Returns true only when both solids pass all
     checks; the reasons go to `msgRef`.
 
-    It only reads. Until plan-stage11 Phase C it welded the coincident
-    vertices it found and validated again, so validating could change the
-    operands. The set operator now prepares its own copies of the operands
-    before calling this (see
-    `PolyhedralBoundedSolidTopologyEditing::weldCoincidentVertices`).
+    It only reads: coincident vertices are reported, not welded. The set
+    operator prepares its own copies of the operands before calling this
+    (see `PolyhedralBoundedSolidTopologyEditing::weldCoincidentVertices`).
     @param solidARef first operand
     @param solidBRef second operand
     @param msgRef receives failure details, can be null

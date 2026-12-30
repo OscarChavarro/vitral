@@ -8,7 +8,7 @@ function solve(coefficients: number[]): number[] {
 }
 
 describe("PolynomialSolverTest", () => {
-    // The only visible root used to be reported as the middle of the search interval
+    // The only visible root is reported, not the middle of the search interval
     it("does not report the middle of the interval as the only visible root", () => {
         // Action
         const roots = solve([1, -9, -9, -9]);

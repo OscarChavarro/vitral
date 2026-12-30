@@ -40,10 +40,10 @@ public:
         PolyhedralBoundedSolid* inSolidBRef, PolyhedralBoundedSolid* outResRef);
 
     /**
-    Witness test used to tell a right empty result from a lost solid
-    (Fable5.2Analysis.md Stage F step 4): true when some point is interior
-    to both solids, so their intersection cannot be empty. The operands
-    must be intact (not consumed by a set operation).
+    Witness test used to tell a right empty result from a lost solid: true
+    when some point is interior to both solids, so their intersection
+    cannot be empty. The operands must be intact (not consumed by a set
+    operation).
     */
     /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
     static bool interiorsOverlap(PolyhedralBoundedSolid* solidARef,

@@ -1,9 +1,8 @@
 package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing;
 
 /**
-The option values of the discontinuity meshing radiance method
-(doc/discontinuityMeshing.md). Immutable: a new configuration replaces the
-old one between solves, never during a solve.
+The option values of the discontinuity meshing radiance method. Immutable: a
+new configuration replaces the old one between solves, never during a solve.
 */
 public final class DiscontinuityMeshingConfiguration {
     /** Which discontinuities are located and drive the splitting */
@@ -38,7 +37,7 @@ public final class DiscontinuityMeshingConfiguration {
     private static final double DEFAULT_LINK_ERROR_THRESHOLD = 1e-5;
     private static final double DEFAULT_MINIMUM_ELEMENT_AREA = 1e-6;
     private static final DiscontinuityMode DEFAULT_DISCONTINUITIES = DiscontinuityMode.EVENT_DISCONTINUITIES;
-    // Decision 6: the primary sources only
+    // The primary sources only
     private static final int DEFAULT_SOURCE_LEVELS = 1;
     private static final LocalPass DEFAULT_LOCAL_PASS = LocalPass.DELAUNAY_LOCAL_PASS;
     private static final Shading DEFAULT_SHADING = Shading.SHADING_D;

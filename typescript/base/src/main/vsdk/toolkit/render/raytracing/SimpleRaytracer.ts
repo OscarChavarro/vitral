@@ -613,18 +613,15 @@ export class SimpleRaytracer extends RenderingElement {
     }
 
     /**
-    Macroalgoritmo de control para raytracing. Este m&eacute;todo recibe
-    el modelo de una escena 3D previamente construida en memoria y una
-    imagen, y modifica la imagen de tal forma que contiene una visualizacion
-    de la escena, result de aplicar la t&eacute;cnica de raytracing.
+    Control algorithm of raytracing. This method takes the model of a 3D
+    scene already built in memory and an image, and modifies the image so
+    that it contains a view of the scene, made by raytracing.
 
     PARAMETERS
-    - `inout_viewport`: imagen RGB en donde el algoritmo calcular&aacute; su
-       result.
-    - `sceneSnapshotRef`: los objetos visibles de la escena, las luces, el fondo
-      (i.e. el color que se ve si no se ve ning&uacute;n objeto!) y la
-      especificaci&oacute;n de la transformaci&oacute;n de proyecci&oacute;n
-      3D a 2D que se lleva a cabo en el proceso de visualizaci&oacute;n.
+    - `inoutViewportRef`: RGB image where the algorithm writes its result.
+    - `sceneSnapshotRef`: the visible objects of the scene (its `SimpleBody`s),
+      its lights (point lights), the background (i.e. the color seen where
+      there is no object) and the camera: the 3D to 2D projection of the view.
     - `outDepthmapRef`: can be null or a reference to a ZBuffer. If it is null,
       nothing is done with this parameter. If it is not null, the associated
       ZBuffer is filled with the depth of the primary ray of each pixel,
@@ -635,24 +632,20 @@ export class SimpleRaytracer extends RenderingElement {
     - `liveReportRef` can be null. In that case no report is updated.
 
     PRE:
-    - Todas las referencias estan creadas, asi sea que apunten a estructuras
-      vac&iacute;as.
-    - La imagen `inout_viewport` esta creada, y es de el tama&ntilde;o que
-      el usuario desea para su visualizaci&oacute;n.
+    - Every reference exists, even if it points to an empty structure.
+    - The image `inoutViewportRef` is created, with the size that the user wants
+      for the view.
     - In the case the ZBuffer `outDepthmapRef` is not null, the ZBuffer must be
       initialized to the same size of the image inoutViewport.
 
     POST:
-    - `inout_viewport` contiene una representaci&oacute;n visual de la
-       escena 3D, tal que corresponde a
-       una proyecci&oacute;n 3D a 2D controlada por la c&aacute;mara
-       virtual congelada en `sceneSnapshotRef`.
+    - `inoutViewportRef` contains a view of the 3D scene of `sceneSnapshotRef`,
+      which corresponds to a 3D to 2D projection controlled by its frozen
+      virtual camera.
 
-    NOTA: Este algoritmo se inici&oacute; como una modificaci&oacute;n del
-          raytracer del curso 6.837 (computaci&oacute;n gr&aacute;fica) de MIT,
-          original de Leonard McMillan y Tomas Lozano Perez, pero puede
-          considerarse que es una re-escritura y re-estructuraci&oacute;n
-          completa de Oscar Chavarro.
+    NOTE: This algorithm comes from the raytracer of the course 6.837
+          (computer graphics) of MIT, by Leonard McMillan and Tomas Lozano
+          Perez, rewritten and restructured by Oscar Chavarro.
     */
     /// BORROW: `inoutViewportRef`, `inQualitySelectionRef`, `sceneSnapshotRef`, `liveReportRef`, `outDepthmapRef`,
     /// `depthEncoderRef`: valid during the call
@@ -719,7 +712,7 @@ export class SimpleRaytracer extends RenderingElement {
                     liveReportRef.update(0, inoutViewportRef.getYSize(), y);
                 }
                 for (x = tileX0; x < tileX1; x++) {
-                    //- Trazado individual de un rayo --------------------------
+                    //- Trace of one ray ---------------------------------------
                     workspaceRef.getRayQuery().getStatistics().recordPrimaryRay();
                     // Through the pixel center
                     rayo = raySampler.generateRayThroughPosition(x + 0.5, y + 0.5);
@@ -735,7 +728,7 @@ export class SimpleRaytracer extends RenderingElement {
                             ),
                         );
                     }
-                    //- Exporto el result de color del pixel ----------------
+                    //- Write the resulting color of the pixel ---------------
                     // `(byte)` narrowing of a double in Java: truncate towards
                     // zero, then keep the low 8 bits as a signed value.
                     outputPixel.setR((Math.trunc(255 * color.r()) << 24) >> 24);

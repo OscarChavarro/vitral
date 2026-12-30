@@ -18,8 +18,7 @@ stage decides that on its own: generate with the distance of each vertex,
 the classifiers with the planes, the contact decision with interior
 points. Inside that band they disagree: one finds a crossing where another
 finds a contact, the intersection curve does not close, and the operation
-is rejected (51 of the 432 operations of the near-degenerate gate,
-plan-stage11).</p>
+is rejected.</p>
 
 <p>The decision is taken here, once, before any stage runs: B is
 translated, as a rigid body, by the least displacement that puts those

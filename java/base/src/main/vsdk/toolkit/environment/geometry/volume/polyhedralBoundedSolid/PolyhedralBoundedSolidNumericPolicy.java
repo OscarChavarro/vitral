@@ -28,8 +28,8 @@ public class PolyhedralBoundedSolidNumericPolicy
     /**
     Smallest model scale. Tolerances follow the model down to this size, so
     a part modelled in metres at 10^-3 gets 10^-3 times the tolerances of
-    the same part at unit size. They used to stop at scale 1: below it the
-    tolerances were absolute and, at 10^-3, a tenth of the features.
+    the same part at unit size. Absolute tolerances would be, at 10^-3,
+    a tenth of the features.
     */
     private static final double MIN_SCALE = 1.0e-9;
     private static final double MAX_UNIT_INTERVAL_TOLERANCE = 1.0e-3;
@@ -299,8 +299,9 @@ public class PolyhedralBoundedSolidNumericPolicy
                                           ToleranceContext context)
     {
         // |a x b| = |a| |b| sin(angle): compare the sine, so that the test
-        // does not depend on the length of the vectors (it used to accept
-        // angles up to bigEpsilon / length, half a degree at 10^-3).
+        // does not depend on the length of the vectors (an absolute test
+        // accepts angles up to bigEpsilon / length, half a degree at
+        // 10^-3).
         return a.crossProduct(b).length() <=
             BREP_BIG_EPSILON * a.length() * b.length();
     }
@@ -328,8 +329,8 @@ public class PolyhedralBoundedSolidNumericPolicy
                              Math.abs(b.y() - c.y()));
         // The orientation is a cross product, |b - a| times the distance of
         // c from the line: a distance tolerance times the span. The span
-        // used to be at least 1, which below unit size made the tolerance
-        // an angle of bigEpsilon / span (half a degree at 10^-3).
+        // has no lower bound: one of 1 would make the tolerance of a
+        // model of 10^-3 an angle of half a degree.
         double span = Math.max(lx, ly);
         return context.bigEpsilon() * span;
     }

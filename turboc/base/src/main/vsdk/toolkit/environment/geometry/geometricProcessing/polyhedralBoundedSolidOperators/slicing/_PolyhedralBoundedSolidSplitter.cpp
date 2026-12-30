@@ -433,8 +433,8 @@ The two rules with equal neighbours are only right for a reflex
 section is pinched at the edge. A convex edge with both neighbours on
 one side merely touches the plane: reclassifying it to the other side
 would insert a pair of null edges around a sector of zero width and
-produce a two-vertex null face (found with the split fuzz, Stage E). A
-convex touching edge therefore keeps the class of its neighbours.
+produce a two-vertex null face. A convex touching edge therefore keeps
+the class of its neighbours.
 */
 void _PolyhedralBoundedSolidSplitter::reclassifyOnEdges(
     ArrayList<SectorClassification>& nbr)
@@ -517,11 +517,10 @@ edges from below to above.
 
 The null edge is inserted in the sectors where the class changes:
 the entry AFTER each BELOW/ABOVE and ABOVE/BELOW transition (the face
-of that entry's half-edge is the one the plane crosses). Taking the
-entry before the transition, as this code used to, puts the null edge
-in the wrong face whenever the ON-vertex has more than two edges, so
-no null edges could be joined and the whole solid was lost (defect
-S-01, plane through a vertex).
+of that entry's half-edge is the one the plane crosses). The entry
+before the transition would put the null edge in the wrong face
+whenever the ON-vertex has more than two edges, and no null edges
+could be joined.
 */
 void _PolyhedralBoundedSolidSplitter::insertNullEdges(
     _SplitContext& ctx,
@@ -565,7 +564,7 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
         // Always the same orientation, so that the two null-edge halves
         // lying in a crossed face are a right and a left half and
         // `neighbor` can join them. Choosing it per vertex from the side
-        // of head's far end (as this code used to) gave inconsistent
+        // of head's far end would give inconsistent
         // orientations at reflex ON-vertices.
         // A face crossed twice at this vertex (reflex corner) is the
         // sector of two runs. After the first null edge split the
@@ -600,9 +599,9 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
                 return;
             }
         }
-        // Program 14.7 starts every ABOVE run at its own head. This
-        // code used to keep the head of the first run, so a vertex
-        // with two runs got its second null edge in the wrong sector.
+        // Program 14.7 starts every ABOVE run at its own head. With
+        // the head of the first run, a vertex with two runs would get
+        // its second null edge in the wrong sector.
         headRef = nbr.get((i+1) % nnbr).getSector();
     }
 }
@@ -611,10 +610,8 @@ void _PolyhedralBoundedSolidSplitter::insertNullEdges(
 Vertex neighborhood classifier, as presented in section [MANT1988].14.5,
 and program 14.3.
 
-Earlier versions reversed the neighborhood when it had in-plane
-edges, to compensate for taking the null-edge sectors one entry too
-early. With the sector convention documented on `getNeighborhood` no
-reversal is needed.
+With the sector convention documented on `getNeighborhood`, a
+neighborhood with in-plane edges does not need to be reversed.
 */
 void _PolyhedralBoundedSolidSplitter::splitClassify(_SplitContext& ctx,
     PolyhedralBoundedSolid* inSolidRef, const InfinitePlane& inSplittingPlane)
@@ -912,7 +909,7 @@ Following section [MANT1988].14.8. and program [MANT1988].14.11.
 
 The two halves of `sonf` are not tied to a side of the plane by the
 construction, so each piece is put in the list of the side its
-vertices lie on (it used to be the opposite one for every plane).
+vertices lie on.
 */
 void _PolyhedralBoundedSolidSplitter::splitFinish(_SplitContext& ctx,
     PolyhedralBoundedSolid* inSolidRef,

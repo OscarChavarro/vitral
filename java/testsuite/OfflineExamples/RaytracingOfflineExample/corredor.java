@@ -1,14 +1,13 @@
 /**
-Programa de prueba que ilustra como ejecutar comandos del sistema operacional
-desde JAVA, recuperando su salida estandar.
+Test program that shows how to run commands of the operating system from Java
+and take their standard output.
 
-NOTA: Por alguna razon parece que comandos que redirigan las salidas a
-      archivos no lo hacen (no se crean los archivos). Para hacerlos
-      funcionar deben ejecutarse sus redirecciones desde scripts, y
-      ejecutarse los scripts.
+NOTE: Commands that redirect their output to files do not do it here (the files
+      are not created). To make them work, the redirections have to be inside
+      scripts, and the scripts be run.
 
-Oscar Chavarro, Fundacion Universidad San Martin, septiembre 27 de 2003.
-Este codigo se rige bajo la licencia GNU/GPL (http://www.gnu.org)
+Oscar Chavarro, Fundacion Universidad San Martin, September 27, 2003.
+This code is under the GNU/GPL license (http://www.gnu.org)
 */
 
 import java.io.InputStream;

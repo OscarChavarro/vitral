@@ -14,7 +14,7 @@ import type { _PolyhedralBoundedSolidLoop } from "./nodes/_PolyhedralBoundedSoli
 Snapshot of the geometry of one face for read-only passes that query the
 same unchanged faces many times (strict validation, point classification):
 the containing plane, computed once, and the axis-aligned bounding box of
-the face vertices (Fable5.2Analysis.md Stage G).
+the face vertices.
 
 <p>Faces do not cache their plane, because vertex positions are public and
 change outside the Euler operators (transformations, snapping). A snapshot

@@ -15,7 +15,7 @@ import { Entity } from "../../common/Entity.js";
 import { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Containment } from "../../processing/Containment.js";
 
-/** Structural intersection contracts implemented by Phase 19 ray elements. */
+/** Structural intersection contracts implemented by the ray elements. */
 export type { GeometryRay };
 export interface GeometryRayHit {}
 

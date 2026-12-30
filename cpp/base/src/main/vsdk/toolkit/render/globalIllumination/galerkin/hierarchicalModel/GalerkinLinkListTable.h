@@ -6,11 +6,9 @@
 #include "vsdk/toolkit/common/memoryManagement/ArrayAllocator.h"
 
 /**
-The lists of links of the elements of a Galerkin solve as a table (step 11.1e
-of `doc/typeScriptSharedMemoryAllocationPlan.md`): the list of an element
-number is a sequence of link rows (see GalerkinLinkTable) with index based
-operations, in the order the links were added, as the growable list per
-element it replaces.
+The lists of links of the elements of a Galerkin solve as a table: the list of
+an element number is a sequence of link rows (see GalerkinLinkTable) with
+index based operations, in the order the links were added.
 
 Per element number (chunks of `1 << CHUNK_BITS` rows that never move, as the
 GalerkinElementTable) the columns are `segmentClass` (uint8, NO_SEGMENT when
@@ -30,7 +28,7 @@ of segments, take the lock of the table; reads and writes of the cells take
 none. This relies on the invariant that two threads never change the list of
 the same element at the same time, and that no thread reads a list while
 another one changes it. In HierarchicalRefinementStrategy it holds as
-follows (checked 2026-11-29):
+follows:
 - Serial refinement, linking (LinkingSimpleStrategy,
   LinkingClusteredStrategy, the lazy linking of the gathering and shooting
   strategies) and destruction run on one thread.

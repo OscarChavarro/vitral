@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" width="1200" height="730" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<title>Vitral architecture</title>
+<desc>Graph of six components, A to F, joined by eleven numbered connectors.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#44505c"/></marker></defs>
+<rect width="1200" height="730" fill="#ffffff"/>
+<path d="M995,90 V42 H205 V88" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M350,140 H453" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M745,140 H848" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M350,205 H400 V360 H453" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M850,205 H800 V340 H747" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M745,400 H910 V232" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1040,230 V508" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M850,580 H352" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M120,510 V232" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M270,230 V508" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M995,650 V695 H28 V160 H58" fill="none" stroke="#44505c" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="600" cy="42" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="600" y="47" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">1</text>
+<text x="624" y="31" text-anchor="start" font-size="14" fill="#44505c">textures, backgrounds, fonts</text>
+<circle cx="400" cy="140" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="400" y="145" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">2</text>
+<text x="402" y="103" text-anchor="middle" font-size="14" fill="#44505c">bodies, lights,</text>
+<text x="402" y="120" text-anchor="middle" font-size="14" fill="#44505c">camera</text>
+<circle cx="797" cy="140" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="797" y="145" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">3</text>
+<text x="797" y="103" text-anchor="middle" font-size="14" fill="#44505c">images,</text>
+<text x="797" y="120" text-anchor="middle" font-size="14" fill="#44505c">lines</text>
+<circle cx="400" cy="285" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="400" y="290" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">4</text>
+<text x="378" y="268" text-anchor="end" font-size="14" fill="#44505c">songs and</text>
+<text x="378" y="285" text-anchor="end" font-size="14" fill="#44505c">sounds of</text>
+<text x="378" y="302" text-anchor="end" font-size="14" fill="#44505c">the model</text>
+<circle cx="800" cy="270" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="800" y="275" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">5</text>
+<text x="780" y="265" text-anchor="end" font-size="14" fill="#44505c">scores,</text>
+<text x="780" y="282" text-anchor="end" font-size="14" fill="#44505c">instruments</text>
+<circle cx="910" cy="320" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="910" y="325" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">6</text>
+<text x="890" y="347" text-anchor="end" font-size="14" fill="#44505c">PCM</text>
+<text x="890" y="364" text-anchor="end" font-size="14" fill="#44505c">samples</text>
+<circle cx="1040" cy="370" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="1040" y="375" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">7</text>
+<text x="1062" y="358" text-anchor="start" font-size="14" fill="#44505c">frames to the</text>
+<text x="1062" y="375" text-anchor="start" font-size="14" fill="#44505c">screen, samples</text>
+<text x="1062" y="392" text-anchor="start" font-size="14" fill="#44505c">to the speaker</text>
+<circle cx="600" cy="580" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="600" y="585" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">8</text>
+<text x="600" y="612" text-anchor="middle" font-size="14" fill="#44505c">commands and input events</text>
+<circle cx="120" cy="370" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="120" y="375" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">9</text>
+<text x="96" y="366" text-anchor="end" font-size="14" fill="#44505c">new</text>
+<text x="96" y="383" text-anchor="end" font-size="14" fill="#44505c">state</text>
+<circle cx="270" cy="410" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="270" y="415" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">10</text>
+<text x="248" y="406" text-anchor="end" font-size="14" fill="#44505c">geometry</text>
+<text x="248" y="423" text-anchor="end" font-size="14" fill="#44505c">to test</text>
+<circle cx="600" cy="695" r="14" fill="#ffffff" stroke="#44505c" stroke-width="2"/><text x="600" y="700" text-anchor="middle" font-size="15" font-weight="bold" fill="#1f2933">11</text>
+<text x="624" y="684" text-anchor="start" font-size="14" fill="#44505c">direct editing, selection and settings</text>
+<rect x="60" y="90" width="290" height="140" rx="8" fill="#e3eefb" stroke="#2f6db3" stroke-width="2"/><text x="76" y="122" font-size="20" font-weight="bold" fill="#1f2933">A: Scene model</text>
+<text x="76" y="150" font-size="15" fill="#1f2933">Camera, lights, materials</text>
+<text x="76" y="171" font-size="15" fill="#1f2933">Geometry in 0D, 1D, 2D and 3D</text>
+<text x="76" y="192" font-size="15" fill="#1f2933">Acceleration structures</text>
+<text x="76" y="213" font-size="15" fill="#1f2933">Persistence</text>
+<rect x="455" y="90" width="290" height="140" rx="8" fill="#fdeedd" stroke="#c2701c" stroke-width="2"/><text x="471" y="122" font-size="20" font-weight="bold" fill="#1f2933">C: Visualization</text>
+<text x="471" y="150" font-size="15" fill="#1f2933">From a model, the image of its</text>
+<text x="471" y="171" font-size="15" fill="#1f2933">projection for a screen;</text>
+<text x="471" y="192" font-size="15" fill="#1f2933">in motion, a video</text>
+<rect x="850" y="90" width="290" height="140" rx="8" fill="#e6f5e8" stroke="#3a8a4a" stroke-width="2"/><text x="866" y="122" font-size="20" font-weight="bold" fill="#1f2933">B: Media</text>
+<text x="866" y="150" font-size="15" fill="#1f2933">Raster images, video</text>
+<text x="866" y="171" font-size="15" fill="#1f2933">Calligraphic draw commands</text>
+<text x="866" y="192" font-size="15" fill="#1f2933">Sound</text>
+<text x="866" y="213" font-size="15" fill="#1f2933">Music</text>
+<rect x="455" y="300" width="290" height="140" rx="8" fill="#fdeedd" stroke="#c2701c" stroke-width="2"/><text x="471" y="332" font-size="20" font-weight="bold" fill="#1f2933">D: Auralization</text>
+<text x="471" y="360" font-size="15" fill="#1f2933">From a model, the sound</text>
+<text x="471" y="381" font-size="15" fill="#1f2933">for a speaker</text>
+<rect x="60" y="510" width="290" height="140" rx="8" fill="#f1e8fa" stroke="#7a4bb0" stroke-width="2"/><text x="76" y="542" font-size="20" font-weight="bold" fill="#1f2933">F: Model update</text>
+<text x="76" y="570" font-size="15" fill="#1f2933">Animation</text>
+<text x="76" y="591" font-size="15" fill="#1f2933">Collision detection</text>
+<text x="76" y="612" font-size="15" fill="#1f2933">Physics</text>
+<rect x="850" y="510" width="290" height="140" rx="8" fill="#fbe6ea" stroke="#b23a55" stroke-width="2"/><text x="866" y="542" font-size="18" font-weight="bold" fill="#1f2933">E: Human machine interaction</text>
+<text x="866" y="570" font-size="15" fill="#1f2933">Graphical user interface</text>
+<text x="866" y="591" font-size="15" fill="#1f2933">Events of interaction devices</text>
+<text x="866" y="612" font-size="15" fill="#1f2933">Output to screen and speaker</text>
+</svg>

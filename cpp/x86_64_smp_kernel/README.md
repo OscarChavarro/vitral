@@ -137,12 +137,12 @@ The application sources are compiled from their folder in the repository, and on
 - `src/main/lib/`: kernel utilities, compatibility libraries and shared graphics helpers.
 - `src/main/programs/`: built-in programs and the HTTP frontend.
 - `tests/`: optional test programs, included with `BUILD_TESTS=ON`: `exceptiontest` checks C++ exception handling (`exceptiontest uncaught` shows the report of an uncaught exception); `soundtest` checks `/dev/dsp`.
+- `scripts/`: image creation, QEMU launch and build utilities.
 
 The Vitral base library and the Scene Editor's framebuffer sources (listed once, in
 `cpp/testsuite/ApplicationCases/SceneEditorApplication/framebufferSources.cmake`) are compiled from where they live,
 and so are `cpp/oss` and the sound examples (`SoundPlayerExample`, `AudioNoteSynth`),
 so they must stay free of the STL: see "Keeping the minimalistic kernel building" in `cpp/README.md`.
 `cpp/scripts/compile.sh` builds the x86_64 kernel to catch a change that breaks it.
-- `scripts/`: image creation, QEMU launch and build utilities.
 
 See [AGENTS.md](AGENTS.md) for architecture details and coding conventions.

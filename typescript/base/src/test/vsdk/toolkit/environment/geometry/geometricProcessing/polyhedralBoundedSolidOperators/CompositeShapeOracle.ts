@@ -159,10 +159,10 @@ function bitCount(value: number): number {
 }
 
 /**
-Exact volume oracle for non-convex operands (Fable5.2Analysis.md Section 8,
-"further tests worth writing"). A shape is a union of boxes minus a union
-of boxes, all axis-aligned in the shape's own frame, followed by a rigid
-motion: L, U and stepped blocks, and a frame with a through hole (genus 1).
+Exact volume oracle for non-convex operands. A shape is a union of boxes
+minus a union of boxes, all axis-aligned in the shape's own frame, followed
+by a rigid motion: L, U and stepped blocks, and a frame with a through hole
+(genus 1).
 
 <p>The oracle never asks the kernel. Each shape is cut into disjoint
 convex cells along the coordinates of its boxes; a cell belongs to the

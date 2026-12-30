@@ -95,7 +95,7 @@ describe("CameraClippingTest", () => {
         expect(line.accepted()).toBe(false);
     });
 
-    // The transformation used to be the one previous to the changes
+    // The transformation is the one of the camera after the changes
     it("clips with the canonic volume of a changed camera", () => {
         // 1. Arrange
         const camera = createCamera();

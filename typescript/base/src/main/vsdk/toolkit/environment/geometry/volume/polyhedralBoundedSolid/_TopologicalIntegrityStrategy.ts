@@ -25,7 +25,7 @@ export class _TopologicalIntegrityStrategy implements _PolyhedralBoundedSolidVal
     ): boolean {
         // Validation only reads. A dangling pointer left by an operator is
         // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
-        // request (plan-stage11 Phase C).
+        // request.
         const backPointersOk = _PolyhedralBoundedSolidTopologicalValidator.validateBackPointers(solidRef, msgRef);
         if (!_PolyhedralBoundedSolidTopologicalValidator.validateTopologicalIntegrity(solidRef)) {
             msgRef.append("  - Topological integrity test failed.\n");

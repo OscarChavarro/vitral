@@ -9,10 +9,9 @@ import { _SetOperationCurveRay } from "./classification/_SetOperationCurveRay.js
 /**
 Per-invocation mutable state for one boolean set-operation: the Mantyla
 "son*" globals from program [MANT1988].15.1 (sonvv, sonva, sonvb, sonea,
-soneb, sonfa, sonfb). Stage 7 R5 threads one instance of this object explicitly
-through the pipeline (generate -> classify -> connect -> finish) so the lists
-are no longer shared static fields. This removes the cross-invocation state
-leak that made the operator non-re-entrant.
+soneb, sonfa, sonfb). One instance of this object goes explicitly through the
+pipeline (generate -> classify -> connect -> finish) so no state passes from
+one operation to the next and the operator is reentrant.
 
 <p>The numeric tolerance context and the id namespace are intentionally left as
 managed static state in {@link _PolyhedralBoundedSolidOperator}; only the

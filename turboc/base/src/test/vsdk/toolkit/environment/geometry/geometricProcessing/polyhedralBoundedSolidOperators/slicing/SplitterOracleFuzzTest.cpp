@@ -14,8 +14,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
 
 /**
-Before Stage E: 37 / 256. Stage E: 252 / 256. Pinched sections
-resolved (2026-11-16): 256 / 256.
+Every case is correct.
 */
 static const int MINIMUM_CORRECT = 256;
 

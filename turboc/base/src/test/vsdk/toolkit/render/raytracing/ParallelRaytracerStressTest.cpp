@@ -20,9 +20,8 @@
 // Turbo C++ counterpart of
 // cpp/base/src/test/vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest.cpp
 // (Java's `vsdk.toolkit.render.raytracing.ParallelRaytracerStressTest`):
-// concurrency gate of phase P6 (doc/typeScriptSharedMemoryAllocationPlan.md
-// of RenderPark). One prepared snapshot traced by 1, 2, N and 4 N threads (N
-// processors) gives the image of the serial raytracer (AE = 0), for the
+// concurrency gate. One prepared snapshot traced by 1, 2, N and 4 N threads
+// (N processors) gives the image of the serial raytracer (AE = 0), for the
 // triangle meshes of a `RaytracingOfflineExample` scene and for the same
 // meshes in a `TriangleMeshGroup`, under BVH and grid acceleration.
 

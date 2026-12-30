@@ -2,13 +2,12 @@
 #define __DISCONTINUITY_WORKER_POOL__
 
 /**
-The workers of the parallel phases (doc/discontinuityMeshing.md, decision
-15). The cpp port keeps threads for the workers, created once and kept
-until the pool is destroyed, worker 0 being the calling thread. This port
-has no threads (there are none under DOS): run hands the task to every
-worker in turn, in the calling thread, in worker order. Each worker only
-writes its own results, so the solution is the one of the cpp port at any
-number of threads.
+The workers of the parallel phases. The cpp port keeps threads for the
+workers, created once and kept until the pool is destroyed, worker 0 being the
+calling thread. This port has no threads (there are none under DOS): run hands
+the task to every worker in turn, in the calling thread, in worker order. Each
+worker only writes its own results, so the solution is the one of the cpp port
+at any number of threads.
 */
 class WorkerPool {
   public:

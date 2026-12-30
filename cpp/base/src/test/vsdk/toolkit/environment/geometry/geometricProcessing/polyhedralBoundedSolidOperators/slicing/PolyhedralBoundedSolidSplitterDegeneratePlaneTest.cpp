@@ -21,11 +21,8 @@ Traceability: [MANT1988] Ch. 14. Section 14.1 requires the algorithm to be
 "general, i.e., it must work correctly for all possible geometric
 configurations of solids and planes"; Sections 14.4-14.5 (splitgenerate,
 ON-vertex neighborhoods, reclassification rules, Figs. 14.7-14.9) exist
-precisely for vertices that lie on the splitting plane. The planes through
-vertices reproduce defect S-01 of the Fable 5.2 kernel analysis
-(doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md), fixed in
-Stage E.
-C++ counterpart of Java's `PolyhedralBoundedSolidSplitterDegeneratePlaneTest`.
+precisely for vertices that lie on the splitting plane. C++ counterpart of
+Java's `PolyhedralBoundedSolidSplitterDegeneratePlaneTest`.
 */
 namespace {
 
@@ -57,7 +54,7 @@ const CuttingPlane CUTTING_PLANES[] = {
         Vector3Dd(1, -0.5, 0), Vector3Dd(1, 1, 0), 0 },
     { "diagonal plane through two opposite edges",
         Vector3Dd(1, -1, 0), Vector3Dd(0, 0, 0), 0 },
-    // S-01 (Stage E): planes through vertices.
+    // Planes through vertices.
     { "corner cut through three vertices (x+y+z=1)",
         Vector3Dd(1, 1, 1), Vector3Dd(1, 1, -1), 0 },
     { "generic plane through exactly one vertex",
@@ -178,8 +175,7 @@ INSTANTIATE_TEST_SUITE_P(Planes, SplitterCuttingPlaneTest,
 
 /*
 A plane that does not cut the solid leaves it whole: a copy goes to the
-list of the side it lies on, an empty solid to the other one. Before Stage
-E the input object itself always went to "above".
+list of the side it lies on, an empty solid to the other one.
 */
 TEST_P(SplitterPlaneThatDoesNotCutTest, PlaneThatDoesNotCutSplitACopyGoesToItsSide) {
     // 1. Arrange

@@ -9,8 +9,8 @@ class WorkerScratch;
 
 /** Fixed-sample form-factor estimate for pairs containing a cluster.
     Every sample pair uses the cosines of its two triangles (both must face
-    each other), not the isotropic cosine 1/4 of [SILL1995a] (decision 15).
-    Coincident samples require subdivision; the estimate alone is not valid. */
+    each other), not the isotropic cosine 1/4 of [SILL1995a]. Coincident
+    samples require subdivision; the estimate alone is not valid. */
 class ClusterTransport {
   private:
 

@@ -427,8 +427,8 @@ describe("SobolTest", () => {
         }
     }, 60_000);
 
-    // Fixed bug: seeds up to 2^31 - 66 were accepted, but an index of 2^30 or
-    // more reads a direction number past the NUMBER_OF_BITS of each coordinate
+    // The maximum seed keeps the index under 2^30: a larger one reads a
+    // direction number past the NUMBER_OF_BITS of each coordinate
     it("given_maximumSeed_when_indexComputed_then_fitsNumberOfBits", () => {
         // 1. Arrange and 2. Action
         const sobol = new Sobol(1, SobolDirectionNumbers.RENDERPARK);

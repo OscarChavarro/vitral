@@ -379,8 +379,8 @@ TEST(SobolTest, given_renderParkSet_when_pointsHashed_then_matchPreRedesignOutpu
     }
 }
 
-// Fixed bug: seeds up to 2^31 - 66 were accepted, but an index of 2^30 or
-// more reads a direction number past the NUMBER_OF_BITS of each coordinate
+// The maximum seed keeps the index under 2^30: a larger one reads a
+// direction number past the NUMBER_OF_BITS of each coordinate
 TEST(SobolTest, given_maximumSeed_when_indexComputed_then_fitsNumberOfBits) {
     // 1. Arrange and 2. Action
     const Sobol sobol(1, SobolDirectionNumbers::RENDERPARK);

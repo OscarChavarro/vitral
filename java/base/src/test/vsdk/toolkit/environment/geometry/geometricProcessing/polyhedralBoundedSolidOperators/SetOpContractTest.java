@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.offset;
 import static vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidVolumeOracle.translation;
 
 /**
-Public contract of the set operations (Fable5.2Analysis.md Stage F):
+Public contract of the set operations:
 
 <ul>
   <li>F.1 setOp leaves its operands intact; setOpDestructive consumes
@@ -150,10 +150,9 @@ class SetOpContractTest
     }
 
     /**
-    The rotated cross pair used to come back as an empty solid without any
-    report (Stage D notes). Union and intersection give the solid; the
-    difference leaves two bars that touch only along an edge, a non-manifold
-    result that is rejected (policy of B-04).
+    The rotated cross pair must never come back as an empty solid. Union and
+    intersection give the solid; the difference leaves two bars that touch
+    only along an edge, a non-manifold result that is rejected.
     */
     @ParameterizedTest(name = "op={0}")
     @ValueSource(ints = {PolyhedralBoundedSolidModeler.UNION,

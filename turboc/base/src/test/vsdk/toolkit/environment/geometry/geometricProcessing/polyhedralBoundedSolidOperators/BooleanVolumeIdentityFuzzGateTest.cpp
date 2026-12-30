@@ -8,8 +8,7 @@
 typedef BooleanVolumeIdentityFuzz Fuzz;
 
 /**
-First measurement (2026-11-16): convex 16/16, star and convex 13/16,
-stars 11/16. After plan-stage11 Phase F: 16, 15, 16.
+Every family is complete.
 */
 static int
 minimumOk(Fuzz::Family family)

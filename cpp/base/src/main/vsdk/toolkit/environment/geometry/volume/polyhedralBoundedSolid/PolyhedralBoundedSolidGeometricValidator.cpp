@@ -682,8 +682,8 @@ bool PolyhedralBoundedSolidGeometricValidator::validateFacePointsAreCoplanar(
     // order, whose first admissible third point k is not collinear
     // with it. The pairs are visited from the last one backwards and
     // the search stops at the first that gives a plane: the same
-    // plane as visiting every pair and keeping the last one, which
-    // took a time cubic in the number of points (performance.md).
+    // plane as visiting every pair and keeping the last one, whose
+    // time is cubic in the number of points.
     for ( i = points.size() - 1; i >= 0 && facePlane == 0; i-- ) {
         for ( j = points.size() - 1; j >= 0 && facePlane == 0; j-- ) {
             for ( k = 0; k < points.size(); k++ ) {
@@ -952,12 +952,11 @@ bool PolyhedralBoundedSolidGeometricValidator::validateFaceIntersectionsStrict(
     java::ArrayList<PolyhedralBoundedSolidFaceGeometry*> geometry;
     java::ArrayList<double> margin;
 
-    // Stage G (Fable5.2Analysis.md): planes are computed once per pass
-    // instead of once per face pair and per point, and face pairs whose
-    // grown boxes are apart are skipped. Every improper intersection has
-    // a witness point that lies in both grown boxes: a vertex of one face
-    // inside the other, the point where an edge pierces a face, or a
-    // crossing of two coplanar edges.
+    // Planes are computed once per pass instead of once per face pair and
+    // per point, and face pairs whose grown boxes are apart are skipped.
+    // Every improper intersection has a witness point that lies in both
+    // grown boxes: a vertex of one face inside the other, the point where
+    // an edge pierces a face, or a crossing of two coplanar edges.
     geometry = PolyhedralBoundedSolidFaceGeometry::of(solidRef);
     for ( i = 0; i < n; i++ ) {
         faces.add(solidRef->getPolygonsList().get(i));

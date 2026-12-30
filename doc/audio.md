@@ -161,7 +161,7 @@ MidiAccompaniment                 a music that goes with something that has its 
   `io/music/doom` is the conversion layer of DMX: MUS to `MidiSequence`,
   GENMIDI to `FmInstrumentBank`, DMXGUS to `SampledInstrumentMap`. The music
   of another game needs only its own readers.
-- Wave tables (since 2026-12-19): the sound of each instrument is a recording, as
+- Wave tables: the sound of each instrument is a recording, as
   in the Gravis UltraSound.
   - The model, in the four ports: a `SampledInstrumentMap` says the file of each
     program and of each key of the percussion; a `SampledInstrumentBank` has the
@@ -302,9 +302,8 @@ sustain and a fade, and plays it.
 
 - Linux: played on the sound card and on the device `null`; its tests use the
   latter, which needs no card.
-- macOS: written from the former device of chocolate-doom and checked only against
-  the declarations of its API on Linux. It has to be built, tested and heard
-  on a Mac.
+- macOS: checked only against the declarations of its API on Linux; it has to
+  be heard on a Mac.
 - OSS: played in the minimal kernel over QEMU. On Linux, which has no
   `/dev/dsp` today, it is only built, and tested without a card.
 
@@ -320,8 +319,8 @@ sustain and a fade, and plays it.
 
 ## 5. Compressed formats
 
-The C++ port decodes MP3 and Ogg Vorbis. The other ports have the models and
-the interface `AudioDecoder`, and no decoder yet.
+The C++ port decodes MP3 and Ogg Vorbis. Java and TypeScript have the models and
+the interface `AudioDecoder`, without a decoder; Turbo C++ has none of this.
 
 - `AudioCompressed` keeps the bytes of a file as they are, with its format
   (`COMPRESSION_OGG_VORBIS`, `COMPRESSION_MP3`), and `formatOf` tells it from
@@ -366,50 +365,33 @@ Vorbis in the first page of Ogg, the header of the first frame of an MP3), so
 that the sample rate and the channels are known without decoding; and the
 decoders of the other ports.
 
-## 6. chocolate-doom, the consumer of the C++ port
+## 6. Several sounds at once, and chocolate-doom
 
-Done on 2026-12-18. chocolate-doom had its own layer in
-`idBase/src/main/media/sound`, from which the devices of Vitral were written.
-It is gone, and `idBase` links `vitral_audio` (`alsa/` and `coreaudio/` are
-copied next to `base/`, from the same commit).
+chocolate-doom is the consumer of the C++ port. It links `vitral_audio` and has
+no audio layer of its own:
 
-| It was in chocolate-doom | It is in Vitral |
+| What it needs | In Vitral |
 |---|---|
-| `AudioDevice`, `NativeAudioDevice` | `SoundDevice`, `NativeSoundDevice::create` |
-| `AlsaAudioDevice`, `CoreAudioDevice` | `AlsaSoundDevice`, `CoreAudioSoundDevice` |
-| `AudioSource.mix`, which added | `SoundSource.fill`, which writes every frame |
-| `AudioMixer` | `SoundMixer` |
-| `WavPersistence` of `idBase` | `WavPersistence` |
-| The table of divisors and the square wave of the PC speaker | `PcSpeakerSoundSynthesizer` (`frequencyOf`, `squareWaveAt`) |
-| The 16 bit buffers of its effects | `PcmSound` (`ofSamples`) |
-| The linear conversion of `LevelSounds` | `PcmSoundConverter` |
+| The sound card | `NativeSoundDevice::create` (`AlsaSoundDevice`, `CoreAudioSoundDevice`) |
+| The mix of its effects and its music | `SoundMixer`, `VirtualSoundDevice` |
+| Its effects | `PcmSound` (`ofSamples`), `PcmSoundConverter`, `WavPersistence` |
+| The PC speaker | `PcSpeakerSoundSynthesizer` (`frequencyOf`, `squareWaveAt`) |
+| Songs | `MidiSequence`, `MidiPersistence`, `MidiSequencer` (with `setLooping`), `DoomMapSong` |
+| The music of the OPL | `FmInstrumentBank`, `OplSynthesizer` (as OPL2 or OPL3), `OplChip` |
+| The music of the GUS | `SampledInstrumentMap`, `DmxGusPatchMapPersistence`, `GusPatchPersistence`, `SampledSynthesizer` |
+
+It keeps what is of the games: the conversion of the effects with libsamplerate
+and the filter of Chocolate Doom, their cache, FluidSynth, WildMIDI (for the MIDI
+devices that are not the GUS) and the decoders of Ogg Vorbis and FLAC. What
+belongs to DMX and not to MIDI is not imitated: which voices each version of the
+game takes away, and its tables of volumes and frequencies.
 
 `SoundMixer`, `PcmSoundConverter`, `SoundSource.isLive`, `PcmSound.ofSamples`
 and `PcSpeakerSoundSynthesizer.squareWaveAt` are in the four ports. The mixer
 of TypeScript has no `lock` nor `unlock`, as its device asks in the same
 thread, and each source says if it is live, as interfaces have no defaults
 there. Turbo C++ has the interfaces `SoundDevice` and `SoundSource` and no
-device yet, so nothing opens its mixer but its tests.
-
-chocolate-doom keeps what is of the games: the conversion of the effects with
-libsamplerate and the filter of Chocolate Doom, their cache, FluidSynth,
-WildMIDI (for the MIDI devices that are not the GUS) and the decoders of Ogg Vorbis and FLAC.
-
-Its music uses the models of Vitral too (2026-12-18):
-
-| It was in chocolate-doom | It is in Vitral |
-|---|---|
-| Its MIDI model and its reader (`media/sample/midi`, `MidiFilePersistence`) | `MidiSequence`, `MidiPersistence` |
-| The instruments of DMX in the registers of the chip | `FmInstrumentBank`; `OplRegisters` gives the registers to its emulated chip |
-| The choice of the GUS patches by the memory of the card, in `GusConf` | `SampledInstrumentMap`, read by `DmxGusPatchMapPersistence` |
-| The sound of the GUS, by WildMIDI (since 2026-12-19) | `SampledSynthesizer`, `GusPatchPersistence`; `GusConf` is gone |
-| The songs of the maps in `DoomPreviewLevels` | `DoomMapSong` |
-| Its sequencer of the OPL, its control of the voices and its emulated chip (since 2026-12-19) | `MidiSequencer` (with `setLooping`), `OplSynthesizer` (as OPL2 or OPL3), `OplChip` |
-
-Its `OplMusic` only connects them to the game, and `VirtualSoundDevice` (its
-`MixerSoundDevice` until 2026-12-20) makes the music an effect of the
-`SoundMixer`. What followed DMX and not MIDI is not there any more: which voices each version of the game
-takes away, and its tables of volumes and frequencies.
+device, so nothing opens its mixer but its tests.
 
 - **`SoundMixer`** is a `SoundSource` that owns its `SoundDevice`. It has 16
   channels with a panning each, one music and any number of effects, and the
@@ -428,15 +410,12 @@ takes away, and its tables of volumes and frequencies.
   beforehand, whose start is not lost, and bad for a game, which would hear
   each shot late. A `BlockingSoundDevice` lets a live source get only its
   buffer ahead of the clock: 10 to 21 ms at 44100 Hz with periods of 1024
-  frames, where it was about 60 ms.
+  frames.
 - The devices of ALSA that write a file (`AUDIODEV=file:...`) never wait, as
   `null`, and follow the clock too.
 
-Differences: the PC speaker saturates where it wrapped around before, and the
-device writes no message when it can not be opened (the caller does).
-Core Audio is still to be built and heard on a Mac.
-
-Later, if it is worth it: `OggMusicDecoder` as the `AudioDecoder` of section 5.
+The PC speaker saturates, and a device that can not be opened writes no message:
+its caller does.
 
 ## 7. Sound in the minimal kernel
 

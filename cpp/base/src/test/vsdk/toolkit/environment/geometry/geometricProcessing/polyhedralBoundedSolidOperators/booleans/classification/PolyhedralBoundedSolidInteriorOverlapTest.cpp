@@ -12,11 +12,9 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.h"
 
 /*
-"Do the interiors of A and B overlap?" (plan-stage11 Phase D). The
-"result cannot be empty" guard of `setOp` rests on this decision. It used to be taken by sampling: 27 probes
-in the common bounding box and then a grid built from the vertex
-coordinates. A thin overlap that falls between the samples was missed, and
-more easily when the pair is not aligned with the axes.
+"Do the interiors of A and B overlap?" The "result cannot be empty" guard of `setOp` rests on this decision.
+It must find a thin overlap also when the pair is not aligned with the axes, which a test by samples can
+miss.
 
 Every pair here is built from boxes, so the truth is known: the
 interiors overlap exactly when the boxes overlap with positive volume

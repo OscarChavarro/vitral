@@ -19,8 +19,8 @@ height, so the pixel (i, j) covers [i, i + 1] x [j, j + 1] and its center is
 
 cpp overloads `generateRay(int x, int y)` and `generateRay(double x, double
 y)`: TypeScript numbers cannot select an overload by the C++ `int` type, so
-the integer pixel flavor keeps the name `generateRay` (the ray
-`Camera.generateRay` used to give) and the continuous flavor is
+the integer pixel flavor keeps the name `generateRay` (the
+lower left corner of the pixel) and the continuous flavor is
 `generateRayThroughPosition`.
 */
 export class CameraRaySampler {
@@ -132,9 +132,9 @@ export class CameraRaySampler {
 
     /**
     cpp overload `generateRay(int x, int y)`: ray through the lower left
-    corner of pixel (x, y), that is, the viewport position (x, y + 1): the ray
-    `Camera.generateRay` used to give. In perspective projection the ray
-    starts at the eye position and its direction is not normalized (its
+    corner of pixel (x, y), that is, the viewport position (x, y + 1): as in
+    the first formulation of the camera rays. In perspective projection the
+    ray starts at the eye position and its direction is not normalized (its
     component along the viewing direction is 0.5); in orthogonal projection it
     starts on the plane of the eye and its direction is the viewing direction.
     @param x integer pixel column

@@ -8,17 +8,16 @@ type HostProcess = {
 };
 
 /**
-The resident memory budget of a solve (doc/discontinuityMeshing.md,
-decision 15). On a machine without swap a process that keeps allocating
-past the free memory does not fail: the kernel reclaims the page cache,
-then thrashes, and the machine stops responding long before the out of
-memory killer acts. The solver checks the resident size of the process
-per patch and per block of its phases, and stops once it is over the
-budget, with an error, while the machine still has room. The size is read
-at most once per CHECK_INTERVAL_NANOSECONDS among all the workers (a read
-per check cost more system time than the solve of a small scene). The first
-check over the budget trips the guard; afterwards every check reports it,
-without reading again. Shared by the workers.
+The resident memory budget of a solve. On a machine without swap a process
+that keeps allocating past the free memory does not fail: the kernel reclaims
+the page cache, then thrashes, and the machine stops responding long before
+the out of memory killer acts. The solver checks the resident size of the
+process per patch and per block of its phases, and stops once it is over the
+budget, with an error, while the machine still has room. The size is read at
+most once per CHECK_INTERVAL_NANOSECONDS among all the workers (a read per
+check cost more system time than the solve of a small scene). The first check
+over the budget trips the guard; afterwards every check reports it, without
+reading again. Shared by the workers.
 
 TypeScript: the resident size is the host's process.memoryUsage.rss() (the
 resident set of the whole Node process, its heaps included, as the C++

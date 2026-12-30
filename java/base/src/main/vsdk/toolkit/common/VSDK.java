@@ -221,10 +221,10 @@ public class VSDK
 
 
     /**
-    VSDK no longer terminates the process on a fatal error (it used to call
-    System.exit, which would also bring down an application container such as
-    a servlet engine). A fatal error is raised to the caller as a
-    VSDKFatalException, and the calling application decides how to handle it.
+    VSDK never terminates the process on a fatal error: it could be running
+    inside an application container, such as a servlet engine. A fatal error
+    is raised to the caller as a VSDKFatalException, and the calling
+    application decides how to handle it.
 
     This flag is kept for compatibility: when true (the default), fatal errors
     raise that exception; when false, they raise it only if

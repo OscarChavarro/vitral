@@ -109,7 +109,7 @@ TEST(PolyhedralBoundedSolidSplitterDegeneratePlaneTest, given_cuttingPlane_when_
         Vector3Dd(1, -0.5, 0), Vector3Dd(1, 1, 0));
     cutAndCheck("diagonal plane through two opposite edges",
         Vector3Dd(1, -1, 0), Vector3Dd(0, 0, 0));
-    // S-01 (Stage E): planes through vertices.
+    // Planes through vertices.
     cutAndCheck("corner cut through three vertices (x+y+z=1)",
         Vector3Dd(1, 1, 1), Vector3Dd(1, 1, -1));
     cutAndCheck("generic plane through exactly one vertex",
@@ -150,8 +150,7 @@ missAndCheck(const char* name, const Vector3Dd& normal,
 
 /**
 A plane that does not cut the solid leaves it whole: a copy goes to the
-list of the side it lies on, an empty solid to the other one. Before
-Stage E the input object itself always went to "above".
+list of the side it lies on, an empty solid to the other one.
 */
 TEST(PolyhedralBoundedSolidSplitterDegeneratePlaneTest, given_planeThatDoesNotCut_when_split_then_aCopyGoesToItsSide)
 {

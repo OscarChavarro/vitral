@@ -4,12 +4,11 @@
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 
 /**
-A discontinuity segment on a patch, in the frame of the patch
-(doc/discontinuityMeshing.md, "Discontinuity location"): a contact line
-(D0, [BAUM1991]) or the trace of a VE or EV event of a source
-([LISC1992]). It records its source polygon and level (none for D0) and
-what generated it: the source vertex of a VE event, the occluder patch of an
-EV event, the touching patch of a D0 line. Immutable.
+A discontinuity segment on a patch, in the frame of the patch: a contact line
+(D0, [BAUM1991]) or the trace of a VE or EV event of a source ([LISC1992]). It
+records its source polygon and level (none for D0) and what generated it: the
+source vertex of a VE event, the occluder patch of an EV event, the touching
+patch of a D0 line. Immutable.
 */
 class DiscontinuitySegment {
   public:

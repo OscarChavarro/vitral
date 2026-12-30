@@ -129,8 +129,8 @@ export class _PolyhedralBoundedSolidSplitterNullEdge extends _PolyhedralBoundedS
 /**
 Working state of one split call. The global variables of program
 [MANT1988].14.1 live here instead of in static fields, so that split is
-reentrant and leaves nothing behind (Fable5.2Analysis.md Stage E).
-Java nests this class as `_PolyhedralBoundedSolidSplitter._SplitContext`.
+reentrant and leaves nothing behind. Java nests this class as
+`_PolyhedralBoundedSolidSplitter._SplitContext`.
 */
 class SplitContext {
     /**
@@ -393,8 +393,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     section is pinched at the edge. A convex edge with both neighbours on
     one side merely touches the plane: reclassifying it to the other side
     would insert a pair of null edges around a sector of zero width and
-    produce a two-vertex null face (found with the split fuzz, Stage E). A
-    convex touching edge therefore keeps the class of its neighbours.</p>
+    produce a two-vertex null face. A convex touching edge therefore keeps
+    the class of its neighbours.</p>
     */
     private static reclassifyOnEdges(nbr: ArrayList<_PolyhedralBoundedSolidSplitterSectorClassification>): void {
         let l: _PolyhedralBoundedSolidSplitterSectorClassification;
@@ -464,11 +464,10 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
     <p>The null edge is inserted in the sectors where the class changes:
     the entry AFTER each BELOW/ABOVE and ABOVE/BELOW transition (the face
-    of that entry's half-edge is the one the plane crosses). Taking the
-    entry before the transition, as this code used to, puts the null edge
-    in the wrong face whenever the ON-vertex has more than two edges, so
-    no null edges could be joined and the whole solid was lost (defect
-    S-01, plane through a vertex).</p>
+    of that entry's half-edge is the one the plane crosses). The entry
+    before the transition would put the null edge in the wrong face
+    whenever the ON-vertex has more than two edges, and no null edges
+    could be joined.</p>
     */
     /// BORROW: `inSolidRef`: valid during the call
     private static insertNullEdges(
@@ -517,7 +516,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
             // Always the same orientation, so that the two null-edge halves
             // lying in a crossed face are a right and a left half and
             // `neighbor` can join them. Choosing it per vertex from the side
-            // of head's far end (as this code used to) gave inconsistent
+            // of head's far end would give inconsistent
             // orientations at reflex ON-vertices.
             // A face crossed twice at this vertex (reflex corner) is the
             // sector of two runs. After the first null edge split the
@@ -561,9 +560,9 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
                     return;
                 }
             }
-            // Program 14.7 starts every ABOVE run at its own head. This
-            // code used to keep the head of the first run, so a vertex
-            // with two runs got its second null edge in the wrong sector.
+            // Program 14.7 starts every ABOVE run at its own head. With
+            // the head of the first run, a vertex with two runs would get
+            // its second null edge in the wrong sector.
             headRef = nbr.get((i + 1) % nnbr).getSector();
         }
     }
@@ -572,10 +571,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     Vertex neighborhood classifier, as presented in section [MANT1988].14.5,
     and program 14.3.
 
-    <p>Earlier versions reversed the neighborhood when it had in-plane
-    edges, to compensate for taking the null-edge sectors one entry too
-    early. With the sector convention documented on `getNeighborhood` no
-    reversal is needed.</p>
+    <p>With the sector convention documented on `getNeighborhood`, a
+    neighborhood with in-plane edges does not need to be reversed.</p>
     */
     /// BORROW: `inSolidRef`: valid during the call
     private static splitClassify(
@@ -849,7 +846,7 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
 
     <p>The two halves of `sonf` are not tied to a side of the plane by the
     construction, so each piece is put in the list of the side its
-    vertices lie on (it used to be the opposite one for every plane).</p>
+    vertices lie on.</p>
     */
     /// BORROW: `inSolidRef`: solid of the caller, read or edited in place
     private static splitFinish(
@@ -1234,9 +1231,8 @@ export class _PolyhedralBoundedSolidSplitter extends _PolyhedralBoundedSolidOper
     solid goes to the list of its side and an empty solid to the other
     one.</p>
 
-    <p>`inSolidRef` is not modified: the algorithm runs on a structural copy
-    (Fable5.2Analysis.md Stage E), and the output lists never receive the
-    input object.</p>
+    <p>`inSolidRef` is not modified: the algorithm runs on a structural
+    copy, and the output lists never receive the input object.</p>
 
     Current macro-algorithm follows the strategy outlined on sections
     [MANT1988].14.1, [MANT1988].14.2 and [MANT1988].14.3 and program

@@ -47,11 +47,10 @@ export const SharedTableHeader = {
 
 /**
 Records stored as columns (struct of arrays), the allocator of rows for
-`Entity` data that is a large graph of small objects (main step 9 of the
-shared memory plan of RenderPark). With a `SharedArrayAllocator` the columns
-are in shared memory and every worker that attaches the table reads and
-writes the same rows; with the heap allocator (no shared memory) it is an
-ordinary table, the fallback.
+`Entity` data that is a large graph of small objects. With a
+`SharedArrayAllocator` the columns are in shared memory and every worker that
+attaches the table reads and writes the same rows; with the heap allocator (no
+shared memory) it is an ordinary table, the fallback.
 
 It has no Java counterpart (Java threads share one heap): code keeps its
 objects there and uses tables only where this port has to share them.

@@ -13,18 +13,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
-§9 regression guard for the Finisher invariants:
+Regression guard for the Finisher invariants:
 <ul>
-<li>§9.1 — {@code sanitizePairedFaces} pairs null faces by the index
-    connect gave them. The old fallback to list order is gone: an unpaired
-    set of null faces throws {@link SolidOperationFailedException}, so the
+<li>{@code sanitizePairedFaces} pairs null faces by the index
+    connect gave them. There is no fallback to list order: an unpaired set
+    of null faces throws {@link SolidOperationFailedException}, so the
     baseline fixtures must finish without it.</li>
-<li>§9.2 — {@code triangulateNonPlanarFaces} must not triangulate any
+<li>{@code triangulateNonPlanarFaces} must not triangulate any
     face in the baseline fixtures that already pass validation. A non-zero
     count indicates the loopGlue produced a non-planar face, which is a
-    signal for §9 follow-up work.</li>
+    defect of the connect or finish stages.</li>
 </ul>
-Traceability: plan-csg-boolean-fix-stage2.md §9.1 and §9.2.
  */
 class SetOpFinishInvariantsTest
 {

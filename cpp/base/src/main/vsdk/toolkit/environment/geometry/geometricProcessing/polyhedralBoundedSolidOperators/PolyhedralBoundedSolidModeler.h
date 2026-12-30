@@ -19,7 +19,7 @@ Utility class with static modeling and boolean operations specific to
 `PolyhedralBoundedSolid`.
 
 This class contains creation/sweep/split/set-op helpers and centralizes the
-polyhedral B-Rep operations previously exposed through `GeometricModeler`.
+polyhedral B-Rep operations.
 
 C++ port notes: `setOp` returns a new solid owned by the caller and leaves
 the operands unchanged (it works on copies, released before returning);

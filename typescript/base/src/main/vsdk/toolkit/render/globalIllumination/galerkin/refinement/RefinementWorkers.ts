@@ -91,20 +91,19 @@ interface RefinementLayout {
 }
 
 /**
-The threads of the parallel Jacobi iterations over the shared Galerkin state
-(step 11.2 of `doc/typeScriptSharedMemoryAllocationPlan.md`). TypeScript
-adaptation, without C++ counterpart (C++ threads share one heap).
+The threads of the parallel Jacobi iterations over the shared Galerkin state.
+TypeScript adaptation, without C++ counterpart (C++ threads share one heap).
 
 The main thread owns the Galerkin state: its element, link and link list
 tables live in a SharedRegion (prepareAllocator, from the first element on).
 The workers are started at the first parallel Jacobi iteration and run
-nothing of the program (step 10): with the first table layout they receive
-the options, face and geometry tables of the state and the description of
-the host's visibility query (RefinementWorkerInput), rebuild from them the
-state and, through the host's restorer, the visibility query the refinement
-reads, attach the main thread's tables and make handles for the elements of
-the initialization (serve). From then on they take part in the refinement
-phase of every iteration, and in nothing else.
+nothing of the program: with the first table layout they receive the options,
+face and geometry tables of the state and the description of the host's
+visibility query (RefinementWorkerInput), rebuild from them the state and,
+through the host's restorer, the visibility query the refinement reads, attach
+the main thread's tables and make handles for the elements of the
+initialization (serve). From then on they take part in the refinement phase of
+every iteration, and in nothing else.
 
 An iteration (refineInteractionsInParallel):
 1. The main thread collects the items (the links of the element lists, in

@@ -16,10 +16,10 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Seeded oracle fuzz for the splitter with planes in general position
-(plan-stage11 Phase B). {@link SplitterOracleFuzzTest} cuts the reference
-corpus with planes through its vertices; this one cuts solids the corpus
-does not have, with planes through random interior points:
+Seeded oracle fuzz for the splitter with planes in general position.
+{@link SplitterOracleFuzzTest} cuts the reference corpus with planes
+through its vertices; this one cuts solids the corpus does not have, with
+planes through random interior points:
 <ul>
 <li>star prisms (N reflex edges crossed at once);</li>
 <li>regular prisms of many sides;</li>
@@ -31,7 +31,7 @@ the volume, each lies on its side, each is strict-valid and none is empty.
  */
 class SplitterGeneralPlaneOracleFuzzTest
 {
-    /** First measurement (2026-11-16): 240 of 240. */
+    /** Every case is correct. */
     private static final int MINIMUM_CORRECT = 240;
 
     @Test

@@ -10,7 +10,7 @@ static int solvePolynomial(int order, const double *coefficients, double *roots)
     return solver.solve(roots, 0.0, SOLVER_EPSILON);
 }
 
-// The only visible root used to be reported as the middle of the search interval
+// The only visible root is reported, not the middle of the search interval
 TEST(PolynomialSolverTest, SingleVisibleRootIsNotTheMiddleOfTheInterval) {
     // 1. Arrange
     const double coefficients[] = {1, -9, -9, -9};

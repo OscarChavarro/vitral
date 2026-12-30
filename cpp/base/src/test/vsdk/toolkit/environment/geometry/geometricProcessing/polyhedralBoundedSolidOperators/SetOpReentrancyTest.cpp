@@ -8,12 +8,11 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidVolumeOracle.h"
 
 /*
-Reentrancy (Fable5.2Analysis.md Section 8 and pending item 9): a boolean
-that fails in the middle of the pipeline must leave nothing behind that
-changes the next one. The connect stage keeps its working state in the
-connector instance, so an unrelated boolean after a failure gives the same
-answer as in a fresh process.
-C++ counterpart of Java's `SetOpReentrancyTest`.
+Reentrancy: a boolean that fails in the middle of the pipeline must leave
+nothing behind that changes the next one. The connect stage keeps its
+working state in the connector instance, so an unrelated boolean after a
+failure gives the same answer as in a fresh process. C++ counterpart of
+Java's `SetOpReentrancyTest`.
 */
 namespace {
 

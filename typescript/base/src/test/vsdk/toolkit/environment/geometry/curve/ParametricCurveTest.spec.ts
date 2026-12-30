@@ -77,7 +77,7 @@ describe("ParametricCurveTest", () => {
         expectPoint(next, end.x(), end.y());
     });
 
-    // The first segment after a break used to be drawn as a straight line
+    // The first segment after a break is a curve, not a straight line
     it("samples the first segment after a break as a curve", () => {
         // 1. Arrange
         const curve = quadratic();
@@ -132,7 +132,7 @@ describe("ParametricCurveTest", () => {
         expect(Array.from(minMax)).toEqual([-5, -8, -7, -1, -6, -2]);
     });
 
-    // The inner points of a straight segment used to be outside
+    // The inner points of a straight segment are on it
     it.each([
         [0, 0, true],
         [2, 0, true],

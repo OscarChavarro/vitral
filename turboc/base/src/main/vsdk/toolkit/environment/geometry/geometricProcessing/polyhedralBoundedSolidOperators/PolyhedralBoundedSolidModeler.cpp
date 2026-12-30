@@ -425,9 +425,8 @@ PolyhedralBoundedSolidModeler::createBrepFromParametricCurve(
 
 /**
 Serializes the public set operations and splits: the kernel keeps
-per-call state in static fields (Fable5.2Analysis.md Stage F step 3).
-C++ port note: Java synchronizes on a lock object; here a recursive lock
-held by a guard object.
+per-call state in static fields. C++ port note: Java synchronizes on a
+lock object; here a recursive lock held by a guard object.
 */
 static ReentrantLock& kernelLock()
 {

@@ -4,9 +4,8 @@
 #include "java/lang/String.h"
 
 /**
-The option values of the discontinuity meshing radiance method
-(doc/discontinuityMeshing.md). Immutable: a new configuration replaces the
-old one between solves, never during a solve.
+The option values of the discontinuity meshing radiance method. Immutable: a
+new configuration replaces the old one between solves, never during a solve.
 */
 class DiscontinuityMeshingConfiguration {
   public:
@@ -43,7 +42,7 @@ class DiscontinuityMeshingConfiguration {
     static constexpr double DEFAULT_LINK_ERROR_THRESHOLD = 1e-5;
     static constexpr double DEFAULT_MINIMUM_ELEMENT_AREA = 1e-6;
     static constexpr DiscontinuityMode DEFAULT_DISCONTINUITIES = EVENT_DISCONTINUITIES;
-    // Decision 6: the primary sources only
+    // The primary sources only
     static constexpr int DEFAULT_SOURCE_LEVELS = 1;
     static constexpr LocalPass DEFAULT_LOCAL_PASS = DELAUNAY_LOCAL_PASS;
     static constexpr Shading DEFAULT_SHADING = SHADING_D;

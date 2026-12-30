@@ -10,9 +10,7 @@ class GalerkinElement;
 
 /**
 The elements of a Galerkin solve as a flat table: one row per element number,
-the columns being the Galerkin data of the element (the element layout of
-`doc/gpuPlanResidentSolver.md` as far as the current solver needs it, step 11
-of `doc/typeScriptSharedMemoryAllocationPlan.md`):
+the columns being the Galerkin data of the element:
 
 - radiance, received radiance and un-shot radiance: a fixed number of
   coefficients per row (the basis size of the largest basis of the basis type
@@ -30,8 +28,7 @@ of `doc/typeScriptSharedMemoryAllocationPlan.md`):
 
 The columns are allocated through an ArrayAllocator, so that the TypeScript
 port can place them in shared memory. A GalerkinElement is the handle of one
-row: the table keeps, per number, a pointer to its handle (getElement), which
-replaces the element registry of step 11.1c.
+row: the table keeps, per number, a pointer to its handle (getElement).
 
 Rows live in chunks that never move, so numbers, handle pointers and the
 coefficient pointers given by getRadiance & co. stay valid while other rows

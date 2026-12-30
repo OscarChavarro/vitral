@@ -9,9 +9,7 @@ The links (interactions) of a Galerkin solve as a flat table: one row per
 link, the columns being the receiver and source element numbers (rows of the
 GalerkinElementTable), the coupling coefficients (a fixed number per row,
 the square of the basis size of the solve), the error estimate `deltaK`, the
-visibility and the basis and cubature counts. This is the link layout of
-`doc/gpuPlanResidentSolver.md`, as the CPU data structure (step 11 of
-`doc/typeScriptSharedMemoryAllocationPlan.md`); the columns are allocated
+visibility and the basis and cubature counts. The columns are allocated
 through an ArrayAllocator, so that the TypeScript port can place them in
 shared memory.
 

@@ -10,10 +10,9 @@ A bounding box tree over the patches of the scene, for the discontinuity
 location: the patches whose box meets a query box (the box of a source
 polygon and a receiver, or of a receiver), in ascending patch order, so
 that the location sees its candidates in the same order as a scan of every
-patch. Replaces the scan of every patch for every (receiver, source) pair,
-O(patches) per pair, by O(log patches + candidates)
-(doc/discontinuityMeshing.md, decision 15). Built once before the location,
-read-only afterwards: the workers share it.
+patch. A query costs O(log patches + candidates), and not the O(patches) of a
+scan. Built once before the location, read-only afterwards: the workers share
+it.
 */
 class OccluderIndex {
   private:

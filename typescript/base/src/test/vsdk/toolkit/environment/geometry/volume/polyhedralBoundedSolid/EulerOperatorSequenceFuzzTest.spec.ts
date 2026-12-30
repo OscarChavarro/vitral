@@ -14,9 +14,9 @@ import { PolyhedralBoundedSolidVolumeOracle } from "../../geometricProcessing/po
 import { PrismFixtures } from "../../geometricProcessing/polyhedralBoundedSolidOperators/PrismFixtures.js";
 
 /**
-Random sequences of Euler operators and their inverses (plan-stage11 Phase
-B). On each solid a seeded sequence of edge splits (lmev) and face splits
-(lmef) is applied and then undone in reverse order (lkev, lkef).
+Random sequences of Euler operators and their inverses. On each solid a
+seeded sequence of edge splits (lmev) and face splits (lmef) is applied
+and then undone in reverse order (lkev, lkef).
 
 <p>After every single operator:</p>
 <ul>

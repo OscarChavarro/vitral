@@ -324,12 +324,11 @@ TopologicalSummary expectedMANT1988_6_13Intersection() { return of(1, 12, 30, 20
 TopologicalSummary expectedMANT1988_6_13DifferenceAB() { return of(1, 7, 15, 10, 7, 0, 2, listOf<int>(7), listOf<int>(1, 1, 1, 1, 1, 1, 1), listOf<int>(4, 4, 4, 4, 4, 5, 5), listOf<long long>(0LL, 243243LL, 81081LL, 837838LL, 756757LL, 324324LL)); }
 TopologicalSummary expectedMANT1988_6_13DifferenceBA() { return of(1, 12, 30, 20, 12, 0, 2, listOf<int>(12), listOf<int>(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), listOf<int>(4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 8, 8), listOf<long long>(432432LL, 0LL, 0LL, 1000000LL, 1000000LL, 324324LL)); }
 TopologicalSummary expectedMANT1988_15_2HoledUnion() { return of(1, 14, 30, 20, 16, 2, 4, listOf<int>(14), listOf<int>(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2), listOf<int>(3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4), listOf<long long>(0LL, 0LL, 0LL, 775000LL, 1000000LL, 600000LL)); }
-// Refreshed 2026-11-16 (Fable5.2Analysis.md B-01): the wedge pierces the
-// block through two faces; the old snapshot kept two zero-area ring
-// faces. Exact volume 0.04125 is asserted in PolyhedralBoundedSolidSetOperatorTest.
+// The wedge pierces the block through two faces. Exact volume 0.04125 is asserted
+// in PolyhedralBoundedSolidSetOperatorTest.
 TopologicalSummary expectedMANT1988_15_2HoledIntersection() { return of(1, 5, 9, 6, 5, 0, 2, listOf<int>(5), listOf<int>(1, 1, 1, 1, 1), listOf<int>(3, 3, 4, 4, 4), listOf<long long>(137500LL, 225000LL, 250000LL, 637500LL, 775000LL, 550000LL)); }
 TopologicalSummary expectedMANT1988_15_2HoledDifferenceAB() { return of(1, 9, 21, 14, 11, 2, 2, listOf<int>(9), listOf<int>(1, 1, 1, 1, 1, 1, 1, 2, 2), listOf<int>(3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4), listOf<long long>(137500LL, 0LL, 0LL, 637500LL, 1000000LL, 600000LL)); }
-// Refreshed 2026-11-16 (B-01): two prism stubs, no zero-area rings.
+// Two prism stubs, no zero-area rings.
 TopologicalSummary expectedMANT1988_15_2HoledDifferenceBA() { return of(2, 10, 18, 12, 10, 0, 4, listOf<int>(5, 5), listOf<int>(1, 1, 1, 1, 1, 1, 1, 1, 1, 1), listOf<int>(3, 3, 3, 3, 4, 4, 4, 4, 4, 4), listOf<long long>(0LL, 225000LL, 250000LL, 775000LL, 775000LL, 550000LL)); }
 TopologicalSummary expectedMANT1988_15_1Union() { return of(1, 10, 24, 16, 10, 0, 2, listOf<int>(10), listOf<int>(1, 1, 1, 1, 1, 1, 1, 1, 1, 1), listOf<int>(3, 3, 4, 4, 4, 4, 6, 6, 6, 8), listOf<long long>(0LL, 0LL, 0LL, 1000000LL, 1000000LL, 1000000LL)); }
 TopologicalSummary expectedMANT1988_15_1Intersection() { return of(1, 10, 24, 16, 10, 0, 2, listOf<int>(10), listOf<int>(1, 1, 1, 1, 1, 1, 1, 1, 1, 1), listOf<int>(4, 4, 4, 4, 4, 4, 6, 6, 6, 6), listOf<long long>(0LL, 0LL, 0LL, 1000000LL, 1000000LL, 1000000LL)); }

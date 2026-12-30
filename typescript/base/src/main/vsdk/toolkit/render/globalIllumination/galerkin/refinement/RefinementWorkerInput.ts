@@ -88,9 +88,8 @@ export interface RefinementWorkerSetup {
 }
 
 /**
-Capture (main thread) and restore (worker) of the RefinementWorkerInputData
-(step 10 of `doc/typeScriptSharedMemoryAllocationPlan.md`). TypeScript
-adaptation, without C++ counterpart (C++ threads share one heap).
+Capture (main thread) and restore (worker) of the RefinementWorkerInputData.
+TypeScript adaptation, without C++ counterpart (C++ threads share one heap).
 
 The worker's handles of the elements of the initialization are
 GalerkinElement.ATTACHED_TOP_OR_CLUSTER handles, made once, with the ids the

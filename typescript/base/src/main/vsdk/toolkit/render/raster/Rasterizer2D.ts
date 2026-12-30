@@ -104,7 +104,7 @@ export class Rasterizer2D extends RenderingElement {
         dy = y1 - y0;
 
         if (Math.abs(dx) > VSDK.EPSILON && Math.abs(dy / dx) <= 1 && x1 > x0) {
-            // Pendiente entre -1 y 1
+            // Slope between -1 and 1
             dydx = dy / dx;
             for (x = x0, yy = y0; x <= x1; x++) {
                 y = Math.trunc(yy);
@@ -114,7 +114,7 @@ export class Rasterizer2D extends RenderingElement {
                 yy += dydx;
             }
         } else if (Math.abs(dx) > VSDK.EPSILON && Math.abs(dy / dx) <= 1 && x1 < x0) {
-            // Pendiente entre -1 y 1
+            // Slope between -1 and 1
             dydx = dy / dx;
             for (x = x1, yy = y1; x <= x0; x++) {
                 y = Math.trunc(yy);
@@ -124,7 +124,7 @@ export class Rasterizer2D extends RenderingElement {
                 yy += dydx;
             }
         } else if (Math.abs(dy) > VSDK.EPSILON && y1 > y0) {
-            // Pendiente mayor a 1 o menor a -1
+            // Slope greater than 1 or less than -1
             dxdy = dx / dy;
             for (y = y0, xx = x0; y <= y1; y++) {
                 x = Math.trunc(xx);
@@ -134,7 +134,7 @@ export class Rasterizer2D extends RenderingElement {
                 xx += dxdy;
             }
         } else if (Math.abs(dy) > VSDK.EPSILON && y1 < y0) {
-            // Pendiente mayor a 1 o menor a -1
+            // Slope greater than 1 or less than -1
             dxdy = dx / dy;
             for (y = y1, xx = x1; y <= y0; y++) {
                 x = Math.trunc(xx);

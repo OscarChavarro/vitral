@@ -6,11 +6,10 @@ import { BooleanOracleFuzz } from "./BooleanOracleFuzz.js";
 import { OrientedBox, PolyhedralBoundedSolidVolumeOracle } from "./PolyhedralBoundedSolidVolumeOracle.js";
 
 /**
-Operands with several shells, one of which the other operand does not cross
-(plan-stage11 Phase F). The finish stage moves to the result the parts that
-are connected to a cut; a shell without any cut was left behind without an
-error. The composite oracle found it in a chain: (A n B) u C lost a piece
-of A n B that C did not touch.
+Operands with several shells, one of which the other operand does not
+cross. The finish stage moves to the result the parts that are connected to
+a cut, and must also decide the shells without any cut: in (A n B) u C, a
+piece of A n B that C does not touch is part of the result.
 
 <p>A is two separate unit cubes, P at the origin and Q five units away. B
 crosses P only (or lies inside it). The expected volumes follow from the

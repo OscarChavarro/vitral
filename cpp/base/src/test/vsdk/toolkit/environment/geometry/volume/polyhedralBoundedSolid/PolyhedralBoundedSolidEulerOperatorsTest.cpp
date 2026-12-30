@@ -163,12 +163,11 @@ void expectIntermediateValid(const SolidPtr& solid)
 /*
 lmekr removes the loop of its second half-edge. When that loop is the outer
 loop of the face (the first half-edge is on a ring), the merged loop is the
-outer boundary and must come first. It used to stay in the place of the
-ring, so that in a face with another ring that other ring was taken for the
-outer loop. The connect stage of the set operations does exactly this when
-a face is crossed by several chords that pass through vertices inside the
-face (plan-stage11 Phase F): every later decision about where a pending
-ring belongs was then taken against the wrong loop.
+outer boundary and must come first. In the place of the ring, another ring
+of the face would be taken for the outer loop. The connect stage of the set
+operations does this when a face is crossed by several chords that pass
+through vertices inside the face, and decides later against the outer loop
+where a pending ring belongs.
 */
 TEST(PolyhedralBoundedSolidEulerOperatorsTest, FaceWithTwoRingsLmekrMergesTheOuterLoopIntoARingMergedLoopIsTheOuterLoop) {
     // 1. Arrange

@@ -124,8 +124,9 @@ class ScrambledHaltonTest
         }
     }
 
-    // Fixed bug: the folding stopped at the most significant nonzero digit, so
-    // in base 2 the indices 0 and 2 (digits 0 and 01, folded 0 and 00) gave 0
+    // The folding must not stop at the most significant nonzero digit: in base
+    // 2 the indices 0 and 2 (digits 0 and 01, folded 0 and 00) would both give
+    // 0
     @Test
     void given_base2_when_indices0And2_then_differentPoints()
     {

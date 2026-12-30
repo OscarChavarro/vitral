@@ -149,9 +149,8 @@ export class StepperMotorGuideCsgFixture {
         let move = new Matrix4x4d();
         move = move.translation(x, y, z);
         PolyhedralBoundedSolidModeler.applyTransformation(probe, move);
-        // setOp leaves its operands intact (Stage F), so the solid is not
-        // cloned first. The serialization clone used here before needed
-        // more than 1 MB of stack on the 131-face guide.
+        // setOp leaves its operands intact, so the solid is not cloned
+        // first.
         const intersection = PolyhedralBoundedSolidModeler.setOp(
             solid,
             probe,

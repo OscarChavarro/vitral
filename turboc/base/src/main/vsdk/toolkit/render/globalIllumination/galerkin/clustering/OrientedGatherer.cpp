@@ -22,8 +22,8 @@ OrientedGatherer::apply(
     const GalerkinState */*galerkinState*/,
     double epsilon)
 {
-    // rcv is a cluster, so it's total area divided by 4 (average projected area)
-    // was used to compute link->K
+    // `link.K` of a cluster is computed with its total area divided by 4
+    // (average projected area)
     double areaFactor = ClusterTraversalStrategy::srfcPrjctAreaTSmplPnt(galerkinElementRef, epsilon) /
                         (0.25 * linkRef->getReceiverElement()->getArea());
 

@@ -69,8 +69,8 @@ import { attachWebGLContextRecovery } from '../_shared/webgl-context-recovery';
  *
  * Java's `drawSoftwareHud` unloads and redraws the raytraced frame as a
  * texture every time, because the CPU raytracer rewrites the buffer underneath
- * it. That is kept; what changes is that the raytracing itself no longer
- * blocks, since `render.SoftwareRaycaster` runs it on Web Workers.
+ * it. That is kept; what changes is that the raytracing itself does not
+ * block, since `render.SoftwareRaycaster` runs it on Web Workers.
  *
  * Not blocking has a cost Java never pays. Java clears and raytraces inside one
  * `display`, and the drawable swaps when it returns, so the window shows the

@@ -6,11 +6,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.h"
 
 /*
-Protected invariant (see `KurlanderBowlFixPlan.md` section 4-ter): every
-Kurlander star motif (indices 0..19), subtracted from the bowl, must produce a
-valid, non-empty, correctly-oriented solid. The moon motifs (indices 20..39)
-are covered by `KurlanderMotif4OperationMatrixTest`.
-C++ counterpart of Java's `KurlanderBowlStarInvariantTest`.
+Protected invariant: every Kurlander star motif (indices 0..19), subtracted
+from the bowl, must produce a valid, non-empty, correctly-oriented solid. The
+moon motifs (indices 20..39) are covered by
+`KurlanderMotif4OperationMatrixTest`. C++ counterpart of Java's
+`KurlanderBowlStarInvariantTest`.
 */
 class KurlanderBowlStarInvariantTest : public ::testing::TestWithParam<int>
 {

@@ -80,7 +80,7 @@ TEST(TriangleMeshSurfaceDataTest, InterpolatesTheVertexDataForAnyOrientation) {
     }
 }
 
-// The first range used to be ignored
+// The first range counts
 TEST(TriangleMeshSurfaceDataTest, GivesTheMaterialAndTextureOfTheRange) {
     // 1. Arrange
     const int expectedMaterials[5] = {2, 0, 0, 1, 0};

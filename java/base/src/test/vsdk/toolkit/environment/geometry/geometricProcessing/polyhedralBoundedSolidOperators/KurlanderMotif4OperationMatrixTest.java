@@ -18,13 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 BLACK_FACES / EXCEPTION and document the {@code TopologicalSummary} when the
 result is valid.
 
-<p>See {@code doc/plan-csg-boolean-fix-stage3.md} §6 for the full workflow.</p>
 
-<p>Every motif must give OK in the four operations (all 40 since
-2026-11-16; the per-motif switch that skipped the failing ones was
-removed). Motifs 0, 1, 2, 5, 7, 10, 12, 14, 15, 21 and 23 also have their
-topology summaries pinned. The printed matrix is a utility, not a test:
-run {@link #main} with the test classpath.</p>
+<p>Every motif must give OK in the four operations. Motifs 0, 1, 2, 5,
+7, 10, 12, 14, 15, 21 and 23 also have their topology summaries pinned.
+The printed matrix is a utility, not a test: run {@link #main} with the
+test classpath.</p>
 */
 class KurlanderMotif4OperationMatrixTest
 {
@@ -33,7 +31,7 @@ class KurlanderMotif4OperationMatrixTest
     private static final String[] OP_NAMES = { "A-B", "B-A", "AiB", "A+B" };
 
     // -----------------------------------------------------------------------
-    // Step 1.1 - 40x4 diagnostic test (plan-csg-boolean-fix-stage3 §6.1)
+    // 40x4 diagnostic matrix
     // -----------------------------------------------------------------------
 
     /** Prints the 40 x 4 status matrix with the topology summaries. */
@@ -152,8 +150,7 @@ class KurlanderMotif4OperationMatrixTest
     }
 
     // -----------------------------------------------------------------------
-    // Step 1.2 - Permanent regression for motif 0 (4 hardcoded operations)
-    //            Expectations to complete after running the diagnostic test.
+    // Topology of motif 0 in the four operations
     // -----------------------------------------------------------------------
 
     @Test

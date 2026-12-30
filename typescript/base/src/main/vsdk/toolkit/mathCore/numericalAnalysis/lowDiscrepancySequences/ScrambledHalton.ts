@@ -18,11 +18,11 @@ Scrambled (folded) Halton sequence: a generalized Halton sequence [HALT1960],
 folding is applied to a fixed number K of digits, those of the largest index
 2^32 - 1 in base b, leading zeros of the index included: for each position
 it is a permutation of the digits, so the first b^k points still fall one in
-each interval [c b^-k, (c + 1) b^-k) of each coordinate (the
-folding used to stop at the last nonzero digit of the index, so indices like
-0 and 2 in base 2 gave the same point). The comment of the original code
-attributes the folding to Warnock. Coordinate i uses the i-th prime base.
-There is no skip.
+each interval [c b^-k, (c + 1) b^-k) of each coordinate (a folding that
+stops at the last nonzero digit of the index would give the same point to
+indices like 0 and 2 in base 2). The comment of the original code attributes
+the folding to Warnock. Coordinate i uses the i-th prime base. There is no
+skip.
 
 Port of cpp `ScrambledHalton`. The cpp `unsigned` index is taken modulo 2^32
 (`index >>> 0`); the cpp `unsigned long long` digit arithmetic stays below

@@ -31,7 +31,7 @@ Utility class with static modeling and boolean operations specific to
 `PolyhedralBoundedSolid`.
 
 This class contains creation/sweep/split/set-op helpers and centralizes the
-polyhedral B-Rep operations previously exposed through `GeometricModeler`.
+polyhedral B-Rep operations.
 */
 export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     public static readonly UNION = 1;
@@ -39,9 +39,9 @@ export class PolyhedralBoundedSolidModeler extends ProcessingElement {
     public static readonly SUBTRACT = 3;
 
     // Java serializes the public set operations and splits on a static
-    // KERNEL_LOCK, because the kernel keeps per-call state in static fields
-    // (Fable5.2Analysis.md Stage F step 3). A JavaScript realm runs one call
-    // at a time and workers share no statics, so no lock is needed here.
+    // KERNEL_LOCK, because the kernel keeps per-call state in static fields.
+    // A JavaScript realm runs one call at a time and workers share no
+    // statics, so no lock is needed here.
 
     // Weld tolerance for glyph/poly-line simplification, expressed as a
     // fraction of the contour bounding-box diagonal.

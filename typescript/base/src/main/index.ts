@@ -1,7 +1,6 @@
 /**
- * Public compatibility surface completed during Phase 1 of the Java-to-
- * TypeScript port.  Additional Vitral domains are exported only after their
- * Java implementations and dependency closure have been ported.
+ * Public surface of the package: the Java compatibility layer and the
+ * ported Vitral classes.
  */
 export { Object as JavaObject } from "./java/lang/Object.js";
 export { Throwable } from "./java/lang/Throwable.js";

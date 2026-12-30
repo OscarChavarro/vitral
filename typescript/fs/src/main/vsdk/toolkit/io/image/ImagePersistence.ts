@@ -145,8 +145,8 @@ export class ImagePersistence extends ImagePersistenceBase {
     through the registered file helpers (`ImagePersistenceTarga` for `tga`),
     and an unknown format answers Java's test pattern. The extension is
     Java's, so its case matters. The native PNG reader is a JNI boundary with
-    no TypeScript counterpart (see the Phase 33 record), so its fast path and
-    its missing-library notice do not apply.
+    no TypeScript counterpart, so its fast path and its missing-library
+    notice do not apply.
     */
     public static override importRGB(is: InputStream): RGBImageUncompressed;
     public static override importRGB<T extends Image = RGBImageUncompressed>(fd: File): T;

@@ -230,7 +230,7 @@ class WeilerAthertonPolygonClipperTest
         assertThat(areaOf(union)).isCloseTo(subjectArea + areaOf(clip) - expected, within(1e-9));
     }
 
-    /** The vertices used to be removed, as the angles between the edges are small. */
+    /** The vertices are kept, although the angles between the edges are small. */
     @ParameterizedTest
     @ValueSource(ints = {12, 500, 720})
     void given_aCircle_when_clippedByItsDiameter_then_theAreasAreTheHalf(int sides)
@@ -715,7 +715,7 @@ class WeilerAthertonPolygonClipperTest
         assertThat(errors).isZero();
     }
 
-    /** The traversal used to stop after 5000 vertices. */
+    /** The traversal has no limit of vertices. */
     @Test
     void clipsContoursOfMoreThanFiveThousandVertices()
     {

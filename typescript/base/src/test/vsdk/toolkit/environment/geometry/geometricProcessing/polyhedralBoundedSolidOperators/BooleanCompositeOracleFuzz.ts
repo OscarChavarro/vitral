@@ -144,8 +144,7 @@ type Expression = (operands: PolyhedralBoundedSolid[]) => PolyhedralBoundedSolid
 
 /**
 Seeded fuzz of booleans on non-convex operands and on chains of booleans,
-checked against `CompositeShapeOracle` (Fable5.2Analysis.md Section 8,
-"further tests worth writing"):
+checked against `CompositeShapeOracle`:
 <ul>
 <li>non-convex operands (L, U, stepped block, frame with a through hole),
 axis-aligned in general position and rigidly rotated;</li>

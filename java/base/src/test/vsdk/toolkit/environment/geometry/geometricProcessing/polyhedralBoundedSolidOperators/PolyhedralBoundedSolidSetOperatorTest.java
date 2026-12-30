@@ -230,9 +230,8 @@ class PolyhedralBoundedSolidSetOperatorTest
     void given_mant1988Section15_2HoledIntersection_when_finalMaximizeFacesEnabled_then_resultIsTheStrictValidPrism()
     {
         // The wedge pierces the block through two faces: two section rings
-        // strictly inside faces (Fable5.2Analysis.md B-01). Until the ring
-        // fix this result kept two zero-area ring faces and failed strict
-        // validation, which this test used to assert.
+        // strictly inside faces, which must not leave zero-area ring
+        // faces.
         // 1. Arrange
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_2Pair(
@@ -306,8 +305,7 @@ class PolyhedralBoundedSolidSetOperatorTest
             .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
-        // Answered by the normal pipeline since Stage D (formerly by the
-        // profile-difference fallback): compare with a tolerance.
+        // Answered by the normal pipeline: compare with a tolerance.
         assertThat(result.getMinMax()).usingComparatorWithPrecision(1e-12)
             .containsExactly(1.0 / 3.0, 0.0, 0.25, 1.0, 1.0, 1.0);
     }
@@ -315,11 +313,8 @@ class PolyhedralBoundedSolidSetOperatorTest
     @org.junit.jupiter.api.Test
     void given_mant1988Section15_1DifferenceBA_when_classicConnectRuns_then_resultClosesDoubleLoop()
     {
-        // Originally this test toggled the "flexibleEndpointChains" path
-        // (and four sibling flags). After §6.1-A of plan-csg-boolean-fix-stage2
-        // the flexible path was removed: the classic Connect (the only one
-        // left) must still produce the same B-A subtract result topology
-        // documented by Mantyla §15.1 figure.
+        // Connect must produce the B-A subtract result topology documented by
+        // Mantyla §15.1 figure.
         PolyhedralBoundedSolid[] operands =
             PolyhedralBoundedSolidTestFixtures.createMant1988_15_1Pair();
 
@@ -335,8 +330,7 @@ class PolyhedralBoundedSolidSetOperatorTest
             .validateIntermediate(result, false)).isTrue();
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
-        // Answered by the normal pipeline since Stage D (formerly by the
-        // profile-difference fallback): compare with a tolerance.
+        // Answered by the normal pipeline: compare with a tolerance.
         assertThat(result.getMinMax()).usingComparatorWithPrecision(1e-12)
             .containsExactly(1.0 / 3.0, 0.0, 0.25, 1.0, 1.0, 1.0);
     }

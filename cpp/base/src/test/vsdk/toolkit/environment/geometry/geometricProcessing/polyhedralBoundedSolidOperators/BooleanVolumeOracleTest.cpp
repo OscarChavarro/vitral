@@ -21,11 +21,8 @@ strict B-Rep postcondition and the exact expected volume.
 Traceability: [MANT1988] Ch. 15 (set operations), Sec. 15.3 (8-way boundary
 classification and "on" reclassification, Eq. 15.3), Sec. 15.6.1
 (vertex/face classification: null edges inserted as an internal loop of the
-pierced face, Fig. 15.6), Sec. 15.8 (result generation). Cases marked
-"hidden defect" were found by the Fable 5.2 kernel analysis
-(doc/polyhedralBoundedSolidDevelopment/Fable5.2Analysis.md, defects B-01 to
-B-05).
-C++ counterpart of Java's `BooleanVolumeOracleTest`, which had none before.
+pierced face, Fig. 15.6), Sec. 15.8 (result generation). C++ counterpart of
+Java's `BooleanVolumeOracleTest`.
 */
 namespace {
 
@@ -62,7 +59,7 @@ BoxPair cornerInCorner()
 }
 
 /**
-B-01: the four peg edges pierce the interior of the block's top face, so the
+The four peg edges pierce the interior of the block's top face, so the
 section polygon is a ring strictly inside one face ([MANT1988] Fig. 15.6).
 */
 BoxPair pegEndingInsideBlock()
@@ -71,7 +68,7 @@ BoxPair pegEndingInsideBlock()
         OrientedBox(0.5, 0.5, 1.5, Oracle::translation(0.1, 0.2, 1.0)));
 }
 
-/** B-01 with two interior rings (entry and exit faces), peg rotated. */
+/** Two interior rings (entry and exit faces), peg rotated. */
 BoxPair pegThroughBlock()
 {
     return pairOf(OrientedBox(2, 2, 2, Oracle::translation(0, 0, 0)),
@@ -80,8 +77,8 @@ BoxPair pegThroughBlock()
 }
 
 /**
-B-01 with a triangular ring: a cube corner pokes through the interior of a
-slab face (three edges pierce one face).
+A triangular ring: a cube corner pokes through the interior of a slab face
+(three edges pierce one face).
 */
 BoxPair cubeCornerThroughSlabFace()
 {
@@ -91,14 +88,15 @@ BoxPair cubeCornerThroughSlabFace()
         OrientedBox(1, 1, 1, diagonalUp));
 }
 
-/** B-05 control: top and bottom faces coplanar, both axis-aligned. */
+/** Control of the next case: top and bottom faces coplanar, both axis-aligned.
+*/
 BoxPair coplanarAxisAligned()
 {
     return pairOf(OrientedBox(2, 2, 1, Oracle::translation(0, 0, 0)),
         OrientedBox(1, 1, 1, Oracle::translation(1.0, 0.1, 0)));
 }
 
-/** B-05 (rigid-motion invariance): coplanarAxisAligned() rotated rigidly. */
+/** Rigid-motion invariance: coplanarAxisAligned() rotated rigidly. */
 BoxPair coplanarRigidlyRotated()
 {
     Matrix4x4d rigid = Oracle::rotation(0.5, 0.3, 1.0, 0.2);
@@ -106,7 +104,7 @@ BoxPair coplanarRigidlyRotated()
         OrientedBox(1, 1, 1, rigid.multiply(Oracle::translation(1.0, 0.1, 0))));
 }
 
-/** B-02: coplanar top and bottom faces, B rotated 30 degrees about z. */
+/** Coplanar top and bottom faces, B rotated 30 degrees about z. */
 BoxPair coplanarWithCrossingEdges()
 {
     return pairOf(OrientedBox(2, 2, 1, Oracle::translation(0, 0, 0)),
@@ -114,7 +112,7 @@ BoxPair coplanarWithCrossingEdges()
             Oracle::rotation(M_PI / 6.0, 0, 0, 1))));
 }
 
-/** B-02 (containment with tangent faces). */
+/** Containment with tangent faces. */
 BoxPair innerBoxWithFacesOnOuterFaces()
 {
     return pairOf(OrientedBox(2, 2, 1, Oracle::translation(0, 0, 0)),
@@ -122,7 +120,7 @@ BoxPair innerBoxWithFacesOnOuterFaces()
             Oracle::rotation(M_PI / 6.0, 0, 0, 1))));
 }
 
-/** B-03: a cube rotated 45 degrees straddling A's face x = 1. */
+/** A cube rotated 45 degrees straddling A's face x = 1. */
 BoxPair diamondStraddlingFace()
 {
     return pairOf(OrientedBox(2, 2, 2, Oracle::translation(0, 0, 0)),
@@ -130,7 +128,7 @@ BoxPair diamondStraddlingFace()
             Oracle::rotation(M_PI / 4.0, 0, 0, 1))));
 }
 
-/** B-04: two unit cubes sharing one full face. */
+/** Two unit cubes sharing one full face. */
 BoxPair cubesSharingAFace()
 {
     return pairOf(OrientedBox(1, 1, 1, Oracle::translation(0, 0, 0)),
@@ -138,8 +136,8 @@ BoxPair cubesSharingAFace()
 }
 
 /**
-B-04: two boxes touching along an edge segment only. The kernel rejects the
-union by design as non-manifold (decision 2026-11-16).
+Two boxes touching along an edge segment only. The kernel rejects the union
+by design as non-manifold.
 */
 BoxPair boxesTouchingAlongAnEdge()
 {
@@ -166,19 +164,18 @@ void PrintTo(const OracleRow& v, std::ostream* os)
     *os << v.name << " " << opNameOf(v.operation);
 }
 
-// -- Operations that match the oracle today (regression guard) -----------
+// -- Operations checked against the oracle -----------
 java::ArrayList<OracleRow> operationsThatMatchTheOracleToday()
 {
     struct Config { const char* name; BoxPair (*pair)(); bool noUnion; };
     const Config configs[] = {
         { "corner-in-corner", cornerInCorner, false },
-        // B-01 fixed 2026-11-16: all four operations.
+        // Section rings strictly inside a face: all four operations.
         { "peg-ending-inside-block", pegEndingInsideBlock, false },
         { "peg-through-block", pegThroughBlock, false },
         { "cube-corner-through-slab-face", cubeCornerThroughSlabFace, false },
         { "coplanar-axis-aligned", coplanarAxisAligned, false },
-        // Stage D (2026-11-16): vertex/face neighbourhood fix, witness
-        // containment and face-contact union.
+        // Coplanar faces, containment and unions in face contact.
         { "coplanar-rigidly-rotated", coplanarRigidlyRotated, false },
         { "coplanar-with-crossing-edges", coplanarWithCrossingEdges, false },
         { "inner-box-with-faces-on-outer-faces",
@@ -261,11 +258,10 @@ INSTANTIATE_TEST_SUITE_P(Rows, BooleanVolumeOracleTest,
     });
 
 /*
--- Non-manifold results are rejected (B-04) --
-The union of two solids that share only an edge (or a vertex) is two shells
-meeting at a non-manifold boundary. setOp must refuse it with the typed
-exception, with or without the strict postcondition, and record the
-rejection path.
+-- Non-manifold results are rejected -- The union of two solids that share
+only an edge (or a vertex) is two shells meeting at a non-manifold
+boundary. setOp must refuse it with the typed exception, with or without
+the strict postcondition, and record the rejection path.
 */
 TEST_P(BooleanVolumeOracleNonManifoldTest, BoxesTouchingAlongAnEdgeUnionRejectedAsNonManifold) {
     // 1. Arrange
@@ -290,9 +286,9 @@ INSTANTIATE_TEST_SUITE_P(Strict, BooleanVolumeOracleNonManifoldTest,
     ::testing::Values(true, false));
 
 /*
-Contract C-01 (fixed in Stage F): setOp no longer consumes its operands.
-The book's algorithm does ([MANT1988] Sec. 15.8); setOp now runs on
-structural copies, and the consuming form is setOpDestructive.
+setOp does not consume its operands. The book's algorithm does
+([MANT1988] Sec. 15.8); setOp runs on structural copies, and the
+consuming form is setOpDestructive.
 */
 TEST(BooleanVolumeOracleTest, OperandsSetOpOperandsAreStillTheSameValidSolids) {
     // 1. Arrange

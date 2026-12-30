@@ -229,9 +229,8 @@ public:
     /**
     Inserts `newElem` immediately before `pivot` and leaves the cursor on
     `pivot`. When `pivot` is the first element, `newElem` becomes the first.
-    A pivot that is not in the list is a broken precondition (defect L-03 in
-    Fable5.2Analysis.md): the list is left unchanged and an
-    IllegalArgumentException is thrown.
+    A pivot that is not in the list is a broken precondition: the list is
+    left unchanged and an IllegalArgumentException is thrown.
     */
     void insertBefore(const E& newElem, const E& pivot)
     {
@@ -356,8 +355,8 @@ public:
 
     /**
     Removes the element at `pos` and clears the cursor. An index outside
-    [0, size) is a broken precondition (defect L-02 in Fable5.2Analysis.md):
-    the list is left unchanged and an IndexOutOfBoundsException is thrown.
+    [0, size) is a broken precondition: the list is left unchanged and an
+    IndexOutOfBoundsException is thrown.
     */
     void remove(int pos)
     {

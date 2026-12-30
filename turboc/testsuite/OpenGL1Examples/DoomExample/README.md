@@ -108,7 +108,7 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   which becomes the one that pauses while the sound plays, the timeline with
   its knob, which can be dragged, and the button that stops; at its right the
   name of the lump, its format, the position, the duration and the state.
-  This port has no audio devices yet, so the sound is played in silence
+  This port has no audio devices, so the sound is played in silence
   (`SilentPcmSoundOutput`). Any other selection removes the bar.
 - A demo (`wad.contents.Demos.DEMO1`, type `DoomDemo`, or its commands
   `wad.contents.Demos.DEMO1.commands`, type `DoomTicCommand[]`): the map of the

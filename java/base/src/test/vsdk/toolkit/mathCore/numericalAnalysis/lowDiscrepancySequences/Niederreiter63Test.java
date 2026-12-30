@@ -118,8 +118,7 @@ class Niederreiter63Test
         NiederreiterTestSupport.checkRangeSearch(NiederreiterTestSupport.of(generator));
     }
 
-    // Fixed bug: the old static search corrupted its state on overflow and
-    // returned nullptr; now it fails without side effects
+    // On overflow the search fails without side effects
     @Test
     void given_endOfIndexRange_when_nextPointInRangeSearched_then_failsWithoutChanges()
     {

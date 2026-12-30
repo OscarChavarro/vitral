@@ -419,8 +419,7 @@ ParallelJacobiSolver::findDirectLight(PatchMesh *meshRef, WorkerScratch *workerS
 }
 
 /**
-Source levels (doc/discontinuityMeshing.md, "Source levels"), source
-polygons and discontinuity location
+Source levels, source polygons and discontinuity location
 */
 void
 ParallelJacobiSolver::prepareDiscontinuities() {

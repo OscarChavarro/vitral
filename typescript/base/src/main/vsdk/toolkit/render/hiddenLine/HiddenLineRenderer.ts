@@ -1206,10 +1206,9 @@ export class HiddenLineRenderer extends RenderingElement {
         // robust kernel Q.I. sampled at its midpoint
         // (PolyhedralBoundedSolid.computeQuantitativeInvisibility, delegated to
         // PolyhedralBoundedSolidPredicates). Incremental +/-1 deltaQI propagation
-        // (Appel's original scheme) was investigated and dropped: the cheap
-        // per-crossing deltaQI sign could not be made to reproduce the robust Q.I.
-        // even at non-grazing orientations, so per-sub-segment sampling is the
-        // correct classifier. See doc plan-stage09-appel-hidden-line-plan.md (P4).
+        // (Appel's original scheme) is not used: the image-space sign of a
+        // crossing does not reproduce the robust Q.I., even at non-grazing
+        // orientations. See doc/agents/hiddenLineRendering.md.
         let pos1: Vector3Dd;
         let pos2: Vector3Dd;
 

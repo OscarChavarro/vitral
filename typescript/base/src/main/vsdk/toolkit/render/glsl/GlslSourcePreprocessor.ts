@@ -255,8 +255,8 @@ class Expansion {
 /**
 Composes a GLSL shader from the partial shaders of the shader root
 (`etc/glslShaders`) before it reaches the GLSL compiler, the same way in
-every Vitral port (doc/commonMaterialPlan.md, section 2). Two directives
-are added to GLSL:
+every Vitral port (doc/agents/commonMaterialPlan.md). Two directives are added
+to GLSL:
 
 - `#include "path/file.glsl"` inserts that file of the shader root. A file
   is inserted once per shader: a second inclusion is ignored, and a file

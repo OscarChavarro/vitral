@@ -17,9 +17,9 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
-Random sequences of Euler operators and their inverses (plan-stage11 Phase
-B). On each solid a seeded sequence of edge splits (lmev) and face splits
-(lmef) is applied and then undone in reverse order (lkev, lkef).
+Random sequences of Euler operators and their inverses. On each solid a
+seeded sequence of edge splits (lmev) and face splits (lmef) is applied
+and then undone in reverse order (lkev, lkef).
 
 <p>After every single operator:</p>
 <ul>

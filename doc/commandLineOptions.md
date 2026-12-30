@@ -259,7 +259,7 @@ the group of `-display`, `-geometry`, `-title`, `-iconic` and, with
 - `getTitle()`, `isIconic()`;
 - `isDisplayGiven()`, `getDisplayName()`.
 
-The defaults of `-geometry` are the window size the program had before.
+The defaults of `-geometry` are the window size of each program.
 
 Each window library has one adapter:
 
@@ -278,17 +278,17 @@ Each window library has one adapter:
   `cpp/base/src/test/vsdk/toolkit/common/commandLineOptions`. They compare
   the help, the Markdown reference and the configuration of a sample program
   with the golden files of `etc/commandLineOptions`. Other tests cover the
-  parsing rules of §1 and the diagnostics of §4. A change to the formatter changes the goldens on purpose, and
-  the goldens are those of every port.
+  parsing rules of §1 and the diagnostics of §4. A change to the
+  formatter changes the goldens on purpose, and the goldens are those of every
+  port.
 - **Every program:** `--help` exits 0, and an unknown option exits 2.
-- **Programs that write files:** they write byte-identical outputs when
-  their command lines are translated to the new names.
+- **Programs that write files:** a change of the options leaves their outputs
+  byte-identical.
 - **Windowed programs:** start them with
   `-geometry 400x300+50+60 -title test`, and check the size, place and title
   with `xwininfo` (under GTK 4, not the place).
-- **RenderPark:** for every corpus script, `--print-configuration` with the
-  new names gives the configuration of the old program, and the corpus images
-  stay identical.
+- **RenderPark:** for every corpus script, `--print-configuration` and the
+  corpus images stay identical.
 
 ## 7. Documentation
 

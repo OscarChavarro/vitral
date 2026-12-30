@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { BooleanOracleFuzz, Family } from "./BooleanOracleFuzz.js";
 
 /**
-Ratchet gate over the seeded box-pair oracle fuzz (Fable5.2Analysis.md
-Section 1 and Stage A step 2). Every family must keep at least its recorded
-number of correct, strict-valid results. Raise a minimum when a fix lands;
-never lower one.
+Ratchet gate over the seeded box-pair oracle fuzz. Every family must keep
+at least its recorded number of correct, strict-valid results. Raise a
+minimum when more cases are answered; never lower one.
 
 <p>Run with `gradle :base:slowTest` in Java. The per-family failures are printed
 so a regression names the cases that broke.</p>
@@ -15,12 +14,9 @@ Ch. 15 (set operations).</p>
  */
 describe("BooleanOracleFuzzGateTest", () => {
     /**
-    Ratchet: raise only. Stage A (2026-11-16) measured 48/41/38/38/304/16;
-    the B-01 ring fix (Stage C) raised the three rotated families to 48 and
-    the coplanar family to 18. Stage D (vertex/face neighbourhood, witness
-    containment, face-contact union) raised coplanar to 48 and the grid to
-    306. The 14 grid unions touching only along an edge (B-04) are now
-    rejected as non-manifold, which counts as correct: grid 320.
+    Ratchet: raise only. Every family is complete. The 14 grid unions
+    touching only along an edge are rejected as non-manifold, which counts
+    as correct.
     */
     const MINIMUM_OK = new Map<Family, number>([
         [Family.AXIS_ALIGNED_GENERAL_POSITION, 48],

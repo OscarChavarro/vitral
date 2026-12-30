@@ -74,8 +74,7 @@ Main::selectDevice(VulkanContextCreateInfo &rtxInfo,
     RaytracingMethod::Value &outMethod)
 {
     // rtx: the three extensions, and not a portability implementation
-    // (MoltenVK has no ray tracing; revisit if it gets it, see
-    // doc/macPortability.md).
+    // (MoltenVK has no ray tracing; revisit if it gets it).
     java::ArrayList<uint32_t> rtxDevices;
     if (requestedMethod != RaytracingMethod::GPU_COMPUTE) {
         java::ArrayList<uint32_t> candidates;

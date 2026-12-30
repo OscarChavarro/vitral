@@ -68,7 +68,7 @@ private:
     typedef java::ArrayList<PolyhedralBoundedSolidFaceGeometry*>
         FaceGeometries;
 
-    /** Section 9.2 instrumentation: faces triangulated in the last finish. */
+    /** Instrumentation: faces triangulated in the last finish. */
     static thread_local int lastTriangulatedFaceCount;
 
     _PolyhedralBoundedSolidSetFinisher();

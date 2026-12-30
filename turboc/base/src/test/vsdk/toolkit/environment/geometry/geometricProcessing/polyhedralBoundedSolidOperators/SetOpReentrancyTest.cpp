@@ -18,10 +18,7 @@ typedef PolyhedralBoundedSolidModeler Modeler;
 /**
 CROSS_PAIR A - B: the two pieces left of A touch along an edge, so the
 result is rejected as non-manifold, by decision, after generate,
-classify, connect and finish have all run. (This test used three
-defects in turn as its failing boolean, a rotated non-convex pair, one
-with coplanar bottoms and one inside the tolerance band; plan-stage11
-fixed each of them. A rejection by decision does not go away.)
+classify, connect and finish have all run.
 */
 static void
 failingBoolean()

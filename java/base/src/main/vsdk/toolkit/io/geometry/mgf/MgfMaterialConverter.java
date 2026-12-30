@@ -15,9 +15,8 @@ of its own color (the "ed" page), a roughness a becomes the Phong exponent
 (0.6 / a)^2, and the index of refraction is kept for transmitting materials
 only.
 Two options change the conversion: the emittance through the color space's
-white efficacy instead (RenderPark's conversion before 2026-12-09), and the
-Phong exponent of the MGF application notes, off by default (owner decisions
-D6 and D7 of rpkCpp doc/mgfPlan.md).
+white efficacy instead, and the Phong exponent of the MGF application notes,
+off by default.
 */
 public class MgfMaterialConverter {
     private Cie colorSpace;

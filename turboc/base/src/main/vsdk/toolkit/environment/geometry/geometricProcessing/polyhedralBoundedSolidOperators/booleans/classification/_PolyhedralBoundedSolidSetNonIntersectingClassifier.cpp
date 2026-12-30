@@ -35,10 +35,9 @@ Precomputes the containing plane and the bounding box of every face of
 points against the same unmutated solid, so computing each plane once
 (instead of once per point per face) removes the dominant
 Newell/tolerance-context recompute from the hot path, and the box skips
-the point-in-face test for points far from the face (Stage G). The
-holder is only valid while `solidRef` is not mutated.
-C++ port note: Java's precomputeFacePlanes returns an array; this holder
-owns the snapshots.
+the point-in-face test for points far from the face. The holder is only
+valid while `solidRef` is not mutated. C++ port note: Java's
+precomputeFacePlanes returns an array; this holder owns the snapshots.
 */
 Classifier::FacePlanes::FacePlanes(PolyhedralBoundedSolid* solidRef)
 {
@@ -272,10 +271,10 @@ int Classifier::classifyPointAgainstSolid(PolyhedralBoundedSolid* solidRef,
 }
 
 /**
-Witness test used to tell a right empty result from a lost solid
-(Fable5.2Analysis.md Stage F step 4): true when some point is interior
-to both solids, so their intersection cannot be empty. The operands
-must be intact (not consumed by a set operation).
+Witness test used to tell a right empty result from a lost solid: true
+when some point is interior to both solids, so their intersection
+cannot be empty. The operands must be intact (not consumed by a set
+operation).
 */
 BOOLEAN Classifier::interiorsOverlap(PolyhedralBoundedSolid* solidARef,
     PolyhedralBoundedSolid* solidBRef)

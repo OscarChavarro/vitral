@@ -21,10 +21,7 @@ Regression guard for the algebraic identities of set-operations
     twice on equivalent inputs returns equivalent topologies.</li>
 </ul>
 
-<p>This class replaces the eliminated
-{@code PolyhedralBoundedSolidSetOperatorAlgebraicPropertiesTest}, whose
-assertions were inverted drift detectors (§7.3.1.E in the stage-2 plan).
-The corpus is split into:</p>
+<p>The corpus is split into:</p>
 
 <ul>
 <li><b>cleanIdempotenceFixtures</b> — the 3 fixtures × 2 indices where
@@ -33,9 +30,8 @@ The corpus is split into:</p>
     {@code A−B} is deterministic.</li>
 </ul>
 
-<p>The 5 known-drift fixtures (3 absorption, 2 diff-swapped on
-MANT1988_15_2_LIMIT / MANT1988_6_13) are NOT included here; they
-remain as TODO documented in plan §7.3 §7.3.1.D.</p>
+<p>The topologies of MANT1988_15_2_LIMIT and MANT1988_6_13 are
+not compared here.</p>
  */
 class AlgebraicIdentityRegressionTest
 {
@@ -194,9 +190,8 @@ class AlgebraicIdentityRegressionTest
 
     private static Stream<Arguments> cleanAbsorptionFixtures()
     {
-        // Post-§7.3.1.A: only MANT1986_2 is clean. The two remaining
-        // drift fixtures (MANT1988_15_2_LIMIT, MANT1988_6_13) are the
-        // §7.3.1.D target.
+        // MANT1988_15_2_LIMIT and MANT1988_6_13 are not compared
+        // here.
         return Stream.of(
             Arguments.of("MANT1986_2"));
     }

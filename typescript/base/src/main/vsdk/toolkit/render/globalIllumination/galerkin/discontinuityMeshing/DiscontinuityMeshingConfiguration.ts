@@ -1,7 +1,6 @@
 /**
-The option values of the discontinuity meshing radiance method
-(doc/discontinuityMeshing.md). Immutable: a new configuration replaces the
-old one between solves, never during a solve.
+The option values of the discontinuity meshing radiance method. Immutable: a
+new configuration replaces the old one between solves, never during a solve.
 */
 export class DiscontinuityMeshingConfiguration {
     // 0: one thread per online processor
@@ -11,7 +10,7 @@ export class DiscontinuityMeshingConfiguration {
     private static readonly DEFAULT_MINIMUM_ELEMENT_AREA = 1e-6;
     // The defaults of the enumerations (DiscontinuityMode, LocalPass, Shading) are
     // set in the constructor: the enumerations are declared after the class
-    // Decision 6: the primary sources only
+    // The primary sources only
     private static readonly DEFAULT_SOURCE_LEVELS = 1;
     // 0: a fraction of the physical memory
     private static readonly DEFAULT_MEMORY_LIMIT = 0.0;

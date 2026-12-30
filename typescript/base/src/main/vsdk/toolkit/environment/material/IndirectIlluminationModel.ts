@@ -1,6 +1,6 @@
 /**
 Schemes of indirect illumination that a `RendererConfiguration` can combine
-(see doc/commonMaterialPlan.md). Each scheme is a bit of
+(see doc/agents/commonMaterialPlan.md). Each scheme is a bit of
 `RendererConfiguration.getIndirectIlluminationModels`; the renderers add the
 contributions of the schemes that are set, in the order of this enumeration.
 No scheme set means no indirect illumination at all.

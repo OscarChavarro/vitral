@@ -273,9 +273,7 @@ class GalerkinElementTableChunk {
 
 /**
 The elements of a Galerkin solve as a flat table: one row per element number,
-the columns being the Galerkin data of the element (the element layout of
-`doc/gpuPlanResidentSolver.md` as far as the current solver needs it, step 11
-of `doc/typeScriptSharedMemoryAllocationPlan.md`):
+the columns being the Galerkin data of the element:
 
 - radiance, received radiance and un-shot radiance: a fixed number of
   coefficients per row (the basis size of the largest basis of the basis type
@@ -303,14 +301,13 @@ handles (GalerkinElement) make once and keep.
 
 TypeScript: `reserve`, `attach`, `release` and `setHasUnShotRadiance` take no
 lock: only the thread that owns the table (the main thread) changes it. In
-parallel Jacobi (step 11.2) the owner's table lives in a SharedRegion; each
-worker has an attached table (no allocator) over the same chunks
-(attachChunk, setAttachedSize) with its own handles. The rows of new
-elements are reserved by the owner only, in the serial order of the commit,
-so that a number means the same element in every thread. During the
-refinement phase each thread subdivides into a scratch table of its own
-(firstNumber SCRATCH_FIRST_NUMBER, numbers below it resolved by the base
-table), dropped after the phase.
+parallel Jacobi the owner's table lives in a SharedRegion; each worker has an
+attached table (no allocator) over the same chunks (attachChunk,
+setAttachedSize) with its own handles. The rows of new elements are reserved
+by the owner only, in the serial order of the commit, so that a number means
+the same element in every thread. During the refinement phase each thread
+subdivides into a scratch table of its own (firstNumber SCRATCH_FIRST_NUMBER,
+numbers below it resolved by the base table), dropped after the phase.
 */
 export class GalerkinElementTable {
     public static readonly CHUNK_BITS = 14;

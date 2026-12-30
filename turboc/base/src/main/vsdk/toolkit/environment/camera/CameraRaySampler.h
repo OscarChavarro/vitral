@@ -60,8 +60,8 @@ public:
 
     /**
     Ray through the lower left corner of pixel (x, y), that is, the viewport
-    position (x, y + 1): the ray `Camera::generateRay` used to give.
-    In perspective projection the ray starts at the eye position and its
+    position (x, y + 1): as in the first formulation of the camera rays. In
+    perspective projection the ray starts at the eye position and its
     direction is not normalized (its component along the viewing direction
     is 0.5); in orthogonal projection it starts on the plane of the eye and
     its direction is the viewing direction.

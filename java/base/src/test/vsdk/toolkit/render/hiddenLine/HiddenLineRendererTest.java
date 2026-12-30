@@ -458,13 +458,13 @@ class HiddenLineRendererTest
     Edge-type (contour / visible / hidden) classification guard for
     SPLIT_TEST_PART_1. The renderer styles silhouette (contour) edges differently
     from interior visible edges, and that styling depends on a correct per-face
-    front/back test. The test used to derive the face normal from the cross
-    product of the first three loop vertices, which flips to an inward normal at
-    a reflex corner of the notched cap and mislabels faces. This guard recomputes
-    each adjacent face's front/back independently (Newell normal over the whole
-    world-space loop, oriented outward, compared with the eye) and asserts the
-    renderer's edge type agrees. Edges with a near-silhouette (edge-on) adjacent
-    face are skipped as genuinely ambiguous.
+    front/back test. A normal taken from the cross product of the first three
+    loop vertices would flip inward at a reflex corner of the notched cap and
+    mislabel faces. This guard recomputes each adjacent face's front/back
+    independently (Newell normal over the whole world-space loop, oriented
+    outward, compared with the eye) and asserts the renderer's edge type agrees.
+    Edges with a near-silhouette (edge-on) adjacent face are skipped as genuinely
+    ambiguous.
      */
     @Test
     void given_splitTestPart1_atManyAngles_then_edgeTypesMatchIndependentFrontBack()

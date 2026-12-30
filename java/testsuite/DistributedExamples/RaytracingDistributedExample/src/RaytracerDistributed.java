@@ -87,7 +87,7 @@ public class RaytracerDistributed {
             }
             System.out.println(" OK!");
         }
-        //- 5. Destruir las estructuras de datos --------------------------
+        //- 5. Destroy the data structures --------------------------------
         // 5.1. Free image reference
         theResultingImage.dettach();
         theResultingImage = null;

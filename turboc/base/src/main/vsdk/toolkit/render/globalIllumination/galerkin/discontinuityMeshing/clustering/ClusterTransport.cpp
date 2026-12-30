@@ -62,9 +62,9 @@ void ClusterTransport::evaluate(const ClusterPair &pair, const GalerkinVisibilit
             }
             direction = direction.multiply(1.0 / distance);
             // The cosines of the sample triangles, not the isotropic 1/4 of
-            // [SILL1995a]: tried on the cube (decision 15), the isotropic term
-            // underestimates the error of the cluster links of flat clusters
-            // facing each other and stops their refinement early
+            // [SILL1995a]: the isotropic term underestimates the error of the
+            // cluster links of flat clusters facing each other and stops
+            // their refinement early
             const double cs = direction.dotProduct(sRef->getMesh()->getFrame().getNormal());
             const double cr = -direction.dotProduct(rRef->getMesh()->getFrame().getNormal());
             if ( cs <= 0.0 || cr <= 0.0 ) continue;

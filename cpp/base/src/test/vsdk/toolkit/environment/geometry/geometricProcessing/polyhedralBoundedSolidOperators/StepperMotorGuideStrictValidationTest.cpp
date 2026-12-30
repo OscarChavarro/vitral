@@ -13,8 +13,8 @@ typedef StepperMotorGuideCsgFixture Fixture;
 
 /**
 The coupler fills the lower part of the sleeve: they share a wall of 32
-faces and nothing else, so the volumes add up. The kernel used to leave
-a loop with two edges in the maximized result.
+faces and nothing else, so the volumes add up, and the maximized result
+has no loop with two edges.
 */
 TEST(StepperMotorGuideStrictValidationTest, given_coincidentLegacyCouplerAndSleeve_when_defaultUnion_then_resultIsStrictAndTheVolumesAddUp)
 {
