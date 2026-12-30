@@ -19,6 +19,7 @@ C++ port note: the class `Chunk` nested in Java's MidiPersistence.
 class _MidiPersistenceChunk
 {
   private:
+    /// BORROW: data of the caller; must outlive this object; never deleted here.
     PersistenceElement &source;
     /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
     long remaining;

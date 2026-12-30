@@ -129,7 +129,7 @@ class EvaluatorOnTheCpu final : public QueuedLinkEvaluator {
         const RefinementCandidate &evaluated = candidate(slot, pair);
         const int raysOfPair = pair == 0 ? static_cast<int>(rays[slot]) : 0; // Only their sum has a use
         if ( evaluated.getOutcome() == RefinementCandidate::ACCEPTED ) {
-            const Interaction *link = state->getLinks()->getLink(evaluated.getLinkRow());
+            const Interaction *link = state->getLinks()->getLink(evaluated.getResultRow());
             return LinkEvaluation(link->getDeltaK(), evaluated.getNodesTooClose(), raysOfPair, link->getVisibility(),
                 InteractionEvaluationCode::ACCURATE_ENOUGH);
         }
@@ -139,7 +139,7 @@ class EvaluatorOnTheCpu final : public QueuedLinkEvaluator {
     }
 
     void copyCoefficients(int slot, int pair, int count, double *coefficients) const override {
-        const double *k = state->getLinks()->getLink(candidate(slot, pair).getLinkRow())->getK();
+        const double *k = state->getLinks()->getLink(candidate(slot, pair).getResultRow())->getK();
         for ( int i = 0; i < count; i++ ) {
             coefficients[i] = k[i];
         }
@@ -705,7 +705,7 @@ TEST(RefinementWavesTest, given_candidates_when_appendingOverAChunk_then_theEarl
     EXPECT_EQ(InteractionEvaluationCode::SUBDIVIDE_SOURCE_CLUSTER, table.get(0).getSubdivision());
     EXPECT_EQ(5, table.get(0).getNumberOfChildren());
     EXPECT_EQ(RefinementCandidate::ACCEPTED, table.get(200000).getOutcome());
-    EXPECT_EQ(9, table.get(200000).getLinkRow());
+    EXPECT_EQ(9, table.get(200000).getResultRow());
 }
 
 TEST(RefinementWavesTest, given_blocks_when_sharingThem_then_eachIndexIsDoneOnceAndFailuresAreReported) {

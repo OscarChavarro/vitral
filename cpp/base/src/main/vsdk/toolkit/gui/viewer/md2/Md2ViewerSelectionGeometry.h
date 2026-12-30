@@ -88,9 +88,17 @@ private:
     /// Positions and normals of the vertices of the model in the pose being shown
     class Pose {
     private:
+        /// BORROW: vertices of the first frame, of the mesh; valid during the call that makes this
+        /// object; never deleted here.
         const java::ArrayList<float>& from;
+        /// BORROW: vertices of the second frame, of the mesh; valid during the call that makes this
+        /// object; never deleted here.
         const java::ArrayList<float>& to;
+        /// BORROW: normal indexes of the first frame, of the mesh; valid during the call that makes
+        /// this object; never deleted here.
         const java::ArrayList<short>& fromNormals;
+        /// BORROW: normal indexes of the second frame, of the mesh; valid during the call that
+        /// makes this object; never deleted here.
         const java::ArrayList<short>& toNormals;
         float fraction;
 

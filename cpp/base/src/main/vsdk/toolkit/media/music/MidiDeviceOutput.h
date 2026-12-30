@@ -20,7 +20,9 @@ class MidiDeviceOutput : public MidiOutput
 {
   private:
     java::String name;
+    /// BORROW: synthesizer of the caller; must outlive this object; never deleted here.
     MidiSynthesizer &synthesizer;
+    /// BORROW: sound device of the caller; must outlive this object; never deleted here.
     SoundDevice &device;
 
   public:

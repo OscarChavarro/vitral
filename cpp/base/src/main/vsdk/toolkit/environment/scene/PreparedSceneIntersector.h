@@ -15,6 +15,7 @@ table pointer would lie outside the padding that isolates the tables of
 */
 class PreparedSceneIntersector final : public SceneIntersector {
   private:
+    /// BORROW: prepared scene of the caller; must outlive this object; never deleted here.
     const PreparedSimpleScene& scene;
 
   public:

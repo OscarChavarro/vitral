@@ -24,8 +24,13 @@ coordinates of the accepted hit.
 */
 class GridTriangleRayTest final : public PrimitiveRayTest {
   private:
+    /// BORROW: ray of the caller; valid during the call that makes this object; never deleted here.
     const Ray &ray;
+    /// BORROW: vertex positions of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const java::ArrayList<double> &positions;
+    /// BORROW: triangle indexes of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const java::ArrayList<int> &indexes;
     int best;
     double bestU;

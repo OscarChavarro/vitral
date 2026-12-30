@@ -85,6 +85,8 @@ public:
     static PolyhedralBoundedSolid* build(const _StepEntityMap& entities);
 
 private:
+    /// BORROW: table of entities of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const _StepEntityMap& entities;
 
     /**

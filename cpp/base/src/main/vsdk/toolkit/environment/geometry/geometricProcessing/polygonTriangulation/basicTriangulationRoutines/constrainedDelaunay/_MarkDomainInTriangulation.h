@@ -21,6 +21,8 @@
 template <typename CT>
 class _ConstrainedEdgeBorder
 {
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   const CT& triangulation;
 
 public:

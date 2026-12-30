@@ -20,6 +20,8 @@ class TriangulationPieceIndex {
         long begin, end;
         int left, right;
     };
+    /// BORROW: list of pieces of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const java::ArrayList<_ConstraintPiece>& pieces;
     /// OWN: deleted in `TriangulationPieceIndex::~TriangulationPieceIndex`.
     long* order;

@@ -35,6 +35,7 @@ class ImagePersistenceExr {
     static const long VALUE_COUNT;
     enum { ALPHA_PLACE = 3 };
 
+    /// BORROW: data of the caller; must outlive this object; never deleted here.
     PersistenceElement &element;
     int width;
     int height;

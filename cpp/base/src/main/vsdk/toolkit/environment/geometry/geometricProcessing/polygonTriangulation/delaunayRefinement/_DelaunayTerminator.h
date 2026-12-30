@@ -85,6 +85,7 @@ public:
 
 private:
   // --- PRIVATE MEMBER DATA ---
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   Tr& triangulation;
   Criteria criteria;
   _NullMesherLevel nullLevel;

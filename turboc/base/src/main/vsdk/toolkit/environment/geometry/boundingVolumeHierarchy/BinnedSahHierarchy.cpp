@@ -439,6 +439,8 @@ BinnedSahHierarchy::renumberPrimitives(const ArrayList<int> &primitiveIds)
 /** Adapts a closest hit visitor, which never stops, to the shared loop */
 class _NeverStoppingVisitor {
   private:
+    /// BORROW: visitor of the caller; valid during the call that makes this object; never deleted
+    /// here.
     BinnedSahLeafVisitor &visitor;
   public:
     explicit _NeverStoppingVisitor(BinnedSahLeafVisitor &inVisitor) : visitor(inVisitor) {}
@@ -460,6 +462,8 @@ _NeverStoppingVisitor::visitLeaf(const int *orderRef, int first, int count, doub
 /** Adapts the visitor interface that may stop the traversal to the shared loop */
 class _StoppingVisitor {
   private:
+    /// BORROW: visitor of the caller; valid during the call that makes this object; never deleted
+    /// here.
     BinnedSahStoppingLeafVisitor &visitor;
   public:
     explicit _StoppingVisitor(BinnedSahStoppingLeafVisitor &inVisitor) : visitor(inVisitor) {}

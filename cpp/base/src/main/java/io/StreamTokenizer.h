@@ -17,6 +17,7 @@ and the quoted string tokens. The reader is not owned.
 */
 class StreamTokenizer {
   private:
+    /// BORROW: reader of the caller; must outlive this object; never deleted here.
     Reader &reader;
     int peekc;
     bool eolIsSignificantP;

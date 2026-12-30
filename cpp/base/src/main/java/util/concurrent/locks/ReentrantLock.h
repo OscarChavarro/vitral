@@ -20,6 +20,8 @@ class ReentrantLock {
     // The conditions of this lock, over its mutex
     class LockCondition : public Condition {
       private:
+        /// BORROW: lock that made this condition with `newCondition`; must outlive it; never
+        /// deleted here.
         ReentrantLock &lock;
         pthread_cond_t condition;
 

@@ -43,6 +43,7 @@ class PianoRollController : public Controller
     static constexpr double CLICK_DISTANCE = 4.0;
 
   private:
+    /// BORROW: piano roll of the caller; must outlive this object; never deleted here.
     PianoRoll &roll;
     /// BORROW: player of the caller, may be null; must outlive this controller; never deleted here.
     MidiPlayer *playerRef;

@@ -1,15 +1,15 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatch.h"
 
-VisibilityBatch::VisibilityBatch() : nodes(), requests(), wanted(), visible(), numberOfPairs(0) {
+VisibilityBatch::VisibilityBatch() : nodes(), requests(), wantedWords(), visibleWords(), numberOfPairs(0) {
 }
 
 void
 VisibilityBatch::clear() {
     nodes.clear();
     requests.clear();
-    wanted.clear();
-    visible.clear();
+    wantedWords.clear();
+    visibleWords.clear();
     numberOfPairs = 0;
 }
 
@@ -30,9 +30,9 @@ VisibilityBatch::addRequest(const VisibilityRequest &request) {
     placed.setFirstPair(numberOfPairs);
     requests.add(placed);
     numberOfPairs += request.getNumberOfPairs();
-    while ( wanted.size() * BITS_PER_WORD < numberOfPairs ) {
-        wanted.add(0);
-        visible.add(0);
+    while ( wantedWords.size() * BITS_PER_WORD < numberOfPairs ) {
+        wantedWords.add(0);
+        visibleWords.add(0);
     }
     return static_cast<int>(requests.size()) - 1;
 }
@@ -54,10 +54,10 @@ VisibilityBatch::getNumberOfPairs() const {
 
 const java::ArrayList<int> &
 VisibilityBatch::getWantedWords() const {
-    return wanted;
+    return wantedWords;
 }
 
 java::ArrayList<int> &
 VisibilityBatch::getVisibleWords() {
-    return visible;
+    return visibleWords;
 }

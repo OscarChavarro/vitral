@@ -12,7 +12,7 @@ const long int VulkanLinkEvaluator::MINIMUM_PAIRS;
 
 VulkanLinkEvaluator::VulkanLinkEvaluator(VulkanComputeDevice *inDeviceRef)
     : deviceRef(inDeviceRef), numberOfFaces(0), coefficientsPerLink(0), options(0),
-      minimumArea(0), pairsPerSecond(INITIAL_PAIRS_PER_SECOND), pairs(0), deviceSeconds(0)
+      minimumArea(0), pairsPerSecond(INITIAL_PAIRS_PER_SECOND), numberOfPairs(0), deviceSeconds(0)
 {
 }
 
@@ -202,7 +202,7 @@ VulkanLinkEvaluator::wait(int slot)
 {
     const int size = slots[slot].getNumberOfPairs();
     const double seconds = slots[slot].getCommands()->wait();
-    pairs += size;
+    numberOfPairs += size;
     deviceSeconds += seconds;
     // A small group says little about the time of a large one
     if (seconds > 0 && size >= MINIMUM_PAIRS) {
@@ -231,7 +231,7 @@ VulkanLinkEvaluator::getMinimumArea() const
 long long
 VulkanLinkEvaluator::getNumberOfPairs() const
 {
-    return pairs;
+    return numberOfPairs;
 }
 
 double

@@ -19,6 +19,8 @@ class ReentrantReadWriteLock {
     /** Lock returned by `readLock()`. */
     class ReadLock {
       private:
+        /// BORROW: lock that has this object as a member, and lives as long as it; never deleted
+        /// here.
         ReentrantReadWriteLock &owner;
 
       public:
@@ -35,6 +37,8 @@ class ReentrantReadWriteLock {
     /** Lock returned by `writeLock()`. */
     class WriteLock {
       private:
+        /// BORROW: lock that has this object as a member, and lives as long as it; never deleted
+        /// here.
         ReentrantReadWriteLock &owner;
 
       public:

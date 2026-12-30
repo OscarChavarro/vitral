@@ -42,8 +42,12 @@ private:
   // of another copy of the visitor (see `_MeshVisitorCopy`). It is the same in cpp.
   /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
   ArrayList<_DelaunayMeshFaceBase2*> zoneFaces;
+  /// BORROW: mesher of the triangles, of the caller; must outlive this object; never deleted here.
   _BadTrianglesLevel& facesMesher;
+  /// BORROW: mesher of the segments, of the caller; must outlive this object; never deleted here.
   _EncroachedSubsegmentsLevelWithClusters& edgesMesher;
+  /// BORROW: visitor that does nothing, of the caller; must outlive this object; never deleted
+  /// here.
   _NullMeshVisitor& nullMeshVisitor;
 
 public:

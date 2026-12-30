@@ -421,6 +421,8 @@ namespace {
 /** Adapts a closest hit visitor, which never stops, to the shared loop */
 class NeverStoppingVisitor {
   private:
+    /// BORROW: visitor of the caller; valid during the call that makes this object; never deleted
+    /// here.
     BinnedSahLeafVisitor &visitor;
   public:
     explicit NeverStoppingVisitor(BinnedSahLeafVisitor &inVisitor) : visitor(inVisitor) {}
@@ -439,6 +441,8 @@ class NeverStoppingVisitor {
 /** Adapts the visitor interface that may stop the traversal to the shared loop */
 class StoppingVisitor {
   private:
+    /// BORROW: visitor of the caller; valid during the call that makes this object; never deleted
+    /// here.
     BinnedSahStoppingLeafVisitor &visitor;
   public:
     explicit StoppingVisitor(BinnedSahStoppingLeafVisitor &inVisitor) : visitor(inVisitor) {}

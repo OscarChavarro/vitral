@@ -24,6 +24,7 @@
 template <class Tr>
 class _TriangulationRefImpl
 {
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   Tr& constrainedTriangulation;
 public:
   _TriangulationRefImpl(Tr& t) : constrainedTriangulation(t)

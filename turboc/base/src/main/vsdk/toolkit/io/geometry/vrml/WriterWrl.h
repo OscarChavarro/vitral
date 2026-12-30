@@ -33,10 +33,13 @@ class WriterWrl {
     StringBuilder text;
     int indentation;
     BOOLEAN failed;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     HashMap<const WrlNode *, int> references;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     HashMap<const WrlNode *, String> assignedNames;
     /// ARENA: node of the document tables; deleted with its `WrlDocument`.
     HashMap<String, const WrlNode *> usedNames;
+    /// ARENA: nodes of the document tables; deleted with its `WrlDocument`.
     HashMap<const WrlNode *, BOOLEAN> written;
     int generatedCount;
 

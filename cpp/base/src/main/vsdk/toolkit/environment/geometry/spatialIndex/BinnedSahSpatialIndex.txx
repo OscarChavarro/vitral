@@ -19,6 +19,8 @@
 template <class Test>
 class _BinnedSahQueryVisitor {
   private:
+    /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+    /// here.
     Test &test;
     const double minimumT;
     const bool anyHit;
@@ -57,6 +59,8 @@ class _BinnedSahQueryVisitor {
 template <class RangeTest>
 class _BinnedSahRangeVisitor {
   private:
+    /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+    /// here.
     RangeTest &test;
     const double minimumT;
     const bool anyHit;

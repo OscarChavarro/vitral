@@ -5,7 +5,7 @@
 
 SurfaceOctree::SurfaceOctree(const LipschitzField& field, const Vector3Dd& minimum, const Vector3Dd& maximum,
     int initialLevels, const IntervalField* intervalsRef)
-    : leaves(0)
+    : numberOfLeaves(0)
 {
     // The bounds of a solid may be rounded to its inside
     const Vector3Dd margin = maximum.subtract(minimum).multiply(1e-9);
@@ -82,7 +82,7 @@ int SurfaceOctree::subdivide(const LipschitzField& field, const IntervalField* i
             }
         }
     }
-    leaves += node.numberOfChildren == 0 ? 1 : 0;
+    numberOfLeaves += node.numberOfChildren == 0 ? 1 : 0;
     nodes.add(node);
     return (int)nodes.size() - 1;
 }

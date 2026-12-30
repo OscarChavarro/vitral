@@ -11,6 +11,7 @@ VoxelCellSurface::VoxelCellSurface(const double* corners) : inside(false), outsi
         inside = inside || corners[i] < 0;
         outside = outside || !(corners[i] < 0);
     }
+    double* k = coefficients;
     const double a = corners[5] - corners[4];
     k[0] = corners[0];
     k[1] = corners[1] - corners[0];
@@ -25,6 +26,7 @@ VoxelCellSurface::VoxelCellSurface(const double* corners) : inside(false), outsi
 // Equation 2 has the opposite sign of equation 1
 double VoxelCellSurface::evaluate(const Vector3Dd& p) const
 {
+    const double* k = coefficients;
     const double xy = p.x() * p.y();
     return k[0] + k[1] * p.x() + k[2] * p.y() + k[3] * xy -
         p.z() * (k[4] + k[5] * p.x() + k[6] * p.y() + k[7] * xy);
@@ -32,6 +34,7 @@ double VoxelCellSurface::evaluate(const Vector3Dd& p) const
 
 Vector3Dd VoxelCellSurface::gradient(const Vector3Dd& p) const
 {
+    const double* k = coefficients;
     return Vector3Dd(
         k[1] + k[3] * p.y() - p.z() * (k[5] + k[7] * p.y()),
         k[2] + k[3] * p.x() - p.z() * (k[6] + k[7] * p.x()),
@@ -75,6 +78,7 @@ double VoxelCellSurface::firstCrossing(const Vector3Dd& origin, const Vector3Dd&
     bool startsInside) const
 {
     // Equations 6 and 7, with the sign that makes the side of the ray positive
+    const double* k = coefficients;
     const double sign = startsInside ? 1 : -1;
     const double m0 = origin.x() * origin.y();
     const double m1 = direction.x() * direction.y();

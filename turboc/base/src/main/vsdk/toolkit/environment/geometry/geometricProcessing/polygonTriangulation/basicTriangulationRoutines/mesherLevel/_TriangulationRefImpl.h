@@ -18,6 +18,7 @@
 /** This class implements the two `triangulationRefImpl` functions. */
 class _TriangulationRefImpl
 {
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& constrainedTriangulation;
 public:
   _TriangulationRefImpl(_ConstrainedMesh& t) : constrainedTriangulation(t)

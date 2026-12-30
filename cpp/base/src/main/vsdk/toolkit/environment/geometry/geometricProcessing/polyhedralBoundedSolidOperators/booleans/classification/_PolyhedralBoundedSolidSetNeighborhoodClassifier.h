@@ -148,6 +148,7 @@ private:
     int operation;
     /// BORROW: operand solid of the caller, edited in place; never deleted here.
     PolyhedralBoundedSolid* solidsRef[2];
+    /// BORROW: context of the set operation; must outlive this object; never deleted here.
     _SetOperationContext& ctx;
     _SetOperationNeighborhood::FaceNormals faceNormals;
 

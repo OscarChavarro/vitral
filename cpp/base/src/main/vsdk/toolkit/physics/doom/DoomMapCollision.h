@@ -56,6 +56,7 @@ class DoomMapCollision
     static constexpr fixed_t MAXIMUM_STEP = 24 * FixedPointDefs::FRACUNIT;
 
   private:
+    /// BORROW: state of the map, of the caller; must outlive this object; never deleted here.
     const DoomMapDynamicState &state;
     bool throughTwoSidedWalls;
     java::ArrayList<DoomWall> walls;

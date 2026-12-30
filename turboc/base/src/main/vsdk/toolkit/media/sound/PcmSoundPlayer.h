@@ -26,7 +26,9 @@ class PcmSoundPlayer
     enum { STOPPED = 0, PLAYING = 1, PAUSED = 2 };
 
   private:
+    /// BORROW: sound of the caller; must outlive this object; never deleted here.
     const PcmSound &sound;
+    /// BORROW: output of the caller; must outlive this object; never deleted here.
     PcmSoundOutput &output;
     int state;
     /// Where it is when it does not play

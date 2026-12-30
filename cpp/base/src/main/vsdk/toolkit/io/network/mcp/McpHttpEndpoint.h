@@ -23,6 +23,7 @@ class McpHttpEndpoint {
 private:
     static const long MAXIMUM_SESSIONS = 64;
 
+    /// BORROW: dispatcher of the caller; must outlive this object; never deleted here.
     const McpDispatcher &dispatcher;
     McpSessionTable sessions;
 

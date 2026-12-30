@@ -28,6 +28,7 @@ when another one is shown (or null): only after that it can be deleted.
 */
 class MediaPlayerBarController : public Controller {
 private:
+    /// BORROW: bar of the caller; must outlive this object; never deleted here.
     MediaPlayerBar& bar;
     /// BORROW: player of the caller, may be null; disposed here when replaced, but the caller
     /// deletes it after that.

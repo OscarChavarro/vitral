@@ -26,6 +26,7 @@ main thread.
 */
 class McpHttpServer : public java::Runnable {
 private:
+    /// BORROW: dispatcher of the caller; must outlive this object; never deleted here.
     const McpDispatcher &dispatcher;
     McpHttpEndpoint endpoint;
     /// OWN: made in `start`, deleted in `stop`.

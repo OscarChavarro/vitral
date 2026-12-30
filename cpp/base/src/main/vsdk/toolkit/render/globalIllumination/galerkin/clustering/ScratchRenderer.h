@@ -8,6 +8,8 @@
 class ScratchRenderer final: public ClusterLeafOperation {
   private:
     Vector3Dd eyePoint;
+    /// BORROW: visibility buffer of the caller; valid during the call that makes this object; never
+    /// deleted here.
     ScratchVisibilityBuffer &target;
 
   public:

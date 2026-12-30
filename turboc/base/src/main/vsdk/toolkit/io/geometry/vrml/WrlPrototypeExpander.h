@@ -47,6 +47,8 @@ class WrlPrototypeExpander {
     ArrayList<WrlDocument *> libraries;
     /// BORROW: elements owned by the `libraries` list; null for a document that can not be read.
     HashMap<String, const WrlDocument *> librariesByUrl;
+    /// BORROW: prototypes owned by the document of the caller or by those of `libraries`; never
+    /// deleted here.
     HashMap<const WrlPrototype *, String> baseUrls;
     /// BORROW: elements owned by the documents of `libraries`; null for a prototype not found.
     HashMap<const WrlPrototype *, const WrlPrototype *> resolutions;

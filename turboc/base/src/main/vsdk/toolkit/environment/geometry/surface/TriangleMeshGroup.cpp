@@ -288,7 +288,9 @@ first (lowest index) mesh among equal distances, as the linear loop does.
 */
 class _TriangleMeshGroupClosestHit : public BinnedSahLeafVisitor {
   private:
+    /// BORROW: meshes of the group; valid during the query; never deleted here.
     const ArrayList<TriangleMesh>& meshes;
+    /// BORROW: ray of the caller; valid during the query; never deleted here.
     const Ray& ray;
     /// BORROW: workspace of the calling thread, may be null; valid during the query.
     RayQueryWorkspace* workspaceRef;

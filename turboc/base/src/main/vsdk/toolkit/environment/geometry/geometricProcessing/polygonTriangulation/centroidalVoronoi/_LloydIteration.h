@@ -187,6 +187,7 @@ private:
   // -----------------------------------
   // Private data
   // -----------------------------------
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& cdt;
   double squaredFreezeRatio;
   double convergenceRatio;

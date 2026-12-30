@@ -114,7 +114,8 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
     private triangleNormals: Float64Array | null;
 
     // Auxiliary components for data model
-    /// SHARED: elements can be in several meshes of a group; each one is released with the last mesh that lists it
+    /// BORROW: materials that `materialRanges` index, of the caller of `setMaterials`, which can
+    /// share them with other meshes
     private materials: SimpleMaterial[] | null = null;
     /// BORROW: images of the scene or of the mesh group
     private textures: Image[] | null = null;

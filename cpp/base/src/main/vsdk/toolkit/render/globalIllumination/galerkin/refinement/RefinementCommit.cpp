@@ -97,9 +97,9 @@ RefinementCommit::followCandidate(const int section, const int candidate, const 
     }
     if ( current.getOutcome() == RefinementCandidate::ACCEPTED ) {
         /// ARENA: link of the `GalerkinLinkTable` of the state.
-        Interaction *linkRef = galerkinStateRef->getLinks()->getLink(current.getLinkRow());
+        Interaction *linkRef = galerkinStateRef->getLinks()->getLink(current.getResultRow());
         Interaction::count(linkRef, 1, &sections[section].getCounts());
-        newLinks[static_cast<long int>(section) * numberOfOwners + current.getReceiver() % numberOfOwners].add(current.getLinkRow());
+        newLinks[static_cast<long int>(section) * numberOfOwners + current.getReceiver() % numberOfOwners].add(current.getResultRow());
         const bool ofGroup = current.getReceiver() == groupElementRef->getNumber();
         if ( !gathers ) {
             sections[section].getTransports().add(linkRef);
@@ -116,7 +116,7 @@ RefinementCommit::followCandidate(const int section, const int candidate, const 
     }
     int linksOfGroup = 0;
     for ( int i = 0; i < current.getNumberOfChildren(); i++ ) {
-        linksOfGroup += followCandidate(section, current.getFirstChild() + i, groupElementRef);
+        linksOfGroup += followCandidate(section, current.getResultRow() + i, groupElementRef);
     }
     return linksOfGroup;
 }

@@ -25,7 +25,11 @@ namespace {
 class _MeshBuilder
 {
 private:
+    /// BORROW: list of positions of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const java::ArrayList<Vector3Dd>& positions;
+    /// BORROW: list of faces of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const java::ArrayList<java::ArrayList<int> >& faces;
     int numberOfVertices;
     /// Owned until `build` gives it away

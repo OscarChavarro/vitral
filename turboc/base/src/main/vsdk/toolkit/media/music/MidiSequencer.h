@@ -41,7 +41,9 @@ class MidiSequencer : public MidiEngine, public SoundSource
     enum { PERIODS_AHEAD = 2 };
 
   private:
+    /// BORROW: synthesizer of the caller; must outlive this object; never deleted here.
     MidiSynthesizer &synthesizer;
+    /// BORROW: sound device of the caller; must outlive this object; never deleted here.
     SoundDevice &device;
     ArrayList<MidiEvent> events;
     /// The second of each event

@@ -44,6 +44,7 @@ class WrlSceneExporter {
     /// BORROW: string constant; never deleted.
     static const char *const KEYWORDS[];
 
+    /// BORROW: configuration of the caller; must outlive this object; never deleted here.
     const WrlExportConfiguration &configuration;
     /// BORROW: list of the caller, where the problems are added; may be null; never deleted here.
     java::ArrayList<WrlDiagnostic> *diagnosticsRef;

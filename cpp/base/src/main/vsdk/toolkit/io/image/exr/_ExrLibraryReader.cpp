@@ -28,6 +28,8 @@ Gives the library the bytes of an element, from the place where it is. The libra
 */
 class ExrElementStream: public OPENEXR_IMF_NAMESPACE::IStream {
   private:
+    /// BORROW: data of the caller; valid during the call that makes this object; never deleted
+    /// here.
     PersistenceElement &element;
     long start;
     long size;

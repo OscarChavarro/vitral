@@ -27,7 +27,9 @@ class MidiLiveSynthesizer : public MidiLiveEngine, public SoundSource
     static constexpr int WAVE_FRAMES = 8192;
 
   private:
+    /// BORROW: synthesizer of the caller; must outlive this object; never deleted here.
     MidiSynthesizer &synthesizer;
+    /// BORROW: sound device of the caller; must outlive this object; never deleted here.
     SoundDevice &device;
     /// The last samples, around `nextFrame`, where the next one goes
     double wave[WAVE_FRAMES];

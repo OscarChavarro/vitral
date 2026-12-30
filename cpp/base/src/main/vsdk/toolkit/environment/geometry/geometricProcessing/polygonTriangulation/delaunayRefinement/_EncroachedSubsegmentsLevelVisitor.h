@@ -46,8 +46,12 @@ public:
   typedef typename FacesMesher::PreviousLevel EdgesMesher;
 private:
   typename Zone::Faces zoneFaces;
+  /// BORROW: mesher of the triangles, of the caller; must outlive this object; never deleted here.
   FacesMesher& facesMesher;
+  /// BORROW: mesher of the segments, of the caller; must outlive this object; never deleted here.
   EdgesMesher& edgesMesher;
+  /// BORROW: visitor that does nothing, of the caller; must outlive this object; never deleted
+  /// here.
   _NullMeshVisitor& nullMeshVisitor;
 
 public:

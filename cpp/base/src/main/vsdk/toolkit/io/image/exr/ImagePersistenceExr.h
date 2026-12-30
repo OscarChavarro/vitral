@@ -34,6 +34,7 @@ class ImagePersistenceExr {
     static const int VALUE_COUNT = 65536;
     static const int ALPHA_PLACE = 3;
 
+    /// BORROW: data of the caller; must outlive this object; never deleted here.
     PersistenceElement &element;
     int width;
     int height;

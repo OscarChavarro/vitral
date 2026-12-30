@@ -174,6 +174,7 @@ private:
 private:
   /* --- protected data --- */
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& triangulation; /**< The triangulation itself. */
 
   /**

@@ -46,6 +46,7 @@ class WrlSceneExporter {
     /// BORROW: string constant; never deleted.
     static const char *const KEYWORDS[];
 
+    /// BORROW: configuration of the caller; must outlive this object; never deleted here.
     const WrlExportConfiguration &configuration;
     /// BORROW: list of the caller, where the problems are added; may be null; never deleted here.
     ArrayList<WrlDiagnostic> *diagnosticsRef;
@@ -55,6 +56,7 @@ class WrlSceneExporter {
     _WrlGeometryNodeExporter geometryExporter;
     /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
     HashMap<const Geometry *, const WrlNode *> geometryNodes;
+    /// BORROW: geometries of the scene of the caller; only compared; never deleted here.
     HashMap<const Geometry *, Matrix4x4d> geometryLocals;
     /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
     HashMap<const SimpleMaterial *, const WrlNode *> materialNodes;

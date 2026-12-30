@@ -44,6 +44,7 @@ class DoomPlayerMotion
     static constexpr fixed_t STOP_SPEED = 0x1000;
 
   private:
+    /// BORROW: collision model of the caller; must outlive this object; never deleted here.
     const DoomMapCollision &collision;
     DoomBody body;
     fixed_t viewHeight;

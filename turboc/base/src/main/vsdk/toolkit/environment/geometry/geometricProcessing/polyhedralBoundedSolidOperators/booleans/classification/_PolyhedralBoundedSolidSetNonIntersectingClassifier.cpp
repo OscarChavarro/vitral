@@ -604,8 +604,14 @@ Orders points by their angle around a center, in the plane spanned by the
 */
 class AngleAroundCenterOrder : public Comparator<Vector3Dd> {
 private:
+    /// BORROW: point of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const Vector3Dd& center;
+    /// BORROW: axis of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const Vector3Dd& u;
+    /// BORROW: axis of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const Vector3Dd& v;
 
 public:

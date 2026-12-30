@@ -359,6 +359,7 @@ private:
   // -----------------------------------
   // Private data
   // -----------------------------------
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   CDT& cdt;
   double squaredFreezeRatio;
   double convergenceRatio;

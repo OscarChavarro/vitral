@@ -12,6 +12,7 @@ caller keeps it alive and destroys it.
 */
 class InputStreamReader : public Reader {
   private:
+    /// BORROW: stream of the caller; must outlive this object; never deleted here.
     InputStream &source;
 
   public:

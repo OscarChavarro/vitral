@@ -99,6 +99,9 @@ repeated per class.
   `Hash` and `Clone` only when the semantics of Java are the same.
 - `pub(crate)` fields to reach the state of another class break the rule against
   `friend`: use accessors.
+- Classes, methods, attributes and packages keep the literal names of Java
+  (`getX`, `linealAlgebra`), with the naming lints off, so the parity tools need
+  no mapping.
 - Overloads get a suffix from the types of their parameters, in a table for each
   class. Operators are optional and call the methods with Java names.
 
@@ -112,6 +115,9 @@ repeated per class.
   list (`ArrayLinkable`), so next and previous stay O(1).
 - Scene: `Rc<RefCell<T>>` in serial code, `Weak` for back references and
   listeners, and an `Arc` snapshot that does not change during a render.
+- A `BORROW` kept longer than a call is not an attribute `&mut T`: the table of
+  [rustPreparationPlan.md](rustPreparationPlan.md#readiness-for-safe-rust) gives
+  the expression of each case.
 - `null` is `Option`. `dispose()` is `Drop`. The classes of
   `common/memoryManagement` exist only where they are API of Java.
 
@@ -211,12 +217,9 @@ to [portability.md](../portability.md) and to the nodes of
 
 ## Decisions that remain
 
-1. **Names**, before phase 0. The preference of the user is the literal Java
-   names, with the naming lints off, so the parity tools need no mapping. The
-   alternative is snake_case with a mechanical rule. It affects every file.
-2. **Error type**, in phase 1: one enum, or a struct with the class name. It
+1. **Error type**, in phase 1: one enum, or a struct with the class name. It
    changes the signature of each method that can fail.
-3. **GPU stack**, before phase 9.
+2. **GPU stack**, before phase 9.
 
 ## Risks
 

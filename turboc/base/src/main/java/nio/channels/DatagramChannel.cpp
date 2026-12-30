@@ -32,6 +32,8 @@ an exception.
 */
 class _DatagramChannelLocked {
   private:
+    /// BORROW: lock of the channel; valid during the call that makes this object; never deleted
+    /// here.
     ReentrantLock &lock;
 
     _DatagramChannelLocked(const _DatagramChannelLocked &other);

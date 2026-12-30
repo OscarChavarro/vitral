@@ -18,6 +18,7 @@ the task of a thread, and the main thread runs the tools.
 */
 class McpStdioServer : public java::Runnable {
 private:
+    /// BORROW: dispatcher of the caller; must outlive this object; never deleted here.
     const McpDispatcher &dispatcher;
     /// BORROW: stream of the caller; must outlive this server; never deleted here.
     java::InputStream *inputRef;

@@ -25,6 +25,7 @@ class TimSort {
 
     /// BORROW: elements to sort, of the caller; valid during the sort; never deleted here.
     T *aRef;
+    /// BORROW: comparator of the caller; valid during the sort; never deleted here.
     const Comparator<T> &comparator;
     long minGallop;
     /// OWN: workspace of the merges, or null; deleted in `ensureCapacity` and in the destructor.

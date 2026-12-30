@@ -14,6 +14,8 @@ namespace {
 // An edge covered by an odd number of contour edges separates the interior from the exterior.
 class OddCoverBorder {
 private:
+    /// BORROW: arrangement of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const Arrangement& arrangement;
 
 public:

@@ -240,12 +240,14 @@ public:
 protected:
   /* --- protected data --- */
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& constrainedTriangulation; /**< The triangulation itself. */
 
   /** Predicates to filter edges. */
   const _IsAConstrainedEdge isAConstrainedEdge;
 
   /** Says which edges are encroached. */
+  /// BORROW: criterion of the caller; must outlive this object; never deleted here.
   const _EncroachmentCriterion& encroachmentCriterion;
 
   /// ARENA: `startVertexRef`, `endVertexRef`: vertex of the `_CompactContainer` of the

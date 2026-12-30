@@ -19,8 +19,13 @@ BinnedSahInstanceVisitor::~BinnedSahInstanceVisitor()
 /** Leaf test of the inner hierarchy: takes the ray to object space */
 class _BinnedSahInstanceAdapter : public BinnedSahLeafVisitor {
   private:
+    /// BORROW: hierarchy that is traversed; valid during the call that makes this object; never
+    /// deleted here.
     const BinnedSahInstanceHierarchy &owner;
+    /// BORROW: ray of the caller; valid during the call that makes this object; never deleted here.
     const Ray &worldRay;
+    /// BORROW: visitor of the caller; valid during the call that makes this object; never deleted
+    /// here.
     BinnedSahInstanceVisitor &visitor;
 
   public:

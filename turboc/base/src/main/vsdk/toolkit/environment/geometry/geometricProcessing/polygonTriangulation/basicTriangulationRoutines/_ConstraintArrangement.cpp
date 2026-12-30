@@ -15,6 +15,8 @@ typedef _ConstrainedTriangulationPlus2 Arrangement;
 // C++ port note: the anonymous namespace of the cpp port is not available.
 class OddCoverBorder : public _ConstrainedEdgeBorder {
 private:
+    /// BORROW: arrangement of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const Arrangement& arrangement;
 
 public:

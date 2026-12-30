@@ -10,6 +10,7 @@ the lock is also released when an exception leaves the block.
 */
 class ReentrantLockGuard {
   private:
+    /// BORROW: lock of the caller; must outlive this guard; never deleted here.
     java::ReentrantLock &lock;
 
   public:

@@ -22,6 +22,8 @@
  */
 class _ConstrainedEdgeBorder
 {
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   const _ConstrainedTriangulation2& triangulation;
 
 public:

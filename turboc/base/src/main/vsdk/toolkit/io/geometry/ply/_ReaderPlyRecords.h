@@ -54,6 +54,7 @@ class _ReaderPlyRecords {
 
 class _ReaderPlyAsciiRecords : public _ReaderPlyRecords {
   private:
+    /// BORROW: stream of the caller; must outlive this object; never deleted here.
     InputStream& input;
     ArrayList<String> values;
     int next;
@@ -75,6 +76,7 @@ class _ReaderPlyAsciiRecords : public _ReaderPlyRecords {
 
 class _ReaderPlyBinaryRecords : public _ReaderPlyRecords {
   private:
+    /// BORROW: stream of the caller; must outlive this object; never deleted here.
     InputStream& input;
     BOOLEAN bigEndian;
 

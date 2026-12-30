@@ -25,6 +25,7 @@ C++ port note: the port is not owned.
 class MidiPortSynthesizer : public MidiSynthesizer
 {
   private:
+    /// BORROW: MIDI port of the caller; must outlive this object; never deleted here.
     MidiOutputPort &port;
     int programs[GeneralMidi::CHANNELS];
     int bends[GeneralMidi::CHANNELS];

@@ -62,6 +62,7 @@ private:
     ArrayList<_SetOperationCurveRay*> rays;
 
     /** Side of the other solid for every vertex at the ends of a null edge. */
+    /// ARENA: vertices of the `verticesList` of the solids of the operation; deleted with them.
     HashMap<_PolyhedralBoundedSolidVertex*, BOOLEAN> insideByVertex;
 
 public:

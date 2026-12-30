@@ -7,6 +7,7 @@ class SceneSolid;
 // Borrowed scene body (any SceneSolid); retains its existing geometry and affine placement.
 class CsgBodyOperand : public CsgOperandView {
 private:
+    /// BORROW: body of the CSG tree; must outlive this operand; never deleted here.
     const SceneSolid& body;
 public:
     explicit CsgBodyOperand(const SceneSolid& body);

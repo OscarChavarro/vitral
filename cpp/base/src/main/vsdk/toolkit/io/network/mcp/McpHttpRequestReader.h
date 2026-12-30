@@ -23,6 +23,8 @@ private:
     static const int MAXIMUM_HEAD_SIZE = 16384;
     static const int MAXIMUM_HEADERS = 100;
 
+    /// BORROW: socket of the connection that has this reader as a member; must outlive it; never
+    /// deleted here.
     java::net::Socket &socket;
     int idleTimeout;
     int requestTimeout;

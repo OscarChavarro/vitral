@@ -42,7 +42,9 @@ private:
     /// How far from its leaf a seg may be, in map units: the vertices where the BSP cuts the lines are rounded
     static const double ROUNDING;
 
+    /// BORROW: map of the caller; must outlive this object; never deleted here.
     const DoomMap& map;
+    /// BORROW: media of the map, of the caller; must outlive this object; never deleted here.
     const DoomMapMedia& media;
     /// The sector of the surface that the last walk found, or NONE
     long sector;

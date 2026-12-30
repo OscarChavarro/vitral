@@ -19,8 +19,8 @@ class VisibilityBatch {
 
     java::ArrayList<Vector3Dd> nodes;
     java::ArrayList<VisibilityRequest> requests;
-    java::ArrayList<int> wanted;
-    java::ArrayList<int> visible;
+    java::ArrayList<int> wantedWords;
+    java::ArrayList<int> visibleWords;
     int numberOfPairs;
 
     /// BORROW: `wordsRef`: valid during the call; never deleted here.
@@ -79,22 +79,22 @@ VisibilityBatch::getNode(const int index) const {
 
 inline void
 VisibilityBatch::setWanted(const int pair) {
-    setBit(&wanted, pair);
+    setBit(&wantedWords, pair);
 }
 
 inline bool
 VisibilityBatch::isWanted(const int pair) const {
-    return getBit(wanted, pair);
+    return getBit(wantedWords, pair);
 }
 
 inline void
 VisibilityBatch::setVisible(const int pair) {
-    setBit(&visible, pair);
+    setBit(&visibleWords, pair);
 }
 
 inline bool
 VisibilityBatch::isVisible(const int pair) const {
-    return getBit(visible, pair);
+    return getBit(visibleWords, pair);
 }
 
 #endif

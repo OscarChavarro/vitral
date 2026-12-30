@@ -77,9 +77,17 @@ private:
     */
     class Interpolation {
     private:
+        /// BORROW: vertices of the first frame, of the mesh; valid during the call that makes this
+        /// object; never deleted here.
         const java::ArrayList<float>& verts;
+        /// BORROW: vertices of the second frame, of the mesh; valid during the call that makes this
+        /// object; never deleted here.
         const java::ArrayList<float>& nextVerts;
+        /// BORROW: normal indexes of the first frame, of the mesh; valid during the call that makes
+        /// this object; never deleted here.
         const java::ArrayList<short>& normalIdx;
+        /// BORROW: normal indexes of the second frame, of the mesh; valid during the call that
+        /// makes this object; never deleted here.
         const java::ArrayList<short>& nextNormalIdx;
         float interpolationFactor;
 

@@ -16,6 +16,7 @@ C++ port note: it keeps a copy of the voice of its instrument.
 class OplSynthesizerVoice : public FmPlayedVoice
 {
   private:
+    /// BORROW: chip of the synthesizer that has this voice; must outlive it; never deleted here.
     OplChip &chip;
     int place;
     FmVoice data;

@@ -49,6 +49,7 @@ class _PointLocator
   // For the walk with cheap predicates, that may cycle.
   enum { MAXIMUM_STEPS = 2500 };
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   const _Triangulation2& triangulation;
 
 public:

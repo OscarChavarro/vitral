@@ -91,6 +91,8 @@ public:
 private:
   /** \name Private member data */
 
+  /// BORROW: level that runs before this one, of the caller; must outlive this object; never
+  /// deleted here.
   _NullMesherLevel& previousLevel; /**< The previous level of the refinement
                                     process. */
 public:

@@ -62,6 +62,8 @@ public:
   typedef typename Cdt::Point                 Point;
 
 protected:
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   const Cdt& cdt;
 
 public:

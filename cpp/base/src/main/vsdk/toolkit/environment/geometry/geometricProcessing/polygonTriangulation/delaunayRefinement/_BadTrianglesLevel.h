@@ -69,7 +69,10 @@ protected: // --- PROTECTED TYPES ---
 protected:
   // --- PROTECTED MEMBER DATA ---
 
+  /// BORROW: quality criteria of the caller; must outlive this object; never deleted here.
   Criteria& criteria; /**<The meshing criteria */
+  /// BORROW: level that runs before this one, of the caller; must outlive this object; never
+  /// deleted here.
   Previous& previous;
 
   /** List of bad finite faces */

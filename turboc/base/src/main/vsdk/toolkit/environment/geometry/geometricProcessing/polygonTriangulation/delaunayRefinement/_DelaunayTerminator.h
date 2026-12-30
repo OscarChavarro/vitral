@@ -75,6 +75,7 @@ public:
 
 private:
   // --- PRIVATE MEMBER DATA ---
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& triangulation;
   _DelaunayMeshSizeCriteria2 criteria;
   _DiametralCircleCriterion encroachmentCriterion;

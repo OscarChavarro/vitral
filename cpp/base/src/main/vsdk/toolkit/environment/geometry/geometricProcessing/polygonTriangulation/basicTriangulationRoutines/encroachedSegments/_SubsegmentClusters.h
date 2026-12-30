@@ -181,6 +181,7 @@ private:
 private:
   /* --- protected data --- */
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   Tr& triangulation; /**< The triangulation itself. */
 
   /**

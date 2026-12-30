@@ -45,6 +45,7 @@ class MidiPersistence
     class Chunk
     {
       public:
+        /// BORROW: data of the caller; must outlive this object; never deleted here.
         PersistenceElement &source;
         /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
         long long remaining;

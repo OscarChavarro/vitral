@@ -17,6 +17,8 @@
 /** Leaf visitor of one query: runs the caller's exact test */
 class _BinnedSahQueryVisitor {
   private:
+    /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+    /// here.
     PrimitiveRayTest &test;
     const double minimumT;
     const BOOLEAN anyHit;
@@ -54,6 +56,8 @@ class _BinnedSahQueryVisitor {
 /** Leaf visitor of one query by ranges: the test receives the positions of the leaf */
 class _BinnedSahRangeVisitor {
   private:
+    /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+    /// here.
     PrimitiveRangeRayTest &test;
     const double minimumT;
     const BOOLEAN anyHit;

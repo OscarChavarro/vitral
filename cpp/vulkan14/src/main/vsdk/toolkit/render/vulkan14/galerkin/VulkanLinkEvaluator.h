@@ -50,7 +50,7 @@ class VulkanLinkEvaluator final : public QueuedLinkEvaluator {
     uint32_t options;
     uint64_t minimumArea; // The bits of its number
     double pairsPerSecond;
-    long long pairs;
+    long long numberOfPairs;
     double deviceSeconds;
     java::String problem;
 

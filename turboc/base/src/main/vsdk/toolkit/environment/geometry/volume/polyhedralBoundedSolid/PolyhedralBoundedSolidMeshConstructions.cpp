@@ -33,7 +33,11 @@ to a dummy value.
 // rejects a nested class defined outside its enclosing class.
 class _PBSMeshBuilder {
 private:
+    /// BORROW: list of positions of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const ArrayList<Vector3Dd>& positions;
+    /// BORROW: list of faces of the caller; valid during the call that makes this object; never
+    /// deleted here.
     const ArrayList<ArrayList<int> >& faces;
     long numberOfVertices;
     /// OWN: returned by `build`; deleted in the destructor when `build` does not finish.
@@ -48,6 +52,7 @@ private:
     /// ARENA: half-edge of `solid`; deleted with the solid.
     ArrayList<ArrayList<_PolyhedralBoundedSolidHalfEdge*> > outgoing;
     ArrayList<BOOLEAN> vertexCreated;
+    /// ARENA: faces of `solid`; deleted with the solid.
     HashMap<_PolyhedralBoundedSolidFace*, int> builtFaces;
     long registeredEdges;
 

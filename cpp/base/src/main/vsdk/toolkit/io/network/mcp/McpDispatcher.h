@@ -24,6 +24,7 @@ JSON-RPC error.
 */
 class McpDispatcher {
 private:
+    /// BORROW: registry of tools of the caller; must outlive this object; never deleted here.
     const McpToolRegistry &registry;
     java::String serverName;
     java::String serverVersion;

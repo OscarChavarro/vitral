@@ -16,9 +16,17 @@ Positions and normals of the vertices of the model in the pose being shown
 */
 class _Md2ViewerPose {
 private:
+    /// BORROW: vertices of the first frame, of the mesh; valid during the call that makes this
+    /// object; never deleted here.
     const ArrayList<float> &from;
+    /// BORROW: vertices of the second frame, of the mesh; valid during the call that makes this
+    /// object; never deleted here.
     const ArrayList<float> &to;
+    /// BORROW: normal indexes of the first frame, of the mesh; valid during the call that makes
+    /// this object; never deleted here.
     const ArrayList<short> &fromNormals;
+    /// BORROW: normal indexes of the second frame, of the mesh; valid during the call that makes
+    /// this object; never deleted here.
     const ArrayList<short> &toNormals;
     float fraction;
 

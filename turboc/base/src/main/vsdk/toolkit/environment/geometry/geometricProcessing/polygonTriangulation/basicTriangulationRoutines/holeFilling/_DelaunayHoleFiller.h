@@ -32,6 +32,8 @@ class _DelaunayHoleFiller
   typedef _DelaunayMeshFaceBase2* FaceHandle;
   typedef _TriangulationDsFaceCirculator2 FaceCirculator;
 
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   _Triangulation2& triangulation;
 
 public:

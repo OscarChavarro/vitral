@@ -30,7 +30,7 @@ class VoxelCellSurface {
   private:
     static const int MAXIMUM_REFINEMENTS = 50;
 
-    double k[8]; // Equation 3
+    double coefficients[8]; // k in equation 3
     bool inside; // Some corner is inside
     bool outside;
 

@@ -11,6 +11,8 @@ C++ port note: a class nested in SceneRayQuery in the cpp port
 */
 class _RangeOfOne : public PrimitiveRayTest {
   private:
+    /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+    /// here.
     PrimitiveRangeRayTest& rangeTest;
     const BOOLEAN anyHit;
 

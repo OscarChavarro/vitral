@@ -160,6 +160,7 @@ private:
 
 private:
   /// The triangulation
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   Tr& triangulation;
   /// A face_handle that is used to accelerate location queries
   mutable FaceHandle lastFace;

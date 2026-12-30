@@ -35,6 +35,8 @@ class SceneRayQuery {
     template <class RANGE_TEST>
     class RangeOfOne {
       private:
+        /// BORROW: test of the caller; valid during the call that makes this object; never deleted
+        /// here.
         RANGE_TEST& rangeTest;
         const bool anyHit;
 

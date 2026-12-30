@@ -35,6 +35,8 @@ class _DelaunayHoleFiller
   typedef typename Tr::FaceHandle FaceHandle;
   typedef typename Tr::FaceCirculator FaceCirculator;
 
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   Tr& triangulation;
 
 public:

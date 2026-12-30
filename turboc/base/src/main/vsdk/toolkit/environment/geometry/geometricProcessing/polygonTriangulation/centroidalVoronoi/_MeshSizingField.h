@@ -95,6 +95,7 @@ private:
 
 private:
   /// The triangulation
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   _ConstrainedMesh& triangulation;
   /// A face_handle that is used to accelerate location queries
   /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.

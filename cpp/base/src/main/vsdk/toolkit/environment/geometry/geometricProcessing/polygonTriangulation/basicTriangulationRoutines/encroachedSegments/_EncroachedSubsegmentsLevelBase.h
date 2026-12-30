@@ -46,6 +46,7 @@ struct _EncroachedSubsegmentsLevelBaseTypes
       SplitEncroachedSubsegments, line 38 of figure [SHEW2002].39.
   */
   class IsAConstrainedEdge {
+    /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
     const Tr& triangulation;
     typename Tr::FaceHandle face;
     int edgeIndex;
@@ -223,6 +224,7 @@ public:
 protected:
   /* --- protected data --- */
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   Tr& constrainedTriangulation; /**< The triangulation itself. */
 
   /** Predicates to filter edges. */

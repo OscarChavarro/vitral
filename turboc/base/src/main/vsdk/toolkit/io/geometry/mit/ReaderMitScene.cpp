@@ -235,27 +235,52 @@ private:
     SimpleMaterial*& currentMaterial;
     /// OWN: deleted in `MitSceneImportContext::~MitSceneImportContext`.
     CsgBody*& csgBody;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     ArrayList<long long>& csgNodes;
     /// OWN: deleted in `MitSceneImportContext::~MitSceneImportContext`.
     PolynomialSurface*& polynomial;
     /// OWN: deleted in `MitSceneImportContext::~MitSceneImportContext`.
     BlobSolid*& blob;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     BOOLEAN& hasPlacement;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     Matrix4x4d& placement;
     /// BORROW: scene of the caller of `importEnvironment`; valid while this object lives; never
     /// deleted here.
     SimpleScene* outSceneRef;
+    /// BORROW: reader that runs the import; valid during it; never deleted here.
     ReaderMitScene& reader;
     /// BORROW: parameter of `importEnvironment`; valid while this object lives; never deleted here.
     const char* fileNameRef;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     ReaderMitTriangleGroup& triangleGroup;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     BOOLEAN& inTriangles;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     BOOLEAN& inQuads;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     BOOLEAN& inPatch;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     BezierPatchSubdivision::Value& patchSubdivision;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     int& patchUSteps;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     int& patchVSteps;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     double& patchFlatness;
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
     int& patchPointCount;
     /// BORROW: array of `importEnvironment`; valid while this object lives; never deleted here.
     Vector3Dd (*patchPointsRef)[4];

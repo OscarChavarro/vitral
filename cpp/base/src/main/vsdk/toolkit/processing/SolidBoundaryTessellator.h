@@ -30,6 +30,8 @@ class SolidBoundaryTessellator {
 private:
     static constexpr signed char OUTSIDE_NODE = 0;
     static constexpr signed char INSIDE_NODE = 1;
+    /// BORROW: body of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const SceneSolid& body;
     Vector3Dd origin;
     double cellSize;
@@ -42,6 +44,8 @@ private:
     java::ArrayList<Vector3Dd> vertexPoints;
     java::ArrayList<Vector3Dd> vertexNormals;
     java::ArrayList<int> triangleIndices;
+    /// BORROW: report of the caller; valid during the call that makes this object; never deleted
+    /// here.
     SolidBoundaryTessellationReport& report;
 
     SolidBoundaryTessellator(const SceneSolid& body, SolidBoundaryTessellationReport& report);

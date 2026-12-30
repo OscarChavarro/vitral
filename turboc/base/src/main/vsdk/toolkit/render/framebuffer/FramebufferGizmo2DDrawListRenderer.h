@@ -36,6 +36,8 @@ public:
     */
     class TextMeasurer : public InputGizmo2DPainter::TextMeasurer {
     private:
+        /// BORROW: surface of the renderer; valid during the call that makes this object; never
+        /// deleted here.
         const Framebuffer& surface;
     public:
         TextMeasurer(const Framebuffer& surface);

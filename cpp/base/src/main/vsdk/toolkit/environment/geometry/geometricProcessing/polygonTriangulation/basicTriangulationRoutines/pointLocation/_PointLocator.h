@@ -53,6 +53,7 @@ class _PointLocator
   // For the walk with cheap predicates, that may cycle.
   static constexpr int MAXIMUM_STEPS = 2500;
 
+  /// BORROW: triangulation of the caller; must outlive this object; never deleted here.
   const Tr& triangulation;
 
 public:

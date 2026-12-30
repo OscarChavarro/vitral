@@ -60,6 +60,8 @@ public:
   typedef Vector2Dd                             Point;
 
 protected:
+  /// BORROW: triangulation of the caller; valid during the call that makes this object; never
+  /// deleted here.
   const _ConstrainedMesh& cdt;
 
 public:

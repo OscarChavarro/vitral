@@ -56,6 +56,7 @@ class _EncroachedSubsegmentsLevelBaseWithClusters :
   typedef _SubsegmentClusters::Cluster Cluster;
 
   /* --- private data --- */
+  /// BORROW: table of clusters of the caller; must outlive this object; never deleted here.
   _SubsegmentClusters& clusters;
 
   BOOLEAN startVertexHasACluster, endVertexHasACluster;

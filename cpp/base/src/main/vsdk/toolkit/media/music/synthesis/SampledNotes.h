@@ -17,6 +17,7 @@ after it is made, before its first `reset`.
 class SampledNotes : public MidiNotes
 {
   private:
+    /// BORROW: instrument bank of the caller; must outlive this object; never deleted here.
     const SampledInstrumentBank &bank;
     /// BORROW: array of voices of the synthesizer that holds this object, and lives as long as it;
     /// never deleted here.

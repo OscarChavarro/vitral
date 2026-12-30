@@ -27,6 +27,8 @@ public:
 private:
     /// BORROW: surface that sends the crossings; valid during the call.
     const Geometry* ownerRef;
+    /// BORROW: sink of the caller; valid during the call that makes this object; never deleted
+    /// here.
     RayCrossingSink& target;
 };
 

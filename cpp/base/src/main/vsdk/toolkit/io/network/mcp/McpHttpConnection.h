@@ -15,6 +15,7 @@ requests, one after the other.
 */
 class McpHttpConnection : public java::Runnable {
 private:
+    /// BORROW: endpoint of the server; must outlive this connection; never deleted here.
     McpHttpEndpoint &endpoint;
     /// OWN: deleted in the destructor.
     java::net::Socket *socket;

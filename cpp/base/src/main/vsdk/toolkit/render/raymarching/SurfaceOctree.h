@@ -43,7 +43,7 @@ class SurfaceOctree {
     static const int EXTRA_LEVELS = 3;
 
     java::ArrayList<Node> nodes; // The last one is the root
-    int leaves;
+    int numberOfLeaves;
 
     static bool isEmpty(const LipschitzField& field, const IntervalField* intervalsRef, const Vector3Dd& minimum,
         const Vector3Dd& maximum);
@@ -64,6 +64,8 @@ class SurfaceOctree {
         };
         static const int CAPACITY = 8 * (MAXIMUM_INITIAL_LEVELS + EXTRA_LEVELS + 1);
 
+        /// BORROW: octree that is traversed; valid during the call that makes this object; never
+        /// deleted here.
         const SurfaceOctree& octree;
         Vector3Dd origin;
         Vector3Dd direction;
@@ -90,7 +92,7 @@ class SurfaceOctree {
     SurfaceOctree(const LipschitzField& field, const Vector3Dd& minimum, const Vector3Dd& maximum,
         int initialLevels, const IntervalField* intervalsRef = nullptr);
 
-    int getNumberOfLeaves() const { return leaves; }
+    int getNumberOfLeaves() const { return numberOfLeaves; }
 };
 
 #endif

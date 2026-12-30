@@ -18,6 +18,7 @@ and the periods are the ones of the mixer, whatever `open` asks for.
 class VirtualSoundDevice : public SoundDevice, public SoundSource
 {
   private:
+    /// BORROW: mixer of the caller; must outlive this object; never deleted here.
     SoundMixer &mixer;
     /// The source, not owned, or null when the device is closed
     /// BORROW: source of the caller; must live until `close`; null when closed; never deleted here.

@@ -26,8 +26,8 @@ class RefinementCandidate {
   private:
     int receiver;
     int source;
-    int first; // Row of the link, or first child
-    int count; // Number of children
+    int resultRow; // Of the new link if accepted, of the first child if subdivided
+    int numberOfChildren;
     short nodesTooClose; // Pairs of cubature nodes too close to interact
     char outcome;
     char subdivision; // InteractionEvaluationCode of the subdivided candidate
@@ -40,7 +40,7 @@ class RefinementCandidate {
     inline void start(int inReceiver, int inSource, bool inUnoccluded);
     inline void accept(int linkRow);
     /** The children are given later, with setFirstChild */
-    inline void subdivide(InteractionEvaluationCode code, int numberOfChildren);
+    inline void subdivide(InteractionEvaluationCode code, int inNumberOfChildren);
     inline void setFirstChild(int candidate);
     inline void setNodesTooClose(int pairs);
 
@@ -49,8 +49,8 @@ class RefinementCandidate {
     inline bool isUnoccluded() const;
     inline Outcome getOutcome() const;
     inline InteractionEvaluationCode getSubdivision() const;
-    inline int getLinkRow() const;
-    inline int getFirstChild() const;
+    /** @return the row of the new link if it was accepted, or of its first child if it was subdivided */
+    inline int getResultRow() const;
     inline int getNumberOfChildren() const;
     inline int getNodesTooClose() const;
 };
@@ -60,8 +60,8 @@ inline void
 RefinementCandidate::start(const int inReceiver, const int inSource, const bool inUnoccluded) {
     receiver = inReceiver;
     source = inSource;
-    first = 0;
-    count = 0;
+    resultRow = 0;
+    numberOfChildren = 0;
     nodesTooClose = 0;
     outcome = static_cast<char>(REJECTED);
     subdivision = 0;
@@ -71,19 +71,19 @@ RefinementCandidate::start(const int inReceiver, const int inSource, const bool 
 inline void
 RefinementCandidate::accept(const int linkRow) {
     outcome = static_cast<char>(ACCEPTED);
-    first = linkRow;
+    resultRow = linkRow;
 }
 
 inline void
-RefinementCandidate::subdivide(const InteractionEvaluationCode code, const int numberOfChildren) {
+RefinementCandidate::subdivide(const InteractionEvaluationCode code, const int inNumberOfChildren) {
     outcome = static_cast<char>(SUBDIVIDED);
     subdivision = static_cast<char>(code);
-    count = numberOfChildren;
+    numberOfChildren = inNumberOfChildren;
 }
 
 inline void
 RefinementCandidate::setFirstChild(const int candidate) {
-    first = candidate;
+    resultRow = candidate;
 }
 
 inline void
@@ -117,18 +117,13 @@ RefinementCandidate::getSubdivision() const {
 }
 
 inline int
-RefinementCandidate::getLinkRow() const {
-    return first;
-}
-
-inline int
-RefinementCandidate::getFirstChild() const {
-    return first;
+RefinementCandidate::getResultRow() const {
+    return resultRow;
 }
 
 inline int
 RefinementCandidate::getNumberOfChildren() const {
-    return count;
+    return numberOfChildren;
 }
 
 inline int

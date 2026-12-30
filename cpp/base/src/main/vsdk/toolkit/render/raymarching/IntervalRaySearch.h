@@ -22,6 +22,8 @@ needed.
 */
 class IntervalRaySearch final : public RayRootSearch {
   private:
+    /// BORROW: field of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const IntervalField& intervals;
 
   protected:

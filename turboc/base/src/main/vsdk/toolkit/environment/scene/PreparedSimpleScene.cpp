@@ -87,7 +87,9 @@ Nearest body: of several at the same distance, the first one of the scene
 */
 class _ClosestBodyTest : public PrimitiveRangeRayTest {
   private:
+    /// BORROW: prepared scene of the caller; valid during the query; never deleted here.
     const PreparedSimpleScene& scene;
+    /// BORROW: ray of the caller; valid during the query; never deleted here.
     const Ray& ray;
     /// BORROW: hit record of the caller; valid during the query; never deleted here.
     RayHit* candidateHitRef;
@@ -144,7 +146,9 @@ of the other ones
 */
 class _OpaqueBodyTest : public PrimitiveRangeRayTest {
   private:
+    /// BORROW: prepared scene of the caller; valid during the query; never deleted here.
     const PreparedSimpleScene& scene;
+    /// BORROW: ray of the caller; valid during the query; never deleted here.
     const Ray& ray;
     /// BORROW: hit record of the caller; valid during the query; never deleted here.
     RayHit* candidateHitRef;

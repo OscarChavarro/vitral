@@ -21,6 +21,7 @@ C++ port of Java's `vsdk.toolkit.media.sound.VirtualSoundDevice`.
 class VirtualSoundDevice : public SoundDevice, public SoundSource
 {
   private:
+    /// BORROW: mixer of the caller; must outlive this object; never deleted here.
     SoundMixer &mixer;
     /// The source, not owned, or NULL when the device is closed
     /// BORROW: source of the caller; must live until `close`; null when closed; never deleted here.

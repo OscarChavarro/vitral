@@ -9,6 +9,7 @@ class CsgExpression;
 // Borrowed child expression and an independently editable child-to-parent placement.
 class CsgPlacedExpression : public CsgOperandView {
 private:
+    /// BORROW: expression of the caller; must outlive this one; never deleted here.
     const CsgExpression& child;
     AffinePlacement placement;
     long long modificationVersion;

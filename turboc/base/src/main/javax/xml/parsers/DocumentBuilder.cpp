@@ -13,6 +13,7 @@
 
 class XmlTextParser {
 private:
+/// BORROW: text of the caller; valid during the parse; never deleted here.
 const String& text;
 int position;
 int length;

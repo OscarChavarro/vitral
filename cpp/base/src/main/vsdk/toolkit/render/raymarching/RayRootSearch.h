@@ -40,6 +40,8 @@ class RayRootSearch {
         UNKNOWN
     };
 
+    /// BORROW: field of the caller; valid during the call that makes this object; never deleted
+    /// here.
     const LipschitzField& field;
     Vector3Dd origin;
     Vector3Dd direction;

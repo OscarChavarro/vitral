@@ -31,6 +31,7 @@ owned.
 class InstrumentViewController : public Controller
 {
   private:
+    /// BORROW: view of the caller; must outlive this object; never deleted here.
     InstrumentView &view;
     /// BORROW: engine of the caller, may be null; must outlive this controller; never deleted here.
     MidiLiveEngine *engineRef;

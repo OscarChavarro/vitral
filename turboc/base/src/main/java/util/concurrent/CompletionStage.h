@@ -188,6 +188,8 @@ The action of `CompletionStage.thenAccept` (internal to it).
 template <class T>
 class _AcceptAction : public _CompletionAction<T> {
   private:
+    /// SHARED: state of the stage that `thenAccept` gives; deleted with its last
+    /// `SharedPointer`.
     SharedPointer<_CompletionState<void *> > next;
     /// BORROW: function of the caller; must outlive this object; never deleted here.
     Consumer<T> *consumerRef;

@@ -63,6 +63,7 @@ side where it goes, inside or outside, and that crossing is not a hit.
 */
 class RaymarchingIntersector final : public SceneIntersector {
   private:
+    /// BORROW: prepared scene of the caller; must outlive this object; never deleted here.
     const PreparedSimpleScene& scene;
     RaymarchingConfiguration configuration;
     /// BORROW: given to the constructor, whose caller keeps it alive; null without pruning.

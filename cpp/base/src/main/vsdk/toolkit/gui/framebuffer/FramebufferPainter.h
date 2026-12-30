@@ -25,7 +25,9 @@ public:
     void toggle(int x, int y, int size, bool checked);
 
 private:
+    /// BORROW: surface of the caller; must outlive this object; never deleted here.
     Framebuffer &surface;
+    /// BORROW: theme of the caller; must outlive this object; never deleted here.
     const FramebufferTheme &theme;
 
     /// BORROW: `textRef`: valid during the call; never deleted here.

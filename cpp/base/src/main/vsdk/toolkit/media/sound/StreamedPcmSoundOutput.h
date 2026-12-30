@@ -31,7 +31,9 @@ class StreamedPcmSoundOutput : public PcmSoundOutput, public SoundSource
     static constexpr int PERIODS_OF_SILENCE = 5;
 
   private:
+    /// BORROW: sound of the caller; must outlive this object; never deleted here.
     const PcmSound &sound;
+    /// BORROW: sound device of the caller; must outlive this object; never deleted here.
     SoundDevice &device;
     bool started;
     /// Where it started, in frames of the sound

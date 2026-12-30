@@ -68,6 +68,7 @@ class _EncroachedSubsegmentsLevelBaseWithClusters :
   typedef typename _SubsegmentClusters<Tr>::Cluster Cluster;
 
   /* --- private data --- */
+  /// BORROW: table of clusters of the caller; must outlive this object; never deleted here.
   _SubsegmentClusters<Tr>& clusters;
 
   bool startVertexHasACluster, endVertexHasACluster;

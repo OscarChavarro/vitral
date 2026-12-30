@@ -31,6 +31,7 @@ class FmInstrumentView : public InstrumentView
     static const double RELEASED_SECONDS;
 
   private:
+    /// BORROW: instrument bank of the caller; must outlive this object; never deleted here.
     const FmInstrumentBank &bank;
     int tab;
     FmInstrumentPart selected;
