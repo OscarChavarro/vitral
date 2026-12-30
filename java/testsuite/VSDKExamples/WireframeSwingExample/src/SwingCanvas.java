@@ -32,8 +32,8 @@ import vsdk.toolkit.render.hiddenLine.WireframeRenderer;           // Processing
 import vsdk.toolkit.render.raster.Rasterizer2D;
 import vsdk.toolkit.render.raytracing.SimpleRaytracer;
 import vsdk.toolkit.gui.AwtSystem;                      // Controller elements
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.feedback.ProgressMonitorConsole;
 import vsdk.toolkit.environment.light.PointLight;

@@ -2,7 +2,7 @@ package gui;
 
 import model.SolidTextureModel;
 import vsdk.toolkit.gui.KeyEvent;
-import vsdk.toolkit.gui.CameraController;
+import vsdk.toolkit.gui.camera.CameraController;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.gizmo.RayGizmoInteractionTechniques;
 

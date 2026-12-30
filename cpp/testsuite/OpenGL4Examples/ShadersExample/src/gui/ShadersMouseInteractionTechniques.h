@@ -1,7 +1,7 @@
 #ifndef __SHADERS_MOUSE_INTERACTION_TECHNIQUES__
 #define __SHADERS_MOUSE_INTERACTION_TECHNIQUES__
 
-#include "vsdk/toolkit/gui/CameraControllerAquynza.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 class ShadersModel;
 

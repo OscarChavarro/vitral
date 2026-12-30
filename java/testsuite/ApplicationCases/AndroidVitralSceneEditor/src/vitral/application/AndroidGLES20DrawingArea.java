@@ -40,7 +40,7 @@ import vsdk.toolkit.environment.geometry.Sphere;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.gui.AndroidSystem;
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.MouseEvent;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence;
 import vsdk.toolkit.io.image.ImagePersistence;

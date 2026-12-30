@@ -3,7 +3,7 @@ import { WebSystem, type WebKeyEvent } from '@vitral/webgl';
 import { toVitralKeyEvent } from './web-key-event-conversion';
 
 /**
- * Feeds browser events to a `vsdk.toolkit.gui.CameraController`, as the Java
+ * Feeds browser events to a `vsdk.toolkit.gui.camera.CameraController`, as the Java
  * examples under `java/testsuite/Jogl4Examples` do through
  * `AwtSystem.awt2vsdkEvent`.
  *

@@ -10,8 +10,8 @@ import com.jogamp.opengl.awt.GLJPanel;
 import com.jogamp.opengl.util.Animator;
 
 import vsdk.toolkit.gui.AwtSystem; // Controller elements
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.AwtSystem;
 

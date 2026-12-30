@@ -30,7 +30,7 @@ import render.Jogl4DebuggerRenderer;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.gui.AwtSystem;
-import vsdk.toolkit.gui.CameraControllerOrbiter;
+import vsdk.toolkit.gui.camera.CameraControllerOrbiter;
 import vsdk.toolkit.gui.KeyEvent;
 import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.io.geometry.stl.StlWriter;

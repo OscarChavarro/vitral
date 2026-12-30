@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/light/Light.h"
-#include "vsdk/toolkit/gui/CameraControllerAquynza.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 class ShadersModel {
 public:

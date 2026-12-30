@@ -4,7 +4,7 @@ import { WebKeyEventConversion } from "./WebKeyEventConversion.js";
 
 /**
 Feeds the browser events of a viewer's canvas to a
-`vsdk.toolkit.gui.CameraController`, as Java programs do through
+`vsdk.toolkit.gui.camera.CameraController`, as Java programs do through
 `AwtSystem.awt2vsdkEvent`. The DOM has no separate drag event, so a pointer
 move with a button held goes to `processMouseDraggedEvent` and any other
 move to `processMouseMovedEvent`, the split AWT makes. Each handler answers

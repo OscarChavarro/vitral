@@ -27,8 +27,8 @@ import com.jogamp.opengl.GLEventListener;
 
 // VitralSDK classes
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl2Renderer;

@@ -15,8 +15,8 @@ import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.RendererConfigurationController;
 
 public class TangibleInterfaceGizmosModel

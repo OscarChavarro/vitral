@@ -30,8 +30,8 @@ import com.jogamp.opengl.awt.GLCanvas;
 
 // VSDK classes
 import vsdk.toolkit.io.geometry.EnvironmentPersistence;
-import vsdk.toolkit.gui.CameraController;
-import vsdk.toolkit.gui.CameraControllerOrbiter;
+import vsdk.toolkit.gui.camera.CameraController;
+import vsdk.toolkit.gui.camera.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.WindowSystemOptions;

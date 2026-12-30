@@ -7,7 +7,7 @@
 
 #include "java/io/File.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"

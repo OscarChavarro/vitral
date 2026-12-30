@@ -1,7 +1,7 @@
 import type { Camera } from "../../environment/camera/Camera.js";
 import type { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
-import type { CameraController } from "../CameraController.js";
-import { CameraControllerAquynza } from "../CameraControllerAquynza.js";
+import type { CameraController } from "../camera/CameraController.js";
+import { CameraControllerAquynza } from "../camera/CameraControllerAquynza.js";
 import type { KeyEvent } from "../KeyEvent.js";
 import type { MouseEvent } from "../MouseEvent.js";
 import { RendererConfigurationController } from "../RendererConfigurationController.js";

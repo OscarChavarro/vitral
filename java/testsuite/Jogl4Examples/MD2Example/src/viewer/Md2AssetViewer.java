@@ -27,7 +27,7 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.gui.AwtSystem;
-import vsdk.toolkit.gui.CameraControllerOrbiter;
+import vsdk.toolkit.gui.camera.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.gui.controllers.GuiViewerCommandQueue;
 import vsdk.toolkit.gui.controllers.GuiViewerController;

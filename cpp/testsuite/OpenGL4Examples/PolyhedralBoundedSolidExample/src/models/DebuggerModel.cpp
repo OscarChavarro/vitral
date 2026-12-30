@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
-#include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 
 DebuggerModel::DebuggerModel()

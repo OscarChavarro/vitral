@@ -8,10 +8,10 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 
 | Tag | Attributes | Future expression |
 |---|---|---|
-| `OWN` | 372 | value or `Box` |
-| `ARENA` | 189 | typed index |
+| `OWN` | 378 | value or `Box` |
+| `ARENA` | 190 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 457 | `&` / `&mut` |
+| `BORROW` | 464 | `&` / `&mut` |
 | `SCRATCH` | 0 | workspace value |
 
 ## jackson/databind
@@ -1254,6 +1254,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `data` | OWN | value or `Box` | deleted in `VoxelVolume::init`, `VoxelVolume::~VoxelVolume`. |
+| `distanceField` | OWN | value or `Box` | deleted in `VoxelVolume::discardDistanceField`; null until `prepareSignedDistance`, and after a change of the voxels. |
 | `arrayAllocatorRef` | BORROW | `&` / `&mut` | allocator of the caller or the shared `HeapArrayAllocator`; must outlive this object; never deleted here. |
 
 ## vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid
@@ -1273,6 +1274,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `queryPlaneCache` | OWN | value or `Box` | deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`. |
 | `queryFaceAabb` | OWN | value or `Box` | deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`. |
 | `queryNumericContext` | OWN | value or `Box` | deleted in `PolyhedralBoundedSolid::clearVisibilityQueryCache`. |
+| `distanceField` | OWN | value or `Box` | deleted in the destructor and when `prepareSignedDistance` replaces it; null until then. |
 
 ### `PolyhedralBoundedSolidFaceGeometry` (PolyhedralBoundedSolidFaceGeometry.h)
 
@@ -1445,6 +1447,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `nodes` | OWN | list of value or `Box` | elements deleted in `CsgBody::~CsgBody`. |
 | `operands` | OWN | list of value or `Box` | elements deleted in `CsgBody::~CsgBody`. |
 | `leaves` | OWN | list of value or `Box` | elements deleted in `CsgBody::~CsgBody`. |
+| `regionGrid` | OWN | value or `Box` | deleted in `CsgBody::discardRegionGrid`; null without regions, and until `prepareSignedDistance`. |
 
 ### `CsgPointWitness` (CsgPointWitness.h)
 
@@ -1476,6 +1479,12 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `path` | BORROW | list of `&` / `&mut` | expressions being visited by the current query; valid during that query; never deleted here. |
 
+### `CsgRegionGrid` (CsgRegionGrid.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `leaves` | ARENA | list of typed index | leaves of the expression, in the tables of `CsgBody`. |
+
 ### `CsgTree` (CsgTree.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
@@ -1491,6 +1500,32 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `path` | BORROW | list of `&` / `&mut` | expressions being visited; valid during `capture`; never deleted here. |
 
 ## vsdk/toolkit/gui
+
+### `HudIcon` (HudIcon.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `image` | OWN | value or `Box` | deleted in `HudIcon::setImage`, `HudIcon::~HudIcon`. |
+
+### `RendererConfigurationController` (RendererConfigurationController.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `qualitySelectionRef` | BORROW | `&` / `&mut` | configuration of the caller, may be null; must outlive this controller; never deleted here. |
+
+### `TextVisualConfiguration` (TextVisualConfiguration.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `characterSprites` | BORROW | list of `&` / `&mut` | images of whoever puts them in the map, who deletes them; never deleted here. |
+
+### `ViewportWindowSetManager` (ViewportWindowSetManager.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `views` | OWN | list of value or `Box` | elements deleted in `ViewportWindowSetManager::~ViewportWindowSetManager`. |
+
+## vsdk/toolkit/gui/camera
 
 ### `CameraControllerAquynza` (CameraControllerAquynza.h)
 
@@ -1524,29 +1559,11 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `walkerRef` | BORROW | `&` / `&mut` | walker of the caller; must outlive this controller; never deleted here. |
 | `commandSourceRef` | BORROW | `&` / `&mut` | command source of the caller, null for the keys and the mouse; must outlive its use here; never deleted here. |
 
-### `HudIcon` (HudIcon.h)
+### `CameraNvidiaOrbitController` (CameraNvidiaOrbitController.h)
 
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
-| `image` | OWN | value or `Box` | deleted in `HudIcon::setImage`, `HudIcon::~HudIcon`. |
-
-### `RendererConfigurationController` (RendererConfigurationController.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `qualitySelectionRef` | BORROW | `&` / `&mut` | configuration of the caller, may be null; must outlive this controller; never deleted here. |
-
-### `TextVisualConfiguration` (TextVisualConfiguration.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `characterSprites` | BORROW | list of `&` / `&mut` | images of whoever puts them in the map, who deletes them; never deleted here. |
-
-### `ViewportWindowSetManager` (ViewportWindowSetManager.h)
-
-| Attribute | Tag | Future expression | Owner and validity |
-|---|---|---|---|
-| `views` | OWN | list of value or `Box` | elements deleted in `ViewportWindowSetManager::~ViewportWindowSetManager`. |
+| `cameraRef` | BORROW | `&` / `&mut` | controlled camera, of the caller; must outlive this controller; never deleted here. |
 
 ## vsdk/toolkit/gui/controllers
 
@@ -3510,6 +3527,26 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `samples` | OWN | value or `Box` | deleted in `PolygonVisibilityBuffer::~PolygonVisibilityBuffer<Sample>`. |
 
+## vsdk/toolkit/render/raymarching
+
+### `RaymarchingIntersector` (RaymarchingIntersector.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `octreesRef` | BORROW | `&` / `&mut` | given to the constructor, whose caller keeps it alive; null without pruning. |
+
+### `RaymarchingIntersectorFactory` (RaymarchingIntersectorFactory.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `octrees` | OWN | value or `Box` | deleted in `RaymarchingIntersectorFactory::~RaymarchingIntersectorFactory`; null when the method does not use it. |
+
+### `SurfaceOctreeSet` (SurfaceOctreeSet.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `octrees` | OWN | list of value or `Box` | elements deleted in `SurfaceOctreeSet::~SurfaceOctreeSet`; some are null. |
+
 ## vsdk/toolkit/render/raytracing
 
 ### `ParallelRaytracerConsumerThreadData` (ParallelRaytracer.cpp)
@@ -3530,6 +3567,8 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | `sceneSnapshotRef` | BORROW | `&` / `&mut` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
 | `progressReporterRef` | BORROW | `&` / `&mut` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
 | `rayStatisticsRef` | BORROW | `&` / `&mut` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
+| `marchingStatisticsRef` | BORROW | `&` / `&mut` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
+| `settingsRef` | BORROW | `&` / `&mut` | raytracer of the parallel call, which waits for its workers; never deleted here. |
 
 ### `ParallelRaytracer` (ParallelRaytracer.h)
 
@@ -3537,6 +3576,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 |---|---|---|---|
 | `executorService` | OWN | value or `Box` | deleted in `ParallelRaytracer::dispose`. |
 | `depthBuffer` | OWN | value or `Box` | deleted in `ParallelRaytracer::execute`, `ParallelRaytracer::setDepthBufferMode`, `ParallelRaytracer::~ParallelRaytracer`. |
+| `intersectorFactoryRef` | BORROW | `&` / `&mut` | given to `setIntersectorFactory`, whose caller keeps it alive while it is set; never deleted here. |
 
 ### `RasterTileArea` (RasterTileArea.h)
 
@@ -3555,6 +3595,7 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `scene` | OWN | value or `Box` | tables built by the call, or null; deleted in the destructor. |
+| `intersector` | OWN | value or `Box` | intersector of the call; deleted in the destructor. |
 | `shader` | OWN | value or `Box` | shader of the render context; deleted in the destructor. |
 
 ### `SimpleRaytracer.RenderPass` (SimpleRaytracer.h)
@@ -3562,8 +3603,15 @@ owner. When the attribute is a list, the tag speaks of its elements. A class tha
 | Attribute | Tag | Future expression | Owner and validity |
 |---|---|---|---|
 | `sceneRef` | BORROW | `&` / `&mut` | tables of the snapshot or of the `execute` call; valid during the pass; never deleted here. |
+| `intersectorRef` | BORROW | `&` / `&mut` | of the `execute` call; valid during the pass; never deleted here. |
 | `lightsRef` | BORROW | list of `&` / `&mut` | of the scene snapshot; valid during the pass; never deleted here. |
 | `backgroundRef` | BORROW | `&` / `&mut` | of the scene snapshot; valid during the pass; never deleted here. |
+
+### `SimpleRaytracer` (SimpleRaytracer.h)
+
+| Attribute | Tag | Future expression | Owner and validity |
+|---|---|---|---|
+| `intersectorFactoryRef` | BORROW | `&` / `&mut` | factory given to the constructor, which must outlive this object, or null; never deleted here. |
 
 ## vsdk/toolkit/render/tektronix4014
 

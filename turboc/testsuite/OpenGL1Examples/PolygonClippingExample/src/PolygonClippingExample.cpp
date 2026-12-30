@@ -26,7 +26,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_VertexNode2D.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
-#include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"

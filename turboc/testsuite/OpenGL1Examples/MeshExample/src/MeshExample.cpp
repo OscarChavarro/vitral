@@ -13,7 +13,7 @@
 #include "java/io/File.h"
 #include "java/lang/Runnable.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
-#include "vsdk/toolkit/gui/CameraControllerOrbiter.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerOrbiter.h"
 #include "vsdk/toolkit/gui/GlutLabelImageProvider.h"
 #include "vsdk/toolkit/gui/GlutSystem.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"

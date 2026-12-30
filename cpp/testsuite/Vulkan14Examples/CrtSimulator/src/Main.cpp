@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/gui/CameraControllerAquynza.h"
+#include "vsdk/toolkit/gui/camera/CameraControllerAquynza.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"

@@ -414,10 +414,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerAquynza.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerOrbiter.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerBlender.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerAquynza.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerOrbiter.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerBlender.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerGoogleEarth.cpp
     src/main/vsdk/toolkit/render/TraceWorkspace.cpp
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
@@ -769,7 +769,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/PresentationElement.cpp
     src/main/vsdk/toolkit/environment/background/Background.cpp
     src/main/vsdk/toolkit/media/MediaEntity.cpp
-    src/main/vsdk/toolkit/gui/CameraController.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraController.cpp
     src/main/vsdk/toolkit/gui/CommandListener.cpp
     src/main/vsdk/toolkit/gui/Controller.cpp
     src/main/vsdk/toolkit/gui/controllers/GuiViewerController.cpp
@@ -962,7 +962,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationPart.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomWadPersistence.cpp

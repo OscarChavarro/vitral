@@ -1,7 +1,7 @@
 package gui;
 
 import vsdk.toolkit.gui.MouseEvent;
-import vsdk.toolkit.gui.CameraController;
+import vsdk.toolkit.gui.camera.CameraController;
 
 public class MeshMouseInteractionTechniques {
     private final CameraController cameraController;

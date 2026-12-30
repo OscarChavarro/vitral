@@ -925,10 +925,10 @@ export { GusPatchElementPath } from "./vsdk/toolkit/gui/viewer/gus/GusPatchEleme
 export { DoomViewerElementPath } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerElementPath.js";
 export { DoomViewerPaletteSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerPaletteSelection.js";
 export { DoomViewerTextureSelection } from "./vsdk/toolkit/gui/viewer/doom/DoomViewerTextureSelection.js";
-export { CameraController } from "./vsdk/toolkit/gui/CameraController.js";
-export { CameraControllerAquynza } from "./vsdk/toolkit/gui/CameraControllerAquynza.js";
-export { CameraControllerOrbiter } from "./vsdk/toolkit/gui/CameraControllerOrbiter.js";
-export { CameraControllerGoogleEarth } from "./vsdk/toolkit/gui/CameraControllerGoogleEarth.js";
+export { CameraController } from "./vsdk/toolkit/gui/camera/CameraController.js";
+export { CameraControllerAquynza } from "./vsdk/toolkit/gui/camera/CameraControllerAquynza.js";
+export { CameraControllerOrbiter } from "./vsdk/toolkit/gui/camera/CameraControllerOrbiter.js";
+export { CameraControllerGoogleEarth } from "./vsdk/toolkit/gui/camera/CameraControllerGoogleEarth.js";
 export { TextVisualConfiguration } from "./vsdk/toolkit/gui/TextVisualConfiguration.js";
 export { HudIcon, type HudIconImageImporter } from "./vsdk/toolkit/gui/HudIcon.js";
 export { MediaPlayerBar } from "./vsdk/toolkit/gui/media/MediaPlayerBar.js";
@@ -963,7 +963,7 @@ export { VisualDoubleVariable } from "./vsdk/toolkit/gui/visualAnalytics/VisualD
 export { VisualVariableSet } from "./vsdk/toolkit/gui/visualAnalytics/VisualVariableSet.js";
 export { PercentageWheelWidget } from "./vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidget.js";
 export { PercentageWheelWidgetController } from "./vsdk/toolkit/gui/visualAnalytics/PercentageWheelWidgetController.js";
-export { CameraControllerBlender } from "./vsdk/toolkit/gui/CameraControllerBlender.js";
+export { CameraControllerBlender } from "./vsdk/toolkit/gui/camera/CameraControllerBlender.js";
 export { RendererConfigurationController } from "./vsdk/toolkit/gui/RendererConfigurationController.js";
 export { Widget } from "./vsdk/toolkit/gui/widget/Widget.js";
 export { WidgetElement } from "./vsdk/toolkit/gui/widget/WidgetElement.js";
@@ -1079,7 +1079,7 @@ export { DoomMapSurfaces } from "./vsdk/toolkit/environment/scene/doom/DoomMapSu
 export { DoomSurface } from "./vsdk/toolkit/environment/scene/doom/DoomSurface.js";
 export { _DoomMapSurfacesColumnRuns } from "./vsdk/toolkit/environment/scene/doom/_DoomMapSurfacesColumnRuns.js";
 export { _DoomMapSurfacesSegFrame } from "./vsdk/toolkit/environment/scene/doom/_DoomMapSurfacesSegFrame.js";
-export { CameraControllerWalker } from "./vsdk/toolkit/gui/CameraControllerWalker.js";
+export { CameraControllerWalker } from "./vsdk/toolkit/gui/camera/CameraControllerWalker.js";
 export { DoomMapPersistence } from "./vsdk/toolkit/io/geometry/doom/DoomMapPersistence.js";
 export { DoomDemoPersistence } from "./vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.js";
 export { DoomWadPersistence } from "./vsdk/toolkit/io/geometry/doom/DoomWadPersistence.js";

@@ -1,7 +1,7 @@
 #include "gui/DebuggerMouseInteractionTechniques.h"
 
 #include "java/lang/System.h"
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "models/DebuggerModel.h"
 
 /**

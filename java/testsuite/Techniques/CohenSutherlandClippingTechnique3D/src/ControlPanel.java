@@ -29,7 +29,7 @@ import java.awt.event.AdjustmentEvent;
 import java.awt.event.AdjustmentListener;
 
 // Vitral classes
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 
 public class ControlPanel extends JPanel implements AdjustmentListener, ActionListener
 {

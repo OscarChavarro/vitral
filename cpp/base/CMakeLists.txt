@@ -537,11 +537,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidNodesToString.cpp
-    src/main/vsdk/toolkit/gui/CameraController.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerAquynza.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerOrbiter.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerBlender.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerGoogleEarth.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraController.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerAquynza.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerOrbiter.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerBlender.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerGoogleEarth.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraNvidiaOrbitController.cpp
     src/main/vsdk/toolkit/gui/controllers/GuiViewerController.cpp
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommand.cpp
     src/main/vsdk/toolkit/gui/controllers/GuiViewerCommandQueue.cpp
@@ -1073,7 +1074,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.cpp
     src/main/vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.cpp
-    src/main/vsdk/toolkit/gui/CameraControllerWalker.cpp
+    src/main/vsdk/toolkit/gui/camera/CameraControllerWalker.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomDemoPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomMapPersistence.cpp
     src/main/vsdk/toolkit/io/geometry/doom/DoomWadPersistence.cpp
@@ -1695,11 +1696,11 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/csg/CsgTreeTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CsgVersionStampTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/UncertifiedTestBody.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerAquynzaTest.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerBlenderTest.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerGoogleEarthTest.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerInteractionTest.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerOrbiterTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerAquynzaTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerBlenderTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerGoogleEarthTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerInteractionTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerOrbiterTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest.cpp
     src/test/vsdk/toolkit/gui/controllers/GuiViewerCommandTest.cpp
@@ -2029,7 +2030,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest.cpp
     src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
     src/test/vsdk/toolkit/gui/viewer/doom/DoomMapWallPickerTest.cpp
-    src/test/vsdk/toolkit/gui/CameraControllerWalkerTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraControllerWalkerTest.cpp
+    src/test/vsdk/toolkit/gui/camera/CameraNvidiaOrbitControllerTest.cpp
     src/test/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleLongFormatTest.cpp
     src/test/vsdk/toolkit/gui/feedback/ProgressMonitorConsoleTest.cpp
     src/test/vsdk/toolkit/gui/feedback/ProgressMonitorInRamTest.cpp

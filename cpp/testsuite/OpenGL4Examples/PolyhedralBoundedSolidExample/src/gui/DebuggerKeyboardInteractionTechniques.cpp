@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidVertex.h"
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "models/DebuggerModel.h"
 

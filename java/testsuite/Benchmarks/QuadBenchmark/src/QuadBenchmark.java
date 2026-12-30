@@ -33,8 +33,8 @@ import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;  // View elements
 import vsdk.toolkit.render.jogl.Jogl2Renderer;
 import vsdk.toolkit.render.jogl.Jogl2SimpleBodyRenderer;
-import vsdk.toolkit.gui.CameraController;            // Controller elements
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;            // Controller elements
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
         import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.processing.StopWatch;

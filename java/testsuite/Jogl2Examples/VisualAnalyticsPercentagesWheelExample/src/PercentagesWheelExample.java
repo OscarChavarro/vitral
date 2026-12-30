@@ -34,8 +34,8 @@ import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.camera.Camera;              // Model elements
 import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;  // View elements
 import vsdk.toolkit.render.jogl.Jogl2Renderer;
-import vsdk.toolkit.gui.CameraController;            // Controller elements
-import vsdk.toolkit.gui.CameraControllerAquynza;
+import vsdk.toolkit.gui.camera.CameraController;            // Controller elements
+import vsdk.toolkit.gui.camera.CameraControllerAquynza;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.MouseEvent;
 import vsdk.toolkit.gui.visualAnalytics.PercentageWheelWidget;

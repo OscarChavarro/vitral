@@ -2,7 +2,7 @@
 
 #include "gui/WindowInteraction.h"
 #include "simulation/CrtSimulation.h"
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/render/vulkan14/crt/VulkanCrtRenderer.h"
 

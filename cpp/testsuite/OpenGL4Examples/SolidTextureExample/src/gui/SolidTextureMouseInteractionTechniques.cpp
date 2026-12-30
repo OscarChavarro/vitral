@@ -1,6 +1,6 @@
 #include <cstdio>
 
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "vsdk/toolkit/gui/MouseEvent.h"
 #include "gui/SolidTextureMouseInteractionTechniques.h"
 

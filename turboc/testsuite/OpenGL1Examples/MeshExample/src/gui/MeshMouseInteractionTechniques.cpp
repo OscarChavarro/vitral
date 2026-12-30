@@ -1,7 +1,7 @@
 #include <stdio.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "gui/MeshMouseInteractionTechniques.h"
 
 MeshMouseInteractionTechniques::MeshMouseInteractionTechniques(CameraController* cameraController)

@@ -286,11 +286,11 @@ TESTS = \
     vsdk/toolkit/gui/dialog/components/DialogTreeRowsTest \
     vsdk/toolkit/gui/dialog/runtime/DialogFormLayoutTest \
     vsdk/toolkit/gui/gizmo/CameraControlGizmoTest \
-    vsdk/toolkit/gui/CameraControllerAquynzaTest \
-    vsdk/toolkit/gui/CameraControllerBlenderTest \
-    vsdk/toolkit/gui/CameraControllerGoogleEarthTest \
-    vsdk/toolkit/gui/CameraControllerInteractionTest \
-    vsdk/toolkit/gui/CameraControllerOrbiterTest \
+    vsdk/toolkit/gui/camera/CameraControllerAquynzaTest \
+    vsdk/toolkit/gui/camera/CameraControllerBlenderTest \
+    vsdk/toolkit/gui/camera/CameraControllerGoogleEarthTest \
+    vsdk/toolkit/gui/camera/CameraControllerInteractionTest \
+    vsdk/toolkit/gui/camera/CameraControllerOrbiterTest \
     vsdk/toolkit/gui/KeyEventTest \
     vsdk/toolkit/gui/controllers/GuiViewerCommandFilePollerTest \
     vsdk/toolkit/gui/controllers/GuiViewerCommandQueueTest \
@@ -413,7 +413,7 @@ TESTS = \
     vsdk/toolkit/render/raster/VgaTextScreenDumpTest \
     vsdk/toolkit/render/Md2FrameBuilderTest \
     vsdk/toolkit/fixtures/SimpleCorridorSampleTest \
-    vsdk/toolkit/gui/CameraControllerWalkerTest \
+    vsdk/toolkit/gui/camera/CameraControllerWalkerTest \
     vsdk/toolkit/io/geometry/doom/DoomDemoPersistenceTest \
     vsdk/toolkit/io/geometry/doom/DoomMapPersistenceTest \
     vsdk/toolkit/io/geometry/doom/DoomWadPersistenceTest \

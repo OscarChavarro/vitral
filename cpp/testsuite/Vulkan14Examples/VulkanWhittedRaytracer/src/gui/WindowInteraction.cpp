@@ -3,7 +3,7 @@
 #include "gui/KeyboardInteraction.h"
 #include "gui/WindowInteraction.h"
 #include "render/orchestration/VulkanRenderer.h"
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 
 WindowInteraction::WindowInteraction()

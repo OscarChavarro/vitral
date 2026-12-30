@@ -32,7 +32,7 @@ The Java, C++ and Turbo C++ ports will be updated in later plans: the interface 
 
 - **Controllers** live in `base/src/main/vsdk/toolkit/gui/`:
   - `Controller` (abstract, extends `PresentationElement`);
-  - `CameraController*`;
+  - `CameraController*` (in `gui/camera/`);
   - `RendererConfigurationController`.
 
   There is no `gui/controllers/` folder yet in any port.

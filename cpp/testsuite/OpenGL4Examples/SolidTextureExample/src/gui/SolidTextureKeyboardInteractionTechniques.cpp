@@ -1,6 +1,6 @@
 #include <cstdio>
 
-#include "vsdk/toolkit/gui/CameraController.h"
+#include "vsdk/toolkit/gui/camera/CameraController.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 #include "vsdk/toolkit/gui/gizmo/RayGizmoInteractionTechniques.h"
