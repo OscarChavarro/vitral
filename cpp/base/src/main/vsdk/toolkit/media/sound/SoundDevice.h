@@ -2,6 +2,7 @@
 #define __VSDK_SOUND_DEVICE__
 
 class SoundSource;
+class SoundTimestamp;
 
 /**
 The sound card of a platform, open with a format of its own, which asks a
@@ -41,6 +42,20 @@ class SoundDevice
     virtual int getSampleRate() const = 0;
     virtual int getChannels() const = 0;
     virtual int getFramesPerPeriod() const = 0;
+
+    /**
+    When one of the last frames given to the device is heard, as well as the
+    platform knows it: the delay of what is after the card (a monitor, a
+    loudspeaker without wires) is not in it. False when the device is closed
+    or the platform does not tell; `timestamp` does not change then.
+    */
+    virtual bool getTimestamp(SoundTimestamp &timestamp) const;
+
+    /**
+    The times that the card was left without samples since it was opened: each
+    one moves in time what is heard after it. 0 when the platform does not tell.
+    */
+    virtual long long getUnderrunCount() const;
 };
 
 #endif

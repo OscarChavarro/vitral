@@ -4,6 +4,7 @@
 #include "java/lang/Thread.h"
 #include "vsdk/toolkit/media/sound/NativeSoundDevice.h"
 #include "vsdk/toolkit/media/sound/alsa/AlsaSoundDevice.h"
+#include "vsdk/toolkit/media/sound/alsa/AlsaStatus.h"
 
 AlsaSoundDevice::AlsaSoundDevice() : deviceName("default"), handle(nullptr)
 {
@@ -78,6 +79,7 @@ bool AlsaSoundDevice::setSoftwareParameters()
            snd_pcm_sw_params_set_avail_min(handle, parameters,
                                            static_cast<snd_pcm_uframes_t>(getFramesPerPeriod())) >= 0 &&
            snd_pcm_sw_params_set_start_threshold(handle, parameters, 1) >= 0 &&
+           AlsaStatus::enableTimestamps(handle, parameters) &&
            snd_pcm_sw_params(handle, parameters) >= 0;
 }
 
@@ -96,11 +98,31 @@ bool AlsaSoundDevice::writeToLine(const short *samples, int frames)
         {
             java::Thread::sleep(1);
         }
-        else if (snd_pcm_recover(handle, static_cast<int>(status), 1) < 0)
+        else
         {
-            return false;
+            if (status == -EPIPE)
+            {
+                countUnderrun();
+            }
+            if (snd_pcm_recover(handle, static_cast<int>(status), 1) < 0)
+            {
+                return false;
+            }
         }
     }
+    return true;
+}
+
+// The frames before the next one are the ones that wait in the buffer and in
+// the card
+bool AlsaSoundDevice::readLineTime(long long &nanoTime)
+{
+    AlsaStatus status;
+    if (!status.read(handle) || !status.isRunning())
+    {
+        return false;
+    }
+    nanoTime = status.getNanoTime() + status.getDelayFrames() * 1000000000LL / getSampleRate();
     return true;
 }
 

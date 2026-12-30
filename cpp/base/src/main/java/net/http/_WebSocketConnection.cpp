@@ -6,6 +6,7 @@
 #include "java/io/OutputStream.h"
 #include "java/net/Socket.h"
 #include "java/lang/StringBuilder.h"
+#include "java/util/ArrayList.txx"
 #include "java/net/http/_WebSocketConnection.h"
 
 namespace java {
@@ -232,8 +233,17 @@ bool _WebSocketConnection::sendMessage(bool isText, const unsigned char* bytesRe
     try {
         /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
         java::OutputStream* outputRef = socket->getOutputStream();
-        outputRef->write(header, 0, size);
-        outputRef->write(bytesRef, 0, length);
+        // In one write: the system would keep a second one until the server
+        // acknowledges the first, which may take 40 milliseconds
+        java::ArrayList<unsigned char> frame;
+        int i;
+        for ( i = 0; i < size; i++ ) {
+            frame.add(header[i]);
+        }
+        for ( i = 0; i < length; i++ ) {
+            frame.add(bytesRef[i]);
+        }
+        outputRef->write(&frame.get(0), 0, size + length);
         outputRef->flush();
         sent = true;
     }

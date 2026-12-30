@@ -52,6 +52,7 @@ and a command line program for the radiosity library, all over Vitral.
 | Feature | Java | C++ | Turbo C++ | TypeScript |
 |---|---|---|---|---|
 | Playback ([audio.md](audio.md)) | ✅ Java Sound | ✅ ALSA, Core Audio, OSS | — | ✅ Web Audio |
+| Recording, and playback at chosen times | — | ◐ ALSA only | — | — |
 | FM synthesis | ✅ | ✅ | ◐ computed, not played | ✅ |
 | Recorded instruments ([waveTables.md](waveTables.md)) | ✅ | ✅ | ◐ read, not played | ✅ |
 | MP3, Ogg Vorbis | — | ✅ | — | — |

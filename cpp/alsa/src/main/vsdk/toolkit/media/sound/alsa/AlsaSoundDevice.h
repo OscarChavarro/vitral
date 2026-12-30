@@ -9,7 +9,9 @@
 /**
 The sound card of Linux through ALSA (libasound). The device `default` is the
 one that the user configures: the sound server of the desktop (PulseAudio or
-PipeWire) when it runs, or else the card.
+PipeWire) when it runs, or else the card. `hw:CARD=<card>,DEV=<device>` is the card
+itself, without a server between them: the shortest delay and the best times,
+while no other program uses it.
 */
 class AlsaSoundDevice : public BlockingSoundDevice
 {
@@ -24,6 +26,7 @@ class AlsaSoundDevice : public BlockingSoundDevice
   protected:
     bool openLine(int nearSampleRate, int nearChannels, int nearFramesPerPeriod) override;
     bool writeToLine(const short *samples, int frames) override;
+    bool readLineTime(long long &nanoTime) override;
     void closeLine() override;
     bool waitsWhenFull() const override;
 

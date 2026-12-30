@@ -51,6 +51,7 @@ PcmSoundOutput             "play this sound from here to its end"
            ├── BlockingSoundDevice     the thread and the clock, for APIs whose write waits
            │      ├── JavaSoundDevice       java/awt
            │      ├── AlsaSoundDevice       cpp/alsa
+           │      ├── the output of LoopbackSoundSystem    C++: no card (section 3)
            │      └── OssSoundDevice        cpp/oss
            ├── CoreAudioSoundDevice    cpp/coreaudio (its API has its own thread)
            ├── WebAudioSoundDevice, PcmStreamSoundDevice, WebSilentSoundDevice...   @vitral/webgl
@@ -59,6 +60,7 @@ PcmSoundOutput             "play this sound from here to its end"
 SoundSource                who gives the samples to a SoundDevice
    ├── StreamedPcmSoundOutput          one PcmSound
    ├── AudioStreamSource               C++: one compressed sound, decoded while it is heard (section 5)
+   ├── ScheduledSoundMixer             C++: sounds at chosen times (section 3)
    ├── MidiSequencer                   a song, with its synthesizer ("Music", below)
    └── SoundMixer                      several of them at once (section 6)
 ```
@@ -322,12 +324,46 @@ sustain and a fade, and plays it.
 - OSS: played in the minimal kernel over QEMU. On Linux, which has no
   `/dev/dsp` today, it is only built, and tested without a card.
 
+### Recording, and times in nanoseconds (C++)
+
+```
+SoundSystem                 the outputs and inputs of an interface, by id; makes their devices
+   ├── AlsaSoundSystem             cpp/alsa
+   └── LoopbackSoundSystem         no hardware: the input hears the output after a known delay
+
+SoundCaptureDevice          gives a SoundSink what it records, with the time and the lost frames
+   └── BlockingSoundCaptureDevice  the thread
+          └── AlsaSoundCaptureDevice
+SoundRecorder               a SoundSink: keeps the last seconds; watches for a loud sound
+ScheduledSoundMixer         a SoundSource: each sound is heard at a time that the program chooses
+SoundClock                  frames of a card <-> nanoseconds of the computer
+ImpulseResponse             delays and gains; SoundConvolver: a sound through them
+SoundArrivalDetector        where a known sound arrives in a recording
+SoundResampler              band-limited change of rate, for the sounds that are measured
+```
+
+- All the times are of `java::System::nanoTime`, the monotonic clock of the system.
+  `SoundDevice::getTimestamp` and each call to `SoundSink::take` pair one with a
+  frame. `SoundClock` fits a line to them: it takes out their error and finds the
+  real rate of the card, which is never exactly the nominal one.
+- The devices tell what they know: the delay of the monitor or of the
+  loudspeaker, and the one of the air, are not in their times. They are measured
+  with a microphone (`testsuite/Tools/DistributedAudioAgent`).
+- A cut moves what is heard after it. `getUnderrunCount` and `getLostFrameCount` tell
+  the program. Without real-time priority a buffer of 2 periods of 256 frames is
+  cut when the computer is busy; to be heard at a chosen time does not need a
+  short buffer, so the periods should be longer (1024).
+- `hw:CARD=...,DEV=...` is the card itself, for measuring; `default` goes through the
+  sound server, whose delay varies more.
+
 ## 4. Adding a platform
 
 1. Make the module with its `CMakeLists.txt`, as `cpp/alsa`.
 2. Extend `BlockingSoundDevice` (`openLine`, `writeToLine`, `closeLine`, and
    `close()` in the destructor) when the API has a write that waits; implement
    `SoundDevice` when the API calls the program by itself.
+   For the programs that choose their devices, extend `SoundSystem`, and
+   `BlockingSoundCaptureDevice` or `SoundCaptureDevice` for the inputs.
 3. Define `NativeSoundDevice::create` and the alias `vitral_audio`.
 4. Register it in `cpp/CMakeLists.txt`: the platform, the list of modules that
    are exported to the projects built on Vitral, and the one of
@@ -504,6 +540,9 @@ Pending: Intel HDA, for the real machines of the last 20 years (another
 
 ## 8. Pending in Vitral
 
+- Core Audio and OSS have no `SoundSystem`, no input and no times
+  (`readLineTime`, `getTimestamp`); Java, Turbo C++ and TypeScript have none of the
+  classes of "Recording, and times in nanoseconds".
 - The renderers of the bar for `jogl4` and `jogl2`, and the player in the
   `DoomExample` of Java, over `JavaSoundDevice`. The bar is in the `base` of
   the four ports, and `@vitral/webgl`, `opengl4` and `opengl1` (C++ and

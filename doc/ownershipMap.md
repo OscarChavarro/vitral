@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 388 | value or `Box` |
+| `OWN` | 395 | value or `Box` |
 | `ARENA` | 195 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 585 | see the next table |
+| `BORROW` | 592 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -25,8 +25,8 @@ The script deduces it from the type and from the words of the comment, so it is 
 | Object that can change, during a call | 50 | `&mut T` |
 | Object that the threads of a parallel call change: only one could have `&mut` | 14 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
-| Object that is only read, kept longer than a call | 88 | `&T` or `Rc<T>` |
-| Object that can change, kept longer than a call: `&mut` would block its owner | 207 | `Rc<RefCell<T>>`, `Weak` or parameter |
+| Object that is only read, kept longer than a call | 90 | `&T` or `Rc<T>` |
+| Object that can change, kept longer than a call: `&mut` would block its owner | 212 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
 | Object that owns this one or has it as a member | 33 | parameter or `Weak` |
@@ -3026,6 +3026,25 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `tools` | OWN | list of value or `Box` | the elements are deleted in the destructor. |
 
+## vsdk/toolkit/io/network/webSocket
+
+### `WebSocketServer` (WebSocketServer.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `handler` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | handler of the caller; must outlive this object; never deleted here. |
+| `listener` | OWN | value or `Box` | made in `start`, deleted in `stop`. |
+| `thread` | OWN | value or `Box` | made in `start`, deleted in `stop`. |
+| `connections` | OWN | list of value or `Box` | the elements are deleted in `stop` and, when they end, in `deleteFinished`. Only the thread of the server uses it while it runs. |
+
+### `WebSocketServerConnection` (WebSocketServerConnection.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `handler` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | handler of the server; must outlive this connection; never deleted here. |
+| `policy` | BORROW | `&T` or `Rc<T>` | policy of the server; must outlive this connection; never deleted here. |
+| `socket` | OWN | value or `Box` | deleted in the destructor. |
+
 ## vsdk/toolkit/io/wrapper
 
 ### `PipeInputStream` (PipeInputStream.h)
@@ -3374,6 +3393,13 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `decoder` | OWN | value or `Box` | deleted in the destructor. |
 | `audio` | OWN | value or `Box` | deleted in the destructor. |
 
+### `BlockingSoundCaptureDevice` (BlockingSoundCaptureDevice.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `sinkRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | sink of the caller; must live until `close`; null when closed; never deleted here. |
+| `thread` | OWN | value or `Box` | joined and deleted in `close`, which each subclass calls in its destructor. |
+
 ### `BlockingSoundDevice` (BlockingSoundDevice.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
@@ -3381,12 +3407,31 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `sourceRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | source of the caller; must live until `close`; null when closed; never deleted here. |
 | `thread` | OWN | value or `Box` | joined and deleted in `close`, which each subclass calls in its destructor. |
 
+### `LoopbackSoundSystem` (LoopbackSoundSystem.cpp)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `system` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | system that made this device; must outlive this object; never deleted here. |
+| `system` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | system that made this device; must outlive this object; never deleted here. |
+
 ### `PcmSoundPlayer` (PcmSoundPlayer.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `sound` | BORROW | `&T` or `Rc<T>` | sound of the caller; must outlive this object; never deleted here. |
 | `output` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | output of the caller; must outlive this object; never deleted here. |
+
+### `ScheduledSoundMixer.Voice` (ScheduledSoundMixer.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `soundRef` | BORROW | `&T` or `Rc<T>` | sound of the caller; must live until the voice ends or `silence`; never deleted here. |
+
+### `ScheduledSoundMixer` (ScheduledSoundMixer.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `device` | OWN | value or `Box` | deleted in the destructor. |
 
 ### `SoundMixer.Channel` (SoundMixer.h)
 
@@ -3401,6 +3446,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `device` | OWN | value or `Box` | deleted in `SoundMixer::~SoundMixer`. |
 | `musicRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | source of the caller, or null; must live until it is replaced or the mixer closes; never deleted here. |
 | `effects` | BORROW | list of `Rc<RefCell<T>>`, `Weak` or parameter | elements owned by the caller; each must live until `removeEffect` or the mixer closes; never deleted here. |
+
+### `SoundRecorder` (SoundRecorder.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `device` | OWN | value or `Box` | deleted in the destructor. |
 
 ### `StreamedPcmSoundOutput` (StreamedPcmSoundOutput.h)
 

@@ -13,6 +13,7 @@ if(EXISTS "${_VITRAL_LOCAL_OPENCV_PREFIX}/lib/cmake/opencv4/OpenCVConfig.cmake")
   list(PREPEND CMAKE_PREFIX_PATH "${_VITRAL_LOCAL_OPENCV_PREFIX}")
 endif()
 
+add_subdirectory(DistributedAudioAgent)
 add_subdirectory(TangibleInterfaceLabelsCreator)
 add_subdirectory(TangibleInterfaceMarkersCreator)
 add_subdirectory(TangibleInterfaceMarkersDetectorServer)

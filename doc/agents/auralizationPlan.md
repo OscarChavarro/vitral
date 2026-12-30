@@ -12,6 +12,9 @@ nodes), a modeled head in the physical space, and professional use cases
 (concert hall and opera design, large-event sound engineering, audio device
 manufacturers validating products against physically correct simulation).
 
+**State.** The geometry track is still being refined and is not to be executed. The
+audio track is in progress, in one computer. Section 0.1 has the order of the work and what it waits for.
+
 Read this whole plan before writing code. Section 0 is fixed by the steering
 committee and is not reopened by the executing agent. Stage 2 (section 9) is
 specified now so that Stage 1 contracts do not block it, and is **not**
@@ -28,19 +31,22 @@ implemented in this plan's execution.
    after Stage 1 acceptance and a new committee decision. Do not implement
    Stage 2 features during Stage 1, and do not skip Stage 1 phases because
    Stage 2 is more attractive. "Not yet" means "not yet", not "skip the
-   preparation".
+   preparation". The audio track of section 0.1 is that preparation: its
+   experiments with several loudspeakers and microphones may run beside
+   Stage 1, and they are not the Stage 2 decoders.
 2. **Stage 1 focus.** The center of gravity is the convex-cell BSP with its
    adjacency graph and reachability matrix (section 5), plus basic binaural
    output (cardioid ears, as in the paper). Everything else in Stage 1
    exists to prove that kernel correct.
 3. **Quake generalization.** The family already has a Quake implementation
-   built on Vitral, whose BSP leaves are convex cells joined by portals with
-   a potentially-visible-set (PVS) matrix. The analogy with [FUNK1998] is
-   structurally valid (section 5.1) and this plan generalizes that BSP into
-   a common convex-cell kernel in Vitral, consumed by both Quake (PVS) and
-   acoustics (beam tracing). Quake-specific contents, rendering and game
-   logic stay in the Quake program; acoustic materials and events stay in
-   the auralizer. Neither consumer may be broken by the extraction.
+   built on Vitral, whose BSP leaves are convex cells with a
+   potentially-visible-set (PVS) matrix. The analogy with [FUNK1998] is
+   structurally valid (section 5.1). The BSP is first decoupled from the game
+   inside Quake, its reusable part then moves to Vitral as a common
+   convex-cell kernel, and only then it gains what beam tracing needs
+   (section 5.5). Quake-specific contents, rendering and game logic stay in
+   the Quake program; acoustic materials and events stay in the auralizer.
+   Neither consumer may be broken by the extraction.
 4. **Virtual propagation, synthesis and physical reproduction are separate
    contracts.** The virtual world produces acoustic paths (delay, departure
    and arrival directions, gain/filter per frequency band) from virtual
@@ -82,9 +88,43 @@ implemented in this plan's execution.
    framework layer (`vsdk/framework/auralizers`), following the same limit
    the committee set for raytracers. Synthesis, decoding and device handling
    stay with the media layer that already owns them.
-10. **C++ port only in Stage 1.** Other ports are not touched, not built and
-    not gated during Stage 1. Names, data layout and ownership are designed
+10. **C++ port only.** The plan aims at a complete implementation in C++. The
+    other ports are done after it is finished: until then they are not
+    touched, not built and not gated. This includes the convex-cell kernel
+    and the audio track. The one exception is the tool of section 10.9, an
+    Angular program over the TypeScript port: it is the interface of the user,
+    and every part that handles sound or time is in C++. Names, data layout and ownership are designed
     portably (section 3.4) so later ports are translations, not redesigns.
+
+### 0.1 Order of the work
+
+The work goes in small steps. Two tracks advance independently.
+
+**Geometry track**, each step after the previous one:
+
+1. **Wait** for the adaptation of Quake and hexViewer to finish
+   (`doc/hexViewerQuakeSupportPlan.md` of the Quake repository). hexViewer
+   (`/paradigmas/master/VSDK/hexViewer`) draws the planes, the cell of each
+   node and leaf, the tree, the visibility of a leaf and the whole matrix: it
+   is the visual aid to understand and to check these structures. Phase F of
+   that plan, the review of what belongs in Vitral, is where this plan
+   connects.
+2. **Decouple** in Quake: separate the reusable BSP from the information of
+   the game, without a change of behavior.
+3. **Move** the reusable part to Vitral. Quake uses it from there.
+4. **Extend** it in Vitral with what [FUNK1998] needs and Quake does not have:
+   links between cells, solid cells, a builder for general polygons, acoustic
+   reachability.
+5. **Implement** the beam tracing of [FUNK1998] over it (sections 4 to 8).
+
+Section 5.5 details steps 2 to 4.
+
+**Audio track**, which does not wait for the geometry track: experiments with
+the computers, loudspeakers, microphones, cameras and GPUs of a local network,
+to learn how well their sounds can be aligned and moved in time. Section 10 has
+the scheme, the programs, what is missing in Vitral and the order of the
+experiments. It starts with one computer. Its measurements are later the data of calibration
+(section 3.3) and of validation (section 9.5).
 
 ## 1. Starting state (verified 2026-12-30, re-verify in phase 0)
 
@@ -114,8 +154,13 @@ Already present and reusable:
   Audio (`cpp/coreaudio`) and OSS (`cpp/oss`), selected through
   `NativeSoundDevice::create` and the `vitral_audio` CMake target.
 - BSP trees of Doom maps are declared among the acceleration structures.
-  The Quake implementation that uses Vitral is **not** declared in the
-  README; phase 0 locates it and inventories its BSP.
+- The Quake implementation that uses Vitral is not declared in the README. It
+  is a local repository, `/paradigmas/master/algoritmos_basicos_3d/quake`. Its
+  dependencies go Vitral, then hexViewer (the models and the readers of the
+  files), then Quake (the structures of the running game). It only loads
+  compiled maps: `qbsp` and `vis`, which build the tree and the PVS, are not
+  part of it. The sources of the maps, with their brushes, are in its
+  `etc/mapSources`, and hexViewer reads them.
 
 Known gaps and untested parts, to be confirmed in phase 0:
 
@@ -126,11 +171,11 @@ Known gaps and untested parts, to be confirmed in phase 0:
 - Core Audio is written but still has to be built, tested and heard on a
   Mac (`doc/audio.md`). Do not claim macOS audio works until phase 0 or a
   later phase verifies it on hardware.
-- `doc/agents` has no auralization plan yet and `doc/references` has no
-  [FUNK1998]; this plan, once adopted, is archived as
-  `doc/agents/auralizationPlan.md` and the bibliography gains [FUNK1998],
-  [HECK1984] (beam tracing), [TELL1992] (visibility in densely occluded
-  polyhedral environments) and [NAYL1993] (partitioning trees).
+- The elements of audio that the experiments with several computers need
+  (capture, times of the device, Windows): section 10.3.
+- `doc/references` has [FUNK1998]. It still needs [HECK1984] (beam tracing),
+  [TELL1992] (visibility in densely occluded polyhedral environments) and
+  [NAYL1993] (partitioning trees).
 
 Nothing in this section is a substitute for phase 0: counts, paths and class
 names are re-verified against the tree the agent actually receives, and any
@@ -154,6 +199,7 @@ paths are `cpp/base/src/main/vsdk/toolkit/...` unless stated otherwise.
 | Media | `media/sound` | Convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
 | Device | `cpp/vulkan14`, later `cpp/metal` | GPU expression over the same flat tables (section 7) |
 | Application | `cpp/testsuite` offline example | Corpus scenes, golden WAV, reports, visualization of cells/beams/paths |
+| Tools | `typescript/testsuite/Tools/DistributedAudioSetup` and its agent in C++ | Physical environment: loudspeakers, microphones and cameras of a network (section 10.9) |
 
 The README component D is then split in documentation as D.1 propagation
 (beam tracing), D.2 synthesis (existing FM/OPL/sampled/PC speaker) and D.3
@@ -335,22 +381,122 @@ named error, never yesterday's paths.
 
 This is the kernel Stage 1 is centered on, and the piece shared with Quake.
 
-### 5.1 Why the Quake analogy is valid, and where it stops
+### 5.1 Quake and [FUNK1998]: what is common and what is not
 
-| Aspect | Quake BSP | [FUNK1998] subdivision | Common kernel |
+**Conclusion.** Both start from the same structure, a BSP whose leaves are
+convex cells, and that part can be one implementation in Vitral. On top of it
+each one precomputes something different: Quake, a visibility matrix between
+leaves; [FUNK1998], a beam tree for each source. The links between cells, which
+[FUNK1998] traverses, are not in the compiled maps of Quake, but they can be
+rebuilt from them.
+
+#### How Quake works
+
+- **Brushes.** A brush is a convex solid given by planes. Brushes exist only in
+  the sources of the maps (`.map`). The map compiler turns them into the tree,
+  and the running game has no brushes. The parts of the map that move are
+  submodels, each one with a tree of its own.
+- **Tree.** A node (`BspNode`) has a plane, two children and the faces that lie
+  on its plane. A leaf (`BspLeaf`) has contents (empty, solid, water, slime,
+  lava, sky), a box and the list of faces seen from inside. **Its convex
+  polyhedron is implicit**: it is the intersection of the half-spaces of its
+  branch. The box is not a substitute, as it can be larger than the cell.
+- **Clipping hulls.** Collisions of bodies use other trees, already grown by
+  the size of the body. They have planes and contents but no leaves with an
+  identity. They are not useful for sound.
+- **PVS.** Each leaf has a row of bits, compressed by runs of zeros: bit `i` is
+  leaf `i + 1`. The matrix is computed offline, and the game only reads it, to
+  choose which leaves to draw and which entities the server sends.
+
+#### How [FUNK1998] works
+
+- **Subdivision.** The polygons of the scene split space with a BSP until no
+  polygon crosses the interior of a cell.
+- **Cell adjacency graph.** Two neighbor cells have one link for each convex
+  polygon of their shared boundary that is entirely transparent or entirely
+  opaque.
+- **Beam tree.** From the cell of a source, a depth-first traversal clips a
+  pyramidal beam at each link. A transparent link continues in the neighbor
+  cell; a reflecting one mirrors the apex and stays in the cell. Each step is a
+  node of the tree, and each cell keeps the list of its beam nodes.
+- **Query.** The BSP gives the cell of the receiver. Each beam of that cell
+  that contains the receiver is a path, and its ancestors give the sequence of
+  reflections and transmissions, the length and the attenuation.
+
+#### Comparison
+
+| Element | Quake | [FUNK1998] | Common kernel |
 |---|---|---|---|
-| Leaves | Convex cells of free space | Convex polyhedral cells | Convex cells from recursive plane splits |
-| Boundaries | Portals between leaves; solid faces | Links: convex polygons, transparent or opaque | Convex polygonal links between adjacent cells, with a payload |
-| Precomputation | PVS: leaf×leaf potentially-visible matrix | Beam tree per source; cell back-pointers | Reachability matrix over cells (section 5.4) |
-| Query | Which leaves to draw from the camera leaf | Which beams contain the receiver | Point location, adjacency traversal, matrix lookup |
-| Semantics | Boolean visibility, conservative | Reflection/transmission events with material, order, attenuation, delay | None: payloads belong to consumers |
+| Planes and nodes | Yes | Yes | Yes |
+| Leaves are convex cells | Yes, implicit | Yes | Yes |
+| Point location by descent | Yes | Yes | Yes |
+| Polygons between cells | Not in the compiled map | Essential | Yes, rebuilt or built |
+| Builder | External tool | Part of the system | Yes, new code |
+| Input | Brushes: closed solids | Loose polygons | Polygons; brushes through an adapter |
+| Solid space | One shared leaf, number 0 | Cells like the others | Each solid cell with its identity |
+| Precomputation | Matrix, leaf × leaf | Beam tree, one per source | Only the bit matrix as a container |
+| Depends on the source | No | Yes | No |
+| Answer | "It may be seen" (conservative) | Exact paths, with length and attenuation | None: it belongs to each consumer |
+| Reflections | No | Yes | No |
+| Moving parts | Submodels with trees of their own | Not allowed: rebuild | Static; one tree per rigid part |
 
-The generalization is therefore a **geometry kernel**, not a merged game/
-acoustics engine: recursive splitting into convex cells, link construction,
-adjacency, point location and reachability bitsets are common; leaf contents
-and PVS policy stay in Quake, link materials and beam events stay in the
-auralizer. Doom's 2D BSP is a different structure and is not forced into
-this kernel.
+#### What the PVS can do for acoustics
+
+The PVS is the zero-reflection case, seen from a whole cell instead of a point.
+It can discard cells for the direct sound, with the exceptions below. It
+**cannot** discard cells for reflected sound: a reflection reaches cells that
+are not visible from the source. And it never replaces the beam tree, as it
+knows no paths.
+
+#### Evidence from real maps
+
+The links of five maps (`start`, `e1m1`, `e1m2`, `e1m3`, `e1m5`) can be rebuilt
+from their planes and nodes alone: the polygon of each node plane is cut by its
+branch and then by both subtrees. The measurements were made with a throwaway
+script; the tests of the kernel must reproduce them.
+
+| Map | Leaves | Portals | Wall links | Average PVS row |
+|---|---|---|---|---|
+| `start` | 1,128 | 3,194 | 5,362 | 112 |
+| `e1m1` | 1,148 | 3,312 | 4,729 | 118 |
+| `e1m2` | 1,109 | 3,213 | 4,952 | 98 |
+| `e1m3` | 967 | 2,630 | 4,373 | 88 |
+| `e1m5` | 932 | 2,483 | 4,409 | 63 |
+
+- **The links are complete.** The area of the wall links, plus both sides of
+  the portals between different contents, equals the area of the faces of the
+  world in the file.
+- **They agree with the PVS.** The two leaves of every portal between equal
+  contents see each other, and no leaf sees another one that is not connected
+  through such portals. No portal between different contents is in the PVS.
+- **Beams agree too.** From 30 source positions, six per map, no direct beam
+  reached a leaf outside the PVS of the source.
+- **The cost grows fast.** Per source, the beam tree had 36 to 2,081 nodes
+  without reflections, 577 to 20,250 with one and 4,291 to about 100,000 with
+  two, without limits of length or attenuation. Two of the 30 sources reached
+  the time limit with two reflections, so their real count is larger.
+
+#### Differences that the design must resolve
+
+1. **Solid space.** Quake merges all solid space in leaf 0. Transmission through
+   a wall needs a cell for each solid branch, with its two sides.
+2. **Water.** The PVS treats the surface of a liquid as opaque. For sound it is
+   a link that reflects and transmits.
+3. **Doors, lifts and other submodels.** They are not in the tree of the world:
+   neither the PVS nor a beam finds them. The first version ignores them by
+   name; a door that opens is a change of the scene.
+4. **Visual detail.** The maps have thousands of faces, many of them coplanar
+   pieces cut for their textures. Each piece multiplies the reflected beams.
+   Acoustics needs merged and simplified surfaces (section 4), so for the same
+   map it may need **another instance** of the same structure.
+5. **Points on a plane.** `LeafVisibility::getLeafOfPoint` sends them to the
+   back child and `World::hullPointContents` to the front one. The kernel has
+   one rule, and the adapter keeps the behavior of each use.
+6. **Units.** Quake uses its own units; acoustics uses meters. The scale is a
+   parameter of the adapter.
+
+What is shared is the type of structure, and not always the same instance.
+Doom's 2D BSP is a different structure and is not forced into this kernel.
 
 ### 5.2 Builder
 
@@ -394,9 +540,10 @@ Two matrices, both bitsets with one row per cell, stored with the artifact:
 
 - **Portal reachability** `R0`: cell B is reachable from cell A through a
   sequence of transparent/transmissive links whose portal sequence admits a
-  non-empty beam (geometric feasibility, not mere graph connectivity). This
-  is the direct analogue of Quake's PVS, with "potentially audible without
-  reflection" in place of "potentially visible".
+  non-empty beam (geometric feasibility, not mere graph connectivity). It has
+  the shape of Quake's PVS, with "potentially audible without reflection" in
+  place of "potentially visible", but not its values: liquids and doors
+  differ (section 5.1). The PVS of a map is never loaded as `R0`.
 - **Bounded acoustic reachability** `Rk`: cell B is reachable from A with at
   most k reflection/transmission events, path length at most Lmax and
   cumulative attenuation at most Amax, for the (k, Lmax, Amax) recorded with
@@ -413,25 +560,56 @@ the report states cells, matrix bytes and build time per corpus scene, and
 a scene whose matrix exceeds a declared capacity is rejected by name with
 required versus available bytes, not truncated.
 
-### 5.5 Quake extraction
+### 5.5 Decoupling the BSP of Quake and moving it to Vitral
 
-Phase 0 inventories the existing Quake implementation: where its BSP lives,
-what builds it (map compiler, loader, or both), what consumes leaves,
-portals and PVS, and what golden behavior exists (map loads, PVS contents,
-rendered frames). Extraction then proceeds consumer-first:
+It starts when the adaptation of Quake and hexViewer is finished (section 0.1).
+The class names below are the present ones of Quake and are checked again then.
 
-1. The common kernel lands in Vitral with its own tests, built from
-   synthetic polygon input, before Quake code moves.
-2. A Quake adapter expresses its brushes/leaves/portals through the kernel
-   tables; Quake behavior is gated identical (PVS bit-for-bit on the corpus
-   maps, or every difference explained and accepted in writing).
-3. Only then is duplicated BSP code in the Quake program deleted, in the
-   same commit that starts using the kernel.
+**Step 1: decouple, in Quake.** Today the same objects have the geometry, the
+data of the game and marks of the frame being drawn. The split is:
 
-If phase 0 finds the Quake BSP is only a loader for precompiled maps (no
-builder), the kernel still generalizes the tables, point location and
-reachability, and the builder is new code validated against Quake map
-structure; the plan does not pretend a builder exists where it does not.
+| Today | Reusable | Of the game |
+|---|---|---|
+| `BspElement` | box, parent | contents, `visibleFrame` |
+| `BspNode` | plane, two children | range of faces |
+| `BspLeaf` | identity of the cell | contents, marked faces, entity fragments, `key`, ambient sound levels |
+| `Model` | planes, nodes, leaves, root of each submodel | faces, textures, light, entities, clipping hulls |
+| `LeafVisibility` | point location, bit matrix and its decompression | the "everything visible" row of leaf 0, when to use the matrix |
+
+- Children are typed indices, and not a `BspNode *` that may be a `BspLeaf`.
+- The game keeps its data in tables beside the kernel, by index of node or
+  leaf. The marks of a frame are of the renderer.
+- The behavior does not change: the gates of the Quake repository pass, golden
+  output included, and the speed of drawing is measured before and after.
+
+**Step 2: move to Vitral.** The reusable classes, already without the game, go
+to the package of section 2.1 with tests over synthetic data. Quake and its
+duplicated code change in the same step. The rows of the PVS that Quake reads
+through the kernel equal the ones of the file bit by bit, in all its maps.
+
+**Step 3: extend, in Vitral.** The links from a tree that already exists (the
+algorithm of section 5.1), the identity of each solid cell, the validator, the
+builder for general polygons and the acoustic reachability. Quake does not need
+any of them to run, and does not pay for them.
+
+A PVS computed by the kernel is compared with the one of the file, but is not
+required to be equal: the original tool is not here, and its result is not even
+exactly symmetric. Each difference is explained.
+
+hexViewer is the visual check of each step. Its views are in TypeScript, where
+`QuakeMapCell` already computes the cell of a leaf, and they keep their code
+until the C++ implementation is complete. When the kernel has links, a view of
+the links of a cell, and later one of the beams of a source, are its natural
+extensions.
+
+**Still to be decided:**
+
+- Whether the files keep their own models in hexViewer (`QuakeMapNode`,
+  `QuakeMapLeaf`, `QuakeMapPlane`) and an adapter fills the kernel, or the
+  kernel replaces a part of them. The first is the proposal: the models of
+  hexViewer describe the bytes of the file.
+- Whether the clipping hulls use the tree of the kernel, as they have the same
+  nodes but no cells.
 
 ## 6. Corpus, oracles and golden output
 
@@ -520,11 +698,12 @@ them. Baseline failures found in phase 0 are quarantined by name and the
 gate becomes "no regression against baseline" for those, never a silently
 lowered bar.
 
-- **Phase 0 — Inventory and baseline.** Locate and inventory the Quake
-  implementation and its BSP; inventory existing BSP/portal code in Vitral
+- **Phase 0 — Inventory and baseline.** Check section 5.1 and the table of
+  section 5.5 against Quake and hexViewer as they are once finished; inventory
+  existing BSP/portal code in Vitral
   (including Doom maps); verify audio adapters, including whether Core Audio
   builds and plays on a Mac; record build/test baseline, corpus scenes and
-  oracle implementations; add [FUNK1998] and companion references to the
+  oracle implementations; add the companion references of [FUNK1998] to the
   bibliography. Deliverable: inventory report with counts and the exact
   extraction seam for section 5.5. No behavior changes.
 - **Phase 1 — Contracts and prepared scene.** Section 3 data model,
@@ -533,12 +712,11 @@ lowered bar.
   cardioid ears, fractional-delay impulse response, offline binaural WAV
   golden on the box scene with reflections disabled. This proves the
   synthesis chain before propagation exists.
-- **Phase 2 — Convex-cell BSP kernel.** Builder, tables, validator, point
-  location, adjacency and both reachability matrices (section 5), gated on
-  corpus subdivisions and invariants; then the Quake adapter and extraction
-  gate of section 5.5. This phase is the center of Stage 1 and may split
-  into 2a kernel, 2b reachability, 2c Quake extraction, each with its own
-  gate, if size demands it.
+- **Phase 2 — Convex-cell BSP kernel.** The three steps of section 5.5, each
+  one with its own gate: 2a, decouple in Quake; 2b, move to Vitral; 2c, extend
+  with links, solid cells, validator, builder and both reachability matrices,
+  gated on corpus subdivisions and invariants. This phase is the center of
+  Stage 1. It does not depend on phase 1.
 - **Phase 3 — Beam tree (serial).** Beam representation as apex plus
   half-spaces; clipping against links, mirroring at reflecting links,
   transmission through transparent/transmissive links; termination by
@@ -639,7 +817,8 @@ declared preset geometry).
 ### 9.4 Networked arrays and synchronization
 
 A laboratory array distributes transducers over output nodes (e.g. 32 nodes
-× 8 channels). Requirements, gated before any claim of synchronization:
+× 8 channels). The experiments of section 10 measure what common computers reach
+without these mechanisms. Requirements, gated before any claim of synchronization:
 
 - One sample clock domain: PTP-disciplined or word-clock distributed;
   each node's clock offset and drift are measured and reported, with a
@@ -691,7 +870,489 @@ nodes with synchronization gates; dense-array decoders; professional
 metrics and measurement validation. Each with offline golden output before
 live operation, as in Stage 1.
 
-## 10. Acceptance matrix
+## 10. Audio track: experiments with a network of loudspeakers and microphones
+
+### 10.1 Goal and scope
+
+Several common computers, each one with its loudspeakers or microphones, play
+sounds that must be heard at chosen times, as if one system played them all.
+The question is **how well this can be controlled** without any real-time
+mechanism: neither the network, nor the operating systems, nor the audio paths
+guarantee a time. The system must behave like a distributed real-time operating
+system, and measure how far it is from being one.
+
+- **Latency is not a goal; alignment is.** The whole system goes at the pace of
+  its slowest path. A constant delay of seconds is acceptable. A delay that
+  varies and is not known is the enemy.
+- **The sound does not travel through the network.** The `.wav` files are
+  copied to every computer before the session. The network only carries
+  commands, times and measurements.
+- **The microphones are the judge.** What a system says about its own latency is
+  only a first estimate; what is recorded in the air is the measurement.
+
+These are experiments, and not the decoders of Stage 2. They give the numbers
+with which section 9.4 is later designed.
+
+### 10.2 The equipment
+
+| Element | What there is | Consequence |
+|---|---|---|
+| Computers | Native Linux, macOS, and Windows with its Linux subsystem | Three audio systems and three kinds of clock |
+| Network | One local network, Ethernet and Wi-Fi | Ethernet for the commands and the clock when possible; Wi-Fi is one more case to measure |
+| Loudspeakers | Several, by cable and by Bluetooth | A Bluetooth loudspeaker adds a long delay, hidden from the program, which may change at each connection |
+| Microphones | Several, in different computers | Each recording has the clock of its own computer |
+| Markers | AprilTag on loudspeakers and on microphones | Their positions give the travel time of the sound |
+| Cameras | Several | Wider coverage; they need a common frame |
+| GPUs | Vulkan 1.4 compute shaders where the device has it | Signal processing (section 10.7) |
+
+The inventory is the `audio` field of each node in `etc/portMachines/secrets.json`,
+described in [portability.md](../portability.md#the-audio-field). That file has
+credentials, so no program of this track reads it but one script, which writes
+the list of nodes of section 10.9 with only the `id`, the address and the
+`audio` field of each one. The reports name the elements by their `id`.
+
+**The set of nodes grows one by one.** Seven physical computers will take part.
+The virtual machines of `secrets.json` do not: they have no sound card of their
+own. The set has now **one node**, the development machine, and everything is
+first made to work there. Another computer enters only when the user decides it:
+then its `audio` field is written, its agent is installed and A1 is repeated in
+it. Nothing in the programs may assume that there is only one node.
+
+The first experiments are in that machine. Its loudspeakers of the monitor are on
+the sound output of the GPU, and its inputs are on the card of the motherboard:
+**they have different clocks**, so A1 there already shows the drift between two cards. A2 needs both loudspeakers in
+one output. A cable from the line output to the line input of the motherboard
+measures the latency and the variation of the card alone, without air, and is
+the best measurement of A1 without air. It has a USB headset, whose microphone is mono at
+16 kHz: enough for times, not for the response of a room. It has no camera.
+
+### 10.3 What Vitral has and what is missing
+
+| Need | There is | Missing |
+|---|---|---|
+| Playback | `SoundDevice` over ALSA, with the time at which a frame is heard and the cuts, and over Core Audio (not yet heard on a Mac); `ScheduledSoundMixer` plays at a time, in one channel or in all | The same times in Core Audio; more than 16 bits |
+| Capture | `SoundCaptureDevice` and `SoundSink`, with time and lost frames, over ALSA; `SoundRecorder` | Core Audio, Windows; a WAV with what was recorded |
+| Choosing a device | `SoundSystem`: ALSA, and `LoopbackSoundSystem` without hardware | Core Audio |
+| Windows | Nothing: `cpp` has not been tried there | Decide between the Linux subsystem and a native adapter (10.11) |
+| Network | UDP and TCP in `java::net`; `WebSocketServer` | The protocol between agents, and their clock |
+| Signals | WAV reading and writing; correlation (`SoundArrivalDetector`), resampling, impulse responses with fractional delays (`SoundConvolver`), all before the sound is played | Sweep; convolution while it sounds, with responses that change |
+| Positions | `TangibleInterfaceMarkersDetectorServer` and its client, `TangibleInterfaceNetworkClient` | See 10.6 |
+| GPU | `cpp/vulkan14`: session, memory, compute passes | Any audio processing |
+
+### 10.4 Model of time
+
+For a sound of loudspeaker `s`, heard by microphone `m`:
+
+```
+recorded time = start order + clock offset(s) + output latency(s)
+              + distance(s, m) / c
+              + input latency(m) + clock offset(m)
+```
+
+- **Two sounds in one recording.** The difference between their arrivals has
+  neither the input latency nor the clock of the microphone, as both are the
+  same for the two. One microphone aligns many loudspeakers without a clock in
+  common with them. This is the basic measurement.
+- **Distance and latency are mixed.** One microphone alone cannot tell a
+  loudspeaker that is late from one that is far. The positions of the markers
+  give the distance, and what remains is the latency.
+- **There are two clocks in each computer.** The one of the system gives the
+  order; the one of the sound card sets the real speed of playback. Two cards
+  that differ by 50 parts per million separate 3 ms each minute. An alignment at
+  the start is not enough: the drift is measured, and corrected with a very
+  small resampling. A Bluetooth loudspeaker may have one more clock.
+- **Scale.** At 48 kHz one sample is 21 µs, in which sound travels 7 mm. An
+  error of 1 cm in a position is 29 µs. Two equal signals with an error of 0.5 ms
+  cancel each other at 1 kHz, so the acceptable error depends on the use: an
+  echo is noticed with tens of milliseconds, but joining wave fronts needs tens
+  of microseconds.
+
+### 10.5 Scheme of the system
+
+There is one **agent** in each computer, and one of them is also the
+**coordinator** of the session. The user works in a **tool**, which shows and
+configures everything but has no part in the timing. Section 10.9 describes
+these programs.
+
+1. **Prepare.** The coordinator checks that each agent has the same files, by
+   their hash, and that its devices are open. A node that is not ready is
+   reported by name.
+2. **Synchronize clocks.** Each agent exchanges times with the coordinator and
+   estimates its offset and its drift. The exchanges with the shortest round
+   trip are the ones that count, as the others waited in some queue. Wi-Fi can
+   be slower in one direction than in the other, an error that this method does
+   not see and the microphones do.
+3. **Calibrate.** Each loudspeaker plays a known signal at its turn, and all the
+   microphones record it. The first signal is the impulse. A sine sweep, whose
+   correlation gives an equivalent impulse with much more energy, is compared
+   with it: a short impulse is weak against the noise of a room. The result for
+   each loudspeaker is its latency, how much it varies, its level and its
+   response.
+4. **Schedule.** All the orders are for a common future time `T`. It is at least
+   the largest latency plus its variation, with a margin: **the slowest path
+   decides**. Each agent starts earlier by its own latency, and the fast ones
+   wait.
+5. **Play and listen.** The microphones go on recording. The arrivals are
+   compared with the expected ones, and each agent corrects its delay slowly,
+   without audible jumps.
+6. **Report.** Each session writes its orders, its measurements and its errors,
+   to be analyzed again without the equipment.
+
+**Moving a sound in time.** With the paths calibrated, the arrival of each sound
+at a point is a parameter. The first use is that several loudspeakers arrive
+together at one microphone; then, that one arrives earlier or later by an exact
+amount. Alignment is valid at one point: with two microphones, two loudspeakers
+can only be aligned in both if the geometry allows it. The error at the other
+points is computed from the positions and reported.
+
+**As a real-time operating system:**
+
+| Concept | Here |
+|---|---|
+| Task and release time | Play this file at time `T` |
+| Deadline | The last moment at which the agent can still give the samples to its device |
+| Worst-case execution time | Largest latency observed in a path, with its confidence: never a guarantee |
+| Barrier | All the nodes confirm before the coordinator fixes `T` |
+| Admission | A path whose variation is over the limit of the session is not accepted, or only for sounds that tolerate it |
+| Missed deadline | It is counted and reported. The sound is omitted or enters late but at its right position, by configuration; never displaced in silence |
+| Failed node | It goes silent, and the others go on or stop, by configuration |
+
+It is soft real time: the result of a session is a distribution of errors
+(median, 95 and 99 %, maximum) and the number of missed deadlines, and not only
+an average.
+
+### 10.6 Positions with AprilTag
+
+**One server for each camera.** Several instances of
+`cpp/testsuite/Tools/TangibleInterfaceMarkersDetectorServer` run at once, in one
+or in several computers. Each one has its own `--camera`, `--port`,
+`--calibration` and, if used, `--debug-dir`. The server goes on being simple: it
+knows one camera and nothing of the others. Joining them is the work of the
+coordinator, which has one client for each server.
+
+A server estimates the position and orientation of each group of markers in
+meters, and sends them by WebSocket as `label`, `position` and `quaternion`. A
+loudspeaker or a microphone is one more group in `etc/markerGroups`. For this use
+it lacks:
+
+- **The time of the image** and an estimation of the error, which section 9.3
+  asks for. A message has neither.
+- **Which camera it is.** The message does not say it. The coordinator knows it
+  from the server that sent it: the list of nodes has the id of each camera.
+- **The acoustic center.** The marker is on the case, and the sound does not
+  start there. The offset is measured for each model.
+
+The coordinator joins the servers in these steps:
+
+1. **Place of each camera.** Each server gives positions relative to its own
+   camera. A group of markers fixed in the room is the common frame: the cameras
+   that see it know their place. A camera that does not see it is placed through
+   a group that it shares with another one that is already placed.
+2. **Joining.** A group seen by several cameras has one position, in which each
+   camera counts according to its error: a far marker, or one seen at an angle,
+   counts less. A camera that disagrees with the others is reported, as it was
+   probably moved.
+3. **Losses.** A group that no camera sees keeps its last position, with its age.
+   A server that stops answering only removes its camera.
+
+The times of the images of two computers are compared with the clock of section
+10.5. For things that do not move, it is not needed.
+
+Loudspeakers and microphones that do not move need only a measurement at the
+start; following them while they move is a later experiment. The error of a
+position is checked with a tape measure, at the distances of the room, before it
+is used. Light and sound also check each other: the distance from the markers and
+the one from the arrivals must agree.
+
+### 10.7 Signal processing with Vulkan
+
+As latency is not a goal, sound can be processed in large blocks and in advance,
+which is what a GPU needs. The candidates, in order:
+
+1. Correlation and deconvolution of the recordings: many microphones by many
+   loudspeakers, after the session.
+2. Convolution with long impulse responses, by partitions in frequency.
+3. Fractional delays and resampling of many channels.
+4. Filters for the whole set of loudspeakers, and beams of microphones.
+
+Rules:
+
+- Each one exists first on the CPU, which is the reference; the GPU result is
+  compared with it with a stated tolerance.
+- The thread of the device never waits for the GPU: it reads from a buffer that
+  is already full. If it is not, that is a missed deadline.
+- The time of upload, compute and readback is measured apart, to find the size
+  from which the GPU is worth it.
+- Vulkan 1.4 is checked in each node when it starts, macOS (MoltenVK) and the
+  Linux subsystem included. A node without it uses the CPU, and the report says
+  so. The coordinator may also compute the signals of the others before a
+  session, and copy them as files.
+- The transforms and filters are the same ones that the synthesis of Stage 1
+  needs (sections 2.2 and 7): they are written once.
+
+### 10.8 Steps, in order
+
+**First, the sound of Vitral.** The contracts of capture, time and choice of device,
+the simulated system and the adapter of ALSA exist
+([audio.md](../audio.md#recording-and-times-in-nanoseconds-c)). They are in `base`, without
+any library, so the minimal kernel goes on building. What is left:
+
+| Step | Content |
+|---|---|
+| Core Audio | `SoundSystem`, capture and times; macOS asks the user for permission to use the microphone |
+| Recordings | Save as WAV, with several channels, what an agent records |
+| Real-time priority | The computers do not give it to a common user. Until it is decided, the periods are long (1024 frames) and each cut is reported |
+
+Windows waits for the decision of section 10.11.
+
+What the measurements of one computer say (`measure` of the agent, ALSA direct to the
+output, a gunshot):
+
+- A sound asked for a time `T` is heard at `T` with a deviation under 0.01 ms, by the
+  clock of the card, also with the computer busy.
+- What the devices do not tell (monitor, loudspeaker, air, microphone) is about
+  15 to 16.5 ms. It repeats within 0.02 to 0.1 ms while the devices are open, but
+  **changes by up to 1.5 ms each time they are opened**: the calibration is of a session, and is
+  repeated when a device is opened. The part of the sound server, through which
+  the microphone was open, is still to be separated.
+- Through the sound server, the output repeats within 0.9 ms.
+- An impulse response with echoes at 50 and 120.5 ms is measured within 0.05 ms.
+- From the order to the program noticing the sound there are about 29 ms with
+  periods of 64 frames, and 37 with 256; an order by WebSocket takes 0.1 to 0.4 ms
+  inside one computer.
+
+**Then, the experiments.** Each one leaves its recordings, its numbers and a
+decision. The limits of error are fixed by the user after A1 and A3, when the
+real numbers are known.
+
+| Experiment | Equipment | Question |
+|---|---|---|
+| A0. Inventory | All | What is there: devices, channels, sample rates, connections, GPUs |
+| A1. One path | 1 computer, 1 loudspeaker, 1 microphone | Latency from the order to the recording, and its variation in 100 repetitions. Impulse against sweep |
+| A2. Two loudspeakers, one card | 1 computer | The error of the method: here the clock is the same, so any difference is of the measurement |
+| A3. Two computers | Ethernet, 1 microphone | How well two starts are aligned, with the clock of the network alone and with the correction of the microphone |
+| A4. Drift | The same | How much they separate in 30 minutes, and what remains after the correction |
+| A5. Difficult paths | Wi-Fi, Bluetooth, Windows | Latency and variation of each one; what changes at each connection; which ones are admitted |
+| A6. Positions | Several cameras, one server for each one, and markers | Place of the cameras in one frame; error of the positions; distance by light against distance by sound |
+| A7. Moving sounds in time | 3 or more loudspeakers, 2 or more microphones | Arrive together at a point, then displaced by an exact amount; error at the other points |
+| A8. Response of the room | The same | Impulse response of a real room, and how repeatable it is. It is later compared with the simulation of the same room |
+| A9. GPU | Nodes with Vulkan 1.4 | Same results as the CPU, and from which size it is faster |
+| A10. Everything, with failures | All | A long session with a slow node, a lost one and a busy network: errors and missed deadlines |
+
+A1 is repeated for each new device before it enters any other experiment.
+A9 can start as soon as there are recordings.
+
+Without the equipment, the tests use simulated nodes: clocks with offset and
+drift, and paths with known delay, noise and losses. The calibration must recover
+the values that were put in. It is the only part of the track that runs in the
+common tests.
+
+Safety: the level starts low, the sweeps have a limited level and a soft start,
+and any node can be silenced at once. Before recording in a room with people,
+they are told. The agents only accept the tool and the other agents of their
+session, and only in the local network (section 10.9). Installing or changing
+anything in a node needs the approval of the user.
+
+### 10.9 The programs: a tool and its agents
+
+| Program | Language | Place | Work |
+|---|---|---|---|
+| `DistributedAudioSetup` | TypeScript, Angular | `typescript/testsuite/Tools/DistributedAudioSetup` | Interface of the user: build the physical environment, configure, launch, observe |
+| Audio agent | C++ | `cpp/testsuite/Tools/DistributedAudioAgent` | One in each computer of the set: network, devices, clock, playback, recording, processing |
+
+```
+             browser: DistributedAudioSetup
+              |            |            |        WebSocket: configuration, state, results
+           agent A      agent B      agent C
+         (coordinator)     |            |
+              |____________|____________|        UDP and TCP: clock, orders, measurements
+              |            |            |
+          ALSA, GPU    Core Audio   Bluetooth    drivers of each computer
+```
+
+**The tool does not keep time.** A browser delays the timers of a hidden tab, and
+has neither UDP nor a stable clock for this. The tool sends to the coordinator
+what must be played, and the coordinator fixes `T` and gives the orders. If the
+tool is closed, the session goes on, or stops, by configuration.
+
+#### The tool
+
+It helps to build a physical environment of auralization. It uses the layers of
+Vitral: `base` for the scene, the cameras, the gizmos and the interaction, and
+`webgl` to draw. What is reusable goes to those layers and not to the program,
+which follows the conventions of `VitralWebTestsuiteContainer`.
+
+| View | Content |
+|---|---|
+| Nodes | The agents, found from the list of nodes: connected or not, version, devices, clock, load |
+| Room | 3D scene in real units: walls, loudspeakers, microphones and cameras, moved with gizmos or placed by the markers, with the age and the error of each position |
+| Connections | Which loudspeaker or microphone is in which channel. "Identify" plays a sound in one loudspeaker, and the user confirms which one it was |
+| Calibration | Launch it, see the recorded signals and the responses, accept or repeat |
+| Time | The sounds on a line of time, one row for each loudspeaker, to move them; the expected and the measured arrivals |
+| Session | Errors, missed deadlines, drift, and a button that silences everything |
+
+The environment is saved as a file with the types of section 3.3
+(`ReproductionSetup`, `AcousticTransducer`), so that Stage 2 reads the same
+description.
+
+#### The agent
+
+- **Connections.** Several at once: always the TCP/IP network, and in each
+  computer the ones that it needs, as adapters behind the contracts of `base`:
+  sound card, Bluetooth, GPU. An agent declares what it has, and an adapter that
+  is missing is a capability that is absent, not an error. A Bluetooth
+  loudspeaker is reached through the sound system once it is connected; the
+  Bluetooth adapter is for connecting it, and for knowing when it is lost.
+- **Threads.** The network, the disk and the GPU never stop the thread of the
+  device.
+- **Coordinator.** Any agent can be it. The tool chooses one, better by Ethernet.
+  It gives the clock of reference and joins the positions of the markers.
+- **Without a window**, with the options of `commandLineOptions` like every other
+  program. It runs as a common user.
+- **The marker servers stay as they are**, separate programs. An agent only knows
+  the ones of its computer.
+
+The agent exists for one computer: devices, sounds of its folder, playback at a time,
+impulse responses and the measurement of A1, by messages of JSON; its README has
+them. It has no UDP, clock between agents, coordinator, GPU nor Bluetooth, and
+does not receive files. Each library of a platform is an option of its CMake, behind
+an interface of `base`.
+
+The marker server still has its own implementation of the server side of a
+WebSocket: it has to use `WebSocketServer` of `base` too.
+
+#### List of nodes, installation and security
+
+- A script takes from `secrets.json` the `id`, the address and the `audio` field
+  of the nodes that have one, and writes a file ignored by git. The tool reads
+  that file. **No credential reaches the browser nor an agent.**
+- The agents are installed with the deployment procedure of
+  [portability.md](../portability.md#deployment-to-the-test-environment-instructions-for-ai-agents),
+  from the terminal and with the approval of the user, and not from the tool. The
+  first version is started by hand; as a service of the system, only later.
+- Any page open in a browser could try to connect to an agent. An agent asks for
+  the key of the session and checks the origin of the page. It only plays files
+  of its own folder, by their hash, and offers no way to run a command.
+- The tool is served by HTTP in the local network: a page served by HTTPS cannot
+  open a plain WebSocket.
+- Messages have a version. An agent and a tool of different versions say so and
+  do not work together by chance.
+
+#### Steps
+
+| Step | Content | With |
+|---|---|---|
+| P1 | Version of the protocol, and events that the agent sends by itself | |
+| P3 | Tool with the view of the nodes | A0 |
+| P4 | Catalog of sounds (section 10.10), received by the network or copied; choice of sounds, connections and identification in the tool | A1, A2 |
+| P5 | Room in 3D, saved and read | |
+| P6 | Clock between agents, coordinator, orders at a time `T`; calibration view | A3, A4 |
+| P7 | Bluetooth and the other systems | A5 |
+| P8 | Positions of the markers in the room | A6 |
+| P9 | Line of time; errors and missed deadlines | A7, A8, A10 |
+| P10 | Processing in the GPU | A9 |
+
+P1 to P5 are done with the one node of the present set, and with simulated agents
+where several are needed: an agent with the system `loopback`, several of them in one
+computer, tests the tool and the protocol without equipment. P6 needs the second
+computer.
+
+### 10.10 The sounds, and how they are played
+
+#### The collection
+
+The sounds of the sources of the virtual world come from a local collection of
+recordings of the user. In the first version of `DistributedAudioSetup` they are
+only **played**, with no auralization: a sound goes to a loudspeaker as it is.
+Later, the same association of a sound with a source feeds the auralizer.
+
+The collection has 14,241 files and 22 GB: 11,651 WAV, 2,186 MP3 and 19 WMA; the
+rest is not sound (peaks of an editor, projects of FL Studio, documents).
+
+| Part | What it is | Use |
+|---|---|---|
+| Libraries of effects, about 1,000 MP3 | Animals, machines, cartoons, voices, in tracks that are often tens of seconds long and may have several effects | Sources of the virtual world |
+| Samples of music programs, about 11,000 WAV | Percussion and single notes. Half of all the WAV last less than 0.4 s | Tests with short sounds |
+| Bases of music, 359 WAV, 30 hours | Long loops, up to 8 minutes. They are most of the 22 GB | Continuous sources |
+
+What the present code of Vitral does with them, from the headers of the files:
+
+| Files | Vitral today |
+|---|---|
+| 11,236 WAV of PCM (8, 16, 24 and 32 bits) | Read by `WavPersistence` |
+| 2,186 MP3 | Decoded by `Mpg123AudioDecoder`, a module of its own |
+| 152 WAV with MP3 inside, 86 with Vorbis inside | Not read: `WavPersistence` returns null. There are decoders of both formats, but not for this case: to be tried |
+| 138 WAV of ADPCM, floating point or mu-law | Not read |
+| 37 WAV with a chunk longer than the file | Refused whole, even if a part of their sound is there |
+| 2 empty WAV | Nothing to read |
+| 19 WMA | Not read, and not planned |
+
+So 97 % of the sounds can be used without any new reader. The others are not
+needed to start, and are reported by name.
+
+Almost all are at 44,100 Hz, and three of each four are in stereo. A source of the
+virtual world is a point and needs **one channel**: for each sound it is chosen
+whether both are added or one is taken, as adding them may cancel a part.
+
+Rules for the collection:
+
+- It is outside the repository, and its folder is an option of the programs. Many
+  of its files are commercial libraries: they are not added to the repository
+  nor published. The tests use sounds that Vitral generates.
+- A script makes a catalog: path, hash, format, channels, rate, duration and
+  whether Vitral reads it. The tool chooses sounds from the catalog.
+- The work starts with a small set, chosen by hand: some short sounds, some long
+  ones and some voices. Only that set is copied to the computers.
+
+#### From a file to a loudspeaker
+
+```
+file --read or decode--> PcmSound --prepare--> samples of the device --SoundSource--> SoundDevice
+           before the session                       in memory              while it is heard
+```
+
+Everything slow is done before the session: decoding, choosing the channel and
+changing the rate. The thread of the device only copies samples that are already
+in memory, so an MP3 and a WAV have the same behavior in time. The longest WAV
+takes less than 100 MB.
+
+`PcmSoundConverter` changes the rate by linear interpolation, enough to listen. The
+agent uses `SoundResampler`, which keeps the shape of an attack.
+
+#### Which sound interface
+
+**Decision of the user: ALSA in Linux, behind `SoundSystem`.** No program names it but
+the table of systems of the agent; Core Audio in macOS.
+
+| Option in Linux | For | Against |
+|---|---|---|
+| **ALSA** | The adapter exists. It reaches the card without intermediaries, gives the time of each frame, and also records. It is in every Linux computer of the set | Alone in the card, no other program sounds |
+| PulseAudio, PipeWire | Share the card; they have the Bluetooth loudspeakers | One more buffer, of variable delay. Which one there is depends on each computer |
+| JACK | Low latency, several programs in one clock | Another service to install and configure; low latency is not a goal |
+| A portable library (PortAudio, SDL...) | One code for all | A new dependency, which hides the times that are needed here |
+
+ALSA serves for both ways, by the name of the device:
+
+- `hw:...`, direct to the card. **For measuring.** Nothing changes the samples, and
+  the rate and the channels must be the ones of the card.
+- `default`, which in the present machine goes to PulseAudio. **For listening**
+  while other programs also sound, and for Bluetooth.
+
+Its samples have 16 bits, as `SoundSource.fill` gives `short`.
+
+### 10.11 To be decided
+
+- **Windows.** The sound of its Linux subsystem goes through one more layer,
+  whose delay is not known, and its access to cameras and to the GPU has to be
+  checked. The proposal is to measure it in A5, and to write a native adapter
+  only if it is not enough.
+- The number and the models of loudspeakers, microphones, cameras and sound
+  cards, and which computer has each one. The inventory of section 10.2 is
+  filled node by node; A0 checks it in each computer.
+- Which microphone is the reference. The proposal is one by cable: one by
+  Bluetooth adds its own variation to every measurement.
+
+## 11. Acceptance matrix
 
 | Capability | C++ Linux | C++ macOS | C++ Windows | Other ports |
 |---|---|---|---|---|
@@ -703,7 +1364,7 @@ live operation, as in Stage 1.
 | Live binaural playback | ALSA, after offline gate | Core Audio, only after on-Mac verification | Named rejection until an adapter exists | — |
 | Stage 2 setups/decoders/network | Not implemented in this plan | Not implemented | Not implemented | Not implemented |
 
-## 11. Pre-delivery checklist for the executing agent
+## 12. Pre-delivery checklist for the executing agent
 
 Before declaring any phase done, verify in writing:
 
@@ -725,7 +1386,7 @@ Before declaring any phase done, verify in writing:
 
 ## References
 
-- [FUNK1998] Funkhouser, Carlbom, Elko, Pingali, Sondhi, West, "A Beam
+- [[FUNK1998]](../references/%5BFUNK1998%5D_ABeamTracingApproachToAcousticModelingForInteractiveVirtualEnvironments.pdf) Funkhouser, Carlbom, Elko, Pingali, Sondhi, West, "A Beam
   Tracing Approach to Acoustic Modeling for Interactive Virtual
   Environments", SIGGRAPH 1998.
 - [HECK1984] Heckbert, Hanrahan, "Beam Tracing Polygonal Objects",
@@ -736,4 +1397,4 @@ Before declaring any phase done, verify in writing:
   Interface 1993.
 - Existing Vitral bibliography entries for solid modeling, clipping,
   triangulation and BVH apply unchanged; new entries are added to
-  `doc/references` in phase 0 with the project's citation style.
+  `doc/references` with the project's citation style.

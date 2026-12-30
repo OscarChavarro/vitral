@@ -20,7 +20,10 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/build")
 find_package(ALSA REQUIRED)
 
 add_library(vitral_alsa SHARED
+    src/main/vsdk/toolkit/media/sound/alsa/AlsaSoundCaptureDevice.cpp
     src/main/vsdk/toolkit/media/sound/alsa/AlsaSoundDevice.cpp
+    src/main/vsdk/toolkit/media/sound/alsa/AlsaSoundSystem.cpp
+    src/main/vsdk/toolkit/media/sound/alsa/AlsaStatus.cpp
 )
 
 target_include_directories(vitral_alsa PUBLIC src/main ${ALSA_INCLUDE_DIRS})
@@ -35,7 +38,7 @@ if(NOT TARGET vitral_audio)
 endif()
 
 if(VITRAL_BUILD_TESTS AND TARGET GTest::gtest_main)
-    add_executable(vitral_alsa_tests src/test/AlsaSoundDeviceTest.cpp)
+    add_executable(vitral_alsa_tests src/test/AlsaSoundCaptureDeviceTest.cpp src/test/AlsaSoundDeviceTest.cpp)
     target_link_libraries(vitral_alsa_tests PRIVATE vitral_alsa vitral_base GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(vitral_alsa_tests)

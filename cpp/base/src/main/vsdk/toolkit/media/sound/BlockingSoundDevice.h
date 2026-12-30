@@ -4,7 +4,9 @@
 #include "java/lang/Runnable.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/concurrent/atomic/AtomicLong.h"
+#include "java/util/concurrent/locks/ReentrantLock.h"
 #include "vsdk/toolkit/media/sound/SoundDevice.h"
+#include "vsdk/toolkit/media/sound/SoundTimestamp.h"
 
 namespace java
 {
@@ -37,6 +39,11 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     SoundSource *sourceRef;
     /// 1 while the thread must go on
     java::AtomicLong running;
+    java::AtomicLong underrunCount;
+    mutable java::ReentrantLock timestampLock;
+    // Protected by the lock
+    SoundTimestamp lastTimestamp;
+    bool hasTimestamp;
     /// OWN: joined and deleted in `close`, which each subclass calls in its destructor.
     java::Thread *thread;
 
@@ -67,6 +74,18 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     */
     virtual bool waitsWhenFull() const;
 
+    /**
+    When the frame `framesWritten`, the next one to write, will be heard. It is
+    asked after each period, in the thread of the device. False, as here, when
+    the platform does not tell.
+    */
+    virtual bool readLineTime(long long &nanoTime);
+
+    /**
+    For `writeToLine`: the line was left without samples
+    */
+    void countUnderrun();
+
     void setFormat(int inSampleRate, int inChannels, int inFramesPerPeriod);
 
   public:
@@ -79,6 +98,8 @@ class BlockingSoundDevice : public SoundDevice, public java::Runnable
     int getSampleRate() const override;
     int getChannels() const override;
     int getFramesPerPeriod() const override;
+    bool getTimestamp(SoundTimestamp &timestamp) const override;
+    long long getUnderrunCount() const override;
 
     /**
     The loop of the thread. The pace is the one of `writeToLine`, which waits

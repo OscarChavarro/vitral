@@ -9,7 +9,8 @@ constexpr long long BlockingSoundDevice::NANOSECONDS_OF_MILLISECOND;
 constexpr long long BlockingSoundDevice::MOST_NANOSECONDS_AHEAD;
 
 BlockingSoundDevice::BlockingSoundDevice()
-    : sampleRate(0), channels(0), framesPerPeriod(0), period(), sourceRef(nullptr), running(0), thread(nullptr)
+    : sampleRate(0), channels(0), framesPerPeriod(0), period(), sourceRef(nullptr), running(0),
+      underrunCount(0), timestampLock(), lastTimestamp(), hasTimestamp(false), thread(nullptr)
 {
 }
 
@@ -42,6 +43,8 @@ bool BlockingSoundDevice::open(int inSampleRate, int inChannels, int inFramesPer
         period.add(0);
     }
     sourceRef = inSourceRef;
+    underrunCount.set(0);
+    hasTimestamp = false;
     running.set(1);
     thread = new java::Thread(this);
     thread->setName("SoundDevice");
@@ -61,6 +64,34 @@ void BlockingSoundDevice::close()
     thread = nullptr;
     closeLine();
     sourceRef = nullptr;
+    hasTimestamp = false;
+}
+
+bool BlockingSoundDevice::readLineTime(long long &)
+{
+    return false;
+}
+
+void BlockingSoundDevice::countUnderrun()
+{
+    underrunCount.incrementAndGet();
+}
+
+long long BlockingSoundDevice::getUnderrunCount() const
+{
+    return underrunCount.get();
+}
+
+bool BlockingSoundDevice::getTimestamp(SoundTimestamp &timestamp) const
+{
+    timestampLock.lock();
+    const bool isKnown = hasTimestamp;
+    if (isKnown)
+    {
+        timestamp = lastTimestamp;
+    }
+    timestampLock.unlock();
+    return isKnown;
 }
 
 bool BlockingSoundDevice::isOpen() const
@@ -102,6 +133,14 @@ void BlockingSoundDevice::run()
         if (!writeToLine(&period.get(0), framesPerPeriod))
         {
             running.set(0);
+        }
+        long long nanoTime = 0;
+        if (isOpen() && readLineTime(nanoTime))
+        {
+            timestampLock.lock();
+            lastTimestamp = SoundTimestamp(framesWritten, nanoTime);
+            hasTimestamp = true;
+            timestampLock.unlock();
         }
     }
 }

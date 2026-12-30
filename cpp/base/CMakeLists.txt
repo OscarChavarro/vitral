@@ -736,6 +736,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/network/mcp/McpTool.cpp
     src/main/vsdk/toolkit/io/network/mcp/McpToolRegistry.cpp
     src/main/vsdk/toolkit/io/network/mcp/McpToolResult.cpp
+    src/main/vsdk/toolkit/io/network/webSocket/WebSocketAccessPolicy.cpp
+    src/main/vsdk/toolkit/io/network/webSocket/WebSocketMessageHandler.cpp
+    src/main/vsdk/toolkit/io/network/webSocket/WebSocketServer.cpp
+    src/main/vsdk/toolkit/io/network/webSocket/WebSocketServerConnection.cpp
     src/main/vsdk/toolkit/io/wrapper/FileUncompressWrapper.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeInputStream.cpp
     src/main/vsdk/toolkit/io/wrapper/PipeOutputStream.cpp
@@ -1186,7 +1190,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/AudioDecoder.cpp
     src/main/vsdk/toolkit/media/sound/AudioStreamDecoder.cpp
     src/main/vsdk/toolkit/media/sound/AudioStreamSource.cpp
+    src/main/vsdk/toolkit/media/sound/BlockingSoundCaptureDevice.cpp
     src/main/vsdk/toolkit/media/sound/BlockingSoundDevice.cpp
+    src/main/vsdk/toolkit/media/sound/ImpulseResponse.cpp
+    src/main/vsdk/toolkit/media/sound/LoopbackSoundSystem.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSound.cpp
     src/main/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizer.cpp
     src/main/vsdk/toolkit/media/sound/PcmSound.cpp
@@ -1194,10 +1201,19 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/media/sound/PcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/sound/PcmSoundPlayer.cpp
     src/main/vsdk/toolkit/media/sound/SilentPcmSoundOutput.cpp
+    src/main/vsdk/toolkit/media/sound/ScheduledSoundMixer.cpp
+    src/main/vsdk/toolkit/media/sound/SoundArrivalDetector.cpp
+    src/main/vsdk/toolkit/media/sound/SoundCaptureDevice.cpp
+    src/main/vsdk/toolkit/media/sound/SoundClock.cpp
+    src/main/vsdk/toolkit/media/sound/SoundConvolver.cpp
     src/main/vsdk/toolkit/media/sound/SoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundMixer.cpp
+    src/main/vsdk/toolkit/media/sound/SoundRecorder.cpp
+    src/main/vsdk/toolkit/media/sound/SoundResampler.cpp
+    src/main/vsdk/toolkit/media/sound/SoundSink.cpp
     src/main/vsdk/toolkit/media/sound/VirtualSoundDevice.cpp
     src/main/vsdk/toolkit/media/sound/SoundSource.cpp
+    src/main/vsdk/toolkit/media/sound/SoundSystem.cpp
     src/main/vsdk/toolkit/media/sound/StreamedPcmSoundOutput.cpp
     src/main/vsdk/toolkit/media/video/VideoDecoder.cpp
     src/main/vsdk/toolkit/media/video/YuvImage.cpp
@@ -1840,6 +1856,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/network/mcp/McpStdioServerTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpToolRegistryTest.cpp
     src/test/vsdk/toolkit/io/network/mcp/McpToolResultTest.cpp
+    src/test/vsdk/toolkit/io/network/webSocket/WebSocketServerTest.cpp
     src/test/vsdk/toolkit/io/image/RGBColorPalettePersistenceTest.cpp
     src/test/vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest.cpp
     src/test/vsdk/toolkit/io/wrapper/FileUncompressWrapperTest.cpp
@@ -2103,11 +2120,15 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/media/sound/AudioCompressedTest.cpp
     src/test/vsdk/toolkit/media/sound/AudioStreamSourceTest.cpp
     src/test/vsdk/toolkit/media/sound/BlockingSoundDeviceTest.cpp
+    src/test/vsdk/toolkit/media/sound/LoopbackSoundSystemTest.cpp
     src/test/vsdk/toolkit/media/sound/PcSpeakerSoundSynthesizerTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundConverterTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundPlayerTest.cpp
     src/test/vsdk/toolkit/media/sound/PcmSoundTest.cpp
     src/test/vsdk/toolkit/media/sound/SilentPcmSoundOutputTest.cpp
+    src/test/vsdk/toolkit/media/sound/SoundArrivalDetectorTest.cpp
+    src/test/vsdk/toolkit/media/sound/SoundClockTest.cpp
+    src/test/vsdk/toolkit/media/sound/SoundConvolverTest.cpp
     src/test/vsdk/toolkit/media/sound/SoundMixerTest.cpp
     src/test/vsdk/toolkit/media/calligraphic/Calligraphic2DBufferTest.cpp
     src/test/vsdk/toolkit/media/calligraphic/Calligraphic3DBufferTest.cpp

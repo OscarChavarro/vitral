@@ -91,6 +91,31 @@ The file is a JSON object with a `nodes` list. Each node has these fields
 | `workdir` | Folder of the project on the node. |
 | `toolchain` | Compiler and build tools available on the node. |
 | `notes` | Conventions and known quirks (slow links, clock skew, memory limits, ...). |
+| `gpu` | Free text: model, driver, version of its graphics interface. |
+| `audio` | Only for the audio experiments: see below. |
+
+A node with an empty `ports` list is not used to test any port: the development
+machine is there only for its `audio` field.
+
+### The `audio` field
+
+It describes what a node has for the experiments of
+[the auralization plan](agents/auralizationPlan.md) (section 10). Every element
+has an `id`, unique in its node, and an optional `comment`.
+
+| Field | Meaning |
+|---|---|
+| `soundSystem` | The sound server and the driver interface under it. |
+| `outputs`, `inputs` | Connections of the sound cards: `card`, `alsaDevice` (or its equivalent), `connection` (`analog`, `usb`, `hdmi`, `displayport`, `bluetooth`), `channels`, `sampleRates`, `bits`. The values are the ones that work with what is connected, and not the most that the card takes. Two connections of the same card share its clock. |
+| `loudspeakers` | One for each channel: `output` (the `id` of an output, or `bluetooth`), `channel`, `model`, `markerGroup` (the label of its AprilTag group in `etc/markerGroups`, empty when it has none). |
+| `microphones` | The same, with `input`. |
+| `cameras` | `index` for the marker server, `model`, `resolution`, `calibrationFile`, `markerServerPort`. |
+| `bluetooth` | The adapter. |
+| `network` | Interfaces in use: `kind` (`ethernet` or `wifi`), `megabitsPerSecond`, `hardwareTimestamps`. |
+| `clock` | How the system clock is synchronized, and whether programs may ask for real-time priority. |
+
+`state` is `working` (heard or recorded), `untested`, `unplugged`,
+`disconnected` (a Bluetooth device that is paired) or `unknown`.
 
 ## Deployment to the test environment (instructions for AI agents)
 

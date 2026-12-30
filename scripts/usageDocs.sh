@@ -42,6 +42,7 @@ PROGRAMS=(
     "OpenGL4Examples/SolidTextureExample/README.md|build/SolidTextureExample"
     "Vulkan14Examples/VulkanWhittedRaytracer/README.md|build/VulkanWhittedRaytracer"
     "Vulkan14Examples/CrtSimulator/README.md|build/CrtSimulator"
+    "Tools/DistributedAudioAgent/README.md|build/DistributedAudioAgent"
     "Tools/TangibleInterfaceLabelsCreator/README.md|build/tangibleInterfaceLabelsCreator"
     "Tools/TangibleInterfaceMarkersCreator/README.md|build/tangibleInterfaceMarkersCreator"
     "Tools/TangibleInterfaceMarkersDetectorServer/README.md|build/tangibleInterfaceServer"
