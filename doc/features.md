@@ -55,7 +55,7 @@ and a command line program for the radiosity library, all over Vitral.
 | Recording, and playback at chosen times | — | ◐ ALSA only | — | — |
 | FM synthesis | ✅ | ✅ | ◐ computed, not played | ✅ |
 | Recorded instruments ([waveTables.md](waveTables.md)) | ✅ | ✅ | ◐ read, not played | ✅ |
-| MP3, Ogg Vorbis | — | ✅ | — | — |
+| MP3, Ogg Vorbis | — | ✅ | — | ✅ decoded by the browser |
 | VP6 video | — | ✅ | — | — |
 
 ## Scene Editor

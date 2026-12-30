@@ -1,0 +1,19 @@
+<div class="tool-bar" role="toolbar" aria-label="Tools of the room">
+    @for (group of groups(); track group) {
+    <div class="group">
+        @for (button of group; track button.tool) {
+        <button
+            type="button"
+            [title]="button.title"
+            [attr.aria-label]="button.title"
+            [attr.aria-pressed]="state.tool() === button.tool"
+            [class.active]="state.tool() === button.tool"
+            (click)="state.tool.set(button.tool)"
+        >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="button.outline" /></svg>
+        </button>
+        }
+    </div>
+    }
+    <span class="hint" role="status">{{ state.hint() }}</span>
+</div>

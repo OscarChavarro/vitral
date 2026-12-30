@@ -1,0 +1,35 @@
+{
+    "name": "distributed-audio-setup",
+    "version": "0.0.0",
+    "scripts": {
+        "ng": "ng",
+        "sync:etc": "./scripts/syncEtc.sh",
+        "build:vitral": "npm run --prefix ../../.. --workspace @vitral/base build && npm run --prefix ../../.. --workspace @vitral/webgl build",
+        "prestart": "npm run build:vitral && npm run sync:etc",
+        "start": "node scripts/start.mjs",
+        "prebuild": "npm run build:vitral && npm run sync:etc",
+        "build": "ng build",
+        "test": "node --test 'server/*.test.mjs' && ng test --watch=false"
+    },
+    "private": true,
+    "packageManager": "npm@11.19.0",
+    "dependencies": {
+        "@angular/common": "^21.2.0",
+        "@angular/compiler": "^21.2.0",
+        "@angular/core": "^21.2.0",
+        "@angular/platform-browser": "^21.2.0",
+        "@vitral/base": "file:../../../base",
+        "@vitral/webgl": "file:../../../webgl",
+        "rxjs": "~7.8.0",
+        "tslib": "^2.3.0"
+    },
+    "devDependencies": {
+        "@angular/build": "^21.2.24",
+        "@angular/cli": "^21.2.24",
+        "@angular/compiler-cli": "^21.2.0",
+        "jsdom": "^28.0.0",
+        "prettier": "^3.8.1",
+        "typescript": "~5.9.2",
+        "vitest": "^4.0.8"
+    }
+}

@@ -166,6 +166,8 @@ npm ci
 ./scripts/compile.sh
 cd testsuite/VitralWebTestsuiteContainer
 npm ci && ./run.sh            # Scene Editor and examples in the browser
+cd ../Tools/DistributedAudioSetup
+npm ci && ./run.sh            # Real and virtual loudspeakers and microphones, with the sounds of a folder
 ```
 
 Sound uses Web Audio and needs nothing else.

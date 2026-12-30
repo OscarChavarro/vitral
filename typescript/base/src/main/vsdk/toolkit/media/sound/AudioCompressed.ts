@@ -15,8 +15,8 @@ format that compresses them. There is no access to its samples; an
 The sample rate, the channels and the frames are the ones that whoever makes
 it knows: 0 until the headers of the format are read or the sound is decoded.
 
-This class is the place prepared for the compressed formats: no decoder is
-written yet (`doc/audio.md`, section 5).
+This class is the place prepared for the compressed formats, which an
+`AudioDecoder` decodes (`doc/audio.md`, section 5).
 */
 export class AudioCompressed extends Audio {
     public static readonly COMPRESSION_UNKNOWN = 0;

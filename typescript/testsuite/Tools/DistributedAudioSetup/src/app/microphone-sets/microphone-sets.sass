@@ -1,0 +1,88 @@
+$border: #d0d7de
+$muted: #57606a
+$active: #0969da
+
+:host
+  display: flex
+  width: 19rem
+
+.panel
+  flex: 1
+  overflow: auto
+  border: 1px solid $border
+  border-radius: 6px
+  background: rgba(255, 255, 255, 0.95)
+  font-size: 0.85rem
+
+header
+  display: flex
+  align-items: center
+  justify-content: space-between
+  padding: 0.4rem 0.6rem
+
+h2
+  margin: 0
+  font-size: 0.9rem
+
+p
+  margin: 0
+  padding: 0 0.6rem 0.6rem
+  color: $muted
+
+button
+  padding: 0.15rem 0.5rem
+  border: 1px solid $border
+  border-radius: 6px
+  background: #f6f8fa
+  color: inherit
+  font: inherit
+  cursor: pointer
+
+  &:hover
+    background: #eaeef2
+
+.group
+  padding: 0.25rem 0
+  border-top: 1px solid $border
+
+.row
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  padding: 0.1rem 0.6rem
+
+  &.selected
+    background: #ddf4ff
+
+  &.member,
+  &.empty
+    padding-left: 1.6rem
+
+  &.loose,
+  &.empty
+    color: $muted
+
+input
+  flex: 1
+  min-width: 0
+  padding: 0.15rem 0.3rem
+  border: 1px solid transparent
+  border-radius: 4px
+  background: none
+  color: inherit
+  font: inherit
+
+  &:hover,
+  &:focus
+    border-color: $border
+    background: #ffffff
+
+.set input
+  font-weight: 600
+
+select
+  width: 6rem
+  font: inherit
+
+:is(button, input, select):focus-visible
+  outline: 2px solid $active

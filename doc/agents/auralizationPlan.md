@@ -15,6 +15,14 @@ manufacturers validating products against physically correct simulation).
 **State.** The geometry track is still being refined and is not to be executed. The
 audio track is in progress, in one computer. Section 0.1 has the order of the work and what it waits for.
 
+| Ready | Where |
+|---|---|
+| Capture, times in nanoseconds and choice of device; adapter of ALSA and simulated system | C++ `base` ([audio.md](../audio.md#recording-and-times-in-nanoseconds-c)) |
+| Audio agent for one computer: playback at a given time, impulse responses, measurement of latency | `cpp/testsuite/Tools/DistributedAudioAgent`, with its [report](../../cpp/testsuite/Tools/DistributedAudioAgent/doc/latencyReport.md) |
+| Tool with the two worlds (section 3.5): loudspeakers and microphones of the real one, sources and named sets of microphones of the virtual one, sounds given to them, player in the browser | `typescript/testsuite/Tools/DistributedAudioSetup` (section 10.9) |
+
+Nothing is auralized yet, and the tool and the agent are not connected.
+
 Read this whole plan before writing code. Section 0 is fixed by the steering
 committee and is not reopened by the executing agent. Stage 2 (section 9) is
 specified now so that Stage 1 contracts do not block it, and is **not**
@@ -52,15 +60,19 @@ implemented in this plan's execution.
    and arrival directions, gain/filter per frequency band) from virtual
    sources to virtual receivers. Synthesis turns paths plus anechoic signals
    into impulse responses and PCM. Reproduction (Stage 2) decodes paths or
-   impulse responses onto physical transducers in a real space. Never map a
-   pressure computed at a virtual point directly onto a physical loudspeaker:
-   it would propagate a second time through the real room.
+   impulse responses onto physical transducers in a real space. What a
+   virtual microphone receives may be sent to a real loudspeaker, but only
+   through a declared mapping (section 3.5): the sound propagates a second
+   time through the real room, so a mapping says how that room is treated,
+   and its result is never presented as the exact pressure of the virtual
+   point.
 5. **A loudspeaker is modeled once, used in both worlds.** The same device
    description (identity, pose, directivity, frequency response,
    calibration) serves as a virtual source when simulating a device in a
    virtual space and as a reproduction transducer when playing in a real
    space. Virtual microphones/listeners likewise carry pose, sensitivity
-   pattern and frequency response. Stage 1 implements only the minimal
+   pattern and frequency response, and there are N of them: the binaural
+   listener is the set of two microphones of a head, not a special case. Stage 1 implements only the minimal
    subset (omni source, cardioid ears, scalar coefficients); the data model
    is born with identity, pose, directivity and frequency-response fields so
    Stage 2 does not redo the contracts.
@@ -212,7 +224,7 @@ it.
 ### 2.2 The three contracts
 
 **Virtual propagation** consumes a `PreparedAcousticScene`, fixed
-`AcousticSource`s and an `AcousticListener` pose, and produces
+`AcousticSource`s and the poses of N `AcousticReceiver`s, and produces
 `AcousticPath`s: source id, receiver id, ordered link/event sequence,
 polyline vertices, length, delay, departure direction, arrival direction,
 incidence angles, and gain per frequency band (scalar replicated in Stage
@@ -220,11 +232,12 @@ incidence angles, and gain per frequency band (scalar replicated in Stage
 
 **Synthesis** consumes paths and anechoic source signals and produces an
 `ImpulseResponse` per receiver (sparse taps with fractional delay and
-per-band filters) and PCM by convolution. Stage 1 synthesis is binaural:
-two ear receivers with cardioid directivity, as in the paper.
+per-band filters) and PCM by convolution: one signal per receiver. The code is
+written for N receivers; the acceptance of Stage 1 is binaural, with two ear
+receivers of cardioid directivity, as in the paper.
 
-**Physical reproduction** (Stage 2, section 9) consumes paths or impulse
-responses plus a physical setup — head pose in the room, transducer
+**Physical reproduction** (Stage 2, section 9) consumes paths, impulse
+responses or the signals of the receivers (section 3.5), plus a physical setup — head pose in the room, transducer
 identities, poses, frequency responses, calibration, device/node/channel
 assignment — and produces one signal per transducer. Stage 1 defines the
 setup data model (section 3.3) and implements none of its decoders.
@@ -294,9 +307,13 @@ set so widening the physics does not change signatures.
 - `AcousticReceiver`: stable id, pose, sensitivity pattern (omni, cardioid,
   figure-eight, measured table later), frequency response. A virtual
   microphone is a receiver; an ear is a receiver.
-- `AcousticListener`: head pose plus two ear receivers at fixed offsets in
+- `AcousticReceiverSet`: a name, not repeated in the scene, and its
+  receivers. Each receiver is in one set at most. A set has its own frame, and
+  moves and turns as one body. A microphone array is a set.
+- `AcousticListener`: the set of a head, with two ear receivers at fixed offsets in
   the head frame (Stage 1 cardioid, as in the paper; HRTF data is Stage 2).
-  Moving the listener redoes only path generation, never the beam trees.
+
+Moving receivers redoes only path generation, never the beam trees.
 
 ### 3.3 Physical setup model (specified now, implemented in Stage 2)
 
@@ -334,6 +351,99 @@ new `base` code includes only headers the kernel's C++ library provides, and
 anything needing a library the kernel lacks is excluded in the kernel build
 with the reason recorded, following `cpp/README.md`. The framework auralizer
 module is optional: a program that does not auralize links none of it.
+
+### 3.5 Two worlds, and the mapping between them
+
+There are two worlds at once, each one with its own frame, in meters:
+
+| | Virtual world | Real world |
+|---|---|---|
+| What it is | A scene that exists only in the computer, for example a level of Quake | The room where the user is; the program keeps a copy of it |
+| Sources of sound | Virtual sources, each one connected to a file of the collection (section 10.10) | Loudspeakers |
+| Microphones | Virtual microphones, alone or in named sets | Physical microphones, to measure and to correct |
+| Propagation | Computed: cells, portals, reachability, beam trees, paths ([FUNK1998]) | Done by the air and the walls. It is measured, not chosen |
+
+```
+files --> virtual sources --> [virtual world: paths, delays, responses] --> N virtual microphones
+                                                                                   |
+                                                                                mapping
+                                                                                   |
+    user and physical microphones <-- [real room: its own echoes] <-- M loudspeakers
+                   |                                                               ^
+                   |_________________ measurement, correction _____________________|
+```
+
+#### Model
+
+With `*` for convolution, `x_s` the signal of the source `s`, and `p_ns` the impulse
+response from it to the virtual microphone `n`:
+
+```
+v_n = sum over s of   p_ns * x_s        what the virtual microphone n receives
+d_m = sum over n of   w_mn * v_n        what is sent to the loudspeaker m
+y_q = sum over m of   h_qm * d_m        what arrives at the point q of the real room
+```
+
+- `p_ns` is computed. Each path of the virtual world adds one arrival: a delay `L/c`,
+  a gain, and later a filter per band.
+- `w_mn` is the **mapping**, chosen by the user. The first one is one to one: a
+  virtual microphone, a loudspeaker, and between them a gain and a delay. The general
+  one has filters, and lets a microphone be heard in several loudspeakers.
+- `h_qm` is the real room, with the loudspeaker and the physical microphone inside. It
+  is measured (A8).
+
+**What is heard is `h * w * p`, not `p`.** The room adds its echoes and its filter
+to the virtual ones, and each loudspeaker is heard at both ears. The program shows
+this and does not hide it. These are the ways to treat the room, from less to more:
+
+| Treatment | What it does | What remains |
+|---|---|---|
+| None | Each signal goes to its loudspeaker | The whole room |
+| Alignment | Gain and delay of each loudspeaker, so that all of them arrive equal at a point | Echoes and color of the room |
+| Equalization | A smooth filter per loudspeaker, for its color and part of the one of the room | Echoes; it is better near the measured point and may be worse at others |
+| Inversion | Filters `w` that make `h * w` near a delay at some control points, with regularization. Crosstalk cancellation is this, with the two ears | Works in a small zone, mostly in low frequencies, and only while the room and the head do not move. It needs at least as many loudspeakers as control points |
+
+A dry room with near loudspeakers needs less treatment; headphones have no room and
+almost no crosstalk, and are the reference to compare with. A real room can not be made drier than
+it is by a filter for every point, so a virtual space with less
+reverberation than the real one is not reproduced well with loudspeakers.
+
+#### What a mapping can mean
+
+- **A window.** A set of virtual microphones with the same relative places as the
+  loudspeakers, each one looking out of the group with a directional pattern. Each
+  loudspeaker gives what comes from its side, and the user in the middle hears
+  the virtual world around. The set needs a frame that corresponds to the one of
+  the real room. An omnidirectional pattern would send the same sound to all the
+  loudspeakers and lose the directions.
+- **A head.** The two ears go to headphones directly, or to two loudspeakers with
+  crosstalk cancellation. Without it the result is a stereo, and is named so.
+- **Free.** Any microphone to any loudspeaker: installations, experiments. There
+  is no claim about directions.
+
+The decoders of section 9.2 that work from the directions of the paths (VBAP,
+Ambisonics) do not pass through virtual microphones. They are other ways to
+get `d_m`, compared with this one by the error that is measured.
+
+#### Data
+
+- `ReceiverMapping`: the id of the virtual microphone, the id of the transducer, a gain, a
+  delay and an optional filter.
+- `WorldCorrespondence`: which set corresponds to which `ReproductionSetup`, and the
+  rigid transformation between their frames. The scale is 1 by default: with other
+  one, the differences of time between loudspeakers are not the ones of the virtual world.
+- A virtual microphone without a mapping is computed only if it is asked for, to be
+  saved. A loudspeaker without a mapping is silent, and the program says it.
+
+#### What it costs
+
+The beam trees belong to the sources, so all the microphones share them: one more
+microphone adds its search of paths and its responses. The convolutions
+are `S x N`, plus the filters of the mapping, and each one is independent
+from the others: that is the work for the threads and for the GPU (section
+10.7). The signals of a set must keep their relative times, so the
+nodes that play them share the time `T` and the correction of the clocks (section
+10.4). An error of 0.1 ms between two loudspeakers is like moving one of them 3.4 cm.
 
 ## 4. Prepared acoustic scene
 
@@ -795,6 +905,10 @@ are never played in silence.
 - One loudspeaker: mono rendering with declared downmix law; directionality
   claims are not made for it.
 
+- Virtual microphones to loudspeakers, one to one or by a matrix: section 3.5,
+  with the treatment of the room that was chosen. It works with any number of
+  loudspeakers, and is the first one that the audio track tries.
+
 Decoder selection is a capability axis like section 2.3: a setup whose
 geometry cannot support the requested decoder (listener outside the
 loudspeaker hull for VBAP, array too sparse for WFS at the stated frequency)
@@ -1105,20 +1219,18 @@ any library, so the minimal kernel goes on building. What is left:
 
 Windows waits for the decision of section 10.11.
 
-What the measurements of one computer say (`measure` of the agent, ALSA direct to the
-output, a gunshot):
+What the measurements of one computer say
+([report](../../cpp/testsuite/Tools/DistributedAudioAgent/doc/latencyReport.md)):
 
 - A sound asked for a time `T` is heard at `T` with a deviation under 0.01 ms, by the
   clock of the card, also with the computer busy.
 - What the devices do not tell (monitor, loudspeaker, air, microphone) is about
-  15 to 16.5 ms. It repeats within 0.02 to 0.1 ms while the devices are open, but
-  **changes by up to 1.5 ms each time they are opened**: the calibration is of a session, and is
-  repeated when a device is opened. The part of the sound server, through which
-  the microphone was open, is still to be separated.
-- Through the sound server, the output repeats within 0.9 ms.
+  14 to 16.7 ms, and **wanders slowly, up to 1.6 ms in one session**: with this input,
+  one calibration at the start is not enough. The suspect is the time that the sound
+  server gives for the microphone; the direct input is still to be measured.
 - An impulse response with echoes at 50 and 120.5 ms is measured within 0.05 ms.
 - From the order to the program noticing the sound there are about 29 ms with
-  periods of 64 frames, and 37 with 256; an order by WebSocket takes 0.1 to 0.4 ms
+  periods of 64 frames, and 38 with 256; an order by WebSocket takes 0.1 to 0.4 ms
   inside one computer.
 
 **Then, the experiments.** Each one leaves its recordings, its numbers and a
@@ -1138,6 +1250,7 @@ real numbers are known.
 | A8. Response of the room | The same | Impulse response of a real room, and how repeatable it is. It is later compared with the simulation of the same room |
 | A9. GPU | Nodes with Vulkan 1.4 | Same results as the CPU, and from which size it is faster |
 | A10. Everything, with failures | All | A long session with a slow node, a lost one and a busy network: errors and missed deadlines |
+| A11. Virtual microphones in real loudspeakers | 2 loudspeakers or more, 1 microphone, a mapping of section 3.5 | How near what is recorded is to `h * w * p`; what each treatment of the room gains at the measured point and at others. It starts with responses written by hand, without waiting for the geometry track |
 
 A1 is repeated for each new device before it enters any other experiment.
 A9 can start as soon as there are recordings.
@@ -1182,18 +1295,32 @@ Vitral: `base` for the scene, the cameras, the gizmos and the interaction, and
 `webgl` to draw. What is reusable goes to those layers and not to the program,
 which follows the conventions of `VitralWebTestsuiteContainer`.
 
+It has the folders of the sounds, a view with a tab for each world of section 3.5,
+and a player heard in the browser ([README](../../typescript/testsuite/Tools/DistributedAudioSetup/README.md)):
+
+- **Real world**: loudspeakers and microphones, on the floor.
+- **Virtual world**: sources, microphones and heads, in the air. A panel has the named sets
+  of microphones. A head is a set of two, its ears.
+
+In both, things are placed, moved and turned with gizmos, and a sound is dropped onto a
+loudspeaker or a source. The virtual world has no geometry yet, a sound is played
+as it is, there is no mapping, the tool does not talk to the agents, and nothing
+is saved. These are its views; of them, only a part of "Room" and of "Virtual world" exists:
+
 | View | Content |
 |---|---|
 | Nodes | The agents, found from the list of nodes: connected or not, version, devices, clock, load |
 | Room | 3D scene in real units: walls, loudspeakers, microphones and cameras, moved with gizmos or placed by the markers, with the age and the error of each position |
+| Virtual world | 3D scene with its geometry (first a box, then a level of Quake), sources, sets of microphones, and the paths between them |
+| Mapping | Which virtual microphone goes to which loudspeaker, with its gain, its delay and the treatment of the room; the correspondence between both frames |
 | Connections | Which loudspeaker or microphone is in which channel. "Identify" plays a sound in one loudspeaker, and the user confirms which one it was |
 | Calibration | Launch it, see the recorded signals and the responses, accept or repeat |
 | Time | The sounds on a line of time, one row for each loudspeaker, to move them; the expected and the measured arrivals |
 | Session | Errors, missed deadlines, drift, and a button that silences everything |
 
-The environment is saved as a file with the types of section 3.3
-(`ReproductionSetup`, `AcousticTransducer`), so that Stage 2 reads the same
-description.
+The environment is saved as a file with the types of sections 3.2, 3.3 and 3.5
+(`AcousticSource`, `AcousticReceiverSet`, `ReproductionSetup`, `ReceiverMapping`...), so
+that both stages read the same description.
 
 #### The agent
 
@@ -1245,14 +1372,15 @@ WebSocket: it has to use `WebSocketServer` of `base` too.
 | P1 | Version of the protocol, and events that the agent sends by itself | |
 | P3 | Tool with the view of the nodes | A0 |
 | P4 | Catalog of sounds (section 10.10), received by the network or copied; choice of sounds, connections and identification in the tool | A1, A2 |
-| P5 | Room in 3D, saved and read | |
+| P5 | Both worlds saved and read; walls of the room | |
 | P6 | Clock between agents, coordinator, orders at a time `T`; calibration view | A3, A4 |
 | P7 | Bluetooth and the other systems | A5 |
 | P8 | Positions of the markers in the room | A6 |
 | P9 | Line of time; errors and missed deadlines | A7, A8, A10 |
 | P10 | Processing in the GPU | A9 |
+| P11 | Mapping view, and playback of the signals of the virtual microphones. The responses come from a file until the auralizer exists | A11 |
 
-P1 to P5 are done with the one node of the present set, and with simulated agents
+P1 to P5, and P11 with two loudspeakers of one card, are done with the one node of the present set, and with simulated agents
 where several are needed: an agent with the system `loopback`, several of them in one
 computer, tests the tool and the protocol without equipment. P6 needs the second
 computer.
@@ -1262,9 +1390,9 @@ computer.
 #### The collection
 
 The sounds of the sources of the virtual world come from a local collection of
-recordings of the user. In the first version of `DistributedAudioSetup` they are
-only **played**, with no auralization: a sound goes to a loudspeaker as it is.
-Later, the same association of a sound with a source feeds the auralizer.
+recordings of the user. `DistributedAudioSetup` only **plays** them, with no
+auralization. The association of a sound with a virtual source is the one that will
+feed the auralizer.
 
 The collection has 14,241 files and 22 GB: 11,651 WAV, 2,186 MP3 and 19 WMA; the
 rest is not sound (peaks of an editor, projects of FL Studio, documents).
@@ -1351,6 +1479,10 @@ Its samples have 16 bits, as `SoundSource.fill` gives `short`.
   filled node by node; A0 checks it in each computer.
 - Which microphone is the reference. The proposal is one by cable: one by
   Bluetooth adds its own variation to every measurement.
+
+- Where the first virtual world with walls comes from: a box written by hand is
+  enough to check paths against the method of images; the levels of Quake wait for
+  section 5.5.
 
 ## 11. Acceptance matrix
 

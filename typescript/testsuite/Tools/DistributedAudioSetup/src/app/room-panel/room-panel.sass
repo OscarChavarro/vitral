@@ -1,0 +1,70 @@
+:host
+  display: flex
+  flex-direction: column
+  height: 100%
+
+.tabs
+  display: flex
+  gap: 0.2rem
+  padding: 0.35rem 0.5rem 0
+  border-bottom: 1px solid #d0d7de
+  background: #f6f8fa
+
+  button
+    margin-bottom: -1px
+    padding: 0.35rem 0.9rem
+    border: 1px solid transparent
+    border-radius: 6px 6px 0 0
+    background: none
+    color: #57606a
+    font: inherit
+    font-size: 0.9rem
+    cursor: pointer
+
+    &:hover
+      color: #1f2328
+
+    &.active
+      border-color: #d0d7de #d0d7de #ffffff
+      background: #ffffff
+      color: #1f2328
+      font-weight: 600
+
+    &:focus-visible
+      outline: 2px solid #0969da
+      outline-offset: -2px
+
+.world
+  position: relative
+  flex: 1
+  min-height: 0
+  background: #5c616b
+
+.sets
+  position: absolute
+  top: 0.75rem
+  right: 0.75rem
+  max-height: calc(100% - 8rem)
+
+canvas
+  display: block
+  width: 100%
+  height: 100%
+  outline: none
+  touch-action: none
+
+.message
+  position: absolute
+  top: 0.75rem
+  left: 0.75rem
+  max-width: calc(100% - 1.5rem)
+  box-sizing: border-box
+  margin: 0
+  padding: 0.5rem 0.75rem
+  border-radius: 6px
+  background: rgba(255, 255, 255, 0.92)
+  color: #57606a
+  pointer-events: none
+
+  &.error
+    color: #cf222e

@@ -1,0 +1,62 @@
+$border: #d0d7de
+$active: #0969da
+
+.tool-bar
+  display: flex
+  align-items: center
+  gap: 0.3rem
+  padding: 0.3rem 0.5rem
+  border-bottom: 1px solid $border
+  background: #f6f8fa
+
+.group
+  display: flex
+  gap: 0.2rem
+
+  & + &
+    margin-left: 0.3rem
+    padding-left: 0.6rem
+    border-left: 1px solid $border
+
+button
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  width: 2.3rem
+  height: 2.3rem
+  padding: 0
+  border: 1px solid transparent
+  border-radius: 6px
+  background: none
+  color: #57606a
+  cursor: pointer
+
+  svg
+    width: 1.5rem
+    height: 1.5rem
+    fill: none
+    stroke: currentColor
+    stroke-width: 1.6
+    stroke-linecap: round
+    stroke-linejoin: round
+
+  &:hover
+    background: #eaeef2
+    color: #1f2328
+
+  &.active,
+  &.active:hover
+    border-color: $active
+    background: #ddf4ff
+    color: $active
+
+  &:focus-visible
+    outline: 2px solid $active
+
+.hint
+  margin-left: 0.6rem
+  overflow: hidden
+  color: #57606a
+  font-size: 0.85rem
+  text-overflow: ellipsis
+  white-space: nowrap

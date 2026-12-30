@@ -1,0 +1,13 @@
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/public/etc/
+
+# Node
+/node_modules
+npm-debug.log
+
+# Miscellaneous
+/.angular/cache
+/coverage

@@ -1,0 +1,29 @@
+<div
+    class="pane"
+    [class.hidden]="hiddenPane() === 'start'"
+    [class.flexible]="startSize() === null"
+    [style.width.px]="startSize()"
+>
+    <ng-content select="[splitStart]" />
+</div>
+<div
+    class="divider"
+    [class.hidden]="hiddenPane() !== null"
+    role="separator"
+    aria-orientation="vertical"
+    tabindex="0"
+    [attr.aria-valuenow]="size()"
+    (pointerdown)="startDrag($event)"
+    (pointermove)="moveDrag($event)"
+    (pointerup)="endDrag()"
+    (pointercancel)="endDrag()"
+    (keydown)="onKeydown($event)"
+></div>
+<div
+    class="pane"
+    [class.hidden]="hiddenPane() === 'end'"
+    [class.flexible]="endSize() === null"
+    [style.width.px]="endSize()"
+>
+    <ng-content select="[splitEnd]" />
+</div>

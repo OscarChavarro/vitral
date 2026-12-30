@@ -6,7 +6,8 @@ Port of `vsdk.toolkit.media.sound.AudioDecoder`.
 
 A decoder of compressed sounds, which each adapter gives with the library of
 its platform (libvorbisfile, the Web Audio API...), so that `base` depends on
-none. None is written yet (`doc/audio.md`, section 5).
+none. The one of the browsers is `WebAudioDecoder`, in
+`@vitral/webgl` (`doc/audio.md`, section 5).
 */
 export interface AudioDecoder {
     /** Whether it decodes a format (`AudioCompressed.COMPRESSION_OGG_VORBIS`...) */

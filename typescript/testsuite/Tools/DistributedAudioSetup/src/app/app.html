@@ -1,0 +1,11 @@
+<app-tool-bar />
+<div class="workspace">
+    <app-split-pane fixedPane="start" [initialSize]="340" [minSize]="140" [minOtherSize]="400">
+        <aside splitStart class="sidebar" aria-label="Sounds">
+            <app-sound-tree />
+        </aside>
+        <main splitEnd class="work-area">
+            <app-room-panel />
+        </main>
+    </app-split-pane>
+</div>

@@ -18,6 +18,7 @@ export { WebGLDoomPictureRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomP
 export { WebGLDoomTextureCompositionRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomTextureCompositionRenderer.js";
 export { WebGLDoomTextureLumpRenderer } from "./vsdk/toolkit/render/webgl/WebGLDoomTextureLumpRenderer.js";
 export { WebGLMediaPlayerBarRenderer } from "./vsdk/toolkit/render/webgl/WebGLMediaPlayerBarRenderer.js";
+export { WebAudioDecoder } from "./vsdk/toolkit/media/sound/WebAudioDecoder.js";
 export { WebAudioPcmSoundOutput } from "./vsdk/toolkit/media/sound/WebAudioPcmSoundOutput.js";
 export { WebAudioSoundDevice } from "./vsdk/toolkit/media/sound/WebAudioSoundDevice.js";
 export { WebSilentSoundDevice } from "./vsdk/toolkit/media/sound/WebSilentSoundDevice.js";

@@ -1,0 +1,45 @@
+$selection: #0969da
+$muted: #57606a
+
+.sound-tree
+  min-height: 100%
+  box-sizing: border-box
+  padding: 0.4rem 0
+  font-size: 0.85rem
+  outline: none
+
+  &:focus .row.cursor
+    box-shadow: inset 0 0 0 1px $muted
+
+.message
+  margin: 0
+  padding: 0.2rem 0.75rem
+  color: $muted
+  font-style: italic
+
+.row
+  display: flex
+  align-items: center
+  gap: 0.3rem
+  padding: 0.2rem 0.5rem
+  white-space: nowrap
+  cursor: pointer
+  user-select: none
+
+  &:hover
+    background: #eaeef2
+
+  &.folder .name
+    font-weight: 600
+
+  &.selected
+    background: $selection
+    color: #ffffff
+
+.marker
+  flex: none
+  width: 0.8rem
+
+.name
+  overflow: hidden
+  text-overflow: ellipsis

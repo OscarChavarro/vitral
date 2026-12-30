@@ -1,0 +1,39 @@
+<div class="tabs" role="tablist" aria-label="Worlds" (keydown)="onTabKeydown($event)">
+    @for (tab of tabs; track tab.world) {
+    <button
+        type="button"
+        role="tab"
+        aria-controls="world"
+        [id]="'tab-' + tab.world"
+        [attr.aria-selected]="state.world() === tab.world"
+        [tabIndex]="state.world() === tab.world ? 0 : -1"
+        [class.active]="state.world() === tab.world"
+        (click)="state.showWorld(tab.world)"
+    >
+        {{ tab.title }}
+    </button>
+    }
+</div>
+<div id="world" class="world" role="tabpanel" [attr.aria-labelledby]="'tab-' + state.world()">
+    <canvas
+        #canvas
+        tabindex="0"
+        aria-label="World with its devices"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+    ></canvas>
+    @if (error(); as message) {
+    <p class="message error" role="alert">{{ message }}</p>
+    } @else if (status(); as message) {
+    <p class="message" role="status">{{ message }}</p>
+    } @if (state.world() === "virtual") {
+    <app-microphone-sets
+        class="sets"
+        [room]="getRoom()"
+        [revision]="revision()"
+        (chosen)="select($event)"
+        (changed)="onSetsChanged()"
+    />
+    }
+</div>

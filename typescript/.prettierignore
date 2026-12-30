@@ -4,3 +4,4 @@ artifacts
 package-lock.json
 .angular
 testsuite/VitralWebTestsuiteContainer/public/etc
+testsuite/Tools/DistributedAudioSetup/public/etc

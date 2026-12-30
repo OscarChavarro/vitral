@@ -16,6 +16,7 @@ rm -rf "$typescript_dir/base/dist" \
   "$typescript_dir/testsuite/_APITests/ConcurrencyFibers/dist" \
   "$typescript_dir/testsuite/_APITests/ConcurrencyFibers/tsconfig.tsbuildinfo" \
   "$typescript_dir/testsuite/VitralWebTestsuiteContainer/dist" \
+  "$typescript_dir/testsuite/Tools/DistributedAudioSetup/dist" \
   "$typescript_dir/tsconfig.tsbuildinfo" \
   "$typescript_dir/coverage" \
   "$typescript_dir/artifacts"

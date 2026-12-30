@@ -27,6 +27,9 @@ Worker protocol exported by `@vitral/base`.
 - `testsuite/OfflineExamples`: programs for Node that write images or text
   (raytracing, wireframe, 2D rasterizer, polygon triangulation, algebraic
   expressions), comparable with the outputs of the other ports.
+- `testsuite/Tools/DistributedAudioSetup`: an Angular application where the
+  user places loudspeakers and microphones in a copy of the real room, and
+  sources and sets of microphones in a virtual world, and gives them sounds.
 - `testsuite/_APITests`: concurrency experiments (Web Workers, fibers).
 
 ## Build and test

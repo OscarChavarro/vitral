@@ -371,9 +371,10 @@ SoundResampler              band-limited change of rate, for the sounds that are
 
 ## 5. Compressed formats
 
-Only the C++ port decodes: MP3 and Ogg Vorbis. Java and TypeScript have the
-models and the interface `AudioDecoder`, which nothing implements there but
-their tests; Turbo C++ has none of this.
+The C++ port decodes MP3 and Ogg Vorbis. In TypeScript the browser does it, with
+`WebAudioDecoder` (`@vitral/webgl`), which gives the whole sound at the sample
+rate that it is asked for. Java has the models and the interface `AudioDecoder`,
+which nothing implements there but its tests; Turbo C++ has none of this.
 
 | Class | Ports | What it is |
 |---|---|---|
@@ -448,9 +449,8 @@ mixer.addEffect(music);
 - The reader of the headers in `base` (the identification header of Vorbis in the
   first page of Ogg, the header of the first frame of an MP3), so that the sample
   rate and the channels are known without decoding.
-- The decoders of the other ports. In a browser, `AudioContext.decodeAudioData`
-  decodes MP3, and Ogg Vorbis in most of them. In Java, a service provider of
-  Java Sound or a library, to be chosen.
+- A decoder for Java: a service provider of Java Sound or a library, to be
+  chosen. In TypeScript, one for Node.js.
 
 ## 6. Several sounds at once, and chocolate-doom
 

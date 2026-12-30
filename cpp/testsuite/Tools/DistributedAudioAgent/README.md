@@ -117,3 +117,5 @@ from the order:
   found by its likeness with the original one, so all the times of one `measure` may
   have the same error of some tenths of millisecond; the differences between
   repetitions and between arrivals do not have it.
+
+[doc/latencyReport.md](doc/latencyReport.md) has the times measured in one computer.
