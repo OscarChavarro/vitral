@@ -3,6 +3,9 @@
 What the production code of each port has today. ✅ present, ◐ in part (see the note), — absent.
 The names of packages and classes are the ones of Java; the other ports keep them.
 
+The Rust port ([rust/README.md](../rust/README.md)) is not in the tables: it has only the Java
+layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
+
 ## Core (no window system, no GPU)
 
 | Feature | Java | C++ | Turbo C++ | TypeScript |

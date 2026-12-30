@@ -98,6 +98,7 @@ cd vitral/java/testsuite/ApplicationCases/SceneEditorApplication
 | [`java/`](java) | Reference implementation; the other ports keep its class and method names |
 | [`cpp/`](cpp/README.md) | Widest set of features; native programs without the STL |
 | [`typescript/`](typescript/README.md) | Scenes and assets in web pages; rendering in Node.js |
+| [`rust/`](rust/README.md) | Safe Rust without external crates; only the Java layer so far |
 | [`turboc/`](turboc/README.md) | Compilers from 1992 to 2007: MS-DOS, Debian 1.1, IRIX, Tru64 |
 
 ## Documentation

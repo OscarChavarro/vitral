@@ -5,7 +5,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PORTS=(cpp turboc java typescript)
+PORTS=(cpp turboc java typescript rust)
 FAILED=()
 
 for port in "${PORTS[@]}"; do

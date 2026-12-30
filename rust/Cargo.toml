@@ -1,0 +1,32 @@
+[workspace]
+resolver = "3"
+members = ["base"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+# The names are the ones of Java and C++
+non_snake_case = "allow"
+non_camel_case_types = "allow"
+non_upper_case_globals = "allow"
+
+[workspace.lints.clippy]
+# The structure of the classes is the one of C++
+excessive_precision = "allow"
+inherent_to_string_shadow_display = "allow"
+module_inception = "allow"
+new_ret_no_self = "allow"
+new_without_default = "allow"
+should_implement_trait = "allow"
+approx_constant = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+wrong_self_convention = "allow"
+
+[profile.test]
+opt-level = 1

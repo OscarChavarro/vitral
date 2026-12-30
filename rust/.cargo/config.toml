@@ -1,0 +1,11 @@
+[build]
+target-dir = "build"
+
+[net]
+offline = true
+
+[env]
+# Read by JavaEmulationTest
+VITRAL_TEST_GETENV = "blue"
+# The local time of the tests of SimpleDateFormat
+TZ = { value = "UTC", force = true }

@@ -12,11 +12,21 @@ class ReentrantLockGuard {
   private:
     /// BORROW: lock of the caller; must outlive this guard; never deleted here.
     java::ReentrantLock &lock;
+    bool isLocked;
 
   public:
-    explicit ReentrantLockGuard(java::ReentrantLock &inLock) : lock(inLock)
+    explicit ReentrantLockGuard(java::ReentrantLock &inLock) : lock(inLock), isLocked(true)
     {
         lock.lock();
+    }
+
+    /** With `isNeeded` false the lock is not taken: for objects that only
+    sometimes are shared between threads. */
+    ReentrantLockGuard(java::ReentrantLock &inLock, bool isNeeded) : lock(inLock), isLocked(isNeeded)
+    {
+        if ( isLocked ) {
+            lock.lock();
+        }
     }
 
     ReentrantLockGuard(const ReentrantLockGuard &) = delete;
@@ -24,7 +34,9 @@ class ReentrantLockGuard {
 
     ~ReentrantLockGuard()
     {
-        lock.unlock();
+        if ( isLocked ) {
+            lock.unlock();
+        }
     }
 };
 

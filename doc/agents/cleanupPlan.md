@@ -172,7 +172,9 @@ reference outputs that it changes.
    `clusterRadianceToSamplePoint`. Then the two reports of section 5.
 7. Materials: with the plan of [commonMaterialPlan.md](commonMaterialPlan.md),
    one by one, because they define the images of rpkCpp.
-8. The eight names that `scripts/checkAttributeNames.py --all` reports, and the
+8. Java layer of C++ and Turbo C++, and what Rust copied from it: the list of
+   [knownBugs.md](../knownBugs.md), with the output of JDK 17 as the expected one.
+9. The eight names that `scripts/checkAttributeNames.py --all` reports, and the
    time limit of the slow TypeScript tests.
 
 ### Stage J. Documentation

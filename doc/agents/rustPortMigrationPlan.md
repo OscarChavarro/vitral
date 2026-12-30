@@ -1,16 +1,18 @@
 # Rust port migration plan
 
-Plan to add a Rust port of Vitral, built with Cargo, in a folder `rust/`. It is
-not started: there is no Rust code. The other ports are prepared for it: private
+Plan of the Rust port of Vitral, built with Cargo, in the folder `rust/`. The Java
+layer exists (phase 1); the rest is to be done. The rules of the translation are in
+[rust/README.md](../../rust/README.md). The other ports are prepared for it: private
 attributes, and an ownership tag in each pointer
 ([rustPreparationPlan.md](rustPreparationPlan.md)).
 
 **Goal: safe Rust only**, enforced by the compiler, without libraries written in
 other languages. Java is the reference:
 [portAspectsPlan.md](portAspectsPlan.md) has the aspects, the parity discipline
-and the gate, and all of it applies here. C++ is the source of the translation,
-because its files, its explicit memory and its `java::` layer are the closest to
-what Rust needs. [ownershipMap.md](../ownershipMap.md) gives the Rust expression
+and the gate, and all of it applies here. **The first criterion is to resemble the
+C++ implementation**: the same packages, files, classes, methods, private classes and
+algorithms. The port departs from C++ only where safe Rust forces it: ownership,
+errors, overloads and inheritance. [ownershipMap.md](../ownershipMap.md) gives the Rust expression
 of each of its pointers.
 
 ## Safety rules
@@ -47,46 +49,41 @@ GPU and the windows, the driver and the windowing system. For the rest:
    `unsafe`. One with internal `unsafe` needs to be widely audited, and the
    approval of the user.
 4. The accepted crates are listed with their version and reason in
-   `rust/doc/dependencies.md` and `rust/deny.toml`. The core crates depend on no
-   crate with `unsafe`.
+   `rust/README.md`. The core depends on no external crate.
 
 ### Enforcement, in `rust/scripts/compile.sh`
 
-`cargo deny check` (bans, advisories, licenses, sources), a text check for
-`unsafe`, `extern "C"`, `no_mangle` and `#[link`, and at the end of each phase a
-`cargo geiger` report.
+The compiler with `forbid(unsafe_code)`, a text check for `unsafe`, `extern "C"`,
+`no_mangle` and `#[link`, and a check that `Cargo.lock` has no external crates. When
+the crates of phase 9 enter, `cargo deny check` (bans, advisories, licenses,
+sources) is added for them.
 
 ## Workspace
 
 ```
 rust/
-  Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml
-  doc/dependencies.md
-  jre/        crate vitral_jre: Java runtime layer (groups 08, 09)
-  base/       crate vitral_base: core of the toolkit (groups 11 to 71)
-  gpu/        crate vitral_gpu: GPU renderers
-  window/     crate vitral_window: windows, events and sound devices
-  viewer/     crate vitral_viewer
-  testsuite/  reference programs and scene editor
-  scripts/    compile.sh, runTests.sh, coverage.sh, safetyReport.sh
+  Cargo.toml  Cargo.lock  rust-toolchain.toml  README.md
+  base/       crate vitral_base: mirror of cpp/base
+    src/main/{java,javax,jackson,org}   Java layer (groups 08, 09)
+    src/main/vsdk                       core of the toolkit (groups 11 to 71)
+    src/test/                           mirror of cpp/base/src/test
+  scripts/    compile.sh, runTests.sh, clean.sh
 ```
 
-- One crate per band of groups, not per group: Cargo forbids cycles between
-  crates and some groups depend on each other. The order inside a crate is
-  checked with the dependency analyzer.
-- The module path follows the Java package, with one module file per Java class.
-  A file that joins or splits classes says so in its header.
+- `rust/base` is one crate, as `cpp/base` is one library: the Java layer is not
+  another crate. The order between the groups is checked with the dependency
+  analyzer. The adapters of phase 9 go to folders at the side of `base`, as in `cpp`.
+- Each `.h` with its `.cpp` or `.txx` is one `.rs` with the same name and folder, and
+  each `XTest.cpp` is `XTest.rs`.
 - Features: `png`, `jpeg`, `truetype`, `exr` (Vitral's own code) and `parallel`
   (on by default). A `std` feature only if a target without `std` enters the
   scope.
-- Tests are the Java tests, translated, with one module per test class. They run
-  in parallel; the slow ones have `#[ignore]`.
-- `cargo vendor` for machines without network. The toolchain is pinned.
+- The tests run in parallel; the slow ones have `#[ignore]`.
 
 ## Language mapping
 
-Each point is one decision, written in `rust/README.md` in phase 0 and not
-repeated per class.
+Each point is one decision. [rust/README.md](../../rust/README.md) has them in the
+detail that a translation needs.
 
 ### Classes
 
@@ -102,8 +99,9 @@ repeated per class.
 - Classes, methods, attributes and packages keep the literal names of Java
   (`getX`, `linealAlgebra`), with the naming lints off, so the parity tools need
   no mapping.
-- Overloads get a suffix from the types of their parameters, in a table for each
-  class. Operators are optional and call the methods with Java names.
+- Overloads that only change the type of an argument are one generic method; the
+  others get a suffix from the types of the parameters that they add. Operators are
+  optional and call the methods with Java names.
 
 ### Ownership and graphs
 
@@ -130,9 +128,9 @@ repeated per class.
   one in the signature, as `throws` in Java: `Result<i32, IOException>`. The
   descriptor remains when the type changes: an `EOFException` returned as
   `IOException` is still an `EOFException` for `isInstanceOf`.
-- A macro of `vitral_jre` declares the type, its descriptor and a `From` to each
+- The macro `throwable!` declares the type, its descriptor and a `From` to each
   of its superclasses, so `?` converts only from a class to its superclasses.
-  Every crate declares its own exceptions with it.
+  The toolkit declares its own exceptions with it.
 - A `catch` is a `match` with `isInstanceOf::<EOFException>()`. The `catch` of a
   base class takes its subclasses too.
 - A method that throws classes of different branches returns their nearest common
@@ -161,14 +159,13 @@ needs exact transcendental functions, port `StrictMath` (fdlibm).
 
 ### Text, collections and concurrency
 
-- `JString` in `vitral_jre`, with the API of Java in UTF-16 units, where the code
-  indexes or measures strings. `String.format`, `split`, `DecimalFormat` and
-  `StringTokenizer` are ported, because their output is compared.
+- `java::lang::String` is the one of C++: UTF-8, with lengths and indices in bytes.
+  `String.format`, `split`, `DecimalFormat` and `StringTokenizer` are ported, because
+  their output is compared.
 - Regular expressions: port `java::util::regex`. The crate `regex` has other
   syntax, and neither lookaround nor back references.
-- Port `PriorityQueue`, `HashMap`, `LinkedHashMap`, `TreeMap` and `TimSort` of
-  the `java::` layer: the order of the ones of Rust is different. `ArrayList` is
-  `Vec`, and `ArrayDeque` is `VecDeque`.
+- All the collections of the `java::` layer are ported from C++, also `ArrayList` and
+  `ArrayDeque`: the order of the maps, the queues and the sort of Rust is different.
 - Threads: `std::thread::scope`, `mpsc`, `Mutex` and atomics under thin types
   with the Java names. Each worker has its own workspace and an immutable view,
   and the results are merged in a fixed order, so the parallel output is the
@@ -213,8 +210,8 @@ with the output of Java.
 
 | Phase | Groups | Notes |
 |---|---|---|
-| 0. Workspace | - | Crates, scripts, safety tools, the decisions of "Language mapping", a parity driver that prints as the Java one, and a Rust graph builder in the analyzer |
-| 1. Java layer | `08`, `09` | Order: numbers, strings, exceptions, collections and sorting, formatting, random numbers, streams, files, sockets, processes, concurrency, regular expressions, JSON, DOM. The evidence is the C++ tests of `base/src/test/java` and drivers against JDK 17 |
+| 0. Workspace | - | The crate, its scripts and safety checks exist. To do: a parity driver that prints as the Java one, for the groups from `11` on. The analyzer needs a Rust generator to check the groups: its plan is `doc/rustSourcesPlan.md` of the project `dependencyGraphAnalyzer` |
+| 1. Java layer | `08`, `09` | Exists, with the C++ tests of `base/src/test/java`, `jackson` and `javax`. To do: the other platforms. In macOS check first that closing a `ServerSocket`, `DatagramSocket` or `DatagramChannel` wakes the threads that wait in it, and the time limit of `accept`: both use the behaviour of Linux. The name of the machine and the files of time zones are read from the places of Linux |
 | 2. Foundation | `11` to `18` | `common`, `mathCore`, color and tone mapping, data structures, statistics, animation, command line options, progress monitors. Exact bits in the random and low discrepancy sequences. The list storage is designed with the arenas of phase 4 |
 | 3. Media and processing | `19`, `20`, `21` | Images, solid textures, sound, music synthesis (its samples are compared exactly), Doom media, materials |
 | 4. Geometry | `22` | The root first, then curves, elements, hierarchies of volumes, clippers, surfaces and volumes. The arena design is proved here, with the Euler operators, before the rest |
@@ -226,9 +223,8 @@ with the output of Java.
 | 10. Optional | - | WebAssembly, whose glue has `unsafe` and overlaps the TypeScript port. The kernel `cpp/x86_64_smp_kernel` needs FFI: only with an exception of the user |
 
 Platforms: Linux x86_64 and macOS arm64; Linux i386 is optional. There is no Rust
-compiler for DOS, Debian 1.1, Tru64, IRIX or OSF/1. After phase 1, add the port
-to [portability.md](../portability.md) and to the nodes of
-`etc/portMachines/secrets.json`.
+compiler for DOS, Debian 1.1, Tru64, IRIX or OSF/1. To test it on a node,
+add `rust` to its `ports` in `etc/portMachines/secrets.json`.
 
 ## Decisions that remain
 

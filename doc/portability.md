@@ -34,7 +34,7 @@ to which a port is copied, compiled and tested.
 | ✅ | Tru64 Unix | DEC Alpha (64-bit) | Tru64 Unix (Digital Unix) (`turboc` verified on Tru64 V5.1 in the es40 emulator, see [Example: Tru64 node](#example-tru64-node)) | `turboc`, `cpp` | Compaq C++ / gcc | X11, Motif, OpenGL (Mesa 3.0 on 8-bit PseudoColor) |
 |  | IRIX | MIPS (SGI) | IRIX | `turboc`, `cpp` | MIPSpro / gcc | X11, Motif, OpenGL (SGI hardware) |
 |  | Solaris | SPARC | Solaris | `turboc`, `cpp` | Sun Studio / gcc | X11, Motif, OpenGL |
-| ✅ | Linux x86_64 (modern) | x86_64 | Ubuntu 16.04 up to Ubuntu 26.04 (`cpp` verified on Ubuntu 22.04 and Ubuntu 26.04, see [Example: Ubuntu 22.04 node](#example-ubuntu-2204-node) and [Example: boobies node](#example-boobies-node-ubuntu-2604)) | `cpp`, `java`, `typescript`, `turboc` | gcc / clang, CMake, Java 17+, Node.js | X11, GLFW, GLUT, GTK4, OpenGL 4.x, JOGL, WebGL |
+| ✅ | Linux x86_64 (modern) | x86_64 | Ubuntu 16.04 up to Ubuntu 26.04 (`cpp` verified on Ubuntu 22.04 and Ubuntu 26.04, see [Example: Ubuntu 22.04 node](#example-ubuntu-2204-node) and [Example: boobies node](#example-boobies-node-ubuntu-2604)) | `cpp`, `java`, `typescript`, `turboc`, `rust` | gcc / clang, CMake, Java 17+, Node.js, Cargo | X11, GLFW, GLUT, GTK4, OpenGL 4.x, JOGL, WebGL |
 |  | macOS | Apple M1 (arm64) | macOS | `cpp`, `java`, `typescript` | Apple clang, CMake, Java 17+, Node.js | GLFW, OpenGL 4.1, JOGL, WebGL |
 
 ✅ verified on the test environment (see [Testing the minimalistic kernel](#testing-the-minimalistic-kernel)),

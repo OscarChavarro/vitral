@@ -9,6 +9,7 @@ missing, the build leaves its module out and prints which package to install.
 | [Java](#java) | JDK 17 or newer | `cd java && ./gradlew assemble test` |
 | [C++](#c) | C++11 compiler, CMake 3.16 | `cd cpp && ./scripts/compile.sh` |
 | [TypeScript](#typescript) | Node.js 22 or newer | `cd typescript && ./scripts/compile.sh` |
+| [Rust](#rust) | Cargo 1.96 or newer | `cd rust && ./scripts/compile.sh` |
 | [Turbo C++ and old Unix](#turbo-c-and-old-unix) | a compiler from 1992 on | see [turboc/README.md](../turboc/README.md) |
 
 ```bash
@@ -168,6 +169,17 @@ npm ci && ./run.sh            # Scene Editor and examples in the browser
 ```
 
 Sound uses Web Audio and needs nothing else.
+
+## Rust
+
+The Rust port has only the Java layer so far, as a library with its tests. Install Rust
+with [rustup](https://rustup.rs); the packages of Ubuntu are older. It has no external
+crates, so the build needs no network.
+
+```bash
+cd rust
+./scripts/compile.sh
+```
 
 ## Turbo C++ and old Unix
 
