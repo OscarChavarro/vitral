@@ -886,9 +886,7 @@ the tree, and there are two ways to see it:
   `SpatialIndex`, as the hierarchy of boxes and the grid.
 
 The same tree can be used in both ways at once. The package exists in the Java,
-C++, Turbo C++ and TypeScript ports; `BinarySpacePartitionCell`,
-`BinarySpacePartitionLeafObjects` and `BinarySpacePartitionSpatialIndex` are only in
-C++. The examples here are in C++.
+C++, Turbo C++ and TypeScript ports. The examples here are in C++.
 
 | Class | What it is |
 |---|---|

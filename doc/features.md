@@ -17,8 +17,8 @@ layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
 | Polygon triangulation and clipping | ✅ | ✅ | ✅ | ✅ |
 | Bounding volume hierarchies (binned SAH) | ✅ | ✅ | ✅ | ✅ |
 | Binary space partitions of convex cells (`spatialIndex/bsp`) | ✅ | ✅ | ✅ | ✅ |
-| Polyhedra of the cells of a binary space partition | — | ✅ | — | — |
-| Binary space partition as a `SpatialIndex`, with lists of objects in its leaves | — | ✅ | — | — |
+| Polyhedra of the cells of a binary space partition | ✅ | ✅ | ✅ | ✅ |
+| Binary space partition as a `SpatialIndex`, with lists of objects in its leaves | ✅ | ✅ | ✅ | ✅ |
 | Animation events | ✅ | ✅ | — | ✅ |
 
 ## Rendering

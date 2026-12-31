@@ -161,6 +161,16 @@ describe("Vector3DdTest", () => {
         expect(thirdComponent).toBe(value.z());
     });
 
+    it("given_axis_when_replacingAComponent_then_theOthersStay", () => {
+        // 1. Arrange
+        const value = new Vector3Dd(1.0, 2.0, 3.0);
+
+        // Action & Assert
+        expect(value.withComponent(0, 9.0).equals(new Vector3Dd(9.0, 2.0, 3.0))).toBe(true);
+        expect(value.withComponent(1, 9.0).equals(new Vector3Dd(1.0, 9.0, 3.0))).toBe(true);
+        expect(value.withComponent(2, 9.0).equals(new Vector3Dd(1.0, 2.0, 9.0))).toBe(true);
+    });
+
     // Only the direction counts, however near the vector is to the z axis
     it.each([
         [1e-7, 0, 0, 0],

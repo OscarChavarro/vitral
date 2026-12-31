@@ -131,6 +131,13 @@ export class Vector3Dd extends FundamentalEntity {
     public component(axis: number): number {
         return axis === 0 ? this.xv : axis === 1 ? this.yv : this.zv;
     }
+    /**
+    This vector with another value in the component of the given axis: 0 for
+    x, 1 for y, 2 for z
+    */
+    public withComponent(axis: number, value: number): Vector3Dd {
+        return axis === 0 ? this.withX(value) : axis === 1 ? this.withY(value) : this.withZ(value);
+    }
     /// OWN (return): new array; the caller owns it
     public exportToFloatArrayVector(): Float32Array {
         return new Float32Array([this.xv, this.yv, this.zv, 1]);
