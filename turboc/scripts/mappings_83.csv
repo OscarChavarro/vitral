@@ -4305,3 +4305,5 @@ base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePart
 base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPLSTE.CPP,BinarySpacePartitionLeafSetTest.cpp,BISPLSTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPTVTE.CPP,BinarySpacePartitionTraversalTest.cpp,BISPTVTE.CPP
 base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPTRTE.CPP,BinarySpacePartitionTreeTest.cpp,BISPTRTE.CPP
+base/src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaterniondTest.cpp,BASE/SRC/TEST/V/T/MATHCORE/LINEALGE/QUATDTE.CPP,QuaterniondTest.cpp,QUATDTE.CPP
+base/src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaternionfTest.cpp,BASE/SRC/TEST/V/T/MATHCORE/LINEALGE/QUATFTE.CPP,QuaternionfTest.cpp,QUATFTE.CPP

@@ -79,7 +79,6 @@ BOOLEAN Vector4Df::epsilonEquals(const Vector4Df& other, float epsilon) const
     return Cpp98Support::abs(x_ - other.x_) <= epsilon && Cpp98Support::abs(y_ - other.y_) <= epsilon && Cpp98Support::abs(z_ - other.z_) <= epsilon && Cpp98Support::abs(w_ - other.w_) <= epsilon;
 }
 
-double Quaterniond::lengthSquared() const { return magnitude_ * magnitude_ + direction_.dotProduct(direction_); }
 double Quaterniond::length() const { return sqrt(lengthSquared()); }
 Quaterniond Quaterniond::normalized() const
 {
@@ -87,12 +86,28 @@ Quaterniond Quaterniond::normalized() const
     if ( Cpp98Support::abs(l) < VSDK::EPSILON ) return *this;
     return Quaterniond(direction_.multiply(1.0 / l), magnitude_ * (1.0 / l));
 }
-Quaterniond Quaterniond::conjugated() const { return Quaterniond(direction_.multiply(-1.0), magnitude_); }
-Vector3Dd Quaterniond::rotate(const Vector3Dd& vector) const
+Quaterniond Quaterniond::axisRotation(double angle, const Vector3Dd& axis)
 {
-    Vector3Dd uv = direction_.crossProduct(vector);
-    Vector3Dd uuv = direction_.crossProduct(uv);
-    return vector.add(uv.multiply(2.0 * magnitude_)).add(uuv.multiply(2.0));
+    const double norm = axis.length();
+    if ( norm < VSDK::EPSILON ) return Quaterniond(Vector3Dd(0.0, 0.0, 0.0), 1.0);
+    const double half = 0.5 * angle;
+    return Quaterniond(axis.multiply(sin(half) / norm), cos(half));
+}
+Quaterniond Quaterniond::eulerAnglesRotation(double yaw, double pitch, double roll)
+{
+    // The product of the three turns, without its terms that are zero
+    const double sinYaw = sin(0.5 * yaw);
+    const double cosYaw = cos(0.5 * yaw);
+    const double sinPitch = sin(0.5 * pitch);
+    const double cosPitch = cos(0.5 * pitch);
+    const double sinRoll = sin(0.5 * roll);
+    const double cosRoll = cos(0.5 * roll);
+    return Quaterniond(
+        Vector3Dd(
+            sinRoll * cosPitch * cosYaw + cosRoll * sinPitch * sinYaw,
+            sinRoll * cosPitch * sinYaw - cosRoll * sinPitch * cosYaw,
+            cosRoll * cosPitch * sinYaw + sinRoll * sinPitch * cosYaw),
+        cosRoll * cosPitch * cosYaw - sinRoll * sinPitch * sinYaw);
 }
 BOOLEAN Quaterniond::epsilonEquals(const Quaterniond& other, double epsilon) const
 {
@@ -101,7 +116,6 @@ BOOLEAN Quaterniond::epsilonEquals(const Quaterniond& other, double epsilon) con
 }
 
 Quaternionf::Quaternionf(const Quaterniond& other) : direction_(Vector3Df(other.direction())), magnitude_((float)other.magnitude()) {}
-float Quaternionf::lengthSquared() const { return magnitude_ * magnitude_ + direction_.dotProduct(direction_); }
 float Quaternionf::length() const { return sqrt(lengthSquared()); }
 Quaternionf Quaternionf::normalized() const
 {
@@ -110,12 +124,32 @@ Quaternionf Quaternionf::normalized() const
     float inv = 1.0f / l;
     return Quaternionf(direction_.multiply(inv), magnitude_ * inv);
 }
-Quaternionf Quaternionf::conjugated() const { return Quaternionf(direction_.multiply(-1.0f), magnitude_); }
-Vector3Df Quaternionf::rotate(const Vector3Df& vector) const
+Quaternionf Quaternionf::axisRotation(float angle, const Vector3Df& axis)
 {
-    Vector3Df uv = direction_.crossProduct(vector);
-    Vector3Df uuv = direction_.crossProduct(uv);
-    return vector.add(uv.multiply(2.0f * magnitude_)).add(uuv.multiply(2.0f));
+    // C++ port note: <math.h> has no float overloads on the legacy
+    // toolchains, so each result is narrowed to float right away, as the
+    // float functions of the cpp port return it
+    const float norm = axis.length();
+    if ( norm < (float)VSDK::EPSILON ) return Quaternionf(Vector3Df(0.0f, 0.0f, 0.0f), 1.0f);
+    const float half = 0.5f * angle;
+    return Quaternionf(axis.multiply((float)sin(half) / norm), (float)cos(half));
+}
+Quaternionf Quaternionf::eulerAnglesRotation(float yaw, float pitch, float roll)
+{
+    // The product of the three turns, without its terms that are zero. Each
+    // sine and cosine is narrowed to float right away, as in axisRotation
+    const float sinYaw = (float)sin(0.5f * yaw);
+    const float cosYaw = (float)cos(0.5f * yaw);
+    const float sinPitch = (float)sin(0.5f * pitch);
+    const float cosPitch = (float)cos(0.5f * pitch);
+    const float sinRoll = (float)sin(0.5f * roll);
+    const float cosRoll = (float)cos(0.5f * roll);
+    return Quaternionf(
+        Vector3Df(
+            sinRoll * cosPitch * cosYaw + cosRoll * sinPitch * sinYaw,
+            sinRoll * cosPitch * sinYaw - cosRoll * sinPitch * cosYaw,
+            cosRoll * cosPitch * sinYaw + sinRoll * sinPitch * cosYaw),
+        cosRoll * cosPitch * cosYaw - sinRoll * sinPitch * sinYaw);
 }
 BOOLEAN Quaternionf::epsilonEquals(const Quaternionf& other, float epsilon) const
 {

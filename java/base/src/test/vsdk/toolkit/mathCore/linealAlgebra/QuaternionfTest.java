@@ -164,4 +164,95 @@ class QuaternionfTest
         assertThat(new Quaternionf(new Vector3Df(1.0f, 2.5f, -3.0f), 4.0f).toString())
             .isEqualTo("<1.00, 2.50, -3.00> / 4.00");
     }
+
+    @Test
+    void given_axisOfAnyLength_when_rotatingAroundIt_then_itTurnsAsTheMatrix()
+    {
+        // 1. Arrange
+        final Vector3Df vector = new Vector3Df(0.3f, -2.0f, 1.5f);
+        final Vector3Df[] axes = {
+            new Vector3Df(0.0f, 0.0f, 1.0f),
+            new Vector3Df(1.0f, -2.0f, 0.5f),
+            new Vector3Df(0.01f, 0.02f, 0.0f)
+        };
+        final float[] angles = { 0.0f, 0.7f, -2.5f, 6.0f };
+        for ( final Vector3Df axis : axes ) {
+            for ( final float angle : angles ) {
+                // Action
+                final Quaternionf turn = Quaternionf.axisRotation(angle, axis);
+                final Vector3Df expected = new Matrix4x4f().axisRotation(angle, axis).multiply(vector);
+
+                // Assert
+                assertThat(turn.length()).isCloseTo(1.0f, org.assertj.core.data.Offset.offset(1.0e-5f));
+                assertThat(turn.rotate(vector).epsilonEquals(expected, 1.0e-5f)).isTrue();
+            }
+        }
+    }
+
+    @Test
+    void given_axisWithoutLength_when_rotatingAroundIt_then_nothingTurns()
+    {
+        // Action
+        final Quaternionf turn = Quaternionf.axisRotation(0.7f, new Vector3Df());
+
+        // Assert
+        assertThat(turn.direction()).isEqualTo(new Vector3Df());
+        assertThat(turn.magnitude()).isEqualTo(1.0f);
+    }
+
+    @Test
+    void given_eulerAngles_when_rotating_then_itTurnsAsTheMatrix()
+    {
+        // 1. Arrange
+        final float[] angles = { -3.0f, -1.2f, 0.0f, 0.4f, 2.0f };
+        final Vector3Df vector = new Vector3Df(0.3f, -2.0f, 1.5f);
+        for ( final float yaw : angles ) {
+            for ( final float pitch : angles ) {
+                for ( final float roll : angles ) {
+                    // Action
+                    final Quaternionf turn = Quaternionf.eulerAnglesRotation(yaw, pitch, roll);
+                    final Vector3Df expected =
+                        new Matrix4x4f().eulerAnglesRotation(yaw, pitch, roll).multiply(vector);
+
+                    // Assert
+                    assertThat(turn.length()).isCloseTo(1.0f, org.assertj.core.data.Offset.offset(1.0e-5f));
+                    assertThat(turn.rotate(vector).epsilonEquals(expected, 1.0e-5f)).isTrue();
+                }
+            }
+        }
+    }
+
+    @Test
+    void given_turnsAroundTheAxes_when_multiplied_then_theyAreTheEulerAngles()
+    {
+        // 1. Arrange
+        final Quaternionf yaw = Quaternionf.axisRotation(0.4f, new Vector3Df(0.0f, 0.0f, 1.0f));
+        final Quaternionf pitch = Quaternionf.axisRotation(-1.2f, new Vector3Df(0.0f, -1.0f, 0.0f));
+        final Quaternionf roll = Quaternionf.axisRotation(2.0f, new Vector3Df(1.0f, 0.0f, 0.0f));
+
+        // Action
+        final Quaternionf product = yaw.multiply(pitch.multiply(roll));
+
+        // Assert
+        assertThat(product.epsilonEquals(Quaternionf.eulerAnglesRotation(0.4f, -1.2f, 2.0f), 1.0e-5f))
+            .isTrue();
+    }
+
+    @Test
+    void given_twoTurns_when_multiplied_then_theSecondOneIsDoneFirst()
+    {
+        // 1. Arrange
+        final Quaternionf first = Quaternionf.axisRotation(0.7f, new Vector3Df(1.0f, 2.0f, 3.0f));
+        final Quaternionf second = Quaternionf.axisRotation(-1.1f, new Vector3Df(-2.0f, 0.5f, 1.0f));
+        final Quaternionf identity = new Quaternionf(new Vector3Df(), 1.0f);
+        final Vector3Df vector = new Vector3Df(0.3f, -2.0f, 1.5f);
+
+        // Action
+        final Vector3Df turned = second.multiply(first).rotate(vector);
+
+        // Assert
+        assertThat(turned.epsilonEquals(second.rotate(first.rotate(vector)), 1.0e-5f)).isTrue();
+        assertThat(turned.epsilonEquals(first.multiply(second).rotate(vector), 0.1f)).isFalse();
+        assertThat(first.multiply(first.conjugated()).epsilonEquals(identity, 1.0e-5f)).isTrue();
+    }
 }

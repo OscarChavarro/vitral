@@ -143,4 +143,103 @@ class QuaterniondTest
         assertThat(original.epsilonEquals(original.withDirection(new Vector3Dd(1.0, 2.0, 3.1))))
             .isFalse();
     }
+
+    @Test
+    void given_axisOfAnyLength_when_rotatingAroundIt_then_itTurnsAsTheMatrix()
+    {
+        // 1. Arrange
+        final Vector3Dd vector = new Vector3Dd(0.3, -2.0, 1.5);
+        final Vector3Dd[] axes = {
+            new Vector3Dd(0.0, 0.0, 1.0),
+            new Vector3Dd(1.0, -2.0, 0.5),
+            new Vector3Dd(0.01, 0.02, 0.0)
+        };
+        final double[] angles = { 0.0, 0.7, -2.5, 6.0 };
+        for ( final Vector3Dd axis : axes ) {
+            for ( final double angle : angles ) {
+                // Action
+                final Quaterniond turn = Quaterniond.axisRotation(angle, axis);
+                final Vector3Dd expected = new Matrix4x4d().axisRotation(angle, axis).multiply(vector);
+
+                // Assert
+                assertThat(turn.length()).isCloseTo(1.0, org.assertj.core.data.Offset.offset(1.0e-14));
+                assertThat(turn.rotate(vector).epsilonEquals(expected, 1.0e-14)).isTrue();
+            }
+        }
+    }
+
+    @Test
+    void given_axisWithoutLength_when_rotatingAroundIt_then_nothingTurns()
+    {
+        // Action
+        final Quaterniond turn = Quaterniond.axisRotation(0.7, new Vector3Dd());
+
+        // Assert
+        assertThat(turn.direction()).isEqualTo(new Vector3Dd());
+        assertThat(turn.magnitude()).isEqualTo(1.0);
+    }
+
+    @Test
+    void given_eulerAngles_when_rotating_then_itTurnsAsTheMatrix()
+    {
+        // 1. Arrange
+        final double[] angles = { -3.0, -1.2, 0.0, 0.4, 2.0 };
+        final Vector3Dd vector = new Vector3Dd(0.3, -2.0, 1.5);
+        for ( final double yaw : angles ) {
+            for ( final double pitch : angles ) {
+                for ( final double roll : angles ) {
+                    // Action
+                    final Quaterniond turn = Quaterniond.eulerAnglesRotation(yaw, pitch, roll);
+                    final Vector3Dd expected =
+                        new Matrix4x4d().eulerAnglesRotation(yaw, pitch, roll).multiply(vector);
+
+                    // Assert
+                    assertThat(turn.length()).isCloseTo(1.0, org.assertj.core.data.Offset.offset(1.0e-14));
+                    assertThat(turn.rotate(vector).epsilonEquals(expected, 1.0e-14)).isTrue();
+                }
+            }
+        }
+    }
+
+    @Test
+    void given_turnsAroundTheAxes_when_multiplied_then_theyAreTheEulerAngles()
+    {
+        // 1. Arrange
+        final Quaterniond yaw = Quaterniond.axisRotation(0.4, new Vector3Dd(0.0, 0.0, 1.0));
+        final Quaterniond pitch = Quaterniond.axisRotation(-1.2, new Vector3Dd(0.0, -1.0, 0.0));
+        final Quaterniond roll = Quaterniond.axisRotation(2.0, new Vector3Dd(1.0, 0.0, 0.0));
+
+        // Action
+        final Quaterniond product = yaw.multiply(pitch.multiply(roll));
+
+        // Assert
+        assertThat(product.epsilonEquals(Quaterniond.eulerAnglesRotation(0.4, -1.2, 2.0), 1.0e-14))
+            .isTrue();
+    }
+
+    @Test
+    void given_twoTurns_when_multiplied_then_theSecondOneIsDoneFirst()
+    {
+        // 1. Arrange
+        final Quaterniond first = Quaterniond.axisRotation(0.7, new Vector3Dd(1.0, 2.0, 3.0));
+        final Quaterniond second = Quaterniond.axisRotation(-1.1, new Vector3Dd(-2.0, 0.5, 1.0));
+        final Quaterniond identity = new Quaterniond(new Vector3Dd(), 1.0);
+        final Vector3Dd vector = new Vector3Dd(0.3, -2.0, 1.5);
+
+        // Action
+        final Vector3Dd turned = second.multiply(first).rotate(vector);
+
+        // Assert
+        assertThat(turned.epsilonEquals(second.rotate(first.rotate(vector)), 1.0e-14)).isTrue();
+        assertThat(turned.epsilonEquals(first.multiply(second).rotate(vector), 0.1)).isFalse();
+        assertThat(first.multiply(first.conjugated()).epsilonEquals(identity, 1.0e-14)).isTrue();
+    }
+
+    @Test
+    void given_quaternion_when_written_then_bothPartsAreShown()
+    {
+        // Action / Assert
+        assertThat(new Quaterniond(new Vector3Dd(1.0, 2.5, -3.0), 4.0).toString())
+            .isEqualTo("<1.00, 2.50, -3.00> / 4.00");
+    }
 }

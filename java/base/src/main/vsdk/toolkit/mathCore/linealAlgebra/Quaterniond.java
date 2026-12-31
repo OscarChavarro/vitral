@@ -36,9 +36,59 @@ public final class Quaterniond extends FundamentalEntity
              other.magnitude);
     }
 
+    private Quaterniond(double x, double y, double z, double magnitude)
+    {
+        this.direction = new Vector3Dd(x, y, z);
+        this.magnitude = magnitude;
+    }
+
     public static Quaterniond copyOf(Quaterniond other)
     {
         return new Quaterniond(Objects.requireNonNull(other, "Quaterniond to copy cannot be null"));
+    }
+
+    /**
+    The turn around an axis of any length. When the length of the axis is
+    under `VSDK.EPSILON` nothing turns; in `Matrix4x4d.axisRotation` that
+    happens only when the length is zero.
+
+    @param angle angle of the turn, in radians
+    @param axis axis of the turn
+    @return quaternion of unit length
+    */
+    public static Quaterniond axisRotation(double angle, Vector3Dd axis)
+    {
+        final double norm = axis.length();
+        if ( norm < VSDK.EPSILON ) {
+            return new Quaterniond(0.0, 0.0, 0.0, 1.0);
+        }
+        final double half = 0.5 * angle;
+        return new Quaterniond(axis.multiply(Math.sin(half) / norm), Math.cos(half));
+    }
+
+    /**
+    The turns of `Matrix4x4d.eulerAnglesRotation`: first roll around x, then
+    pitch, which raises the x axis to z, and last yaw around z.
+
+    @param yaw angle around z, in radians
+    @param pitch angle around -y, in radians
+    @param roll angle around x, in radians
+    @return quaternion of unit length
+    */
+    public static Quaterniond eulerAnglesRotation(double yaw, double pitch, double roll)
+    {
+        // The product of the three turns, without its terms that are zero
+        final double sinYaw = Math.sin(0.5 * yaw);
+        final double cosYaw = Math.cos(0.5 * yaw);
+        final double sinPitch = Math.sin(0.5 * pitch);
+        final double cosPitch = Math.cos(0.5 * pitch);
+        final double sinRoll = Math.sin(0.5 * roll);
+        final double cosRoll = Math.cos(0.5 * roll);
+        return new Quaterniond(
+            sinRoll * cosPitch * cosYaw + cosRoll * sinPitch * sinYaw,
+            sinRoll * cosPitch * sinYaw - cosRoll * sinPitch * cosYaw,
+            cosRoll * cosPitch * sinYaw + sinRoll * sinPitch * cosYaw,
+            cosRoll * cosPitch * cosYaw - sinRoll * sinPitch * sinYaw);
     }
 
     /**
@@ -75,6 +125,26 @@ public final class Quaterniond extends FundamentalEntity
     public Quaterniond conjugated()
     {
         return new Quaterniond(direction.multiply(-1), magnitude);
+    }
+
+    /**
+    The composition this(other(v)): the turn of `other` is the first one.
+
+    <p>It works on the components, so it creates no intermediate vectors.
+
+    @param other the turn that is done first
+    @return the product of both quaternions
+    */
+    public Quaterniond multiply(Quaterniond other)
+    {
+        return new Quaterniond(
+            magnitude * other.direction.x() + other.magnitude * direction.x()
+                + (direction.y() * other.direction.z() - direction.z() * other.direction.y()),
+            magnitude * other.direction.y() + other.magnitude * direction.y()
+                + (direction.z() * other.direction.x() - direction.x() * other.direction.z()),
+            magnitude * other.direction.z() + other.magnitude * direction.z()
+                + (direction.x() * other.direction.y() - direction.y() * other.direction.x()),
+            magnitude * other.magnitude - direction.dotProduct(other.direction));
     }
 
     /**

@@ -2,6 +2,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include "java/lang/IllegalArgumentException.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Quaternionf.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
@@ -155,4 +156,77 @@ TEST(QuaternionfTest, given_quaternion_when_written_then_bothPartsAreShown) {
 
     // Assert
     EXPECT_STREQ("<1.00, 2.50, -3.00> / 4.00", text->c_str());
+}
+
+TEST(QuaternionfTest, given_axisOfAnyLength_when_rotatingAroundIt_then_itTurnsAsTheMatrix) {
+    // 1. Arrange
+    const Vector3Df vector(0.3f, -2.0f, 1.5f);
+    const Vector3Df axes[] = {Vector3Df(0.0f, 0.0f, 1.0f), Vector3Df(1.0f, -2.0f, 0.5f), Vector3Df(0.01f, 0.02f, 0.0f)};
+    const float angles[] = {0.0f, 0.7f, -2.5f, 6.0f};
+    for ( const Vector3Df& axis : axes ) {
+        for ( const float angle : angles ) {
+            // Action
+            const Quaternionf turn = Quaternionf::axisRotation(angle, axis);
+
+            // Assert
+            EXPECT_NEAR(turn.length(), 1.0f, 1.0e-5f);
+            EXPECT_TRUE(turn.rotate(vector).epsilonEquals(Matrix4x4f().axisRotation(angle, axis).multiply(vector), 1.0e-5f));
+        }
+    }
+}
+
+TEST(QuaternionfTest, given_axisWithoutLength_when_rotatingAroundIt_then_nothingTurns) {
+    // Action
+    const Quaternionf turn = Quaternionf::axisRotation(0.7f, Vector3Df());
+
+    // Assert
+    EXPECT_EQ(turn.direction(), Vector3Df());
+    EXPECT_EQ(turn.magnitude(), 1.0f);
+}
+
+TEST(QuaternionfTest, given_eulerAngles_when_rotating_then_itTurnsAsTheMatrix) {
+    // 1. Arrange
+    const float angles[] = {-3.0f, -1.2f, 0.0f, 0.4f, 2.0f};
+    const Vector3Df vector(0.3f, -2.0f, 1.5f);
+    for ( const float yaw : angles ) {
+        for ( const float pitch : angles ) {
+            for ( const float roll : angles ) {
+                // Action
+                const Quaternionf turn = Quaternionf::eulerAnglesRotation(yaw, pitch, roll);
+
+                // Assert
+                EXPECT_NEAR(turn.length(), 1.0f, 1.0e-5f);
+                EXPECT_TRUE(turn.rotate(vector).epsilonEquals(
+                    Matrix4x4f().eulerAnglesRotation(yaw, pitch, roll).multiply(vector), 1.0e-5f));
+            }
+        }
+    }
+}
+
+TEST(QuaternionfTest, given_turnsAroundTheAxes_when_multiplied_then_theyAreTheEulerAngles) {
+    // 1. Arrange
+    const Quaternionf yaw = Quaternionf::axisRotation(0.4f, Vector3Df(0.0f, 0.0f, 1.0f));
+    const Quaternionf pitch = Quaternionf::axisRotation(-1.2f, Vector3Df(0.0f, -1.0f, 0.0f));
+    const Quaternionf roll = Quaternionf::axisRotation(2.0f, Vector3Df(1.0f, 0.0f, 0.0f));
+
+    // Action
+    const Quaternionf product = yaw.multiply(pitch.multiply(roll));
+
+    // Assert
+    EXPECT_TRUE(product.epsilonEquals(Quaternionf::eulerAnglesRotation(0.4f, -1.2f, 2.0f), 1.0e-5f));
+}
+
+TEST(QuaternionfTest, given_twoTurns_when_multiplied_then_theSecondOneIsDoneFirst) {
+    // 1. Arrange
+    const Quaternionf first = Quaternionf::axisRotation(0.7f, Vector3Df(1.0f, 2.0f, 3.0f));
+    const Quaternionf second = Quaternionf::axisRotation(-1.1f, Vector3Df(-2.0f, 0.5f, 1.0f));
+    const Vector3Df vector(0.3f, -2.0f, 1.5f);
+
+    // Action
+    const Vector3Df turned = second.multiply(first).rotate(vector);
+
+    // Assert
+    EXPECT_TRUE(turned.epsilonEquals(second.rotate(first.rotate(vector)), 1.0e-5f));
+    EXPECT_FALSE(turned.epsilonEquals(first.multiply(second).rotate(vector), 0.1f));
+    EXPECT_TRUE(first.multiply(first.conjugated()).epsilonEquals(Quaternionf(Vector3Df(), 1.0f), 1.0e-5f));
 }

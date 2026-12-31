@@ -14,11 +14,44 @@ public:
 
     static Quaterniond copyOf(const Quaterniond& other) { return Quaterniond(other); }
 
-    double lengthSquared() const;
+    /**
+    The turn of `angle` radians around the axis, which can have any length. It
+    is the one that changes nothing when the axis has no length, as in
+    Matrix4x4d
+    */
+    static Quaterniond axisRotation(double angle, const Vector3Dd& axis);
+
+    /**
+    The turns of Matrix4x4d::eulerAnglesRotation, in radians: first roll around
+    x, then pitch, which raises the x axis to z, and last yaw around z
+    */
+    static Quaterniond eulerAnglesRotation(double yaw, double pitch, double roll);
+
+    double lengthSquared() const { return magnitude_ * magnitude_ + direction_.dotProduct(direction_); }
     double length() const;
     Quaterniond normalized() const;
-    Quaterniond conjugated() const;
-    Vector3Dd rotate(const Vector3Dd& vector) const;
+    Quaterniond conjugated() const { return Quaterniond(direction_.multiply(-1.0), magnitude_); }
+
+    /**
+    The composition this(other(v)): the turn of other is the first one
+    */
+    inline Quaterniond multiply(const Quaterniond& other) const
+    {
+        return Quaterniond(
+            other.direction_.multiply(magnitude_).add(direction_.multiply(other.magnitude_))
+                .add(direction_.crossProduct(other.direction_)),
+            magnitude_ * other.magnitude_ - direction_.dotProduct(other.direction_));
+    }
+
+    /**
+    The vector after the turn, when the length of this quaternion is 1
+    */
+    inline Vector3Dd rotate(const Vector3Dd& vector) const
+    {
+        const Vector3Dd uv = direction_.crossProduct(vector);
+        const Vector3Dd uuv = direction_.crossProduct(uv);
+        return vector.add(uv.multiply(2.0 * magnitude_)).add(uuv.multiply(2.0));
+    }
 
     Quaterniond withDirection(const Vector3Dd& newDirection) const { return Quaterniond(newDirection, magnitude_); }
     Quaterniond withMagnitude(double newMagnitude) const { return Quaterniond(direction_, newMagnitude); }

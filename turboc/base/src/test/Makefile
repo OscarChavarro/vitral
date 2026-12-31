@@ -115,6 +115,8 @@ TESTS = \
     vsdk/toolkit/mathCore/linealAlgebra/Matrix3x3dTest \
     vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4dTest \
     vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4fTest \
+    vsdk/toolkit/mathCore/linealAlgebra/QuaterniondTest \
+    vsdk/toolkit/mathCore/linealAlgebra/QuaternionfTest \
     vsdk/toolkit/mathCore/linealAlgebra/Vector2DdTest \
     vsdk/toolkit/mathCore/linealAlgebra/Vector2DiTest \
     vsdk/toolkit/mathCore/linealAlgebra/Vector3DdTest \
