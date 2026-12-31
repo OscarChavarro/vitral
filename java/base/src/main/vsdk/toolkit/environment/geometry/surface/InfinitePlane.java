@@ -462,6 +462,16 @@ public class InfinitePlane extends HalfSpace {
     }
 
     /**
+    Signed distance from a point to the plane, whatever the length of its
+    normal. The plane bounds the half-space n.p + d <= 0: its points have a
+    negative distance.
+    */
+    public double signedDistance(Vector3Dd point)
+    {
+        return pointDistance(point) / new Vector3Dd(a, b, c).length();
+    }
+
+    /**
     Given point `p`, current method returns the point in this plane such as
     its distance is the minimum to `p`. Note this correspond to "the point's
     projection to the plane" such as the projector is at 90 deg. angle with
