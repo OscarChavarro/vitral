@@ -1,3 +1,4 @@
+#include <unistd.h>
 #include <memory>
 #include <cstring>
 #include <cstdio>
@@ -327,5 +328,19 @@ TEST(FilesTest, copy) {
     EXPECT_STREQ("two!", java::Files::readString(target).c_str());
     EXPECT_TRUE(deleteIfExists(target.toString()));
     EXPECT_TRUE(deleteIfExists(source.toString()));
+    EXPECT_TRUE(deleteIfExists(dir));
+}
+
+/// The byte 0 of the memory of a process can not be read
+TEST(FilesTest, copyThatFailsLeavesNoFile) {
+    if ( access("/proc/self/mem", R_OK) != 0 ) {
+        GTEST_SKIP() << "/proc/self/mem is not available";
+    }
+    const java::String dir = newDirectory();
+    const java::String target = dir + "/target";
+
+    EXPECT_THROW(java::Files::copy(java::Path::of("/proc/self/mem"), java::Path::of(target)), java::IOException);
+
+    EXPECT_NE(0, access(target.c_str(), F_OK));
     EXPECT_TRUE(deleteIfExists(dir));
 }

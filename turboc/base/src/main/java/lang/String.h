@@ -64,6 +64,14 @@ BOOLEAN
 startsWith(const char *prefixRef) const;
 
 /**
+@return true if the text has the prefix at that position; false when the
+position is out of the text
+*/
+/// BORROW: `prefixRef`: valid during the call; never deleted here.
+BOOLEAN
+startsWith(const char *prefixRef, int offset) const;
+
+/**
 @return the index of the first occurrence of the text, or -1
 */
 int

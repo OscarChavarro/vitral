@@ -2,6 +2,7 @@ use vitral_base::java::io::{
     BufferedInputStream, BufferedOutputStream, ByteArrayInputStream, ByteArrayOutputStream, DataOutputStream,
     IOException, InputStream, InputStreamReader, OutputStream,
 };
+use vitral_base::java::lang::ThrowableType;
 
 #[test]
 fn inputReadsWithoutCopying() {
@@ -63,9 +64,19 @@ fn inputBlockReads() {
 }
 
 #[test]
+fn given_aSizeOutOfRange_when_makingAnOutput_then_asInJava() {
+    let problem = ByteArrayOutputStream::new_int(-1).map(|_| ()).unwrap_err();
+    assert_eq!("Negative initial size: -1", *problem.getMessage());
+
+    let mut empty = ByteArrayOutputStream::new_int(0).unwrap();
+    empty.write(4);
+    assert_eq!(1, empty.size());
+}
+
+#[test]
 fn outputGrows() {
     // Arrange
-    let mut os = ByteArrayOutputStream::new_int(1);
+    let mut os = ByteArrayOutputStream::new_int(1).unwrap();
     let block: Vec<u8> = (0..100).collect();
 
     // Act
@@ -303,4 +314,17 @@ fn given_aDataStream_when_closing_then_theInnerOneIsClosedOnce() {
 
         assert_eq!((1, 1), (inner.flushes, inner.closes));
     }
+}
+
+/// The bytes are there without a `flush`, which does nothing.
+#[test]
+fn outputNeedsNoFlush() {
+    let mut output = ByteArrayOutputStream::default();
+
+    output.write(300);
+    output.flush();
+    output.close();
+    output.write(1);
+
+    assert_eq!([44, 1], output.toByteArray());
 }

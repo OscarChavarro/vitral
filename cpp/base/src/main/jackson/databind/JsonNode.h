@@ -81,7 +81,9 @@ public:
     double asDouble(double defaultValue = 0.0) const;
 
     /**
-    @return as `asDouble`, without the decimal part
+    @return as `asDouble`, without the decimal part: the low bits of an
+    integral number, and the nearest `int` of the others. For a string with
+    an integer that is not an `int`, the default value
     */
     int asInt(int defaultValue = 0) const;
 

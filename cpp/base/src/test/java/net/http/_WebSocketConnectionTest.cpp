@@ -9,6 +9,7 @@
 #include "java/net/ServerSocket.h"
 #include "java/net/Socket.h"
 #include "java/net/http/_WebSocketConnection.h"
+#include "java/net/http/WebSocket.h"
 
 /**
 The frames that _WebSocketConnection reads and writes (RFC 6455), and its
@@ -337,4 +338,108 @@ TEST(WebSocketConnectionTest, given_wrongUrls_when_connecting_then_givesNoClient
         EXPECT_EQ(nullptr, client) << url.c_str();
         delete client;
     }
+}
+
+TEST(WebSocketConnectionTest, given_aTextInFragments_when_reading_then_joinsThem)
+{
+    // Arrange: a ping comes between them
+    Connection connection;
+    connection.send(frameOf(0x01, "one ", 1) + frameOf(PING, "p", 1) + frameOf(0x00, "two ", 1) +
+        frameOf(static_cast<char>(0x80), "three", 1) + frameOf(TEXT, "next", 1));
+
+    // Action, Assert
+    EXPECT_EQ("one two three", textOf(connection.getClient()));
+    EXPECT_EQ("next", textOf(connection.getClient()));
+}
+
+TEST(WebSocketConnectionTest, given_messagesOfEachSize_when_sending_then_theirLengthsAndBytes)
+{
+    // Arrange: fewer bytes than the ones that the system keeps for the other end
+    Connection connection;
+    const std::string sizes[] = {std::string(125, 'a'), std::string(300, 'b'), std::string(70000, 'c')};
+    const std::string mask(4, '\0');
+    const std::string expected = std::string("\x82\xFD", 2) + mask + sizes[0] +
+        std::string("\x81\xFE\x01\x2C", 4) + mask + sizes[1] +
+        std::string("\x81\xFF\0\0\0\0\0\x01\x11\x70", 10) + mask + sizes[2];
+    std::string received;
+    java::Runnable task = [&]() { received = connection.receive(); };
+    java::Thread reader(&task);
+    reader.start();
+
+    // Action
+    bool isBinary = true;
+    for ( const std::string &text : sizes ) {
+        EXPECT_TRUE(connection.getClient().sendMessage(!isBinary,
+            reinterpret_cast<const unsigned char *>(text.data()), static_cast<int>(text.size())));
+        isBinary = false;
+    }
+    EXPECT_FALSE(connection.getClient().sendMessage(true, nullptr, -1));
+    connection.getClient().close();
+    reader.join();
+
+    // Assert
+    EXPECT_TRUE(expected == received);
+    EXPECT_FALSE(connection.getClient().sendMessage(true, reinterpret_cast<const unsigned char *>("a"), 1));
+    EXPECT_FALSE(connection.getClient().sendClose(1000, "late"));
+}
+
+TEST(WebSocketConnectionTest, given_aServerThatIsGone_when_sending_then_itTellsIt)
+{
+    // Arrange
+    Connection connection;
+    connection.closeTheOtherEnd();
+    const unsigned char byte = 1;
+    bool isSent = true;
+
+    // Action: the system knows it after the first answer
+    for ( int i = 0; i < 1000 && isSent; i++ ) {
+        isSent = connection.getClient().sendMessage(false, &byte, 1);
+        java::Thread::sleep(1);
+    }
+
+    // Assert
+    EXPECT_FALSE(isSent);
+    EXPECT_FALSE(connection.getClient().sendClose(1000, ""));
+}
+
+TEST(WebSocketConnectionTest, given_aServerThatEndsBeforeTheRequest_when_connecting_then_givesNoClient)
+{
+    // Arrange: a request that does not fit in the buffers of the system
+    java::net::ServerSocket server(0);
+    java::Runnable task = [&server]() { delete server.accept(); };
+    java::Thread thread(&task);
+    thread.start();
+    const std::string path(16 * 1024 * 1024, 'a');
+    const java::String url = java::String("ws://127.0.0.1:") + java::String::valueOf(server.getLocalPort()) + "/" +
+        path.c_str();
+
+    // Action
+    _WebSocketConnection *client = _WebSocketConnection::connect(url);
+    thread.join();
+
+    // Assert
+    EXPECT_EQ(nullptr, client);
+    delete client;
+}
+
+/// Its thread finds, when it is connected, that nobody uses it
+TEST(WebSocketConnectionTest, given_aSocketThatIsConnecting_when_deleting_then_itClosesTheConnection)
+{
+    // Arrange: a server that has not answered
+    HandshakeServer server("", true);
+    java::net::http::WebSocket *socket = new java::net::http::WebSocket(server.url("/"));
+    server.waitForTheRequest();
+    java::Runnable task = [&server]() {
+        java::Thread::sleep(20);
+        server.send(ACCEPTED);
+    };
+    java::Thread later(&task);
+    later.start();
+
+    // Action
+    delete socket;
+    later.join();
+
+    // Assert
+    EXPECT_EQ("", server.receive());
 }

@@ -11,11 +11,10 @@ and the limb arrays are `BigUint64Array`, so wrap-around matches the C++ code.
 */
 export class CsgExactArithmetic {
     /**
-    The cpp `java::Math::getExponent` is `std::ilogb`, which gives the true
-    binary exponent of a subnormal value (-1074 for Double.MIN_VALUE), while
-    `java.lang.Math.getExponent` gives Double.MIN_EXPONENT-1 for every
-    subnormal. The exact arithmetic depends on the cpp result, so it is
-    reproduced here for finite nonzero values.
+    The true binary exponent of a finite positive value, also of a subnormal
+    one (-1074 for Double.MIN_VALUE), while `java.lang.Math.getExponent` gives
+    Double.MIN_EXPONENT-1 for every subnormal. The exact arithmetic depends on
+    it. It is `CsgExactArithmetic::binaryExponent` in cpp.
     (Package-private in Java; public here, as TypeScript has no package scope.)
     */
     public static cppGetExponent(magnitude: number): number {

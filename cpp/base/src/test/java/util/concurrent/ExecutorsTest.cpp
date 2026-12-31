@@ -4,6 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
+#include "java/util/concurrent/ConcurrentLinkedQueue.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 #include "java/util/concurrent/Executors.h"
 
@@ -190,4 +191,28 @@ TEST(ExecutorsTest, AtomicLongGivesThePreviousValue)
     EXPECT_EQ(6, value.getAndAdd(4));
     EXPECT_EQ(10, value.getAndSet(-1));
     EXPECT_EQ(-1, value.get());
+}
+
+TEST(ConcurrentLinkedQueueTest, given_elements_when_polling_then_theFirstOnesAndFalseAtTheEnd)
+{
+    // Arrange
+    java::ArrayList<int> initial;
+    initial.add(4);
+    initial.add(5);
+    java::ConcurrentLinkedQueue<int> queue(initial);
+    java::ConcurrentLinkedQueue<int> other;
+    int element = 0;
+
+    // Action, Assert
+    EXPECT_TRUE(other.isEmpty());
+    EXPECT_TRUE(queue.add(6));
+    EXPECT_FALSE(queue.isEmpty());
+    EXPECT_FALSE(queue.poll(nullptr));
+    for ( int i = 4; i <= 6; i++ ) {
+        EXPECT_TRUE(queue.poll(&element));
+        EXPECT_EQ(i, element);
+    }
+    EXPECT_FALSE(queue.poll(&element));
+    EXPECT_EQ(6, element);
+    EXPECT_TRUE(queue.isEmpty());
 }

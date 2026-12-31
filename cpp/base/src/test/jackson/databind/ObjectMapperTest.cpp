@@ -5,6 +5,9 @@
 #include "jackson/databind/JsonNode.h"
 #include "jackson/databind/ObjectMapper.h"
 #include "java/util/ArrayList.txx"
+#include "java/io/ByteArrayInputStream.h"
+#include "java/io/IOException.h"
+#include "jackson/core/JsonProcessingException.h"
 
 // The expected values are those of the `ObjectMapper` and `JsonNode` of
 // Jackson, except for the errors: C++ gives a missing node and the problem.
@@ -165,4 +168,80 @@ TEST(ObjectMapperTest, nodesAreCopied) {
 TEST(ObjectMapperTest, whatFollowsTheValueIsIgnored) {
     // Action / Assert
     EXPECT_EQ(1, read("[1] 2").size());
+}
+
+TEST(ObjectMapperTest, halvesOfASurrogatePair) {
+    EXPECT_STREQ("\xED\xA0\xBD" "A", read(R"("\ud83d\u0041")").asText().c_str());
+    EXPECT_STREQ("\xED\xA0\xBD" "x", read(R"("\ud83dx")").asText().c_str());
+    EXPECT_STREQ("\xED\xA0\xBD\xF0\x9F\x98\x80", read(R"("\ud83d\ud83d\ude00")").asText().c_str());
+    EXPECT_STREQ("\xED\xB8\x80", read(R"("\ude00")").asText().c_str());
+}
+
+/// Jackson keeps the digits of the ones that are not a `long`; C++ gives the nearest one
+TEST(ObjectMapperTest, longIntegers) {
+    // Action
+    const JsonNode list = read("[12345678901234567890, -12345678901234567890, 9223372036854775807, 2147483648,"
+        "9007199254740993]");
+
+    // Assert: `asInt` gives the low bits
+    EXPECT_STREQ("9223372036854775807", list.path(0L).asText().c_str());
+    EXPECT_STREQ("-9223372036854775808", list.path(1L).asText().c_str());
+    EXPECT_TRUE(list.path(0L).isIntegralNumber());
+    EXPECT_STREQ("9223372036854775807", list.path(2L).asText().c_str());
+    EXPECT_EQ(-1, list.path(2L).asInt());
+    EXPECT_EQ(-2147483647 - 1, list.path(3L).asInt());
+    EXPECT_EQ(1, list.path(4L).asInt());
+}
+
+TEST(ObjectMapperTest, asIntOfTheOtherNumbersAndTexts) {
+    // Action
+    const JsonNode list = read(R"([1e10, -1e300, 3000000000.5, "99999999999", "1e10", "1.5f", "NaN", "0x10", "inf",
+        " +7 ", "-", "1d", "3000000000"])");
+    const int expected[] = {2147483647, -2147483647 - 1, 2147483647, 5, 2147483647, 1, 0, 5, 5, 7, 5, 1, 5};
+
+    // Assert
+    ASSERT_EQ(13, list.size());
+    for ( long i = 0; i < 13; i++ ) {
+        EXPECT_EQ(expected[i], list.path(i).asInt(5)) << i;
+    }
+    EXPECT_EQ(5.0, list.path(7L).asDouble(5.0));
+    EXPECT_EQ(5.0, list.path(8L).asDouble(5.0));
+    EXPECT_EQ(1.5, list.path(5L).asDouble());
+    EXPECT_STREQ("3.0000000005E9", list.path(2L).asText().c_str());
+}
+
+TEST(ObjectMapperTest, moreWrongTexts) {
+    for ( const char *text : {"01", "-01", "[00]", "\"\\u12", "\"\\u"} ) {
+        ObjectMapper mapper;
+        EXPECT_TRUE(mapper.readTree(java::String(text)).isMissingNode()) << text;
+        EXPECT_FALSE(mapper.getReadProblem().isEmpty()) << text;
+    }
+    ObjectMapper mapper;
+    EXPECT_TRUE(mapper.readTree(java::String(" \n")).isMissingNode());
+    EXPECT_TRUE(mapper.readTree(java::String("")).isMissingNode());
+}
+
+TEST(ObjectMapperTest, aStreamIsReadToItsEnd) {
+    // Arrange: more than one block
+    const std::string text = "[\"" + std::string(10000, 'a') + "\", 2]";
+    java::ByteArrayInputStream source(reinterpret_cast<const unsigned char *>(text.data()),
+        static_cast<int>(text.size()));
+    ObjectMapper mapper;
+
+    // Action
+    const JsonNode list = mapper.readTree(&source);
+
+    // Assert
+    ASSERT_EQ(2, list.size());
+    EXPECT_EQ(10000, list.path(0L).asText().length());
+    EXPECT_EQ(2, list.path(1L).asInt());
+}
+
+TEST(ObjectMapperTest, theExceptionOfJacksonIsOneOfTheInput) {
+    try {
+        throw jackson::core::JsonProcessingException("reason");
+    }
+    catch ( const java::IOException &problem ) {
+        EXPECT_STREQ("reason", problem.getMessage().c_str());
+    }
 }

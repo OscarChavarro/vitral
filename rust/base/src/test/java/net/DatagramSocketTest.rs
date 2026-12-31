@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use vitral_base::java::lang::{IllegalArgumentException, String, Thread, ThrowableType};
+use vitral_base::java::lang::{AutoCloseable, IllegalArgumentException, Object, String, Thread, ThrowableType};
 use vitral_base::java::net::{
     BindException, DatagramPacket, DatagramSocket, InetAddress, InetSocketAddress, SocketException,
 };
@@ -350,4 +350,56 @@ fn severalThreadsShareTheDatagrams() {
     let mut values = values.lock().unwrap().clone();
     values.sort_unstable();
     assert_eq!((0..100).collect::<Vec<u8>>(), values);
+}
+
+#[test]
+fn addressesAreComparedByTheirNumbers() {
+    // Arrange
+    let named = loopback();
+    let numeric = InetAddress::getByAddress(&[127, 0, 0, 1]).unwrap();
+    let other = InetAddress::getByAddress(&[127, 0, 0, 2]).unwrap();
+
+    // Action / Assert
+    assert!(named == numeric);
+    assert!(named != other);
+    assert!(Object::equals(&named, &numeric));
+    assert_eq!(2130706433, Object::hashCode(&named));
+    assert!(
+        InetSocketAddress::new_InetAddress(&named, 80).unwrap()
+            == InetSocketAddress::new_InetAddress(&numeric, 80).unwrap()
+    );
+}
+
+/// It is not a text that a server of names could know
+#[test]
+fn aNameThatIsNotUtf8HasNoAddress() {
+    let problem = InetAddress::getByName(b"a\xff").unwrap_err();
+
+    assert!(problem.getMessage().endsWith(": Name or service not known"));
+}
+
+#[test]
+fn theBufferOfAPacketCanBeChanged() {
+    // Arrange
+    let mut data = [1, 2];
+    let mut packet = DatagramPacket::new(&mut data, 2).unwrap();
+
+    // Action
+    packet.getData_mut()[1] = 9;
+
+    // Assert
+    assert_eq!([1, 9], packet.getData());
+}
+
+#[test]
+fn closesAsAnAutoCloseable() {
+    // Arrange
+    let mut socket = DatagramSocket::new().unwrap();
+
+    // Action
+    AutoCloseable::close(&mut socket).unwrap();
+
+    // Assert
+    assert!(socket.isClosed());
+    assert_eq!(-1, socket.getLocalPort());
 }

@@ -28,3 +28,17 @@ fn given_aSeed_when_askingForValues_then_theyAreTheOnesOfJava() {
 fn given_aBoundThatIsNotPositive_when_askingForAValue_then_itPanics() {
     Random::new().nextInt_int(0);
 }
+
+/// Half of the values of the generator do not fill a group of this limit, and are
+/// not used.
+#[test]
+fn given_aLargeLimit_when_nextInt_then_theSequenceOfJava() {
+    let mut random = Random::new_long(3);
+    let expected = [
+        152454210, 144139128, 488197459, 757666882, 142793614, 64032981, 883832806, 290368137, 327992911, 88791913,
+        297019259, 1029052793,
+    ];
+    for value in expected {
+        assert_eq!(value, random.nextInt_int((1 << 30) + 1));
+    }
+}

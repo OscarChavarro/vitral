@@ -89,6 +89,19 @@ fn wrongTextsAreRejected() {
         "<![CDATA[a",
         "<!DOCTYPE a",
         "<?xml",
+        // References that are not a character of XML
+        "<a>&#;</a>",
+        "<a>&#x;</a>",
+        "<a>&#0;</a>",
+        "<a>&#-5;</a>",
+        "<a>&#+65;</a>",
+        "<a>&# 65;</a>",
+        "<a>&#x0x41;</a>",
+        "<a>&#xD800;</a>",
+        "<a>&#xFFFE;</a>",
+        "<a>&#x110000;</a>",
+        "<a>&#99999999999999999999999;</a>",
+        "<a b='&#65z;'/>",
     ];
     for text in texts {
         assert!(DocumentBuilder::parseText(text).is_none(), "{text}");
@@ -218,4 +231,75 @@ fn writtenAndReadFromAFile() {
     let missing = File::new("/none/file.xml");
     assert!(!transformer.transform(&document, &missing));
     assert!(DocumentBuilder::parse(&missing).is_none());
+}
+
+/// As XML asks for: in the attributes, only the references give them.
+#[test]
+fn endsOfLines() {
+    let document = parse("<r a='1\n2\t3\r\n4&#10;5&#13;'>x\r\ny\rz&#13;<![CDATA[\r\n\t.]]></r>");
+    let root = document.getDocumentElement().unwrap();
+    assert_eq!("1 2 3 4\n5\r", root.getAttribute("a"));
+    assert_eq!("x\ny\nz\r\n\t.", root.getTextContent());
+}
+
+#[test]
+fn endsOfLinesAreWrittenToBeReadAgain() {
+    // Arrange
+    let document = Document::default();
+    let root = document.createElement("r");
+    document.appendChild(&root);
+    root.setAttribute("a", "1\n2\t3\r'>\"");
+    root.appendChild(document.createTextNode("x\r\n>\""));
+
+    // Act
+    let text = Transformer::new().toXmlText(&document);
+    let read = DocumentBuilder::parseText(&text).unwrap();
+
+    // Assert
+    assert!(
+        text.endsWith("<r a=\"1&#10;2&#9;3&#13;'&gt;&quot;\">x&#13;\n&gt;\"</r>"),
+        "{text}"
+    );
+    let root = read.getDocumentElement().unwrap();
+    assert_eq!("1\n2\t3\r'>\"", root.getAttribute("a"));
+    assert_eq!("x\r\n>\"", root.getTextContent());
+}
+
+#[test]
+fn anEmptyTextLeavesNoChildren() {
+    let document = parse("<r a='1'>text<b/></r>");
+    let root = document.getDocumentElement().unwrap();
+
+    root.setTextContent("");
+
+    assert!(root.getFirstChild().is_none());
+    assert_eq!(0, root.getChildNodes().getLength());
+}
+
+#[test]
+fn aFullDeviceIsNotWritten() {
+    if std::path::Path::new("/dev/full").exists() {
+        assert!(!Transformer::new().transform(&parse("<r/>"), &File::new("/dev/full")));
+    }
+}
+
+/// Only the elements and the texts are written.
+#[test]
+fn given_aNodeOfAnotherType_when_writing_then_itIsSkipped() {
+    let document = Document::default();
+    let root = document.createElement("r");
+    document.appendChild(&root);
+    root.appendChild(Node::new(8, "#comment", "ignored"));
+    root.appendChild(document.createTextNode("text"));
+
+    let text = Transformer::new().toXmlText(&document);
+
+    assert!(text.endsWith("<r>text</r>"), "{text}");
+}
+
+#[test]
+fn given_aNode_when_shown_then_itsNameAndItsValue() {
+    let text = Document::new().createTextNode("one");
+
+    assert_eq!("[#text: one]", format!("{text:?}"));
 }

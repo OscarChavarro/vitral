@@ -1,20 +1,27 @@
 #include "java/lang/Character.h"
+#include "java/lang/_CharacterData.h"
 namespace java {
 
 bool
 Character::isDigit(int value) {
-    return value >= '0' && value <= '9';
+    if ( value < 128 ) {
+        return value >= '0' && value <= '9';
+    }
+    return _CharacterData::isDigit(value);
 }
 
 bool
 Character::isSpace(int value) {
-    return value == ' ' || (value >= 9 && value <= 13);
+    return value == ' ' || value == '\t' || value == '\n' || value == '\f' || value == '\r';
 }
 
 bool
 Character::isLetter(int value) {
-    return (value >= 'A' && value <= 'Z')
-           || (value >= 'a' && value <= 'z');
+    if ( value < 128 ) {
+        return (value >= 'A' && value <= 'Z')
+               || (value >= 'a' && value <= 'z');
+    }
+    return _CharacterData::isLetter(value);
 }
 
 }

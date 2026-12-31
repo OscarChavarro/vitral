@@ -1,9 +1,9 @@
 use std::fmt;
 
-use crate::java::lang::Comparable;
+use crate::java::lang::{Comparable, IllegalArgumentException};
 use crate::java::util::{Iterator, NoSuchElementException};
 
-const DEFAULT_CAPACITY: i32 = 11;
+const DEFAULT_CAPACITY: usize = 11;
 
 /// Emulation of `java.util.PriorityQueue`: a heap whose first element is the
 /// smallest one in the natural order (`compareTo`).
@@ -19,19 +19,19 @@ pub struct PriorityQueue<T> {
 
 impl<T> PriorityQueue<T> {
     pub fn new() -> PriorityQueue<T> {
-        PriorityQueue::new_int(DEFAULT_CAPACITY)
+        PriorityQueue {
+            data: Vec::with_capacity(DEFAULT_CAPACITY),
+        }
     }
 
-    /// The default capacity is used when `initialCapacity` is not positive.
-    pub fn new_int(initialCapacity: i32) -> PriorityQueue<T> {
-        let capacity = if initialCapacity <= 0 {
-            DEFAULT_CAPACITY
-        } else {
-            initialCapacity
-        };
-        PriorityQueue {
-            data: Vec::with_capacity(capacity as usize),
+    /// An error when `initialCapacity` is less than 1.
+    pub fn new_int(initialCapacity: i32) -> Result<PriorityQueue<T>, IllegalArgumentException> {
+        if initialCapacity < 1 {
+            return Err(IllegalArgumentException::default());
         }
+        Ok(PriorityQueue {
+            data: Vec::with_capacity(initialCapacity as usize),
+        })
     }
 
     /// The smallest element.

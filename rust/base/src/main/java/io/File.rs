@@ -59,9 +59,10 @@ fn hasPermission(file: &Metadata, permission: u32) -> bool {
 }
 
 impl File {
+    /// As in Java, the path has no repeated separators nor one at its end.
     pub fn new(path: impl AsRef<[u8]>) -> File {
         File {
-            path: String::from(path.as_ref()),
+            path: Path::of(path).toString(),
         }
     }
 
@@ -91,7 +92,8 @@ impl File {
         if self.path.isEmpty() {
             return cwd;
         }
-        cwd + "/" + &self.path
+        let separator = if cwd.endsWith("/") { "" } else { "/" };
+        cwd + separator + &self.path
     }
 
     pub fn getName(&self) -> String {
@@ -164,9 +166,7 @@ impl File {
     /// Renames this file; an existing file `dest` is replaced, as Java does in Unix.
     /// True if the file was renamed.
     pub fn renameTo(&self, dest: &File) -> bool {
-        let from = self.toPath().toString();
-        let to = dest.toPath().toString();
-        std::fs::rename(_FileOpener::_systemPath(&from), _FileOpener::_systemPath(&to)).is_ok()
+        std::fs::rename(self.systemPath(), dest.systemPath()).is_ok()
     }
 
     pub fn toPath(&self) -> Path {

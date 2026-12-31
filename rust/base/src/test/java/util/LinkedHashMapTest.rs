@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use vitral_base::java::lang::{Double, Object, String};
-use vitral_base::java::util::{Iterator, LinkedHashMap};
+use vitral_base::java::util::{Iterator, LinkedHashMap, Map_Entry};
 
 /// A key with the methods of a Java class; all of them are in the same bucket.
 struct CollidingKey {
@@ -258,4 +258,33 @@ fn given_aMap_when_traversedByLoops_then_theOrderIsTheOneOfInsertion() {
     assert!(map.values().iter().eq(&[100, 40, 80]));
     assert_eq!("{9: 100, 2: 40, 5: 80}", format!("{map:?}"));
     assert!(map.into_iter().eq([(9, 100), (2, 40), (5, 80)]));
+}
+
+/// Any capacity gives the same order.
+#[test]
+fn given_aCapacity_when_puttingAndClearing_then_theOrderOfInsertion() {
+    let mut map = LinkedHashMap::new_long(100).unwrap();
+    map.clear();
+    assert!(map.isEmpty());
+    for i in (0..200).rev() {
+        map.put(i, i);
+    }
+    assert!(map.keySet().into_iter().copied().eq((0..200).rev()));
+}
+
+#[test]
+fn given_anEntryAsMapEntry_when_changing_then_theMapHasTheValue() {
+    fn change(entry: &mut dyn Map_Entry<String, i32>) {
+        assert_eq!("a", *entry.getKey());
+        assert_eq!(1, entry.setValue(2));
+        *entry.getValue_mut() += 1;
+        assert_eq!(3, *entry.getValue());
+    }
+    let mut map = LinkedHashMap::new();
+    map.put(String::from("a"), 1);
+    change(map.entrySet_mut().iterator().next().unwrap());
+    assert_eq!(3, *map.get("a").unwrap());
+    *map.get_mut("a").unwrap() = 4;
+    assert_eq!(4, *map.get("a").unwrap());
+    assert!(map.get_mut("b").is_none());
 }

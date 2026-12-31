@@ -72,6 +72,32 @@ public:
         lock.unlock();
         return result;
     }
+
+    long long decrementAndGet() { return addAndGet(-1); }
+    long long getAndIncrement() { return getAndAdd(1); }
+
+    long long getAndAdd(long long delta)
+    {
+        lock.lock();
+        long long previous = value;
+        value += delta;
+        lock.unlock();
+        return previous;
+    }
+
+    /**
+    @return true if the value was the expected one, and so it changed
+    */
+    BOOLEAN compareAndSet(long long expectedValue, long long newValue)
+    {
+        lock.lock();
+        BOOLEAN isExpected = value == expectedValue;
+        if ( isExpected ) {
+            value = newValue;
+        }
+        lock.unlock();
+        return isExpected;
+    }
 };
 
 

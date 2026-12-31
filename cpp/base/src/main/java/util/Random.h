@@ -77,7 +77,8 @@ public:
         do {
             bits = next(31);
             value = bits % bound;
-        } while ( bits - value + (bound - 1) < 0 );
+            // The sum overflows for the last numbers, which are not uniform
+        } while ( (unsigned int)(bits - value) + (unsigned int)(bound - 1) > 0x7FFFFFFFU );
         return value;
     }
 

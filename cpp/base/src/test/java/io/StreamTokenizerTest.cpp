@@ -110,3 +110,25 @@ TEST(StreamTokenizerTest, given_aSignAtTheEnd_when_askingForMore_then_itIsTheEnd
     EXPECT_EQ(static_cast<int>(java::StreamTokenizer::TT_EOF), tokens.tokenizer.nextToken());
     EXPECT_EQ(static_cast<int>(java::StreamTokenizer::TT_EOF), tokens.tokenizer.nextToken());
 }
+
+/// The "/" is a comment of a line by default, and an ordinary character without its type
+TEST(StreamTokenizerTest, given_slashes_when_reading_then_asInJava)
+{
+    // Arrange
+    Tokens byDefault("a // c\nb /* x\n y */ d / e");
+    Tokens plain("a+b / (3)");
+    plain.tokenizer.resetSyntax();
+    plain.tokenizer.wordChars('a', 'z');
+    plain.tokenizer.whitespaceChars(-5, ' ');
+    plain.tokenizer.parseNumbers();
+    plain.tokenizer.slashSlashComments(false);
+    plain.tokenizer.slashStarComments(false);
+
+    // Action
+    const std::string tokensByDefault = byDefault.all();
+    const std::string plainTokens = plain.all();
+
+    // Assert
+    EXPECT_EQ("a b y '*' ", tokensByDefault);
+    EXPECT_EQ("a '+' b '/' '(' <3.000000> ')' ", plainTokens);
+}

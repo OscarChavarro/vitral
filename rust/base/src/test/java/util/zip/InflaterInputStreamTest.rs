@@ -1,7 +1,7 @@
 use super::MemoryInputStream::{MemoryInputStream, textOf};
 use vitral_base::java::io::{EOFException, IOException, InputStream};
 use vitral_base::java::lang::{IllegalArgumentException, ThrowableType};
-use vitral_base::java::util::zip::{Inflater, InflaterInputStream, ZipException};
+use vitral_base::java::util::zip::{GZIPInputStream, Inflater, InflaterInputStream, ZipException};
 
 // The expected values are the ones that JDK 17 gives
 
@@ -104,4 +104,83 @@ fn given_wrongArguments_when_constructing_then_theExceptionsOfJava() {
         .err()
         .unwrap();
     assert_eq!("buffer size <= 0", problem.getMessage().to_string());
+}
+
+/// A stream that can not be closed.
+struct UnclosableStream {
+    source: MemoryInputStream,
+}
+
+impl InputStream for UnclosableStream {
+    fn read(&mut self) -> Result<i32, IOException> {
+        self.source.read()
+    }
+
+    fn read_bytes(&mut self, buffer: &mut [u8], offset: i32, length: i32) -> Result<i32, IOException> {
+        self.source.read_bytes(buffer, offset, length)
+    }
+
+    fn close(&mut self) -> Result<(), IOException> {
+        Err(IOException::new("close"))
+    }
+}
+
+/// As in Java, the stream is not closed but its inflater is.
+#[test]
+fn given_aCloseThatFails_when_reading_then_theInflaterIsClosed() {
+    let source = UnclosableStream {
+        source: MemoryInputStream::new(&HELLO),
+    };
+    let mut input = InflaterInputStream::new(source);
+    assert_eq!(i32::from(b'h'), input.read().unwrap());
+
+    for _ in 0..2 {
+        assert_eq!("close", input.close().unwrap_err().getMessage().to_string());
+        let problem = input.read().unwrap_err();
+        assert_eq!("Inflater has been closed", problem.getMessage().to_string());
+        assert_eq!(1, input.available().unwrap());
+    }
+}
+
+/// Without the dictionary there are no bytes.
+#[test]
+fn given_dataWithADictionary_when_reading_then_theEnd() {
+    let compressed = [
+        120, 187, 26, 131, 4, 93, 3, 19, 10, 229, 8, 1, 8, 27, 0, 105, 231, 8, 217,
+    ];
+    let mut inflater = Inflater::new();
+    let mut input = InflaterInputStream::new_Inflater(MemoryInputStream::new(&compressed), &mut inflater);
+    assert_eq!(0, input.read_bytes(&mut [0; 4], 2, 0).unwrap());
+    assert_eq!(-1, input.read().unwrap());
+    assert_eq!(0, input.available().unwrap());
+    assert!(inflater.needsDictionary());
+}
+
+fn readAsInputStream(input: &mut dyn InputStream) {
+    assert_eq!(i32::from(b'h'), input.read().unwrap());
+    assert_eq!(5, input.skip(5).unwrap());
+    let mut word = [0; 5];
+    assert_eq!(5, input.read_bytes(&mut word, 0, 5).unwrap());
+    assert_eq!(b"world", &word);
+    assert_eq!(1, input.available().unwrap());
+    input.close().unwrap();
+    assert!(input.read().is_err());
+    assert!(input.skip(1).is_err());
+}
+
+#[test]
+fn given_theStreamsOfThisPackage_when_usedAsAnInputStream_then_theyBehaveTheSame() {
+    let mut gzip = vec![31, 139, 8, 0, 0, 0, 0, 0, 0, 255];
+    gzip.extend(&RAW[..RAW_LENGTH]);
+    gzip.extend([59, 206, 226, 234, 23, 0, 0, 0]);
+    readAsInputStream(&mut InflaterInputStream::new(MemoryInputStream::new(&HELLO)));
+    readAsInputStream(&mut GZIPInputStream::new(MemoryInputStream::new(&gzip)).unwrap());
+}
+
+/// `InputStream.skip` can not give this exception, that in Java is not declared.
+#[test]
+#[should_panic(expected = "negative skip length")]
+fn given_aNegativeCount_when_skippingAsAnInputStream_then_panics() {
+    let mut input = InflaterInputStream::new(MemoryInputStream::new(&HELLO));
+    let _ = InputStream::skip(&mut input, -1);
 }

@@ -1,4 +1,5 @@
 mod AnnotationsTest;
+mod CharacterTest;
 mod ClassLoaderTest;
 mod ComparableTest;
 mod DoubleTest;
@@ -7,6 +8,7 @@ mod JavaEmulationTest;
 mod LangExceptionsTest;
 mod MathTest;
 mod MethodTest;
+mod ObjectTest;
 mod ProcessBuilderTest;
 mod RuntimeTest;
 mod StackTraceElementTest;

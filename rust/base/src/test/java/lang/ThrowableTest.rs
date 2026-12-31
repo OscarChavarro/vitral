@@ -81,3 +81,15 @@ fn given_theExceptions_when_measured_then_theyAreAPointer() {
     assert_eq!(size_of::<usize>(), size_of::<NumberFormatException>());
     assert_eq!(size_of::<usize>(), size_of::<Result<(), IOException>>());
 }
+
+#[test]
+fn given_aCauseOfAnyClass_when_theExceptionIsShown_then_bothAreThere() {
+    let cause: Throwable = EOFException::new("inner").into();
+    let problem = RuntimeException::new("outer").initCause(cause);
+
+    assert_eq!(
+        "java.lang.RuntimeException: outer, caused by java.io.EOFException: inner",
+        format!("{problem:?}")
+    );
+    assert!(problem.getCause().unwrap().isInstanceOf::<EOFException>());
+}

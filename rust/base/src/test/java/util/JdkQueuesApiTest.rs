@@ -102,7 +102,7 @@ fn ArrayDequeCopiesWrappedElements() {
 #[test]
 fn PriorityQueueGrowsReadingOnlyItsElements() {
     // Arrange
-    let mut queue = PriorityQueue::new_int(1);
+    let mut queue = PriorityQueue::new_int(1).unwrap();
 
     // Act / Assert
     for i in 0..101 {
@@ -162,9 +162,12 @@ fn ArrayDequeAndPriorityQueueIterators() {
 #[test]
 fn PriorityQueueLimits() {
     // Arrange
-    let mut queue = PriorityQueue::new_int(0);
+    let mut queue = PriorityQueue::new_int(1).unwrap();
 
     // Act / Assert
+    for capacity in [0, -1] {
+        assert!(PriorityQueue::<i32>::new_int(capacity).is_err());
+    }
     assert!(queue.peek().is_none());
     assert!(queue.poll().is_none());
     assert_eq!(0, queue.size());
@@ -242,4 +245,29 @@ fn given_decimals_when_polling_then_theyHaveTheOrderOfDoubleCompareTo() {
     let polled: Vec<f64> = std::iter::from_fn(|| queue.poll()).collect();
 
     assert_eq!("[-1.0, -0.0, 0.0, NaN]", format!("{polled:?}"));
+}
+
+#[test]
+fn given_queuesAsCollectionsOfRust_when_traversing_then_theirElements() {
+    // Arrange
+    let mut deque: ArrayDeque<i32> = (1..4).collect();
+    deque.addFirst(0);
+    let mut queue = PriorityQueue::default();
+    for value in [5, 1, 3, 4, 2] {
+        queue.add(value);
+    }
+
+    // Act / Assert
+    assert_eq!("[0, 1, 2, 3]", format!("{deque:?}"));
+    assert_eq!(6, (&deque).into_iter().sum::<i32>());
+    // The order of the heap, as `PriorityQueue.toString` of JDK 17
+    assert_eq!("[1, 2, 3, 5, 4]", format!("{queue:?}"));
+    assert!(queue.iter().eq(&[1, 2, 3, 5, 4]));
+    let mut sum = 0;
+    for value in &queue {
+        sum += value;
+    }
+    assert_eq!(15, sum);
+    assert!(queue.into_iter().eq([1, 2, 3, 5, 4]));
+    assert!(ArrayDeque::<i32>::default().isEmpty());
 }

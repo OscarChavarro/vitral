@@ -38,3 +38,13 @@ TEST(ReentrantLockTest, given_aConditionWithoutSignal_when_awaitedForATime_then_
     // Assert
     EXPECT_LE(left, 0);
 }
+
+TEST(ReentrantLockTest, given_noTime_when_awaitNanos_then_itEndsAtOnce)
+{
+    java::ReentrantLock lock;
+    const std::unique_ptr<java::Condition> condition(lock.newCondition());
+    lock.lock();
+    EXPECT_LE(condition->awaitNanos(0), 0);
+    EXPECT_LE(condition->awaitNanos(-5), 0);
+    lock.unlock();
+}

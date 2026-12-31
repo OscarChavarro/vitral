@@ -670,3 +670,18 @@ TEST(ArrayListTest, NegativeCapacityThrows)
     // Action / Assert
     EXPECT_THROW(java::ArrayList<int>(-1L), java::IllegalArgumentException);
 }
+
+TEST(ArrayListTest, given_aList_when_toArray_then_aCopy)
+{
+    // Arrange
+    java::ArrayList<int> list(0L);
+    list.add(4);
+
+    // Action
+    const java::ArrayList<int> copy = list.toArray();
+    list.set(0, 5);
+
+    // Assert
+    ASSERT_EQ(1, copy.size());
+    EXPECT_EQ(4, copy.get(0));
+}

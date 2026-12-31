@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use vitral_base::java::lang::{Thread, ThrowableType, UnsupportedOperationException};
+use vitral_base::java::lang::{AutoCloseable, Thread, ThrowableType, UnsupportedOperationException};
 use vitral_base::java::net::{
     BindException, InetAddress, InetSocketAddress, SocketException, SocketOption, StandardSocketOptions,
 };
@@ -236,4 +236,34 @@ fn AThreadSendsWhileAnotherOneReceives() {
 
     // Assert
     assert_eq!(8, receiver.join().unwrap());
+}
+
+#[test]
+fn ADatagramThatIsTooLongIsNotSent() {
+    // Arrange
+    let channel = openLocal();
+    let address = channel.getLocalAddress().unwrap().unwrap();
+    let mut bytes = vec![0; 70000];
+    let mut source = ByteBuffer::wrap(&mut bytes, 70000).unwrap();
+
+    // Action
+    let problem = channel.send(&mut source, &address).unwrap_err();
+
+    // Assert
+    assert!(problem.isInstanceOf::<SocketException>());
+    assert_eq!("Message too long", *problem.getMessage());
+    assert_eq!(70000, source.remaining());
+}
+
+#[test]
+fn ClosesAsAnAutoCloseable() {
+    // Arrange
+    let mut channel = openLocal();
+
+    // Action
+    AutoCloseable::close(&mut channel).unwrap();
+
+    // Assert
+    assert!(!channel.isOpen());
+    assert!(channel.getLocalAddress().is_err());
 }

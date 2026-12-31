@@ -111,7 +111,8 @@ impl Node {
         text
     }
 
-    /// Replaces all children with a single text node.
+    /// Replaces all children with a single text node, or with nothing when the text is
+    /// empty.
     pub fn setTextContent(&self, textContent: impl AsRef<[u8]>) {
         if self.hasOnlyAValue() {
             self.setNodeValue(textContent);
@@ -120,7 +121,10 @@ impl Node {
         for child in &std::mem::take(&mut *self.content.children.borrow_mut()) {
             child.setParent(Weak::new());
         }
-        self.appendChild(Node::new(Node::TEXT_NODE, "#text", textContent));
+        let text = String::from(textContent.as_ref());
+        if !text.isEmpty() {
+            self.appendChild(Node::new(Node::TEXT_NODE, "#text", text));
+        }
     }
 
     /// This node as an element, which is a cast in Java.

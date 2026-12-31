@@ -1,4 +1,4 @@
-use crate::java::lang::{_FloatingDecimal, Double, NumberFormatException, String};
+use crate::java::lang::{_FloatingDecimal, _NumberText, NumberFormatException, String};
 
 /// Emulation of the static part of `java.lang.Float`.
 pub struct Float;
@@ -14,7 +14,24 @@ impl Float {
     /// Emulation of `Float.parseFloat`: leading and trailing white space is
     /// ignored.
     pub fn parseFloat(text: impl AsRef<[u8]>) -> Result<f32, NumberFormatException> {
-        Ok(Double::parseDouble(text)? as f32)
+        // Not through a `double`, which would round the number twice
+        Ok(match _NumberText::parse(text)? {
+            _NumberText::Decimal(digits) => digits.parse().unwrap_or(f32::NAN),
+            _NumberText::Hexadecimal {
+                isNegative,
+                mantissa,
+                exponent,
+            } => {
+                let bits = _NumberText::roundToBits(
+                    mantissa,
+                    exponent,
+                    _FloatingDecimal::FLOAT_PRECISION,
+                    _FloatingDecimal::FLOAT_MIN_EXPONENT,
+                );
+                let magnitude = f32::from_bits(bits as u32);
+                if isNegative { -magnitude } else { magnitude }
+            }
+        })
     }
 
     /// Emulation of `Float.toString`: the decimal text of the JDK 17, that reads

@@ -204,6 +204,15 @@ String::startsWith(const char *prefixRef) const {
     return strncmp(c_str(), prefixRef, prefixLength) == 0;
 }
 
+/// BORROW: `prefixRef`: valid during the call; never deleted here.
+BOOLEAN
+String::startsWith(const char *prefixRef, int offset) const {
+    if ( prefixRef == NULL || offset < 0 || (size_t)offset > strlen(c_str()) ) {
+        return FALSE;
+    }
+    return strncmp(c_str() + offset, prefixRef, strlen(prefixRef)) == 0;
+}
+
 int
 String::lastIndexOf(char token) const {
     return lastIndexOf(token, length() - 1);

@@ -18,24 +18,15 @@ impl _FloatingPoint for f64 {
     }
 
     fn _pow(self, e: f64) -> f64 {
+        // NaN where the C library gives 1
+        if e.is_nan() || (e.is_infinite() && self.abs() == 1.0) {
+            return f64::NAN;
+        }
         self.powf(e)
     }
 
-    /// As the C function `ilogb`.
     fn _getExponent(self) -> i32 {
-        if self == 0.0 || self.is_nan() {
-            return i32::MIN;
-        }
-        if self.is_infinite() {
-            return i32::MAX;
-        }
-        let bits = self.to_bits();
-        let field = ((bits >> 52) & 0x7ff) as i32;
-        if field == 0 {
-            let mantissa = bits & 0x000f_ffff_ffff_ffff;
-            return -1011 - mantissa.leading_zeros() as i32;
-        }
-        field - 1023
+        ((self.to_bits() >> 52) & 0x7ff) as i32 - 1023
     }
 
     fn _scalb(self, scaleFactor: i32) -> f64 {
@@ -64,11 +55,15 @@ impl _FloatingPoint for f32 {
     }
 
     fn _pow(self, e: f32) -> f32 {
+        // NaN where the C library gives 1
+        if e.is_nan() || (e.is_infinite() && self.abs() == 1.0) {
+            return f32::NAN;
+        }
         self.powf(e)
     }
 
     fn _getExponent(self) -> i32 {
-        f64::from(self)._getExponent()
+        ((self.to_bits() >> 23) & 0xff) as i32 - 127
     }
 
     fn _scalb(self, scaleFactor: i32) -> f32 {
@@ -79,8 +74,10 @@ impl _FloatingPoint for f32 {
 }
 
 /// Any number of the overloads of `Math::abs`, `min` and `max`.
-pub trait _Number: Copy + PartialOrd {
+pub trait _Number: Copy {
     fn _abs(self) -> Self;
+    fn _min(self, b: Self) -> Self;
+    fn _max(self, b: Self) -> Self;
 }
 
 macro_rules! floatingNumber {
@@ -90,6 +87,27 @@ macro_rules! floatingNumber {
                 fn _abs(self) -> $type {
                     // Same as java.lang.Math.abs: -0.0 yields +0.0 and NaN stays NaN
                     if self <= 0.0 { 0.0 - self } else { self }
+                }
+
+                fn _min(self, b: $type) -> $type {
+                    // NaN if any argument is NaN, and -0.0 < 0.0
+                    if self.is_nan() {
+                        return self;
+                    }
+                    if self == 0.0 && b == 0.0 {
+                        return if self.is_sign_negative() { self } else { b };
+                    }
+                    if self <= b { self } else { b }
+                }
+
+                fn _max(self, b: $type) -> $type {
+                    if self.is_nan() {
+                        return self;
+                    }
+                    if self == 0.0 && b == 0.0 {
+                        return if self.is_sign_negative() { b } else { self };
+                    }
+                    if self >= b { self } else { b }
                 }
             }
         )*
@@ -102,11 +120,27 @@ impl _Number for i32 {
     fn _abs(self) -> i32 {
         self.wrapping_abs()
     }
+
+    fn _min(self, b: i32) -> i32 {
+        Ord::min(self, b)
+    }
+
+    fn _max(self, b: i32) -> i32 {
+        Ord::max(self, b)
+    }
 }
 
 impl _Number for i64 {
     fn _abs(self) -> i64 {
         self.wrapping_abs()
+    }
+
+    fn _min(self, b: i64) -> i64 {
+        Ord::min(self, b)
+    }
+
+    fn _max(self, b: i64) -> i64 {
+        Ord::max(self, b)
     }
 }
 
@@ -122,10 +156,13 @@ impl Math {
         a.ceil()
     }
 
-    /// As the C function `lround`: the middle of two integers goes away from zero
-    /// (up in Java).
+    /// The closest integer, the greater one for halfway cases; 0 for NaN, and the
+    /// closest limit when out of range.
     pub fn round(a: f64) -> i64 {
-        a.round() as i64
+        let low = a.floor();
+        // The conversion saturates, and gives 0 for NaN
+        let result = low as i64;
+        if a - low >= 0.5 { result + 1 } else { result }
     }
 
     pub fn log<T: _FloatingPoint>(a: T) -> T {
@@ -178,11 +215,11 @@ impl Math {
     }
 
     pub fn min<T: _Number>(a: T, b: T) -> T {
-        if a < b { a } else { b }
+        a._min(b)
     }
 
     pub fn max<T: _Number>(a: T, b: T) -> T {
-        if a > b { a } else { b }
+        a._max(b)
     }
 
     pub fn sqrt<T: _FloatingPoint>(a: T) -> T {
@@ -202,6 +239,9 @@ impl Math {
         }
     }
 
+    /// The unbiased exponent field: of zero and subnormal numbers, one less than the
+    /// smallest exponent of a normal one; of infinity and NaN, one more than the
+    /// largest.
     pub fn getExponent<T: _FloatingPoint>(a: T) -> i32 {
         a._getExponent()
     }

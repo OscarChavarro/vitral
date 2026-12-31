@@ -343,3 +343,19 @@ fn given_wrongUrls_when_connecting_then_givesNoClient() {
         assert!(client.is_none(), "{url}");
     }
 }
+
+#[test]
+fn given_aClosedConnection_when_sending_then_itIsNotSent() {
+    // Arrange
+    let connection = Connection::new();
+    connection.client.close();
+
+    // Action
+    let messageSent = connection.client.sendMessage(true, b"late");
+    let closeSent = connection.client.sendClose(1000, "late");
+
+    // Assert
+    assert!(!messageSent);
+    assert!(!closeSent);
+    assert_eq!(Vec::<u8>::new(), connection.receive());
+}

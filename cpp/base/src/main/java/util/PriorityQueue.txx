@@ -1,6 +1,7 @@
 #ifndef __PRIORITY_QUEUE_TXX__
 #define __PRIORITY_QUEUE_TXX__
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/PriorityQueue.h"
 namespace java {
 
@@ -26,14 +27,13 @@ template <class T>
 void
 PriorityQueue<T>::init(int initialCapacity)
 {
-    if (initialCapacity <= 0) {
-        initialCapacity = DEFAULT_CAPACITY;
+    if (initialCapacity < 1) {
+        throw IllegalArgumentException();
     }
 
     currentSize = 0;
     data = nullptr;
     maxSize = 0;
-    activeLimit = -1;
     allocateStorage(initialCapacity + 1);
 }
 
@@ -41,10 +41,6 @@ template <class T>
 void
 PriorityQueue<T>::allocateStorage(int capacity)
 {
-    if (capacity < 2) {
-        capacity = 2;
-    }
-
     data = new T[capacity];
     maxSize = capacity;
 }
@@ -135,17 +131,6 @@ template <class T>
 bool
 PriorityQueue<T>::add(const T& elem)
 {
-    if (activeLimit >= 0) {
-        currentSize++;
-        if (currentSize >= activeLimit) {
-            currentSize--;
-            return false;
-        }
-        data[currentSize] = elem;
-        siftUp(currentSize);
-        return true;
-    }
-
     // Before counting the new element: only the existing ones are copied
     ensureCapacity(currentSize + 1);
     currentSize++;

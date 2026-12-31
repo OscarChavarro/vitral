@@ -25,11 +25,15 @@ class ByteArrayOutputStream : public OutputStream {
   private:
     int capacity;
 
-    bool
+    void
     ensureCapacity(int minimumCapacity);
 
   public:
     ByteArrayOutputStream();
+
+    /**
+    @throws IllegalArgumentException when `initialSize` is negative
+    */
     explicit ByteArrayOutputStream(int initialSize);
     ByteArrayOutputStream(const ByteArrayOutputStream &) = delete;
     ByteArrayOutputStream &operator=(const ByteArrayOutputStream &) = delete;

@@ -205,3 +205,87 @@ fn EmptyMatchesAdvance() {
     }
     assert_eq!(vec![(0, 0), (1, 3), (3, 3), (4, 4)], places);
 }
+
+/// The places are the ones of `java.util.regex`, or the first line of the message of the
+/// exception.
+#[test]
+fn given_expressionsOfJava_when_finding_then_thePlacesOfAllTheMatches() {
+    let cases = [
+        ("\\<a", "a <a", "[2,4)"),
+        ("a\\>", "a a>", "[2,4)"),
+        ("\\'a", "a 'a", "[2,4)"),
+        ("\\`a", "a `a", "[2,4)"),
+        ("\\bab", "abab ab", "[0,2)[5,7)"),
+        ("\\Bb", "ab b", "[1,2)"),
+        ("\\B", "ab", "[1,1)"),
+        ("\\B", "", "[0,0)"),
+        ("\\f", "f\x0C", "[1,2)"),
+        ("\\a", "a\x07", "[1,2)"),
+        ("\\e", "e\x1B", "[1,2)"),
+        ("[\\f\\a\\e]", "fae\x0C\x07\x1B", "[3,4)[4,5)[5,6)"),
+        ("\\Aa", "aAa", "[0,1)"),
+        ("a\\z", "aza", "[2,3)"),
+        ("a\\q", "aq", "Illegal/unsupported escape sequence near index 2"),
+        ("\\y", "y", "Illegal/unsupported escape sequence near index 1"),
+        ("[a\\]b]", "a]b", "[0,1)[1,2)[2,3)"),
+        ("[a\\]b]", "xb]", "[1,2)[2,3)"),
+        ("[\\^a]", "^ab", "[0,1)[1,2)"),
+        ("[a\\-z]", "a-mz", "[0,1)[1,2)[3,4)"),
+        ("[\\[.x]", "[.x", "[0,1)[1,2)[2,3)"),
+        ("[\\]]", "]", "[0,1)"),
+        ("[+\\--9]", "+,-.5", "[0,1)[2,3)[3,4)[4,5)"),
+        ("[\\[:a:]", "[:a", "[0,1)[1,2)[2,3)"),
+        ("[\\S]", "a S", "[0,1)[2,3)"),
+        ("[\\D]", "1D", "[1,2)"),
+        ("[\\W]", "aW-", "[2,3)"),
+        ("[\\q]", "q", "Illegal/unsupported escape sequence near index 2"),
+        ("[\\b]", "b", "Illegal/unsupported escape sequence near index 2"),
+        ("[\\-]", "-", "[0,1)"),
+        ("[\\\\]", "\\", "[0,1)"),
+        ("a.b", "a\nb a\rb axb", "[8,11)"),
+        ("a)", "a)", "Unmatched closing ')' near index 0"),
+        ("(a))b", "a)b", "Unmatched closing ')' near index 2"),
+        (")", ")", "Unmatched closing ')'"),
+        ("a\\)", "a)", "[0,2)"),
+        ("[)]", ")", "[0,1)"),
+        ("(?:a)(b)\\1", "abb aba", "[0,3)"),
+        ("(?:x)(a)(?:y)(b)\\2", "xaybb", "[0,5)"),
+        ("}", "}", "[0,1)"),
+        ("^a", "aa", "[0,1)"),
+        ("(a)?\\1b", "aab b", "[0,3)"),
+        ("\\{\\}\\*\\.\\|", "{}*.|", "[0,5)"),
+        ("\\-\\/\\\"\\:", "-/\":", "[0,4)"),
+        ("\\_", "_", "[0,1)"),
+    ];
+    for (regex, text, expected) in cases {
+        // Action
+        let places = match Pattern::compile(regex) {
+            Ok(pattern) => {
+                let mut matcher = pattern.matcher(text);
+                let mut places = String::new();
+                while matcher.find() {
+                    places += &format!("[{},{})", matcher.start().unwrap(), matcher.end().unwrap());
+                }
+                places
+            }
+            Err(problem) => problem
+                .getMessage()
+                .to_string()
+                .lines()
+                .next()
+                .unwrap_or_default()
+                .to_string(),
+        };
+
+        // Assert
+        assert_eq!(expected, places, "{regex} in {text}");
+    }
+}
+
+#[test]
+fn given_aWrongExpression_when_compiling_then_theExceptionHasItsPlace() {
+    let problem = Pattern::compile("ab\\y").err().unwrap();
+    assert_eq!(3, problem.getIndex());
+    assert_eq!("ab\\y", *problem.getPattern());
+    assert_eq!("Illegal/unsupported escape sequence", *problem.getDescription());
+}

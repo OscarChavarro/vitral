@@ -3,7 +3,6 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "java/lang/Double.h"
 #include "java/lang/Float.h"
 #include "java/lang/_FloatingDecimal.h"
 namespace java {
@@ -15,7 +14,8 @@ Float::isFinite(float a) {
 
 float
 Float::parseFloat(const java::String& text) {
-    return static_cast<float>(Double::parseDouble(text));
+    // Not through a `double`, which would round the number twice
+    return static_cast<float>(_FloatingDecimal::parse(text, true));
 }
 
 java::String

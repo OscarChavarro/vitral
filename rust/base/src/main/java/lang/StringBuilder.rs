@@ -1,5 +1,6 @@
 use crate::java::lang::{
-    Appendable, CharSequence, Double, Exception, IndexOutOfBoundsException, String, StringIndexOutOfBoundsException,
+    Appendable, CharSequence, Double, Exception, Float, IndexOutOfBoundsException, String,
+    StringIndexOutOfBoundsException,
 };
 
 /// Emulation of `java.lang.StringBuilder`.
@@ -57,7 +58,7 @@ impl StringBuilder {
         Ok(())
     }
 
-    /// Appends a text, a character, a number (a `double` as Java writes it) or a
+    /// Appends a text, a character, a number (as Java writes it) or a
     /// `boolean`.
     pub fn append(&mut self, value: impl _Appended) -> &mut StringBuilder {
         value._appendTo(&mut self.value);
@@ -186,8 +187,7 @@ impl _Appended for f64 {
 }
 
 impl _Appended for f32 {
-    /// As C++, the text of the number as a `double`.
     fn _appendTo(&self, text: &mut Vec<u8>) {
-        f64::from(*self)._appendTo(text);
+        text.extend_from_slice(Float::toString(*self).c_str());
     }
 }

@@ -5,6 +5,8 @@
 #include "java/io/InputStreamReader.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
+#include "java/io/IOException.h"
+#include "java/io/StringReader.h"
 
 namespace {
 
@@ -126,4 +128,14 @@ TEST(BufferedReaderTest, BufferedReaderReadsCharacters)
     EXPECT_EQ(0, readValue2);
     EXPECT_STREQ("three", text);
     EXPECT_EQ(-1, readValue3);
+}
+
+TEST(BufferedReaderTest, given_aReader_when_closing_then_theInnerOneIsClosed)
+{
+    java::StringReader inner("a");
+    java::BufferedReader reader(&inner);
+
+    reader.close();
+
+    EXPECT_THROW(inner.read(), java::IOException);
 }

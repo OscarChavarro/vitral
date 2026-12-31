@@ -50,10 +50,8 @@ impl<I: InputStream> _BlockDataInputStream<I> {
         self.input.read()
     }
 
+    /// `length`: a positive number of bytes.
     fn readRaw_bytes(&mut self, buffer: &mut [u8], offset: i32, length: i32) -> Result<i32, IOException> {
-        if length == 0 {
-            return Ok(0);
-        }
         if self.peeked < 0 {
             return self.input.read_bytes(buffer, offset, length);
         }

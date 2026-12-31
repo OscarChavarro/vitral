@@ -1,6 +1,7 @@
 // The expected values are those of JDK 17
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 use vitral_base::java::lang::{IllegalArgumentException, Thread, ThrowableType};
@@ -227,4 +228,57 @@ fn given_stream_when_itsModeChanges_then_theLastOneStays() {
     let stream = stream.parallel();
     assert!(stream.isParallel());
     assert!(!stream.sequential().isParallel());
+}
+
+#[test]
+fn given_actionThatCanFail_when_itDoesNot_then_theLoopIsCompleted() {
+    for stream in [IntStream::range(0, 100), IntStream::range(0, 100).parallel()] {
+        // Arrange
+        let sum = AtomicLong::new();
+
+        // Act
+        let result = stream.forEach(|i: i32| -> Result<(), IllegalArgumentException> {
+            sum.addAndGet(i64::from(i));
+            Ok(())
+        });
+
+        // Assert
+        assert!(result.is_ok());
+        assert_eq!(4950, sum.get());
+    }
+}
+
+/// Name of the variable that makes `childProgram` work.
+const TASK: &str = "VITRAL_TEST_CHILD";
+
+/// It is not a test, but the program that the next one runs.
+#[test]
+fn childProgram() {
+    if std::env::var(TASK).as_deref() == Ok("loopWithoutThreads") {
+        assert!(isEachIndexSeenOnce(0, 1000));
+        assert!(isEachIndexSeenOnce(0, 1000));
+    }
+}
+
+/// The limit is of another process, whose user can not have more threads.
+#[test]
+fn given_aSystemWithoutMoreThreads_when_parallelForEach_then_theCallingThreadMakesAllTheCalls() {
+    // Arrange: the shells have different options for this limit
+    let script = "ulimit -u 1 2> /dev/null || ulimit -p 1 2> /dev/null; exec \"$0\" \"$@\"";
+    let mut command = Command::new("sh");
+    command
+        .args(["-c", script])
+        .arg(std::env::current_exe().unwrap())
+        .args([
+            "java::util::stream::IntStreamTest::childProgram",
+            "--exact",
+            "--test-threads=1",
+        ])
+        .env(TASK, "loopWithoutThreads");
+
+    // Act
+    let output = command.output().unwrap();
+
+    // Assert
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
 }

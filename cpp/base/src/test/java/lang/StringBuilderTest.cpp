@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/StringBuffer.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 
@@ -122,4 +123,14 @@ TEST(StringBuilderTest, AppendsUnsignedValuesAndIgnoresMissingTexts)
 
     // Assert
     EXPECT_STREQ("4294967295 4294967296 18446744073709551615", builder.toString().c_str());
+}
+
+TEST(StringBuilderTest, AppendsTheShortestTextOfAFloat)
+{
+    java::StringBuilder builder;
+    builder.append(0.1f).append(' ').append(0.1);
+    EXPECT_STREQ("0.1 0.1", builder.toString().c_str());
+    java::StringBuffer buffer;
+    buffer.append(0.1f).append(1.0e10f);
+    EXPECT_STREQ("0.11.0E10", buffer.toString().c_str());
 }

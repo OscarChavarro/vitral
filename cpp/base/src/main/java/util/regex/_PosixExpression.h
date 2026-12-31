@@ -63,12 +63,13 @@ class _PosixExpression final {
     /**
     Looks for the first match.
     @param length number of characters of the text
-    @param isLineStart false when `^` does not match at the start of the text
+    @param from the first place where a match can start; the anchors see the
+    characters before it
     @param groups receives the whole match and the groups; it does not change
     without a match
     */
     /// BORROW: `textRef`: valid during the call; never deleted here.
-    bool execute(const char *textRef, int length, bool isLineStart, java::ArrayList<_PosixMatch> &groups) const;
+    bool execute(const char *textRef, int length, int from, java::ArrayList<_PosixMatch> &groups) const;
 
     // The automaton, for `_PosixSearch`
     int getNumberOfStates() const { return (int)states.size(); }

@@ -1,7 +1,7 @@
 use std::process::Command;
 
 use vitral_base::java::io::FileOutputStream;
-use vitral_base::java::lang::ThrowableType;
+use vitral_base::java::lang::{AutoCloseable, ThrowableType};
 use vitral_base::java::nio::channels::{ClosedChannelException, OverlappingFileLockException};
 
 // The exclusive lock of a file, between its streams and other programs.
@@ -131,4 +131,20 @@ fn needsAnOpenChannel() {
     stream.close().unwrap();
     let exception = stream.getChannel().tryLock().err().unwrap();
     assert!(exception.isInstanceOf::<ClosedChannelException>());
+}
+
+#[test]
+fn isReleasedWhenItIsClosed() {
+    // Arrange
+    let file = LockedFile::new("close");
+    let stream = FileOutputStream::new(&file.path).unwrap();
+    let mut lock = stream.getChannel().tryLock().unwrap().unwrap();
+
+    // Action
+    AutoCloseable::close(&mut lock).unwrap();
+    lock.close().unwrap();
+
+    // Assert
+    assert!(!lock.isValid());
+    assert!(stream.getChannel().tryLock().unwrap().is_some());
 }

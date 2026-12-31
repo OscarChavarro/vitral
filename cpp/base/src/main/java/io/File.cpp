@@ -15,13 +15,14 @@ File::isValidPath(const char *rawPathRef) {
     return rawPathRef != nullptr && rawPathRef[0] != '\0';
 }
 
+// As Java, the path has no repeated separators nor one at its end
 File::File(const char *pathRef):
-    path(pathRef)
+    path(Path::of(pathRef).toString())
 {
 }
 
 File::File(const java::String &path):
-    path(path)
+    path(Path::of(path).toString())
 {
 }
 
@@ -52,7 +53,7 @@ File::getAbsolutePath() const {
     if ( path.length() == 0 ) {
         return cwd;
     }
-    return cwd + "/" + path;
+    return cwd.endsWith("/") ? cwd + path : cwd + "/" + path;
 }
 
 java::String

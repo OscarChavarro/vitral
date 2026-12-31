@@ -6,6 +6,7 @@
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
 #include "java/util/concurrent/atomic/AtomicBoolean.h"
+#include "java/util/concurrent/atomic/AtomicInteger.h"
 
 namespace {
 
@@ -161,4 +162,64 @@ TEST(ReentrantReadWriteLockTest, KeepsTheDataWholeWithSeveralThreads)
     }
     EXPECT_FALSE(isWrong.get());
     EXPECT_EQ(first, 10000);
+}
+
+TEST(ReentrantReadWriteLockTest, given_theWriteLock_when_askingForItsHolds_then_theOnesOfTheThread)
+{
+    // Arrange
+    java::ReentrantReadWriteLock lock;
+    java::ReentrantReadWriteLock::WriteLock &writer = lock.writeLock();
+    bool isHeldByOther = true;
+    int holdsOfOther = -1;
+
+    // Action, Assert
+    EXPECT_FALSE(writer.isHeldByCurrentThread());
+    EXPECT_EQ(0, writer.getHoldCount());
+    writer.lock();
+    writer.lock();
+    java::Runnable task = [&]() {
+        isHeldByOther = writer.isHeldByCurrentThread();
+        holdsOfOther = writer.getHoldCount();
+    };
+    java::Thread thread(&task);
+    thread.start();
+    thread.join();
+    EXPECT_FALSE(isHeldByOther);
+    EXPECT_EQ(0, holdsOfOther);
+    EXPECT_TRUE(writer.isHeldByCurrentThread());
+    EXPECT_EQ(2, writer.getHoldCount());
+    writer.unlock();
+    writer.unlock();
+    EXPECT_FALSE(writer.isHeldByCurrentThread());
+}
+
+TEST(ReentrantReadWriteLockTest, given_aLockThatIsHeld_when_anotherThreadWantsIt_then_itWaits)
+{
+    // Arrange
+    java::ReentrantReadWriteLock lock;
+    java::AtomicInteger started;
+    java::AtomicInteger entered;
+    java::Runnable task = [&]() {
+        started.set(1);
+        lock.writeLock().lock();
+        entered.set(1);
+        lock.writeLock().unlock();
+    };
+    java::Thread thread(&task);
+
+    // Action
+    lock.readLock().lock();
+    thread.start();
+    while ( started.get() == 0 ) {
+        java::Thread::sleep(1);
+    }
+    java::Thread::sleep(20);
+    const int enteredBefore = entered.get();
+    lock.readLock().unlock();
+    thread.join();
+
+    // Assert
+    EXPECT_EQ(0, enteredBefore);
+    EXPECT_EQ(1, entered.get());
+    EXPECT_FALSE(lock.isWriteLocked());
 }

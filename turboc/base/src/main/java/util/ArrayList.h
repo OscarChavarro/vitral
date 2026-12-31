@@ -169,6 +169,11 @@ public:
     BOOLEAN equals(const ArrayList &other) const;
 
     /**
+    As Java `ArrayList.toArray`: a copy of the elements, in a list by value.
+    */
+    ArrayList toArray() const { return *this; }
+
+    /**
     Emulation of `java.util.List.sort`: stable merge sort (equal elements
     keep their relative order).
     */

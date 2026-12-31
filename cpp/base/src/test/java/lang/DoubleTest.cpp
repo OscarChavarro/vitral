@@ -69,3 +69,47 @@ TEST(DoubleTest, WritesTheTextsOfJava) {
     EXPECT_STREQ("NaN", java::Float::toString(std::nanf("")).c_str());
     EXPECT_STREQ("0.1", java::Float::toString(0.1f).c_str());
 }
+
+/// The texts that the C library takes as numbers and Java does not
+TEST(DoubleTest, RejectsTheTextsThatAreNotOfJava) {
+    const char *texts[] = {"inf", "nan", "infinity", "INF", "Infinityf", "NaNd", "nan(1)", "0x10", "0x", "0x1.8",
+        "+", "-", ".", "e5", "1e", "- 1", "1..2"};
+    for ( const char *text : texts ) {
+        EXPECT_THROW(java::Double::parseDouble(text), java::NumberFormatException) << text;
+        EXPECT_THROW(java::Float::parseFloat(text), java::NumberFormatException) << text;
+    }
+    try {
+        java::Double::parseDouble(" x ");
+        FAIL();
+    }
+    catch ( const java::NumberFormatException &problem ) {
+        EXPECT_STREQ("For input string: \"x\"", problem.getMessage().c_str());
+    }
+    try {
+        java::Double::parseDouble(" \n");
+        FAIL();
+    }
+    catch ( const java::NumberFormatException &problem ) {
+        EXPECT_STREQ("empty String", problem.getMessage().c_str());
+    }
+}
+
+TEST(DoubleTest, ParsesTheOtherFormsOfJava) {
+    EXPECT_TRUE(java::Double::isNaN(java::Double::parseDouble("NaN")));
+    EXPECT_EQ(0x7ff8000000000000LL, java::Double::doubleToRawLongBits(java::Double::parseDouble("-NaN")));
+    EXPECT_EQ(0x7fc00000, java::Float::floatToRawIntBits(java::Float::parseFloat("-NaN")));
+    EXPECT_EQ(HUGE_VAL, java::Double::parseDouble("+Infinity"));
+    EXPECT_EQ(-HUGE_VAL, java::Double::parseDouble("-Infinity"));
+    EXPECT_EQ(HUGE_VAL, java::Double::parseDouble("1e999"));
+    EXPECT_EQ(8.0, java::Double::parseDouble("0x1p3"));
+    EXPECT_EQ(3.0, java::Double::parseDouble("0x1.8P1d"));
+    EXPECT_EQ(0.5, java::Double::parseDouble(".5"));
+    EXPECT_EQ(1.0, java::Double::parseDouble("\v1\x01"));
+}
+
+TEST(DoubleTest, ComparesAndTellsTheFiniteOnes) {
+    EXPECT_EQ(1, java::Double::compare(2.0, 1.0));
+    EXPECT_TRUE(java::Double::isFinite(1.0));
+    EXPECT_FALSE(java::Double::isFinite(NAN));
+    EXPECT_FALSE(java::Double::isFinite(-HUGE_VAL));
+}

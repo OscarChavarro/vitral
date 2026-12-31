@@ -29,7 +29,8 @@ int
 DataInputStream::read(unsigned char *bufferRef, int offset, int length) {
     if ( peeked >= 0 && length > 0 ) {
         bufferRef[offset] = static_cast<unsigned char>(read());
-        return 1;
+        const int count = length > 1 ? inputRef->read(bufferRef, offset + 1, length - 1) : 0;
+        return count >= 0 ? count + 1 : 1;
     }
     return inputRef->read(bufferRef, offset, length);
 }

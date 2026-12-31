@@ -47,7 +47,6 @@ pub struct _PosixExpression {
 /// The text of a search.
 struct Subject<'a> {
     text: &'a [u8],
-    isLineStart: bool,
 }
 
 impl Subject<'_> {
@@ -61,8 +60,7 @@ impl Subject<'_> {
         let isWordBefore = self.isWordAt(position.checked_sub(1));
         let isWordAfter = self.isWordAt(Some(position));
         match anchor {
-            _Anchor::LineFirst => position == 0 && self.isLineStart,
-            _Anchor::BufferFirst => position == 0,
+            _Anchor::LineFirst | _Anchor::BufferFirst => position == 0,
             _Anchor::LineLast | _Anchor::BufferLast => position == self.text.len(),
             _Anchor::WordFirst => !isWordBefore && isWordAfter,
             _Anchor::WordLast => isWordBefore && !isWordAfter,
@@ -267,13 +265,13 @@ impl _PosixExpression {
         self.numberOfGroups
     }
 
-    /// Looks for the first match. `isLineStart`: false when `^` does not match at the
-    /// start of the text. `groups`: receives the whole match and the groups; it
+    /// Looks for the first match. `from`: the first place where it can start; the anchors
+    /// see the characters before it. `groups`: receives the whole match and the groups; it
     /// does not change without a match.
-    pub fn execute(&self, text: &[u8], isLineStart: bool, groups: &mut [_PosixMatch]) -> bool {
-        let subject = Subject { text, isLineStart };
+    pub fn execute(&self, text: &[u8], from: usize, groups: &mut [_PosixMatch]) -> bool {
+        let subject = Subject { text };
         let mut log = StateLog::new(self.states.len());
-        for begin in 0..=text.len() {
+        for begin in from..=text.len() {
             if let Some(characters) = &self.firstCharacters
                 && !text.get(begin).is_some_and(|&c| characters.contains(c))
             {

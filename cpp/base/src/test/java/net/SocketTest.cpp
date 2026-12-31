@@ -1,3 +1,4 @@
+#include <string>
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -11,6 +12,7 @@
 #include "java/net/ServerSocket.h"
 #include "java/net/Socket.h"
 #include "java/net/SocketTimeoutException.h"
+#include "java/lang/ResourceLimit.h"
 
 // Connections of this computer with itself, at a free port.
 
@@ -235,4 +237,55 @@ TEST(SocketTest, given_aClosedStream_when_theSocketIsClosed_then_theNextSocketIs
     second.getOutputStream()->write('b');
     EXPECT_EQ('b', accepted->getInputStream()->read());
     delete accepted;
+}
+
+/// Java throws `SocketException`; C++ writes the error, and there is no socket
+TEST(SocketTest, given_noDescriptors_when_makingSockets_then_theyAreNotOpen)
+{
+    java::net::ServerSocket server(0);
+    testing::internal::CaptureStderr();
+    {
+        const FreeDescriptors limit(0);
+        const java::net::Socket client("127.0.0.1", server.getLocalPort());
+        EXPECT_FALSE(client.isConnected());
+        const java::net::ServerSocket other(0);
+        EXPECT_FALSE(other.isBound());
+    }
+    {
+        const FreeDescriptors limit(1);
+        const java::net::ServerSocket withoutPipe(0);
+        EXPECT_FALSE(withoutPipe.isBound());
+    }
+    const std::string errors = testing::internal::GetCapturedStderr();
+    EXPECT_NE(std::string::npos, errors.find("ServerSocket: socket"));
+    EXPECT_NE(std::string::npos, errors.find("ServerSocket: pipe"));
+}
+
+TEST(SocketTest, given_aFailureOfTheSystem_when_accepting_then_thereIsNoClient)
+{
+    // Arrange
+    java::net::ServerSocket server(0);
+    const java::net::Socket client("127.0.0.1", server.getLocalPort());
+    ASSERT_TRUE(client.isConnected());
+    std::unique_ptr<java::net::Socket> withoutWait;
+    std::unique_ptr<java::net::Socket> withoutDescriptor;
+
+    // Action
+    testing::internal::CaptureStderr();
+    {
+        const ResourceLimit limit(RLIMIT_NOFILE, 1);
+        withoutWait.reset(server.accept());
+    }
+    {
+        const FreeDescriptors limit(0);
+        withoutDescriptor.reset(server.accept());
+    }
+    const std::string errors = testing::internal::GetCapturedStderr();
+    const std::unique_ptr<java::net::Socket> accepted(server.accept());
+
+    // Assert: the client was waiting
+    EXPECT_EQ(nullptr, withoutWait);
+    EXPECT_EQ(nullptr, withoutDescriptor);
+    EXPECT_NE(std::string::npos, errors.find("ServerSocket: accept"));
+    EXPECT_NE(nullptr, accepted);
 }

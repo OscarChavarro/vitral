@@ -13,7 +13,6 @@ class PriorityQueue final : public Object {
 
     int currentSize;
     int maxSize;
-    int activeLimit;
     /// OWN: heap of the elements; deleted in `releaseStorage`, called by the destructor.
     T *data;
 
@@ -28,6 +27,9 @@ class PriorityQueue final : public Object {
   public:
 
     PriorityQueue();
+    /**
+    @throws IllegalArgumentException when `initialCapacity` is less than 1
+    */
     PriorityQueue(int initialCapacity);
     PriorityQueue(const PriorityQueue&) = delete;
     PriorityQueue& operator=(const PriorityQueue&) = delete;

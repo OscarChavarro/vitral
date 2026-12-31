@@ -131,6 +131,7 @@ SOURCES = \
     src/main/java/io/StreamTokenizer.cpp \
     src/main/java/io/DataInputStream.cpp \
     src/main/java/io/DataOutputStream.cpp \
+    src/main/java/io/_ModifiedUtf8.cpp \
     src/main/java/io/PushbackInputStream.cpp \
     src/main/java/io/StringReader.cpp \
     src/main/java/io/ObjectInputStream.cpp \

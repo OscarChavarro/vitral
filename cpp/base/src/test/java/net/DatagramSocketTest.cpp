@@ -1,3 +1,5 @@
+#include <sys/mman.h>
+#include <vector>
 #include <gtest/gtest.h>
 #include <unistd.h>
 
@@ -6,6 +8,8 @@
 #include "java/net/BindException.h"
 #include "java/net/DatagramSocket.h"
 #include "java/net/UnknownHostException.h"
+#include "java/lang/ResourceLimit.h"
+#include "java/net/SocketException.h"
 
 using java::net::DatagramPacket;
 using java::net::DatagramSocket;
@@ -252,4 +256,50 @@ TEST(DatagramSocketTest, closeEndsTheReceptions)
     EXPECT_THROW(socket.receive(packet), java::net::SocketException);
 
     socket.close();
+}
+
+TEST(DatagramSocketTest, WithoutDescriptorsThereIsNoSocket)
+{
+    for ( int count = 0; count < 2; count++ ) {
+        const FreeDescriptors limit(count);
+        EXPECT_THROW(DatagramSocket(), java::net::SocketException) << count;
+        EXPECT_THROW(DatagramSocket(), java::net::SocketException) << "it did not close them, " << count;
+    }
+}
+
+TEST(DatagramSocketTest, ADatagramThatIsTooLongIsNotSent)
+{
+    // Arrange: the longest one has 65507 bytes
+    DatagramSocket socket;
+    std::vector<unsigned char> bytes(65535);
+    DatagramPacket packet(bytes.data(), 65535, InetAddress::getLoopbackAddress(), socket.getLocalPort());
+
+    // Action, Assert
+    EXPECT_THROW(socket.send(packet), java::net::SocketException);
+    EXPECT_THROW(packet.setLength(-1), java::IllegalArgumentException);
+    packet.setLength(1);
+    socket.send(packet);
+    socket.receive(packet);
+    EXPECT_EQ(1, packet.getLength());
+}
+
+TEST(DatagramSocketTest, AFailureOfTheSystemIsAnException)
+{
+    // Arrange: a buffer that can not be written
+    DatagramSocket socket;
+    unsigned char byte = 5;
+    const long page = sysconf(_SC_PAGESIZE);
+    void *memory = mmap(nullptr, static_cast<size_t>(page), PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    ASSERT_NE(MAP_FAILED, memory);
+    DatagramPacket readOnly(static_cast<unsigned char *>(memory), 8);
+    socket.send(DatagramPacket(&byte, 1, InetAddress::getLoopbackAddress(), socket.getLocalPort()));
+
+    // Action, Assert
+    EXPECT_THROW(socket.receive(readOnly), java::net::SocketException);
+    munmap(memory, static_cast<size_t>(page));
+
+    // Action, Assert: the wait is for two descriptors
+    DatagramPacket packet(&byte, 1);
+    const ResourceLimit limit(RLIMIT_NOFILE, 1);
+    EXPECT_THROW(socket.receive(packet), java::net::SocketException);
 }

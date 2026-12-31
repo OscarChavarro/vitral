@@ -278,6 +278,9 @@ set(VITRAL_BASE_SOURCES
     src/main/java/lang/Runtime.cpp
     src/main/java/lang/System.cpp
     src/main/java/lang/Character.cpp
+    src/main/java/lang/_CharacterData.cpp
+    src/main/java/lang/FloatingPointConstants.cpp
+    src/main/java/lang/IntegralConstants.cpp
     src/main/java/lang/Float.cpp
     src/main/java/lang/Double.cpp
     src/main/java/lang/_FloatingDecimal.cpp
@@ -444,6 +447,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatch.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
@@ -1412,14 +1416,18 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/io/ByteArrayStreamsTest.cpp
     src/test/java/io/FileStreamsTest.cpp
     src/test/java/io/JdkStreamsApiTest.cpp
+    src/test/java/io/ObjectStreamsBytesTest.cpp
     src/test/java/io/PrintStreamTest.cpp
     src/test/java/io/PrintWriterTest.cpp
     src/test/java/io/RandomAccessFileTest.cpp
     src/test/java/io/StreamTokenizerTest.cpp
+    src/test/java/lang/CharacterTest.cpp
     src/test/java/lang/DoubleTest.cpp
+    src/test/java/lang/ExceptionsTest.cpp
     src/test/java/lang/FloatTest.cpp
     src/test/java/lang/JavaEmulationTest.cpp
     src/test/java/lang/JdkLangApiTest.cpp
+    src/test/java/lang/MathTest.cpp
     src/test/java/lang/ProcessBuilderTest.cpp
     src/test/java/lang/StringBuilderTest.cpp
     src/test/java/lang/StringTest.cpp
@@ -1432,6 +1440,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/nio/channels/FileLockTest.cpp
     src/test/java/nio/file/FilesTest.cpp
     src/test/java/security/MessageDigestTest.cpp
+    src/test/java/security/SecureRandomTest.cpp
     src/test/java/text/FormatsTest.cpp
     src/test/java/util/ArrayListTest.cpp
     src/test/java/util/Base64Test.cpp
@@ -1441,6 +1450,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/HashMapTest.cpp
     src/test/java/util/LinkedHashMapTest.cpp
     src/test/java/util/LinkedHashSetTest.cpp
+    src/test/java/util/function/FunctionalInterfacesTest.cpp
     src/test/java/util/OptionalTest.cpp
     src/test/java/util/concurrent/atomic/AtomicsTest.cpp
     src/test/java/util/concurrent/locks/ReentrantReadWriteLockTest.cpp
@@ -1448,9 +1458,11 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/JdkInterfacesApiTest.cpp
     src/test/java/util/JdkQueuesApiTest.cpp
     src/test/java/util/ObjectsTest.cpp
+    src/test/java/util/OutOfMemoryDeathTest.cpp
     src/test/java/util/RandomTest.cpp
     src/test/java/util/TreeMapTest.cpp
     src/test/jackson/databind/ObjectMapperTest.cpp
+    src/test/jackson/databind/ObjectWriterTest.cpp
     src/test/java/util/TreeSetTest.cpp
     src/test/javax/xml/XmlDocumentTest.cpp
     src/test/java/util/concurrent/ExecutorsTest.cpp
@@ -1462,6 +1474,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/zip/InflaterTest.cpp
     src/test/java/util/concurrent/locks/ReentrantLockTest.cpp
     src/test/java/util/regex/PatternTest.cpp
+    src/test/java/util/regex/_PosixExpressionTest.cpp
     src/test/vsdk/toolkit/common/EntityTest.cpp
     src/test/vsdk/toolkit/common/SystemPropertiesTest.cpp
     src/test/vsdk/toolkit/common/VSDKExceptionTest.cpp
@@ -1615,6 +1628,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCellTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElementTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp

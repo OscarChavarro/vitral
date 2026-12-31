@@ -167,3 +167,60 @@ TEST(JdkCollectionsApiTest, TreeMapGivesThePreviousValue)
     EXPECT_EQ(11, map.remove(1).get());
     EXPECT_TRUE(map.remove(1).isEmpty());
 }
+
+TEST(JdkCollectionsApiTest, given_aComparator_when_sortingThroughCollections_then_itsOrder)
+{
+    // Arrange
+    java::ArrayList<int> list;
+    list.add(1);
+    list.add(3);
+    list.add(2);
+
+    // Action
+    java::Collections::sort(list, [](const int &a, const int &b) { return b - a; });
+
+    // Assert
+    EXPECT_EQ(3, list.get(0));
+    EXPECT_EQ(2, list.get(1));
+    EXPECT_EQ(1, list.get(2));
+}
+
+TEST(JdkCollectionsApiTest, given_aText_when_tokenizing_then_theTokensBetweenTheDelimiters)
+{
+    // Arrange
+    java::StringTokenizer tokenizer(";ab,;c", ",;");
+
+    // Action, Assert
+    EXPECT_TRUE(tokenizer.hasMoreTokens());
+    EXPECT_STREQ("ab", tokenizer.nextToken().c_str());
+    EXPECT_STREQ("c", tokenizer.nextToken().c_str());
+    EXPECT_FALSE(tokenizer.hasMoreTokens());
+    EXPECT_THROW(tokenizer.nextToken(), java::NoSuchElementException);
+}
+
+TEST(JdkCollectionsApiTest, given_treeSets_when_comparingAndAssigning_then_equalWithTheSameElements)
+{
+    // Arrange
+    java::TreeSet<int> set;
+    java::TreeSet<int> other;
+    set.add(1);
+    set.add(2);
+    other.add(1);
+    other.add(3);
+
+    // Action, Assert
+    EXPECT_FALSE(set.equals(other));
+    other = set;
+    EXPECT_TRUE(set.equals(other));
+    other.remove(2);
+    EXPECT_FALSE(set.equals(other));
+    EXPECT_EQ(2, set.size());
+}
+
+TEST(JdkCollectionsApiTest, given_aTreeMap_when_getOrDefault_then_theValueOrTheDefault)
+{
+    java::TreeMap<int, int> map;
+    map.put(1, 10);
+    EXPECT_EQ(10, map.getOrDefault(1, 5));
+    EXPECT_EQ(5, map.getOrDefault(2, 5));
+}

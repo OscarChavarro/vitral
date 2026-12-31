@@ -1,3 +1,4 @@
+#include <cmath>
 #include <gtest/gtest.h>
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
@@ -115,4 +116,39 @@ TEST(StringTest, ValueOfNumbers)
     EXPECT_STREQ("18446744073709551615", java::String::valueOf(18446744073709551615ULL).c_str());
     EXPECT_STREQ("4294967295", java::String::valueOf(4294967295UL).c_str());
     EXPECT_STREQ("0.5", java::String::valueOf(0.5f).c_str());
+}
+
+TEST(StringTest, ValueOfNumbersWithDecimalsHasTheTextOfTheirClasses)
+{
+    EXPECT_STREQ("1.0", java::String::valueOf(1.0).c_str());
+    EXPECT_STREQ("0.1234567890123", java::String::valueOf(0.1234567890123).c_str());
+    EXPECT_STREQ("1.0E10", java::String::valueOf(1e10).c_str());
+    EXPECT_STREQ("0.1", java::String::valueOf(0.1f).c_str());
+    EXPECT_STREQ("NaN", java::String::valueOf(std::nan("")).c_str());
+}
+
+/// The units are the ones of UTF-16, as in Java
+TEST(StringTest, HashCodeOfCharactersOfEachLength)
+{
+    EXPECT_EQ(233, java::String("\xC3\xA9").hashCode());
+    EXPECT_EQ(8364, java::String("\xE2\x82\xAC").hashCode());
+    EXPECT_EQ(1772899, java::String("\xF0\x9F\x98\x80").hashCode());
+    // C++ port: a byte that is not UTF-8
+    EXPECT_EQ(31 * 0xC3 + 'a', java::String("\xC3" "a").hashCode());
+}
+
+TEST(StringTest, PartsAndTextsInside)
+{
+    const java::String text("abc");
+    EXPECT_TRUE(text.contains(""));
+    EXPECT_TRUE(text.contains("bc"));
+    EXPECT_FALSE(text.contains("bd"));
+    EXPECT_STREQ("abc!", (text + '!').c_str());
+    EXPECT_FALSE(text.startsWith("abcd"));
+    // C++ port: there is no exception, the range is cut to the text
+    EXPECT_STREQ("ab", text.substring(-1, 2).c_str());
+    EXPECT_STREQ("bc", text.substring(1, 9).c_str());
+    EXPECT_STREQ("", text.substring(2, 1).c_str());
+    const char *missing = nullptr;
+    EXPECT_FALSE(text.startsWith(missing));
 }

@@ -1,3 +1,5 @@
+#include <sys/time.h>
+#include <csignal>
 #include <gtest/gtest.h>
 #include "java/lang/Error.h"
 #include "java/lang/IllegalArgumentException.h"
@@ -162,4 +164,35 @@ TEST(ThreadTest, PoolEndsItsThreadsWhenOneDoesNotStart)
     // Action and assert
     EXPECT_THROW(java::Executors::newFixedThreadPool(3, &factory), java::OutOfMemoryError);
     EXPECT_EQ(3, factory.made);
+}
+
+extern "C" void
+ignoreSignal(int)
+{
+}
+
+TEST(ThreadTest, SleepGoesOnAfterASignal)
+{
+    // 1. Arrange: a signal in the middle of the wait
+    struct sigaction action = {};
+    struct sigaction former = {};
+    action.sa_handler = ignoreSignal;
+    ASSERT_EQ(0, sigaction(SIGALRM, &action, &former));
+    struct itimerval timer = {};
+    timer.it_value.tv_usec = 5000;
+    const long long start = java::System::nanoTime();
+    ASSERT_EQ(0, setitimer(ITIMER_REAL, &timer, nullptr));
+
+    // Action
+    java::Thread::sleep(30);
+    const long long elapsed = java::System::nanoTime() - start;
+    sigaction(SIGALRM, &former, nullptr);
+
+    // Assert
+    EXPECT_GE(elapsed, 30000000LL);
+}
+
+TEST(ThreadTest, ExitEndsTheProgramWithItsStatus)
+{
+    EXPECT_EXIT(java::System::exit(3), ::testing::ExitedWithCode(3), "");
 }

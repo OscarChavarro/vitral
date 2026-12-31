@@ -9,8 +9,8 @@ namespace util {
 namespace regex {
 
 _PosixSearch::_PosixSearch(const _PosixExpression *expressionRef, const char *textRef, int length,
-                           bool isLineStart) :
-    expressionRef(expressionRef), textRef(textRef), length(length), lineStart(isLineStart), visits(), step(0)
+                           int from) :
+    expressionRef(expressionRef), textRef(textRef), length(length), searchStart(from), visits(), step(0)
 {
 }
 
@@ -27,7 +27,6 @@ _PosixSearch::satisfies(_Anchor anchor, int position) const
     const bool isWordAfter = isWordAt(position);
     switch ( anchor ) {
       case _Anchor::LineFirst:
-        return position == 0 && lineStart;
       case _Anchor::BufferFirst:
         return position == 0;
       case _Anchor::WordFirst:
@@ -56,7 +55,7 @@ bool
 _PosixSearch::find(java::ArrayList<_PosixMatch> &groups)
 {
     java::ArrayList<_PosixMatch> places;
-    for ( int begin = 0; begin <= length; begin++ ) {
+    for ( int begin = searchStart; begin <= length; begin++ ) {
         if ( !expressionRef->canBeEmpty() &&
              (begin == length || !expressionRef->canStartWith(getCharacter(begin))) ) {
             continue;

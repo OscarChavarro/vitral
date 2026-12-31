@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "java/lang/Double.h"
+#include "java/lang/Float.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/lang/StringIndexOutOfBoundsException.h"
@@ -215,6 +216,11 @@ StringBuilder::append(unsigned long long value) {
 StringBuilder &
 StringBuilder::append(double value) {
     return append(Double::toString(value));
+}
+
+StringBuilder &
+StringBuilder::append(float value) {
+    return append(Float::toString(value));
 }
 
 StringBuilder &

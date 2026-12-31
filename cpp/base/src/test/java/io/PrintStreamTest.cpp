@@ -5,6 +5,7 @@
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/io/PrintStream.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 
 namespace {
 
@@ -187,4 +188,89 @@ TEST(PrintStreamTest, longFormattedText)
 
     // Assert
     EXPECT_EQ("<" + word + ">", stream.text);
+}
+
+/// A text with a new line inside also flushes the stream
+TEST(PrintStreamTest, given_theAutomaticFlush_when_printingTexts_then_theOnesWithANewLineFlush)
+{
+    // Arrange
+    RecordingStream stream;
+    java::PrintStream output(&stream, true);
+
+    // Action
+    output.print("a");
+    const int afterText = stream.flushes;
+    output.print("a\nb");
+    const int afterLine = stream.flushes;
+    output.append('\n');
+    const int afterCharacter = stream.flushes;
+    output.printf("%d", 1);
+    const int afterFormat = stream.flushes;
+
+    // Assert
+    EXPECT_EQ(0, afterText);
+    EXPECT_EQ(1, afterLine);
+    EXPECT_EQ(2, afterCharacter);
+    EXPECT_EQ(3, afterFormat);
+}
+
+/// Closing it twice is not an error
+TEST(PrintStreamTest, given_aClosedStream_when_usingIt_then_checkErrorTellsIt)
+{
+    const unsigned char bytes[] = {'x'};
+    for ( int operation = 0; operation < 7; operation++ ) {
+        RecordingStream stream;
+        java::PrintStream output(&stream);
+        output.close();
+        output.close();
+        const bool errorBefore = output.checkError();
+
+        switch ( operation ) {
+          case 0:
+            output.write('a');
+            break;
+          case 1:
+            output.write(bytes, 0, 1);
+            break;
+          case 2:
+            output.printf("%d", 1);
+            break;
+          case 3:
+            output.print("a");
+            break;
+          case 4:
+            output.println("a");
+            break;
+          case 5:
+            output.println();
+            break;
+          default:
+            output.flush();
+            break;
+        }
+
+        EXPECT_FALSE(errorBefore);
+        EXPECT_TRUE(output.checkError()) << "operation " << operation;
+    }
+}
+
+TEST(PrintStreamTest, given_wrongRanges_when_appending_then_exception)
+{
+    RecordingStream stream;
+    java::PrintStream output(&stream);
+    EXPECT_THROW(output.append(java::String("ab"), -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(output.append(java::String("ab"), 2, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(output.append(java::String("ab"), 1, 3), java::IndexOutOfBoundsException);
+    EXPECT_EQ("", stream.text);
+}
+
+TEST(PrintStreamTest, given_noFormat_when_printing_then_nothingIsWritten)
+{
+    RecordingStream stream;
+    java::PrintStream output(&stream);
+    const char *missing = nullptr;
+    output.printf(missing);
+    output.print(missing);
+    EXPECT_EQ("", stream.text);
+    EXPECT_FALSE(output.checkError());
 }

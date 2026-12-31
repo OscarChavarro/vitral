@@ -6,7 +6,8 @@
 namespace java {
 
 /**
-The texts of `Double.toString` and `Float.toString` (internal to them, as
+The texts of `Double.toString` and `Float.toString`, and the numbers of
+`Double.parseDouble` and `Float.parseFloat` (internal to them, as
 `jdk.internal.math.FloatingDecimal` in the JDK 17), digit by digit the ones of
 the JDK 17. They are not always the shortest ones: 2.0E23 is written as
 1.9999999999999998E23 (the JDK 19 changed it).
@@ -26,6 +27,15 @@ class _FloatingDecimal {
     */
     static String
     toString(double value, int precision, int minExponent);
+
+    /**
+    The number of a text, rounded once to its format; the characters up to
+    the space around it are ignored, as in `String.trim`.
+    @param isFloat true for a `float`, false for a `double`
+    @throws NumberFormatException if the text is not a number for Java
+    */
+    static double
+    parse(const String &text, bool isFloat);
 };
 
 }

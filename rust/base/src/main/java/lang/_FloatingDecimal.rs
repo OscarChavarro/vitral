@@ -44,10 +44,8 @@ impl Natural {
     }
 
     fn bitLength(&self) -> usize {
-        if self.length == 0 {
-            return 0;
-        }
-        self.length * 16 - self.digits[self.length - 1].leading_zeros() as usize
+        let highest = self.digits[..self.length].last();
+        self.length * 16 - highest.map_or(0, |digit| digit.leading_zeros() as usize)
     }
 
     fn multiplyAndAdd(&mut self, factor: u32, addend: u32) {

@@ -2,6 +2,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "java/lang/Double.h"
+#include "java/lang/Float.h"
 #include "java/lang/String.h"
 #include "java/util/Formatter.h"
 #include "java/util/_CFormatter.h"
@@ -361,16 +363,12 @@ String::valueOf(unsigned int value) {
 
 String
 String::valueOf(double value) {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "%g", value);
-    return String(buffer);
+    return Double::toString(value);
 }
 
 String
 String::valueOf(float value) {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "%g", static_cast<double>(value));
-    return String(buffer);
+    return Float::toString(value);
 }
 
 String

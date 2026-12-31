@@ -2,6 +2,8 @@
 #include <gtest/gtest.h>
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/EOFException.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/NullPointerException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/zip/GZIPInputStream.h"
 #include "java/util/zip/ZipException.h"
@@ -79,5 +81,55 @@ TEST(GZIPInputStreamTest, given_aClosedStream_when_reading_then_ioException)
     input.close();
     EXPECT_THROW(input.read(), java::IOException);
     EXPECT_THROW(input.available(), java::IOException);
+}
+TEST(GZIPInputStreamTest, given_aHeaderWithAllItsFields_when_reading_then_theTextOrACorruptHeader)
+{
+    // Arrange: extra field, name, comment and checksum
+    static const unsigned char header[] = {31, 139, 8, 2 | 4 | 8 | 16, 0, 0, 0, 0, 0, 255, 3, 0, 'a', 'b', 'c', 'n', '.',
+        't', 0, 'h', 'i', 0, 28, 110};
+    const int headerLength = sizeof(header);
+    unsigned char bytes[sizeof(header) + LENGTH - 10];
+    for ( int i = 0; i < headerLength; i++ ) {
+        bytes[i] = header[i];
+    }
+    for ( int i = 10; i < LENGTH; i++ ) {
+        bytes[headerLength + i - 10] = HELLO[i];
+    }
+
+    // Action, Assert
+    java::ByteArrayInputStream source(bytes, sizeof(bytes));
+    java::GZIPInputStream input(&source, 7);
+    java::StringBuilder text;
+    for ( int value = input.read(); value != -1; value = input.read() ) {
+        text.append(static_cast<char>(value));
+    }
+    EXPECT_STREQ("hello world hello world", text.toString().c_str());
+
+    // Action, Assert
+    bytes[headerLength - 2]++;
+    try {
+        inflate(bytes, sizeof(bytes));
+        FAIL();
+    }
+    catch ( const java::ZipException &problem ) {
+        EXPECT_STREQ("Corrupt GZIP header", problem.getMessage().c_str());
+    }
+}
+
+TEST(GZIPInputStreamTest, given_manyOtherBytesAfterTheMember_when_reading_then_theyAreIgnored)
+{
+    unsigned char bytes[LENGTH + 40] = {0};
+    for ( int i = 0; i < LENGTH; i++ ) {
+        bytes[i] = HELLO[i];
+    }
+    EXPECT_STREQ("hello world hello world", inflate(bytes, sizeof(bytes)).c_str());
+}
+
+TEST(GZIPInputStreamTest, given_noInputOrNoBuffer_when_constructing_then_theExceptionsOfJava)
+{
+    java::ByteArrayInputStream source(HELLO, LENGTH);
+    EXPECT_THROW(java::GZIPInputStream input(nullptr), java::NullPointerException);
+    EXPECT_THROW(java::GZIPInputStream input(&source, 0), java::IllegalArgumentException);
+    EXPECT_STREQ("", java::ZipException().getMessage().c_str());
 }
 #endif

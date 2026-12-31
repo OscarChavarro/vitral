@@ -3,6 +3,7 @@
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadic.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 CsgDyadic::CsgDyadic() : limbs{}, length(0), exponent(0), sign(0) {}
 bool CsgDyadic::normalize()
 {
@@ -36,7 +37,7 @@ bool CsgDyadic::fromDouble(double value, CsgDyadic& result)
     CsgDyadic candidate;
     if (value!=0) {
         const double absolute=java::Math::abs(value);
-        int exp=java::Math::getExponent(absolute);
+        int exp=CsgExactArithmetic::binaryExponent(absolute);
         const double significand=java::Math::scalb(java::Math::scalb(absolute,-exp),52);
         if (!java::Double::isFinite(significand) || significand<4503599627370496.0 || significand>=9007199254740992.0) return false;
         const unsigned long long bits=static_cast<unsigned long long>(significand);

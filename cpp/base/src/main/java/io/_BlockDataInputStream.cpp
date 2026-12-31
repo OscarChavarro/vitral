@@ -36,9 +36,6 @@ _BlockDataInputStream::readRaw() {
 
 int
 _BlockDataInputStream::readRaw(unsigned char *bufferRef, int offset, int length) {
-    if ( length == 0 ) {
-        return 0;
-    }
     if ( peeked < 0 ) {
         return inputRef->read(bufferRef, offset, length);
     }

@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
+#include "java/lang/Double.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
-#include "java/lang/Double.h"
 #include "java/util/Objects.h"
 #include "java/util/PriorityQueue.txx"
 #include "java/util/TreeMap.txx"
 #include "java/util/TreeSet.txx"
+
+static const float NOT_A_NUMBER = static_cast<float>(java::Double::NaN);
 
 namespace {
 
@@ -64,4 +66,26 @@ TEST(ObjectsTest, DoublesAreEqualAsBoxedOnes)
     EXPECT_TRUE(java::Objects::equals(+java::Double::NaN, +java::Double::NaN));
     EXPECT_FALSE(java::Objects::equals(0.0, -0.0));
     EXPECT_TRUE(java::Objects::equals(1.5, 1.5));
+}
+
+TEST(ObjectsTest, given_theOtherPrimitiveTypes_when_hashing_then_theHashOfTheirBoxes)
+{
+    EXPECT_EQ(65, java::Objects::hashCode('A'));
+    EXPECT_EQ(-3, java::Objects::hashCode(static_cast<signed char>(-3)));
+    EXPECT_EQ(253, java::Objects::hashCode(static_cast<unsigned char>(253)));
+    EXPECT_EQ(-300, java::Objects::hashCode(static_cast<short>(-300)));
+    EXPECT_EQ(65000, java::Objects::hashCode(static_cast<unsigned short>(65000)));
+    EXPECT_EQ(-1, java::Objects::hashCode(0xFFFFFFFFU));
+    EXPECT_EQ(1, java::Objects::hashCode((1UL << 31 << 1) + (sizeof(long) > 4 ? 0UL : 1UL)));
+    EXPECT_EQ(2143289344, java::Objects::hashCode(NOT_A_NUMBER));
+    EXPECT_EQ(1069547520, java::Objects::hashCode(1.5f));
+}
+
+TEST(ObjectsTest, given_floats_when_comparing_then_asFloatEquals)
+{
+    EXPECT_TRUE(java::Objects::equals(1.5f, 1.5f));
+    EXPECT_FALSE(java::Objects::equals(1.5f, 2.5f));
+    EXPECT_FALSE(java::Objects::equals(0.0f, -0.0f));
+    EXPECT_TRUE(java::Objects::equals(-0.0f, -0.0f));
+    EXPECT_TRUE(java::Objects::equals(NOT_A_NUMBER, NOT_A_NUMBER));
 }

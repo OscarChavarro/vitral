@@ -185,3 +185,39 @@ TEST(RandomAccessFileTest, errorsOfTheSystem)
     EXPECT_THROW(full.write(block, 0, 70000), java::IOException);
     EXPECT_THROW(full.setLength(10), java::IOException);
 }
+
+/// The byte 0 of the memory of a process can not be read
+TEST(RandomAccessFileTest, given_aFileThatCanNotBeRead_when_reading_then_exception)
+{
+    if ( access("/proc/self/mem", R_OK) != 0 ) {
+        GTEST_SKIP() << "/proc/self/mem is not available";
+    }
+    java::RandomAccessFile file("/proc/self/mem", "r");
+    unsigned char buffer[2];
+
+    EXPECT_THROW(file.read(), java::IOException);
+    EXPECT_THROW(file.read(buffer, 0, 2), java::IOException);
+}
+
+TEST(RandomAccessFileTest, given_aFullDevice_when_theBytesAreWritten_then_exception)
+{
+    if ( access("/dev/full", W_OK) != 0 ) {
+        GTEST_SKIP() << "/dev/full is not available";
+    }
+    java::RandomAccessFile file("/dev/full", "rw");
+
+    // The buffer of the C library is full before 100000 bytes
+    EXPECT_THROW({
+        for ( int i = 0; i < 100000; i++ ) {
+            file.write(i);
+        }
+    }, java::IOException);
+    file.write(1);
+    EXPECT_THROW(file.close(), java::IOException);
+    EXPECT_NO_THROW(file.close());
+    EXPECT_FALSE(file.getFD().valid());
+    EXPECT_THROW(file.read(), java::IOException);
+    EXPECT_THROW(file.write(1), java::IOException);
+    EXPECT_THROW(file.length(), java::IOException);
+    EXPECT_THROW(file.seek(0), java::IOException);
+}

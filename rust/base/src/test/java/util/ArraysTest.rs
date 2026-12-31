@@ -110,3 +110,11 @@ fn SortOfALongArray() {
     }
     assert!(numbers.windows(2).all(|pair| pair[0] < pair[1]));
 }
+
+/// The two halves are already one after the other.
+#[test]
+fn given_aSortedLongArray_when_sorting_then_itDoesNotChange() {
+    let mut elements: Vec<i32> = (0..100).collect();
+    Arrays::sort(&mut elements, 0, 100).unwrap();
+    assert!(elements.into_iter().eq(0..100));
+}

@@ -1,4 +1,4 @@
-# Auralization Plan — Beam Tracing Acoustics for Vitral (version 2)
+# Auralization Plan — Beam Tracing Acoustics for Vitral (version 3, corrected)
 
 Implementation plan for an agent working in the C++ port of Vitral
 (https://github.com/OscarChavarro/vitral). It assimilates Funkhouser et al.
@@ -12,8 +12,17 @@ nodes), a modeled head in the physical space, and professional use cases
 (concert hall and opera design, large-event sound engineering, audio device
 manufacturers validating products against physically correct simulation).
 
-**State.** The geometry track is still being refined and is not to be executed. The
-audio track is in progress, in one computer. Section 0.1 has the order of the work and what it waits for.
+**State (verified 2026-12-31, public `main` at `7b40988`).** The geometry track
+is still being refined and is not to be executed until the committee lifts that
+hold; the criterion and owner for lifting it are recorded in section 0.1. The
+audio track is in progress, in one computer. Section 0.1 has the order of the
+work, the status of each part, and what it waits for. Version 3 corrects
+version 2 against the tree as built: work already done is marked done and is
+not re-executed, and corrections that version 2 lost while growing (bounded
+domain, reachability semantics, reciprocity scope, per-stage capabilities,
+acceptance only over what a phase builds) are restored. Defaults introduced by
+this correction that the committee has not yet ratified are marked
+**(proposed default)** where they appear; everything else in section 0 stands.
 
 | Ready | Where |
 |---|---|
@@ -100,17 +109,51 @@ implemented in this plan's execution.
    framework layer (`vsdk/framework/auralizers`), following the same limit
    the committee set for raytracers. Synthesis, decoding and device handling
    stay with the media layer that already owns them.
-10. **C++ port only.** The plan aims at a complete implementation in C++. The
-    other ports are done after it is finished: until then they are not
-    touched, not built and not gated. This includes the convex-cell kernel
-    and the audio track. The one exception is the tool of section 10.9, an
-    Angular program over the TypeScript port: it is the interface of the user,
-    and every part that handles sound or time is in C++. Names, data layout and ownership are designed
-    portably (section 3.4) so later ports are translations, not redesigns.
+10. **C++ port only, with two recorded exceptions.** The plan aims at a
+    complete implementation in C++. The other ports are done after it is
+    finished: until then they are not touched, not built and not gated. The
+    exceptions are facts, not aspirations: (a) the convex-cell kernel package
+    `spatialIndex/bsp` already exists in Java, C++, Turbo C++ and TypeScript,
+    so extensions to that package either keep 1:1 parity in the four ports or
+    are declared C++-only in the phase that adds them **(proposed default:
+    parity for the kernel package, C++ only for everything acoustic)**; and
+    (b) the tool of section 10.9, an Angular program over the TypeScript port,
+    is the interface of the user, and every part that handles sound or time
+    is in C++. The Rust port has only the Java layer today and is out of scope
+    until the committee opens it. Names, data layout and ownership are
+    designed portably (section 3.4) so later ports are translations, not
+    redesigns.
 
 ### 0.1 Order of the work
 
 The work goes in small steps. Two tracks advance independently.
+
+| Part | Status at `7b40988` | Next step |
+|---|---|---|
+| BSP decoupling in Quake, move to Vitral (steps 2-3) | Done, four ports | Links from an existing tree (phase 2c1) |
+| Links, solid cells, validator, general builder, reachability | Not started | Phases 2c1-2c3, in that order |
+| Beam tracing, paths, binaural synthesis | Not started; geometry hold in force | Phase 1 contracts when the hold lifts |
+| Audio device control in `base` (capture, timestamps, device choice, ALSA, simulated system) | Done for ALSA; Core Audio playback only, unheard on a Mac | Core Audio capture/times; float pipeline decision (section 10.8) |
+| Distributed audio agent | One computer: timed playback, impulse responses, latency measurement | Protocol versioning and tool connection (P1/P6) |
+| Distributed audio setup tool | Two worlds in the browser; not connected to agents; nothing saved | Shared schema and fixtures (section 3.6), then P5/P11 |
+| Auralization itself | Nothing auralized yet | Stage 1 phase 4 |
+
+**Geometry hold.** The geometry track does not execute while this paragraph
+stands. It lifts when the committee records, in this plan, that phases 2c1-2c3
+and the acoustic simplification gate of section 5.5 are specified enough to
+execute unattended; the owner of that decision is the committee, and an agent
+that finds the hold in force reports the geometry phases as blocked by
+decision, never as done and never as skipped.
+
+**Audio track exception ledger.** Decision 1 puts Stage 2 after Stage 1. The
+audio track is a recorded exception, bounded as follows. It may build: device
+control and capture, clocks and synchronization experiments, calibration
+measurement, AprilTag pose intake, the tool and the agents, and playback of
+signals through a declared mapping with hand-written or file-supplied
+responses. It may not build: decoders that claim physical correctness,
+professional validation claims, or anything that presents `h * w * p` as `p`.
+Anything outside the first list waits for Stage 2 or a new committee entry in
+this ledger.
 
 **Geometry track**, each step after the previous one:
 
@@ -136,9 +179,9 @@ the scheme, the programs, what is missing in Vitral and the order of the
 experiments. It starts with one computer. Its measurements are later the data of calibration
 (section 3.3) and of validation (section 9.5).
 
-## 1. Starting state (verified 2026-12-30, re-verify in phase 0)
+## 1. Starting state (verified 2026-12-31 at `7b40988`, re-verify in phase 0)
 
-Public `main` at `c88d17c` already declares the subsystem in the README
+Public `main` already declares the subsystem in the README
 architecture: component **D: Auralization**, today containing only FM
 synthesis, OPL chip emulation, recorded-instrument synthesis, PC speaker
 tones and mixing with volume and panning. Connector **4 (A → D)** states the
@@ -163,7 +206,25 @@ Already present and reusable:
   thread calls; `SoundDevice` adapters exist for ALSA (`cpp/alsa`), Core
   Audio (`cpp/coreaudio`) and OSS (`cpp/oss`), selected through
   `NativeSoundDevice::create` and the `vitral_audio` CMake target.
-- BSP trees of Doom maps are declared among the acceleration structures.
+- BSP trees of Doom maps are declared among the acceleration structures, and
+  the convex-cell kernel `environment/geometry/spatialIndex/bsp` exists in the
+  four ports: `BinarySpacePartitionTree` (planes, nodes, leaves, boxes,
+  parents, several roots; point location and box sides),
+  `BinarySpacePartitionElement`, `BinarySpacePartitionLeafSet` and
+  `BinarySpacePartitionLeafMatrix`. It has no links between cells, no cell
+  polyhedron materialization, no builder and no validator yet (section 5.5).
+- Audio device control in `base`: `SoundSystem` enumerates outputs and inputs
+  and creates devices by id; `SoundDevice` and `SoundCaptureDevice` report
+  format, timestamps in nanoseconds, underruns and lost frames;
+  `ScheduledSoundMixer` plays at a chosen time in one channel or all;
+  `SoundRecorder`, `SoundArrivalDetector`, `SoundResampler`,
+  `ImpulseResponse`/`SoundConvolver` with fractional delays, and
+  `LoopbackSoundSystem` without hardware. ALSA is the adapter with capture,
+  times and device choice; Core Audio is playback only and unheard on a Mac.
+- `cpp/testsuite/Tools/DistributedAudioAgent`: one-computer agent with timed
+  playback, impulse responses and latency measurement, with its report.
+  `typescript/testsuite/Tools/DistributedAudioSetup`: two-world tool in the
+  browser. Tool and agent are not connected, and nothing is saved yet.
 - The Quake implementation that uses Vitral is not declared in the README. It
   is a local repository, `/paradigmas/master/algoritmos_basicos_3d/quake`. Its
   dependencies go Vitral, then hexViewer (the models and the readers of the
@@ -174,10 +235,13 @@ Already present and reusable:
 
 Known gaps and untested parts, to be confirmed in phase 0:
 
-- No convex-cell BSP with adjacency graph for general scenes, no acoustic
-  material, source, listener, path or impulse-response model.
+- No links/adjacency over the BSP kernel, no builder for general polygons, no
+  acoustic material, source, listener or path model in `base`. The tool's
+  TypeScript room models are not yet those contracts (section 3.6).
 - `SoundMixer` mixes in stereo and spreads the result over the device
-  channels; there is no multichannel float mixer with per-transducer gains.
+  channels; there is no multichannel float mixer with per-transducer gains,
+  and the device pipeline is 16-bit because `SoundSource.fill` gives `short`
+  (section 10.8).
 - Core Audio is written but still has to be built, tested and heard on a
   Mac (`doc/audio.md`). Do not claim macOS audio works until phase 0 or a
   later phase verifies it on hardware.
@@ -242,20 +306,24 @@ setup data model (section 3.3) and implements none of its decoders.
 
 ### 2.3 Capabilities as orthogonal axes
 
-An auralizer declares capabilities on three independent axes, never as one
-flat list:
+An auralizer declares capabilities per pipeline stage, on three independent
+axes, never as one flat list. The stages are beam-tree construction, path
+generation, and synthesis/convolution; each stage declares its own
+combination, so mixed pipelines (serial beam construction, GPU path
+generation, CPU synthesis) are expressible and selectable without knowing the
+implementation:
 
-- Execution: `serial`, `parallel`, `gpu`.
-- Device API: `none`, `vulkan`, `metal` (CUDA only if the committee reopens
+- Execution, per stage: `serial`, `parallel`, `gpu`.
+- Device API, per stage: `none`, `vulkan`, `metal` (CUDA only if the committee reopens
   decision 8).
 - Propagation backend: `beamTracing` (this plan); later backends (image
   source, acoustic ray tracing, wave-based) declare themselves the same way.
 
 The host selects a combination without knowing the implementation, and a
 combination the platform cannot provide is rejected by name. Stage 1
-acceptance requires `serial/none/beamTracing` and
-`parallel/none/beamTracing` with identical golden output; GPU combinations
-are gated in phase 6 only where a Vulkan 1.4 device exists.
+acceptance requires all-serial and parallel-CPU combinations with identical
+golden output; GPU combinations are gated in phase 6 only where a Vulkan 1.4
+device exists, stage by stage.
 
 ### 2.4 Lifecycle and ownership
 
@@ -325,6 +393,19 @@ power: twice the distance is 6 dB less. As a check, 1 W at 1 m gives 5.7 Pa, 109
 
 Tests: level at 1, 2 and 4 m, a reflection of known `alpha`, and two equal arrivals that
 add 6 dB in phase and cancel in opposition.
+
+Coefficient units, fixed before any formula uses them: reflection and
+transmission coefficients are **pressure-amplitude multipliers** applied once
+to a path; absorption and scattering are **energy fractions** and are never
+multiplied again under another name. Where a material table gives only
+absorption `alpha` and the face neither transmits nor scatters, the pressure
+factor is `sqrt(1 - alpha)`; in general the inputs must satisfy the passive
+check `|R|^2 + |T|^2 + absorption + scattering <= 1` within tolerance, per
+band and per side, and inputs that violate it are rejected by name. The
+anechoic signal of a source is calibrated as reference pressure at 1 m for a
+stated file level. Every corpus case records sample rate, the reference
+pressure mapped to WAV full scale, and the clipping count; WAV output is never
+silently normalized.
 
 ### 3.2 Virtual entities
 
@@ -477,6 +558,23 @@ from the others: that is the work for the threads and for the GPU (section
 10.7). The signals of a set must keep their relative times, so the
 nodes that play them share the time `T` and the correction of the clocks (section
 10.4). An error of 0.1 ms between two loudspeakers is like moving one of them 3.4 cm.
+
+### 3.6 Shared schema between tool, agents and auralizer
+
+The two tracks meet in files and messages, so their format is fixed before
+either side grows its own model. One versioned schema describes an
+environment: virtual sources and receiver sets (3.2), physical setup (3.3),
+mapping and world correspondence (3.5), units and frames (3.1), and the
+provenance of every measured quantity. The same schema is read by the
+TypeScript tool and by the C++ agent and auralizer; golden fixtures in the
+repository are parsed by both sides in their tests, and a schema change that
+breaks a fixture breaks both builds. Messages between tool and agents carry
+the schema version; different versions refuse by name instead of working by
+chance. Impulse responses exchanged as files (A11/P11 before the auralizer
+exists) use the same discipline: sample rate, channel-to-receiver mapping,
+reference pressure, fractional-delay convention and hash of the environment
+they belong to. The tool's room models migrate onto this schema; they do not
+become a second contract.
 
 ## 4. Prepared acoustic scene
 
@@ -651,11 +749,18 @@ the chosen policy is recorded in the artifact. Splitting continues until no
 input polygon intersects the interior of any cell. Output invariants, all
 checked by a validator in tests:
 
-- Every cell is convex; cells tile the bounded domain without overlap; an
-  explicit exterior cell represents outside.
-- Every link is a convex polygon shared by exactly two cells (or one cell
-  and the exterior), is acoustically/gameplay homogeneous (one payload), and
-  lies in a single plane.
+- The computational domain is a bounded box, recorded in the artifact. Every
+  cell is convex and cells tile the domain without overlap. "Exterior" is a
+  classification over one or several convex cells, never a single assumed-
+  convex exterior cell: the outside of a non-convex building is not convex.
+  Domain-boundary facets terminate propagation; they are not links to an
+  exterior cell. A point outside the domain is rejected by name, never
+  clamped inward.
+- An opening is the absence of an acoustic face; transparent portals are
+  created by the subdivision, not declared as transparent faces.
+- Every link is a convex polygon shared by exactly two cells, is homogeneous
+  per side, lies in a single plane, and carries its payload per side, because
+  the two sides can differ (material, contents, event).
 - Adjacency is symmetric: if cell A lists link L to cell B, B lists L to A.
 - Every input polygon is covered by links whose payload references it;
   coverage area matches the input within tolerance.
@@ -694,15 +799,25 @@ Two matrices, both bitsets with one row per cell, stored with the artifact:
   the matrix. Derived from beam-tree exploration or bounded graph search
   with beam feasibility; it is a conservative pruning device.
 
+Semantics, with quantifiers: both matrices are **existential over endpoints**.
+`R0[A][B]` is true iff there exist points in A and B joined by a beam-feasible
+transparent portal sequence; `Rk[A][B]` likewise under its recorded bounds.
+False therefore proves impossibility under those bounds; true only marks
+potential. An implementation may store a conservative superset (for example
+graph connectivity without beam feasibility) only if it declares itself as
+one, with the extra true entries counted in the report.
+
 Rules: a matrix may prune work (skip cells, sources or beam subtrees that
 cannot contribute under the recorded bounds) and may answer design queries
 (which seats can hear a stage source within k reflections), but it never
 asserts that a concrete path to a concrete receiver exists; only path
-generation asserts that. Symmetry is checked where the physics is symmetric
-and reported where attenuation bounds break it. Matrix size is cells² bits;
-the report states cells, matrix bytes and build time per corpus scene, and
-a scene whose matrix exceeds a declared capacity is rejected by name with
-required versus available bytes, not truncated.
+generation asserts that. Pruning is gated by identical output with pruning on
+and off. Symmetry is checked where the physics is symmetric and reported
+where attenuation bounds break it. Matrix size is cells² bits; the report
+states cells, matrix bytes and build time per corpus scene, and a scene whose
+matrix exceeds a declared capacity is rejected by name with required versus
+available bytes, not truncated. `R0` belongs to phase 2c; `Rk` is derived in
+phase 3, because it depends on the beam exploration that phase builds.
 
 ### 5.5 Decoupling the BSP of Quake and moving it to Vitral
 
@@ -719,10 +834,31 @@ rules are in section 5.6. What each side has is:
 The rows of the PVS that Quake reads equal the ones of the file bit by bit, in all
 its maps, and its golden output did not change.
 
-**Step 3: extend, in Vitral.** The links from a tree that already exists (the
-algorithm of section 5.1), the identity of each solid cell, the validator, the
-builder for general polygons and the acoustic reachability. Quake does not need
+**Step 3: extend, in Vitral, in three gated sub-steps.** Quake does not need
 any of them to run, and does not pay for them.
+
+- **2c1, links from an existing tree.** Derive cell links from planes and
+  nodes alone (the algorithm of section 5.1), with the validator of section
+  5.2. Gate: the five-map evidence of section 5.1 reproduced as tests, not as
+  a throwaway script — link counts, area closure against the faces of the
+  file, portal/PVS agreement, and the corpus maps' provenance and authorized
+  scope recorded; maps outside the agent's scope are reported blocked by
+  scope, with the gate honestly unpassed.
+- **2c2, solid and exterior identity.** Each solid cell keeps its identity and
+  its two sides; exterior is a classification over convex cells inside the
+  bounded domain (section 5.2). Gate: transmission through a wall and a
+  non-convex exterior case in the corpus.
+- **2c3, builder for general polygons.** Recursive splitting of acoustic faces
+  (section 5.2) plus `R0`. Gate: corpus subdivisions and invariants, builder
+  policy recorded in the artifact.
+
+**Acoustic simplification gate, before beam tracing on real maps.** The
+beam-node counts of section 5.1 (about 100,000 nodes at two reflections,
+unbounded, on visual-detail maps) make simplification a precondition, not an
+optimization: coplanar merging, material assignment by contents, named
+exclusion of submodels/doors, and termination bounds are applied to at least
+one Quake map, with cells, links and beam nodes reported before and after.
+Phase 3 does not start on map-scale scenes until that table exists.
 
 A PVS computed by the kernel is compared with the one of the file, but is not
 required to be equal: the original tool is not here, and its result is not even
@@ -861,8 +997,11 @@ around it (sections 5.2 to 5.4):
 
 - The cell of a source and of a receiver is `findLeaf`.
 - A builder over polygons makes the tree through the same `add...`. It gives each
-  solid cell its own leaf, so that a wall has two sides, and one leaf to the
-  exterior.
+  solid cell its own leaf, so that a wall has two sides, and exterior cells
+  their own leaves inside the bounded domain; there is no single exterior
+  leaf. A leaf shared by several nodes, as Quake's solid leaf 0, is not a
+  convex cell and has no single parent: acoustic code must not treat it as
+  one.
 - The links between cells are tables beside the tree, whose rows have the index of
   the plane (`getPlaneIndexOf`) and of the two leaves.
 - The matrices of reach are each one a `BinarySpacePartitionLeafMatrix`. A PVS of a
@@ -894,7 +1033,11 @@ Corpus scenes are small, owned by the project and committed under
    balcony or equivalent) for performance and report tables; no analytic
    oracle, gated by invariants, reciprocity and frozen golden output.
 5. **Quake corpus maps** for the extraction gate of section 5.5, kept with
-   the Quake program, not copied into Vitral.
+   the Quake program, not copied into Vitral; plus one acoustically
+   simplified map with before/after counts for the simplification gate.
+   Every corpus case carries a manifest: scene hash, materials, source and
+   receiver placements, sample rate, reference pressure at full scale,
+   clipping count, and the bounds under which its goldens were produced.
 
 Golden artifacts per scene, in order of strictness: subdivision statistics
 (cells, links, matrix bytes), beam-tree node counts per source and order,
@@ -903,9 +1046,12 @@ tolerance), impulse-response taps (fractional delay and gain per ear), and
 binaural WAV. CPU serial and parallel must match exactly; GPU `float` is
 compared with frozen tolerances set after one reviewed difference, with
 `double` as the validation mode that must approach the CPU result.
-Reciprocity (swap source and receiver, same path lengths and gains),
-energy decay and RT60 estimates, and absence of NaN/clipping are checked on
-every corpus scene. Listening impressions are reported, never used as a
+Reciprocity is checked on propagation only: swapping source and receiver
+positions gives the same path lengths and propagation gains, with source
+directivity, receiver pattern and calibration excluded, because those are not
+symmetric and a gate over them would be false as stated. Energy decay and
+RT60 estimates, and absence of NaN/clipping are checked on every corpus
+scene. Listening impressions are reported, never used as a
 gate.
 
 Canonical path identity is the ordered sequence of link ids and event kinds
@@ -978,22 +1124,27 @@ lowered bar.
   cardioid ears, fractional-delay impulse response, offline binaural WAV
   golden on the box scene with reflections disabled. This proves the
   synthesis chain before propagation exists.
-- **Phase 2 — Convex-cell BSP kernel.** The three steps of section 5.5, each
-  one with its own gate: 2a, decouple in Quake, and 2b, move to Vitral, are done; 2c, extend
-  with links, solid cells, validator, builder and both reachability matrices,
-  gated on corpus subdivisions and invariants. This phase is the center of
-  Stage 1. It does not depend on phase 1.
+- **Phase 2 — Convex-cell BSP kernel.** 2a, decouple in Quake, and 2b, move to
+  Vitral, are done and are not re-executed. 2c extends in three gated
+  sub-steps (section 5.5): 2c1 links from an existing tree with validator,
+  2c2 solid/exterior identity, 2c3 builder for general polygons plus `R0`.
+  Then the acoustic simplification gate of section 5.5. This phase is the
+  center of Stage 1. It does not depend on phase 1. Kernel-package extensions
+  follow the parity rule of decision 10.
 - **Phase 3 — Beam tree (serial).** Beam representation as apex plus
   half-spaces; clipping against links, mirroring at reflecting links,
   transmission through transparent/transmissive links; termination by
   order, length and attenuation; per-source tree with cell back-pointers.
   Gate: node counts and beam geometry against hand-computed small scenes;
-  box-scene beams contain exactly the image-source regions.
+  box-scene beams contain exactly the image-source regions. This phase also
+  derives `Rk` (section 5.4), which depends on beam exploration, and gates
+  pruning by identical output with pruning on and off.
 - **Phase 4 — Path generation and binaural auralization.** Receiver cell
   lookup, beam containment, path reconstruction and validation, canonical
   identity and deduplication, impulse response with fractional delays,
   convolution, offline binaural WAV. Gates: box oracle path-for-path,
-  two-rooms transmission/occlusion cases, reciprocity, golden WAV on the
+  two-rooms transmission/occlusion cases, reciprocity over propagation only
+  (section 6), golden WAV on the
   whole corpus.
 - **Phase 5 — Parallel CPU and visualization.** Deterministic parallel path
   generation (and beam construction if profiling warrants) with output
@@ -1372,6 +1523,7 @@ any library, so the minimal kernel goes on building. What is left:
 | Core Audio | `SoundSystem`, capture and times; macOS asks the user for permission to use the microphone |
 | Recordings | Save as WAV, with several channels, what an agent records |
 | Real-time priority | The computers do not give it to a common user. Until it is decided, the periods are long (1024 frames) and each cut is reported |
+| Float pipeline | `SoundSource.fill` gives `short`, so the device path is 16-bit. **(Proposed default)** decide the float (or 32-bit) source/sink contract before building decoders or live convolution on top of it; offline synthesis is float already and must not be quantized except at the device boundary, with clipping counted |
 
 Windows waits for the decision of section 10.11.
 
@@ -1409,6 +1561,13 @@ real numbers are known.
 | A11. Virtual microphones in real loudspeakers | 2 loudspeakers or more, 1 microphone, a mapping of section 3.5 | How near what is recorded is to `h * w * p`; what each treatment of the room gains at the measured point and at others. It starts with responses written by hand, without waiting for the geometry track |
 
 A1 is repeated for each new device before it enters any other experiment.
+Before A3, A1 is repeated under measurement discipline on the present machine:
+loopback by cable, direct input without the sound server, measured
+loudspeaker-microphone distance, controlled machine load, output and input
+wander separated, and clock drift estimated in parts per million. Alignment
+thresholds are fixed by use before measuring — echo (tens of milliseconds),
+stereo image, wavefront joining (tens of microseconds) — so an experiment
+result is a verdict against a stated tier, not a number in search of a use.
 A9 can start as soon as there are recordings.
 
 Without the equipment, the tests use simulated nodes: clocks with offset and
@@ -1645,13 +1804,15 @@ Its samples have 16 bits, as `SoundSource.fill` gives `short`.
 
 | Capability | C++ Linux | C++ macOS | C++ Windows | Other ports |
 |---|---|---|---|---|
-| Stage 1 serial/parallel beam tracing, offline WAV | Required | Required | Required where the port builds | Not in Stage 1; declared absent |
-| Convex-cell BSP kernel + reachability | Required | Required | Required | Not in Stage 1 |
+| Stage 1 serial/parallel beam tracing, offline WAV | Required | Required | Only where the C++ port is verified to build; today unverified on Windows | Not in Stage 1; declared absent |
+| BSP kernel package `spatialIndex/bsp` | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript; absent in Rust (Java layer only) |
+| Links, builder, reachability (2c1-2c3, `Rk`) | Required | Required | As above | Parity per decision 10 |
 | Quake adapter on common kernel | Required, PVS gate | Where Quake builds | Where Quake builds | — |
 | Vulkan path generation/synthesis | Where Vulkan 1.4 device exists; named rejection otherwise | MoltenVK where available; named rejection otherwise | Where device exists | — |
 | Metal backend | — | Later phase, committee decision | — | — |
-| Live binaural playback | ALSA, after offline gate | Core Audio, only after on-Mac verification | Named rejection until an adapter exists | — |
-| Stage 2 setups/decoders/network | Not implemented in this plan | Not implemented | Not implemented | Not implemented |
+| Audio device control | ALSA: capture, times, choice | Core Audio playback only, unheard on a Mac; capture/times pending | Nothing; decision in section 10.11 | Web Audio in the tool only |
+| Live binaural playback | Not Stage 1 acceptance; audio-track experiments only (section 0.1 ledger) | Same, after on-Mac verification | Named rejection until an adapter exists | — |
+| Stage 2 setups/decoders/network | Not implemented in this plan, beyond the audio-track exception ledger | Not implemented | Not implemented | Not implemented |
 
 ## 12. Pre-delivery checklist for the executing agent
 
@@ -1672,6 +1833,18 @@ Before declaring any phase done, verify in writing:
    table and bibliography are updated in the phase that makes them true.
 7. The progress table (finished / in progress / pending), performance
    table and corpus report are committed with the phase.
+8. No acceptance row claims a capability no phase builds, and no phase
+   consumes an artifact only a later phase produces (`Rk` after the beam
+   tree, links before beams, simplification before map-scale beam counts).
+9. Every matrix or predicate states its domain and quantifier; every
+   coefficient states whether it is a pressure multiplier or an energy
+   fraction, with the passive check of section 3.1 enforced.
+10. Structural invariants are tested against the smallest hard case:
+    non-convex exterior, opening in a wall, point outside the domain, shared
+    boundary, shared solid leaf.
+11. Status claims in the header, section 1 and the acceptance matrix match
+    the tree at the commit the phase started from; done work is marked done
+    and is not re-gated.
 
 ## References
 

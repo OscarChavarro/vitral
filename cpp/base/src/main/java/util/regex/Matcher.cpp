@@ -53,18 +53,10 @@ Matcher::find()
         matched = false;
         return false;
     }
-    matched = expressionRef->getExpression().execute(input.c_str() + searchFrom, input.length() - searchFrom,
-                                                     searchFrom == 0, match);
+    matched = expressionRef->getExpression().execute(input.c_str(), input.length(), searchFrom, match);
     if ( !matched ) {
         searchFrom = input.length() + 1;
         return false;
-    }
-    // Offsets are relative to the start of the search
-    for ( long i = 0; i < match.size(); i++ ) {
-        const _PosixMatch part = match.get(i);
-        if ( part.getBegin() >= 0 ) {
-            match.set(i, _PosixMatch(part.getBegin() + searchFrom, part.getEnd() + searchFrom));
-        }
     }
     const _PosixMatch &whole = match.get(0);
     // An empty match advances one character, as Java does
@@ -76,7 +68,7 @@ bool
 Matcher::matches()
 {
     searchFrom = input.length() + 1;
-    matched = expressionRef->getExpression().execute(input.c_str(), input.length(), true, match) &&
+    matched = expressionRef->getExpression().execute(input.c_str(), input.length(), 0, match) &&
         match.get(0).getBegin() == 0 && match.get(0).getEnd() == input.length();
     return matched;
 }

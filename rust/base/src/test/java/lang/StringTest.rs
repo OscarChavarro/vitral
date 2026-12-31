@@ -111,7 +111,15 @@ fn ValueOfNumbers() {
     // Act / Assert
     assert_eq!("18446744073709551615", String::valueOf(18446744073709551615u64));
     assert_eq!("4294967295", String::valueOf(4294967295u32));
-    assert_eq!("0.5", String::valueOf(0.5f32));
+}
+
+#[test]
+fn ValueOfNumbersWithDecimalsHasTheTextOfTheirClasses() {
+    assert_eq!("1.0", String::valueOf(1.0));
+    assert_eq!("0.1234567890123", String::valueOf(0.1234567890123));
+    assert_eq!("1.0E10", String::valueOf(1e10));
+    assert_eq!("0.1", String::valueOf(0.1f32));
+    assert_eq!("NaN", String::valueOf(f64::NAN));
 }
 
 #[test]
@@ -154,4 +162,26 @@ fn HashCodeIsTheOneOfJavaForAnyText() {
     assert_eq!(31 * 0xd83d + 0xde00, String::from("\u{1f600}").hashCode());
     // A byte that is not UTF-8 is one unit
     assert_eq!(0xe2 * 31 + 0x41, String::from(&[0xe2, 0x41][..]).hashCode());
+}
+
+#[test]
+fn AnEmptyTextIsFoundWhereTheSearchStarts() {
+    let text = String::from("ab");
+
+    assert_eq!(0, text.indexOf(""));
+    assert_eq!(1, text.indexOf_int("", 1));
+    assert_eq!(2, text.lastIndexOf(""));
+}
+
+#[test]
+fn TextsAreCopiedJoinedAndCompared() {
+    let text = String::from("ab");
+    let copy = String::from(&text);
+
+    assert_eq!(text, copy);
+    assert!(copy == *"ab");
+    assert!(copy != *"a");
+    assert_eq!("abc", copy + b'c');
+    // A null character does not enter in a text
+    assert_eq!("ab", text + b'\0');
 }

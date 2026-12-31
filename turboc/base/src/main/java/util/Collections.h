@@ -8,8 +8,7 @@ Emulation of `java.util.Collections`: static operations on lists.
 
 C++ port note: legacy compilers (gcc 2.7, Turbo C++ 3.0) have no member
 templates, so the class itself is a template on the element type, i.e.
-`Collections<int>::reverse(list)`. Sorting is done by `ArrayList::sort`
-(as `java.util.List.sort`).
+`Collections<int>::reverse(list)`.
 */
 template <class T>
 class Collections {
@@ -24,6 +23,11 @@ class Collections {
     Emulation of `Collections.reverse(List)`.
     */
     static void reverse(ArrayList<T> &list);
+
+    /**
+    Emulation of `Collections.sort(List, Comparator)`: as `ArrayList::sort`.
+    */
+    static void sort(ArrayList<T> &list, const Comparator<T> &comparator);
 
     /**
     Emulation of `Collections.nCopies(int, T)`. The JDK list is immutable;

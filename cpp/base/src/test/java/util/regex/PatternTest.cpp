@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "java/lang/IllegalStateException.h"
+#include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/regex/Matcher.h"
 #include "java/lang/IllegalArgumentException.h"
@@ -273,4 +274,91 @@ TEST(PatternTest, EmptyMatchesAdvance)
         EXPECT_EQ(ends[i], matcher.end());
     }
     EXPECT_FALSE(matcher.find());
+}
+
+/// The places are the ones of `java.util.regex`, or the first line of the message of the exception
+TEST(PatternTest, given_expressionsOfJava_when_finding_then_thePlacesOfAllTheMatches)
+{
+    struct Case {
+        const char *regex;
+        const char *text;
+        const char *places;
+    };
+    const Case cases[] = {
+        {"\\<a", "a <a", "[2,4)"},
+        {"a\\>", "a a>", "[2,4)"},
+        {"\\'a", "a 'a", "[2,4)"},
+        {"\\`a", "a `a", "[2,4)"},
+        {"\\bab", "abab ab", "[0,2)[5,7)"},
+        {"\\Bb", "ab b", "[1,2)"},
+        {"\\B", "ab", "[1,1)"},
+        {"\\B", "", "[0,0)"},
+        {"\\f", "f\f", "[1,2)"},
+        {"\\a", "a\a", "[1,2)"},
+        {"\\e", "e\x1B", "[1,2)"},
+        {"[\\f\\a\\e]", "fae\f\a\x1B", "[3,4)[4,5)[5,6)"},
+        {"\\Aa", "aAa", "[0,1)"},
+        {"a\\z", "aza", "[2,3)"},
+        {"a\\q", "aq", "Illegal/unsupported escape sequence near index 2"},
+        {"\\y", "y", "Illegal/unsupported escape sequence near index 1"},
+        {"[a\\]b]", "a]b", "[0,1)[1,2)[2,3)"},
+        {"[a\\]b]", "xb]", "[1,2)[2,3)"},
+        {"[\\^a]", "^ab", "[0,1)[1,2)"},
+        {"[a\\-z]", "a-mz", "[0,1)[1,2)[3,4)"},
+        {"[\\[.x]", "[.x", "[0,1)[1,2)[2,3)"},
+        {"[\\]]", "]", "[0,1)"},
+        {"[+\\--9]", "+,-.5", "[0,1)[2,3)[3,4)[4,5)"},
+        {"[\\[:a:]", "[:a", "[0,1)[1,2)[2,3)"},
+        {"[\\S]", "a S", "[0,1)[2,3)"},
+        {"[\\D]", "1D", "[1,2)"},
+        {"[\\W]", "aW-", "[2,3)"},
+        {"[\\q]", "q", "Illegal/unsupported escape sequence near index 2"},
+        {"[\\b]", "b", "Illegal/unsupported escape sequence near index 2"},
+        {"[\\-]", "-", "[0,1)"},
+        {"[\\\\]", "\\", "[0,1)"},
+        {"a.b", "a\nb a\rb axb", "[8,11)"},
+        {"a)", "a)", "Unmatched closing ')' near index 0"},
+        {"(a))b", "a)b", "Unmatched closing ')' near index 2"},
+        {")", ")", "Unmatched closing ')'"},
+        {"a\\)", "a)", "[0,2)"},
+        {"[)]", ")", "[0,1)"},
+        {"(?:a)(b)\\1", "abb aba", "[0,3)"},
+        {"(?:x)(a)(?:y)(b)\\2", "xaybb", "[0,5)"},
+        {"}", "}", "[0,1)"},
+        {"^a", "aa", "[0,1)"},
+        {"(a)?\\1b", "aab b", "[0,3)"},
+        {"\\{\\}\\*\\.\\|", "{}*.|", "[0,5)"},
+        {"\\-\\/\\\"\\:", "-/\":", "[0,4)"},
+        {"\\_", "_", "[0,1)"}};
+
+    for ( const Case &testCase : cases ) {
+        // Action
+        java::StringBuilder places;
+        try {
+            Matcher matcher = Pattern::compile(testCase.regex).matcher(testCase.text);
+            while ( matcher.find() ) {
+                places.append('[').append(matcher.start()).append(',').append(matcher.end()).append(')');
+            }
+        }
+        catch ( const java::util::regex::PatternSyntaxException &problem ) {
+            const java::String message = problem.getMessage();
+            places.append(message.substring(0, message.indexOf('\n')));
+        }
+
+        // Assert
+        EXPECT_STREQ(testCase.places, places.toString().c_str()) << testCase.regex << " in " << testCase.text;
+    }
+}
+
+TEST(PatternTest, given_aWrongExpression_when_compiling_then_theExceptionHasItsPlace)
+{
+    try {
+        Pattern::compile("ab\\y");
+        FAIL();
+    }
+    catch ( const java::util::regex::PatternSyntaxException &problem ) {
+        EXPECT_EQ(3, problem.getIndex());
+        EXPECT_STREQ("ab\\y", problem.getPattern().c_str());
+        EXPECT_STREQ("Illegal/unsupported escape sequence", problem.getDescription().c_str());
+    }
 }

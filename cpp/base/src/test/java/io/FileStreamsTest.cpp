@@ -20,6 +20,8 @@
 #include "java/io/TemporaryFile.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 // Files that are read and written through streams, as in `java.io`.
 
@@ -374,4 +376,161 @@ TEST(FileStreamsTest, fileOfAnEmptyPath)
     EXPECT_STREQ("/some/name", absolute.getAbsolutePath().c_str());
     // Unlike Java, which gives false when nothing was created
     EXPECT_TRUE(java::File("/").mkdirs());
+}
+
+/// The path that Java gives has no repeated separators nor one at its end
+TEST(FileStreamsTest, given_pathsWithSeparators_when_askingForTheName_then_asInJava)
+{
+    const char *cases[][3] = {{"a/b/", "a/b", "b"}, {"a//b", "a/b", "b"}, {"/", "/", ""}, {"//", "/", ""},
+        {"a/", "a", "a"}, {"", "", ""}, {"/x/y/z", "/x/y/z", "z"}, {"x", "x", "x"}, {"/x", "/x", "x"}};
+    for ( const auto &example : cases ) {
+        const java::File file{java::String(example[0])};
+        EXPECT_STREQ(example[1], file.getPath().c_str()) << example[0];
+        EXPECT_STREQ(example[2], file.getName().c_str()) << example[0];
+        EXPECT_STREQ(example[1], java::File(example[0]).getPath().c_str()) << example[0];
+    }
+}
+
+/// Goes back to the folder of the process when it goes out of scope
+class CurrentFolder {
+  private:
+    int former;
+
+  public:
+    explicit CurrentFolder(const char *path) : former(open(".", O_RDONLY)) { EXPECT_EQ(0, chdir(path)); }
+    ~CurrentFolder()
+    {
+        EXPECT_EQ(0, fchdir(former));
+        close(former);
+    }
+};
+
+TEST(FileStreamsTest, given_theRootOrADeletedFolder_when_askingForTheAbsolutePath_then_itHasNoOtherNames)
+{
+    {
+        const CurrentFolder root("/");
+        EXPECT_STREQ("/a/b", java::File("a/b").getAbsolutePath().c_str());
+    }
+    {
+        const TemporaryFile temporary;
+        std::remove(temporary.name());
+        ASSERT_TRUE(java::File(temporary.name()).mkdirs());
+        const CurrentFolder deleted(temporary.name());
+        ASSERT_EQ(0, rmdir(temporary.name()));
+        // C++ port: there is no path to give
+        EXPECT_STREQ("a/b", java::File("a/b").getAbsolutePath().c_str());
+    }
+}
+
+TEST(FileStreamsTest, given_permissions_when_asking_then_theOnesOfTheFile)
+{
+    // Arrange
+    const TemporaryFile temporary;
+    const java::File file(temporary.name());
+
+    // Action, Assert
+    EXPECT_TRUE(file.canRead());
+    EXPECT_TRUE(file.canWrite());
+    if ( geteuid() != 0 ) {
+        ASSERT_EQ(0, chmod(temporary.name(), 0));
+        EXPECT_FALSE(file.canRead());
+        EXPECT_FALSE(file.canWrite());
+        EXPECT_THROW(java::FileInputStream(temporary.name()), java::FileNotFoundException);
+    }
+    EXPECT_FALSE(java::File("/nonexistent/vitral").canWrite());
+}
+
+TEST(FileStreamsTest, given_noName_when_opening_then_nullPointer)
+{
+    const char *missing = nullptr;
+    EXPECT_THROW(java::FileInputStream input(missing), java::NullPointerException);
+    EXPECT_THROW(java::FileOutputStream output(missing), java::NullPointerException);
+}
+
+TEST(FileStreamsTest, given_wrongArguments_when_writing_then_asInJava)
+{
+    // Arrange
+    const TemporaryFile temporary;
+    java::FileOutputStream output(temporary.name());
+    const unsigned char bytes[] = {1};
+
+    // Action, Assert
+    EXPECT_THROW(output.write(nullptr, 0, 1), java::NullPointerException);
+    EXPECT_THROW(output.write(bytes, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(output.write(bytes, 0, -1), java::IndexOutOfBoundsException);
+    EXPECT_TRUE(output.getFD().valid());
+    output.dispose();
+    EXPECT_FALSE(output.getFD().valid());
+}
+
+/// The stream of the caller stays open and without the error
+TEST(FileStreamsTest, given_aStreamOfTheCaller_when_itCanNotBeWritten_then_closingThrows)
+{
+    if ( access("/dev/full", W_OK) != 0 ) {
+        GTEST_SKIP() << "/dev/full is not available";
+    }
+    FILE *stream = std::fopen("/dev/full", "wb");
+    java::FileOutputStream output(stream);
+    output.write(1);
+    EXPECT_THROW(output.close(), java::IOException);
+    EXPECT_EQ(0, std::ferror(stream));
+    std::fclose(stream);
+}
+
+TEST(FileStreamsTest, given_anOpenAndAClosedStream_when_askingForTheDescriptor_then_itsState)
+{
+    const TemporaryFile temporary;
+    java::FileInputStream input(temporary.name());
+    EXPECT_TRUE(input.getFD().valid());
+    input.close();
+    EXPECT_FALSE(input.getFD().valid());
+}
+
+/// The files of /proc have the size 0 for Java, although they have bytes
+TEST(FileStreamsTest, given_aFileThatTheSystemMakes_when_askingForItsSize_then_zero)
+{
+    if ( access("/proc/self/status", R_OK) != 0 ) {
+        GTEST_SKIP() << "/proc is not available";
+    }
+    java::FileInputStream input("/proc/self/status");
+    EXPECT_EQ(0, input.getChannel()->size());
+    EXPECT_EQ(0, input.available());
+    EXPECT_EQ('N', input.read());
+}
+
+/// A socket that waits for clients has neither a position nor bytes
+TEST(FileStreamsTest, given_aSocketWithoutConnection_when_askingWhatIsAvailable_then_exception)
+{
+    // Arrange
+    const int server = socket(AF_INET, SOCK_STREAM, 0);
+    ASSERT_GE(server, 0);
+    sockaddr_in address = {};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    ASSERT_EQ(0, bind(server, reinterpret_cast<const sockaddr *>(&address), sizeof(address)));
+    ASSERT_EQ(0, listen(server, 1));
+    FILE *stream = fdopen(server, "rb");
+    java::FileInputStream input(stream);
+
+    // Action, Assert
+    EXPECT_THROW(input.available(), java::IOException);
+    EXPECT_THROW(input.getChannel()->position(), java::IOException);
+    EXPECT_THROW(input.getChannel()->position(1), java::IOException);
+    EXPECT_THROW(input.getChannel()->size(), java::IOException);
+    std::fclose(stream);
+}
+
+TEST(FileStreamsTest, given_aFile_when_readingItWithAReader_then_itsBlocks)
+{
+    // Arrange
+    const TemporaryFile temporary;
+    temporary.write(reinterpret_cast<const unsigned char *>("abc"), 3);
+    const java::File file(temporary.name());
+    java::FileReader reader(file);
+    char buffer[4] = {};
+
+    // Action, Assert
+    EXPECT_EQ(3, reader.read(buffer, 1, 3));
+    EXPECT_STREQ("abc", std::string(buffer + 1, 3).c_str());
+    EXPECT_EQ(-1, reader.read(buffer, 0, 4));
 }

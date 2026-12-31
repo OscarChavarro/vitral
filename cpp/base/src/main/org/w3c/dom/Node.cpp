@@ -118,7 +118,9 @@ void Node::setTextContent(const java::String& textContent)
         delete children.get(i);
     }
     children.clear();
-    appendChild(new Node(TEXT_NODE, "#text", textContent));
+    if ( !textContent.isEmpty() ) {
+        appendChild(new Node(TEXT_NODE, "#text", textContent));
+    }
 }
 
 //= NamedNodeMap ==============================================================

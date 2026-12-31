@@ -1,4 +1,4 @@
-use crate::java::lang::String;
+use crate::java::lang::{Double, Float, String};
 
 /// The formatting of C `printf` (internal to `String.format`, `Formatter` and
 /// `PrintStream.printf`, which take C format strings).
@@ -32,7 +32,7 @@ pub trait _FormatArgument {
         match self._asArgument() {
             _Argument::Integer(value, _) => conversion.writeDecimal(&mut out, value),
             _Argument::Unsigned(value, _) => conversion.writeNatural(&mut out, value.to_string(), ""),
-            _Argument::Real(value) => conversion.writeReal(&mut out, value, b'g'),
+            _Argument::Real(value) => out.extend_from_slice(Double::toString(value).c_str()),
             _Argument::Text(text) => out.extend_from_slice(text),
             _Argument::Pointer(address) => conversion.writePointer(&mut out, address),
         }
@@ -76,6 +76,10 @@ impl _FormatArgument for f64 {
 impl _FormatArgument for f32 {
     fn _asArgument(&self) -> _Argument<'_> {
         _Argument::Real(f64::from(*self))
+    }
+
+    fn _toText(&self) -> Vec<u8> {
+        Float::toString(*self).c_str().to_vec()
     }
 }
 

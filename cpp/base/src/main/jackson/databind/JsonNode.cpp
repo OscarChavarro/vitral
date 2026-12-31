@@ -1,5 +1,7 @@
-#include <cstdlib>
-
+#include "java/lang/Double.h"
+#include "java/lang/Integer.h"
+#include "java/lang/Long.h"
+#include "java/lang/NumberFormatException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/ArrayList.txx"
 #include "jackson/databind/JsonNode.h"
@@ -17,19 +19,49 @@ blanks, or the default value if it is not a number.
 */
 double parseAsDouble(const java::String& text, double defaultValue)
 {
-    java::String trimmed = text.trim();
-    if ( trimmed.isEmpty() ) {
+    try {
+        return java::Double::parseDouble(text);
+    }
+    catch ( const java::NumberFormatException & ) {
         return defaultValue;
     }
-    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
-    const char* startRef = trimmed.c_str();
-    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
-    char* endRef = nullptr;
-    double value = std::strtod(startRef, &endRef);
-    if ( endRef != startRef + trimmed.length() ) {
+}
+
+/**
+As a Java cast: the nearest `int`, without the decimal part, or 0 for a NaN.
+*/
+int toInt(double value)
+{
+    if ( java::Double::isNaN(value) ) {
+        return 0;
+    }
+    if ( value <= java::Integer::MIN_VALUE ) {
+        return java::Integer::MIN_VALUE;
+    }
+    return value >= java::Integer::MAX_VALUE ? java::Integer::MAX_VALUE : static_cast<int>(value);
+}
+
+/**
+As Jackson's `NumberInput.parseAsInt`: the integer of a text around its
+blanks, or another number without its decimal part; the default value if it is
+none of them, or an integer that is not an `int`.
+*/
+int parseAsInt(const java::String& text, int defaultValue)
+{
+    const java::String trimmed = text.trim();
+    int digits = trimmed.startsWith("-") || trimmed.startsWith("+") ? 1 : 0;
+    while ( digits < trimmed.length() && trimmed.charAt(digits) >= '0' && trimmed.charAt(digits) <= '9' ) {
+        digits++;
+    }
+    if ( digits < trimmed.length() ) {
+        return toInt(parseAsDouble(trimmed, defaultValue));
+    }
+    try {
+        return java::Integer::parseInt(trimmed);
+    }
+    catch ( const java::NumberFormatException & ) {
         return defaultValue;
     }
-    return value;
 }
 
 }
@@ -162,12 +194,14 @@ double JsonNode::asDouble(double defaultValue) const {
 }
 
 int JsonNode::asInt(int defaultValue) const {
+    if ( isIntegralNumber() ) {
+        return static_cast<int>(java::Long::parseLong(stringValue_));
+    }
     if ( isNumber() || isBoolean() ) {
-        return static_cast<int>(static_cast<long>(asDouble(0.0)));
+        return toInt(asDouble());
     }
     if ( isString() ) {
-        double value = parseAsDouble(stringValue_, defaultValue);
-        return static_cast<int>(value);
+        return parseAsInt(stringValue_, defaultValue);
     }
     return defaultValue;
 }
@@ -273,9 +307,6 @@ long JsonNode::indexOfField(const java::String& fieldName) const {
 
 void
 JsonNode::copyFrom(const JsonNode& other) {
-    if ( this == &other ) {
-        return;
-    }
     disposeStorage();
     type_ = other.type_;
     boolValue_ = other.boolValue_;

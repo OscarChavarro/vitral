@@ -15,6 +15,10 @@ class Math {
     static double floor(double a);
     static float floor(float a);
     static double ceil(double a);
+    /**
+    As Java `Math.round`: the closest integer, the greater one for halfway
+    cases; 0 for NaN, and the closest limit of `long` when out of range.
+    */
     static long round(double a);
     static double rint(double a);
     static double log(double a);
@@ -35,6 +39,7 @@ class Math {
     static double atan2(double y, double x);
     static double exp(double a);
     static float exp(float a);
+    // NaN for (1, NaN) and (+-1, +-infinity), where the C library gives 1
     static double pow(double a, double e);
     static float pow(float a, float e);
     static double abs(double a);
@@ -59,6 +64,12 @@ class Math {
     // libc 5 versions): the next binary64 value is found from the bytes of
     // the number (little endian, as every target of the port)
     static double nextAfter(double start, double direction);
+    /**
+    Size of an ulp of the argument: the distance from its magnitude to the
+    next larger one. NaN for NaN and infinity for the infinities.
+    */
+    static double ulp(double d);
+    static float ulp(float f);
     // C++ port note: C99 fma is missing in Turbo C++ 3.0 and in libc 5: the
     // exact value of the expression is evaluated with integers, and rounded
     // once
@@ -67,6 +78,11 @@ class Math {
     binary64 number (the even one for halfway cases).
     */
     static double fma(double a, double b, double c);
+    /**
+    As Java `Math.getExponent`: the unbiased exponent field, that is -1023
+    (-127 for float) for zero and subnormal numbers, and 1024 (128) for
+    infinity and NaN.
+    */
     static int getExponent(double a);
     static int getExponent(float a);
     static double toRadians(double angdeg);
@@ -101,11 +117,6 @@ Math::floor(float a) {
 inline double
 Math::floor(double a) {
     return ::floor(a);
-}
-
-inline long
-Math::round(double a) {
-    return Cpp98Support::lround(a);
 }
 
 /**
@@ -212,12 +223,7 @@ Math::exp(double a) {
 
 inline float
 Math::pow(float a, float e) {
-    return ::pow(a, e);
-}
-
-inline double
-Math::pow(double a, double e) {
-    return ::pow(a, e);
+    return (float)Math::pow((double)a, (double)e);
 }
 
 inline double
@@ -254,22 +260,50 @@ Math::max(long a, long b) {
 
 inline float
 Math::min(float a, float b) {
-    return a < b ? a : b;
+    // As java.lang.Math.min: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0f && b == 0.0f ) {
+        return Cpp98Support::signBit(a) ? a : b;
+    }
+    return a <= b ? a : b;
 }
 
 inline float
 Math::max(float a, float b) {
-    return a > b ? a : b;
+    // As java.lang.Math.max: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0f && b == 0.0f ) {
+        return Cpp98Support::signBit(a) ? b : a;
+    }
+    return a >= b ? a : b;
 }
 
 inline double
 Math::min(double a, double b) {
-    return a < b ? a : b;
+    // As java.lang.Math.min: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0 && b == 0.0 ) {
+        return Cpp98Support::signBit(a) ? a : b;
+    }
+    return a <= b ? a : b;
 }
 
 inline double
 Math::max(double a, double b) {
-    return a > b ? a : b;
+    // As java.lang.Math.max: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0 && b == 0.0 ) {
+        return Cpp98Support::signBit(a) ? b : a;
+    }
+    return a >= b ? a : b;
 }
 
 inline float
@@ -285,16 +319,6 @@ Math::sqrt(double a) {
 inline double
 Math::hypot(double x, double y) {
     return ::hypot(x, y);
-}
-
-inline int
-Math::getExponent(double a) {
-    return Cpp98Support::ilogb(a);
-}
-
-inline int
-Math::getExponent(float a) {
-    return Cpp98Support::ilogb(a);
 }
 
 inline double

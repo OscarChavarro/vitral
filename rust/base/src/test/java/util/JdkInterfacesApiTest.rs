@@ -1,8 +1,8 @@
 use vitral_base::java::lang::{IllegalStateException, Object, String, ThrowableType};
 use vitral_base::java::util::regex::{Pattern, PatternSyntaxException};
 use vitral_base::java::util::{
-    ArrayList, Collection, HashMap, HashSet, Iterator, LinkedHashMap, LinkedHashSet, List, Map, Objects, Set, Stack,
-    TreeMap, TreeSet,
+    _LinkedHashTable, _NaturalOrderComparator, ArrayList, Collection, Comparator, HashMap, HashSet, Iterator,
+    LinkedHashMap, LinkedHashSet, List, Map, Objects, Set, Stack, TreeMap, TreeSet,
 };
 
 // The expected values are the ones that JDK 17 gives
@@ -124,6 +124,14 @@ fn fillList(list: &mut dyn List<i32>) {
     assert_eq!(4, list.remove(1).unwrap());
     assert_eq!(1, list.size());
     assert!(list.contains(&5));
+    assert!(list.get(1).is_err());
+    assert!(list.get_mut(-1).is_err());
+    *list.get_mut(0).unwrap() += 1;
+    let collection: &dyn Collection<i32> = list;
+    assert!(!collection.isEmpty());
+    assert_eq!([6], collection.toArray()._asSlice());
+    list.clear();
+    assert!(list.isEmpty());
 }
 
 #[test]
@@ -141,6 +149,8 @@ fn fillSet(set: &mut dyn Set<i32>) {
     assert!(set.remove(&2));
     let collection: &dyn Collection<i32> = set;
     assert!(!collection.isEmpty());
+    assert!(collection.contains(&1));
+    assert!(!collection.contains(&2));
     assert_eq!([1], collection.toArray()._asSlice());
     set.clear();
     assert_eq!(0, set.size());
@@ -158,8 +168,14 @@ fn fillMap(map: &mut dyn Map<String, i32>) {
     assert!(map.put(key.clone(), 1).isEmpty());
     assert_eq!(1, *map.put(key.clone(), 2).get().unwrap());
     assert_eq!(2, *map.get(&key).unwrap());
+    *map.get_mut(&key).unwrap() += 1;
     assert!(map.containsKey(&key));
-    assert_eq!(2, *map.remove(&key).get().unwrap());
+    assert_eq!(1, map.size());
+    assert_eq!(3, *map.remove(&key).get().unwrap());
+    assert!(map.get_mut(&key).is_none());
+    assert!(map.isEmpty());
+    map.put(key, 4);
+    map.clear();
     assert!(map.isEmpty());
 }
 
@@ -181,6 +197,67 @@ fn given_aTypeWithoutEquals_when_comparing_then_onlyTheSameObjectIsEqual() {
     let b = Unequal(1);
     assert!(Objects::equals(&a, &a));
     assert!(!Objects::equals(&a, &b));
+}
+
+/// The traits of Rust: `Default`, `Debug`, `FromIterator` and the copy of an iterator.
+#[test]
+fn given_theCollections_when_usedAsTheOnesOfRust_then_theirElements() {
+    // Arrange: the order of the sets with a hash is the one of Java
+    let hashSet: HashSet<i32> = [35, 2, 18, 2].into_iter().collect();
+    let linkedSet: LinkedHashSet<i32> = [35, 2, 18, 2].into_iter().collect();
+    let treeSet: TreeSet<i32> = [35, 2, 18, 2].into_iter().collect();
+    let stack: Stack<i32> = [35, 2, 18].into_iter().collect();
+    let pairs = [(35, 'a'), (2, 'b'), (18, 'c')];
+    let hashMap: HashMap<i32, char> = pairs.into_iter().collect();
+    let linkedMap: LinkedHashMap<i32, char> = pairs.into_iter().collect();
+    let treeMap: TreeMap<i32, char> = pairs.into_iter().collect();
+
+    // Act / Assert
+    assert_eq!("{2, 18, 35}", format!("{hashSet:?}"));
+    assert_eq!("{35, 2, 18}", format!("{linkedSet:?}"));
+    assert_eq!("{2, 18, 35}", format!("{treeSet:?}"));
+    assert_eq!("[35, 2, 18]", format!("{stack:?}"));
+    assert_eq!("{2: 'b', 18: 'c', 35: 'a'}", format!("{hashMap:?}"));
+    assert_eq!("{2: 'b', 18: 'c', 35: 'a'}", format!("{treeMap:?}"));
+
+    let mut hashPairs = hashMap.iter();
+    let mut linkedPairs = linkedMap.iter();
+    let mut treePairs = treeMap.iter();
+    assert_eq!(Some((&2, &'b')), hashPairs.next());
+    assert_eq!(Some((&35, &'a')), linkedPairs.next());
+    assert_eq!(Some((&2, &'b')), treePairs.next());
+    // The copies go on from the same place
+    assert!(hashPairs.clone().eq([(&18, &'c'), (&35, &'a')]));
+    assert!(linkedPairs.clone().eq([(&2, &'b'), (&18, &'c')]));
+    assert!(treePairs.clone().eq([(&18, &'c'), (&35, &'a')]));
+    assert_eq!((2, 2, 2), (hashPairs.len(), linkedPairs.len(), treePairs.len()));
+
+    assert_eq!([35, 2, 18], stack.toArray()._asSlice());
+    let mut sum = 0;
+    for element in &stack {
+        sum += element;
+    }
+    assert_eq!(55, sum);
+    assert!(stack.into_iter().eq([35, 2, 18]));
+    assert!(hashSet.into_iter().eq([2, 18, 35]));
+
+    assert!(HashSet::<i32>::default().isEmpty());
+    assert!(LinkedHashSet::<i32>::default().isEmpty());
+    assert!(TreeSet::<i32>::default().isEmpty());
+    assert!(Stack::<i32>::default().isEmpty());
+    assert!(HashMap::<i32, i32>::default().isEmpty());
+    assert!(LinkedHashMap::<i32, i32>::default().isEmpty());
+    assert!(TreeMap::<i32, i32>::default().isEmpty());
+    assert_eq!(0, _LinkedHashTable::<i32, i32>::default().size());
+}
+
+#[test]
+fn given_aCopyOfTheNaturalOrder_when_sorting_then_theSameOrder() {
+    let order = _NaturalOrderComparator::new();
+    let mut list: ArrayList<i32> = [3, 1, 2].into_iter().collect();
+    list.sort(order.clone());
+    assert_eq!([1, 2, 3], list._asSlice());
+    assert_eq!(-1, order.compare(&1, &5));
 }
 
 // TimSortTest

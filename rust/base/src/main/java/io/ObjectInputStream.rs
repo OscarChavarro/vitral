@@ -20,6 +20,14 @@ pub struct ObjectInputStream<I: InputStream> {
     handles: ArrayList<String>,
 }
 
+fn invalidHandle(handle: i32) -> Exception {
+    StreamCorruptedException::new(format!("invalid handle value: {handle:08X}")).into()
+}
+
+fn invalidTypeCode(code: i32) -> Exception {
+    StreamCorruptedException::new(format!("invalid type code: {code:02X}")).into()
+}
+
 impl<I: InputStream> ObjectInputStream<I> {
     /// Reads the header of the stream, waiting for it. Gives
     /// `StreamCorruptedException` when it is not the one of an object stream.
@@ -94,7 +102,7 @@ impl<I: InputStream> ObjectInputStream<I> {
                 let index = i64::from(handle) - i64::from(ObjectStreamConstants::baseWireHandle);
                 match self.handles.get(index) {
                     Ok(text) => Ok(Some(text.clone())),
-                    Err(_) => Err(StreamCorruptedException::new(format!("invalid handle value: {handle:08X}")).into()),
+                    Err(_) => Err(invalidHandle(handle)),
                 }
             }
             ObjectStreamConstants::TC_STRING => {
@@ -128,22 +136,27 @@ impl<I: InputStream> ObjectInputStream<I> {
             | ObjectStreamConstants::TC_ARRAY
             | ObjectStreamConstants::TC_CLASS
             | ObjectStreamConstants::TC_PROXYCLASSDESC
-            | ObjectStreamConstants::TC_ENUM => Err(self.readClassFailure()?.into()),
-            _ => Err(StreamCorruptedException::new(format!("invalid type code: {code:02X}")).into()),
+            | ObjectStreamConstants::TC_ENUM => Err(self.readClassFailure()?),
+            _ => Err(invalidTypeCode(code)),
         }
     }
 
-    /// The exception with the name of the class of the object, when it is in the
-    /// stream.
-    fn readClassFailure(&mut self) -> Result<ClassNotFoundException, IOException> {
+    /// The exception with the name of the class of the object, or the one of its first
+    /// interface when it is a proxy. An object whose class is not after it is wrong, as
+    /// there are no classes read before.
+    fn readClassFailure(&mut self) -> Result<Exception, IOException> {
         let mut code = self.dataInput.readUnsignedByte()?;
         if code != ObjectStreamConstants::TC_CLASSDESC && code != ObjectStreamConstants::TC_PROXYCLASSDESC {
             code = self.dataInput.readUnsignedByte()?;
         }
-        Ok(if code == ObjectStreamConstants::TC_CLASSDESC {
-            ClassNotFoundException::new(self.dataInput.readUTF()?)
-        } else {
-            ClassNotFoundException::default()
+        Ok(match code {
+            ObjectStreamConstants::TC_CLASSDESC => ClassNotFoundException::new(self.dataInput.readUTF()?).into(),
+            ObjectStreamConstants::TC_PROXYCLASSDESC => {
+                self.dataInput.readInt()?;
+                ClassNotFoundException::new(self.dataInput.readUTF()?).into()
+            }
+            ObjectStreamConstants::TC_REFERENCE => invalidHandle(self.dataInput.readInt()?),
+            _ => invalidTypeCode(code),
         })
     }
 

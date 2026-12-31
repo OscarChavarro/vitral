@@ -21,6 +21,10 @@ fn escape(input: &String, inAttribute: bool) -> String {
             b'>' => out += "&gt;",
             b'&' => out += "&amp;",
             b'"' if inAttribute => out += "&quot;",
+            // A reader would change it, as the next ones in an attribute
+            b'\r' => out += "&#13;",
+            b'\n' if inAttribute => out += "&#10;",
+            b'\t' if inAttribute => out += "&#9;",
             _ => out += c,
         }
     }

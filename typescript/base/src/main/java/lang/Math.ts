@@ -492,6 +492,22 @@ export class Math {
         return Math.nextAfter(d, globalThis.Number.NEGATIVE_INFINITY);
     }
 
+    /**
+     * `Math.ulp(double)`: the distance from the magnitude of `d` to the next larger one. NaN for NaN and infinity for the
+     * infinities.
+     */
+    public static ulp(d: number): number {
+        const magnitude = globalThis.Math.abs(d);
+        if (!globalThis.Number.isFinite(magnitude)) {
+            return magnitude;
+        }
+        if (magnitude === globalThis.Number.MAX_VALUE) {
+            // The next one is infinity; the previous one is at the same distance.
+            return magnitude - Math.nextAfter(magnitude, 0);
+        }
+        return Math.nextAfter(magnitude, globalThis.Number.POSITIVE_INFINITY) - magnitude;
+    }
+
     /** `Math.fma(double, double, double)`: `a * b + c` with a single rounding. */
     public static fma(a: number, b: number, c: number): number {
         if (!globalThis.Number.isFinite(a) || !globalThis.Number.isFinite(b)) {

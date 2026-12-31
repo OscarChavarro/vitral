@@ -92,6 +92,10 @@ class StringBuilder : public Appendable, public CharSequence {
     StringBuilder &
     append(double value);
 
+    /// As Java, with the text of `Float.toString`: 0.1f is "0.1"
+    StringBuilder &
+    append(float value);
+
     /// As Java: "true" or "false"
     StringBuilder &
     append(bool value);

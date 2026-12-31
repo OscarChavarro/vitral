@@ -246,3 +246,41 @@ fn given_aClosedStream_when_theSocketIsAsked_then_itIsClosed() {
     assert!(first.isClosed());
     assert!(second.isClosed());
 }
+
+/// Java throws a `SocketException`, "Connection reset"; the port gives the end of the stream
+#[test]
+fn given_aConnectionThatIsReset_when_reading_then_itIsTheEnd() {
+    // Arrange
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let client = Socket::new("127.0.0.1", i32::from(server.local_addr().unwrap().port()));
+    let (mut accepted, _) = server.accept().unwrap();
+    client.getOutputStream().write(1).unwrap();
+    client.getOutputStream().write(2).unwrap();
+    std::io::Read::read_exact(&mut accepted, &mut [0]).unwrap();
+
+    // Action: with a byte that nobody read
+    drop(accepted);
+
+    // Assert
+    assert_eq!(-1, client.getInputStream().read().unwrap());
+}
+
+/// Java throws a `SocketException` for the time limits
+#[test]
+fn given_closedSockets_when_using_then_nothingHappens() {
+    // Arrange
+    let server = ServerSocket::new(0);
+    let client = Socket::new("127.0.0.1", server.getLocalPort());
+    server.close();
+    client.close();
+
+    // Action
+    server.setSoTimeout(5);
+    client.setSoTimeout(5);
+    client.shutdownInput();
+
+    // Assert
+    assert!(server.accept().unwrap().is_none());
+    assert_eq!(-1, client.getInputStream().read().unwrap());
+    assert!(Socket::new("127.0.0.1", -1).isClosed());
+}

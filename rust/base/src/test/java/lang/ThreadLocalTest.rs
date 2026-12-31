@@ -106,3 +106,13 @@ fn given_aValueThatUsesVariables_when_destroyed_then_theyAreFree() {
     // Assert
     assert_eq!(2, other.get());
 }
+
+#[test]
+fn given_noInitialValue_when_madeByDefault_then_itIsTheOneOfTheType() {
+    let number: ThreadLocal<i32> = ThreadLocal::default();
+
+    assert_eq!(0, number.get());
+    number.set(4);
+
+    assert_eq!(4, number.get());
+}

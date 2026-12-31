@@ -276,24 +276,32 @@ impl SimpleDateFormat {
                 at += 1;
             }
             let firstDigit = at;
-            let mut value: i64 = 0;
+            let mut number = Some(0i64);
             while at < end && text.charAt(at).is_ascii_digit() {
-                value = value.wrapping_mul(10).wrapping_add(i64::from(text.charAt(at) - b'0'));
+                let digit = i64::from(text.charAt(at) - b'0');
+                number = number
+                    .and_then(|number| number.checked_mul(10))
+                    .and_then(|number| number.checked_sub(digit));
                 at += 1;
             }
             let digits = at - firstDigit;
             if digits <= 0 || end > text.length() {
                 return failAt(start);
             }
-            if isNegative {
-                value = -value;
-            }
-            if symbol == b'S' {
-                millis = value;
-                continue;
-            }
-            // The fields have 32 bits, as in C++
-            let value = i64::from(value as i32);
+            // `number` is the opposite of the digits, whose range has one more value.
+            // The fields have 32 bits: of a larger number, Java takes the lowest ones, or
+            // the limit when it does not fit in 64
+            let value = i64::from(
+                match if isNegative {
+                    number
+                } else {
+                    number.and_then(i64::checked_neg)
+                } {
+                    Some(number) => number as i32,
+                    None if isNegative => i32::MIN,
+                    None => i32::MAX,
+                },
+            );
             match symbol {
                 b'y' => {
                     fields.year = value;
@@ -307,7 +315,8 @@ impl SimpleDateFormat {
                 b'd' => fields.day = value,
                 b'H' => fields.hour = value,
                 b'm' => fields.minute = value,
-                _ => fields.second = value,
+                b's' => fields.second = value,
+                _ => millis = value,
             }
         }
 

@@ -56,3 +56,31 @@ TEST(PrintWriterTest, PrintWriterFlushesAndReportsErrors)
     EXPECT_FALSE(hasError1);
     EXPECT_TRUE(hasError2);
 }
+
+TEST(PrintWriterTest, given_aStreamThatCanNotBeFlushed_when_flushing_then_anErrorIsReported)
+{
+    // Arrange
+    class NoFlush : public StringOutputStream {
+      public:
+        void flush() override { throw java::RuntimeException("full"); }
+    };
+    NoFlush out;
+    java::PrintWriter writer(&out, false);
+
+    // Action
+    writer.print("a");
+    writer.println("b");
+
+    // Assert
+    EXPECT_STREQ("ab\n", out.text.c_str());
+    EXPECT_TRUE(writer.checkError());
+}
+
+/// The method that the streams with resources replace
+TEST(PrintWriterTest, given_aStreamWithoutResources_when_disposing_then_itCanBeWritten)
+{
+    StringOutputStream out;
+    out.dispose();
+    out.write('a');
+    EXPECT_STREQ("a", out.text.c_str());
+}

@@ -1,5 +1,5 @@
 use vitral_base::java::lang::String;
-use vitral_base::java::util::_FormatArgument;
+use vitral_base::java::util::{_Argument, _FormatArgument};
 
 fn format(text: &str, arguments: &[&dyn _FormatArgument]) -> std::string::String {
     String::format(text, arguments).to_string()
@@ -77,4 +77,58 @@ fn given_textsAndWidthsAsArguments_when_formatting_then_asPrintf() {
         format("[%*d][%*d][%.*f]", &[&5, &7, &-5, &7, &2, &1.5])
     );
     assert_eq!("100% 5", format("100%% %d", &[&5]));
+}
+
+/// Its address is all that is written.
+struct Address(usize);
+
+impl _FormatArgument for Address {
+    fn _asArgument(&self) -> _Argument<'_> {
+        _Argument::Pointer(self.0)
+    }
+}
+
+#[test]
+fn given_addresses_when_formatting_then_asPrintf() {
+    assert_eq!(
+        "[0xff][      0xff][(nil)   ]",
+        format("[%p][%10p][%-8p]", &[&Address(255), &255, &0])
+    );
+    assert_eq!("0xff", String::valueOf(Address(255)));
+}
+
+#[test]
+fn given_otherLengthsAndPrecisions_when_formatting_then_asPrintf() {
+    assert_eq!("[1]", format("[%d]", &[&true]));
+    assert_eq!(
+        "0x1.800000000000000p+0 0x2p+0 0x1.p+0 0x0.0000000000001p-1022",
+        format("%.15a %.0a %#.0a %a", &[&1.5, &1.5, &1.0, &5e-324])
+    );
+    assert_eq!(
+        "[    7][abc][ab]",
+        format("[%*d][%.*s][%.*s]", &[&5u32, &7, &-1, &"abc", &2, &"abc"])
+    );
+    assert_eq!(
+        "100.000 2e+02 1e-10 1E-10 1.000e+10",
+        format("%#g %.0g %g %G %.3e", &[&100.0, &150.0, &1e-10, &1e-10, &9.9999e9])
+    );
+    assert_eq!(
+        "010 0 000ff     0xff",
+        format("%#.3o %#o %.5x %#8x", &[&8, &0, &255, &255])
+    );
+    assert_eq!("5 5 5", format("%hhd %ld %zu", &[&5, &5i64, &5usize]));
+}
+
+/// It is undefined in C.
+#[test]
+fn given_argumentsThatAreNotOfTheConversion_when_formatting_then_theirOwnType() {
+    assert_eq!("3.000000 1.5 text", format("%f %d %d", &[&3, &1.5, &"text"]));
+    // A width that is not a number is 0, and a missing argument is empty
+    assert_eq!("[7][]", format("[%*d][%s]", &[&"wide", &7]));
+}
+
+#[test]
+fn given_conversionsThatDoNotExistOrAreCut_when_formatting_then_theyAreWritten() {
+    assert_eq!("%y 5 100%-0", format("%y %d 100%-0", &[&5]));
+    assert_eq!("text", String::valueOf("text"));
 }

@@ -109,3 +109,11 @@ fn CopiesAndReleasesTheValue() {
     }
     assert_eq!(Rc::strong_count(&counted), 1);
 }
+
+#[test]
+fn ConvertsToTheOptionOfRustAndBack() {
+    assert_eq!(5, *Optional::from(Some(5)).get().unwrap());
+    assert!(Optional::<i32>::from(None).isEmpty());
+    assert_eq!(Some(5), Option::from(Optional::of(5)));
+    assert_eq!(None, Option::<i32>::from(Optional::empty()));
+}

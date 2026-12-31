@@ -6,6 +6,9 @@
 #include "java/io/InputStream.h"
 #include "java/io/InputStreamReader.h"
 #include "java/io/ByteArrayOutputStream.h"
+#include "java/lang/IllegalArgumentException.h"
+#include "java/lang/ResourceLimit.h"
+#include "java/lang/RuntimeException.h"
 
 TEST(ByteArrayStreamsTest, inputReadsWithoutCopying)
 {
@@ -222,4 +225,56 @@ TEST(ByteArrayStreamsTest, bufferedStreamsUseTheirStream)
     EXPECT_EQ(6, static_cast<unsigned char>(bytes.toByteArray()[0]));
     EXPECT_EQ(8, static_cast<unsigned char>(bytes.toByteArray()[1]));
     EXPECT_EQ(9, static_cast<unsigned char>(bytes.toByteArray()[2]));
+}
+
+TEST(ByteArrayStreamsTest, given_aSizeOutOfRange_when_makingAnOutput_then_asInJava)
+{
+    try {
+        java::ByteArrayOutputStream output(-1);
+        FAIL();
+    }
+    catch ( const java::IllegalArgumentException &problem ) {
+        EXPECT_STREQ("Negative initial size: -1", problem.getMessage().c_str());
+    }
+    java::ByteArrayOutputStream empty(0);
+    empty.write(4);
+    EXPECT_EQ(1, empty.size());
+}
+
+/// The memory is not used, so the system does not give it
+TEST(ByteArrayStreamsTest, given_aSizeThatCanNotBeDoubled_when_makingAnOutput_then_itHasIt)
+{
+    java::ByteArrayOutputStream output(0x40000001);
+    output.write(4);
+    EXPECT_EQ(1, output.size());
+    EXPECT_EQ(4, output.toByteArray()[0]);
+}
+
+/// Java throws `OutOfMemoryError`
+TEST(ByteArrayStreamsTest, given_noMemory_when_makingAnOutput_then_exception)
+{
+#if defined(__SANITIZE_ADDRESS__)
+    GTEST_SKIP() << "the sanitizer reserves more memory than the limit";
+#endif
+    const ResourceLimit limit(RLIMIT_AS, 1UL << 30);
+    EXPECT_THROW(java::ByteArrayOutputStream(0x7ffffff0), java::RuntimeException);
+}
+
+TEST(ByteArrayStreamsTest, given_blocks_when_readingThroughAReader_then_theyAreTheOnesOfTheStream)
+{
+    CountingStream input(70);
+    java::InputStreamReader reader(input);
+    char block[70] = {};
+    EXPECT_EQ(66, reader.read(block, 1, 66));
+    EXPECT_EQ('A', block[66]);
+    EXPECT_EQ(4, reader.read(block, 0, 70));
+    EXPECT_EQ(-1, reader.read(block, 0, 70));
+}
+
+TEST(ByteArrayStreamsTest, given_aStream_when_disposing_then_itsBytesCanBeRead)
+{
+    const unsigned char bytes[] = {3};
+    java::ByteArrayInputStream input(bytes, 1);
+    input.dispose();
+    EXPECT_EQ(3, input.read());
 }

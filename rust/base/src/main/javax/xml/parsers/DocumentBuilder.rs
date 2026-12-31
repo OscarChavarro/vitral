@@ -28,31 +28,21 @@ fn isNameChar(c: u8) -> bool {
     !isSpace(c) && !matches!(c, b'\0' | b'=' | b'>' | b'/' | b'<' | b'"' | b'\'')
 }
 
-/// The number at the start of a text, as the C function `strtoul`.
-fn readNumber(text: &[u8], radix: u32) -> u64 {
-    let digits = text.trim_ascii_start();
-    let isNegative = digits.first() == Some(&b'-');
-    let mut digits = digits
-        .strip_prefix(b"-")
-        .or(digits.strip_prefix(b"+"))
-        .unwrap_or(digits);
-    if radix == 16 && digits.len() > 2 && digits[..2].eq_ignore_ascii_case(b"0x") && digits[2].is_ascii_hexdigit() {
-        digits = &digits[2..];
+/// The character of a reference. Its digits have to be the ones of a character that XML
+/// allows.
+fn readReference(digits: &[u8], radix: u32) -> Result<u32, Failure> {
+    let mut code: u32 = 0;
+    for &c in digits {
+        let digit = (c as char).to_digit(radix).ok_or(Failure)?;
+        code = code.saturating_mul(radix).saturating_add(digit);
     }
-    let mut value: u64 = 0;
-    for digit in digits.iter().map_while(|&c| (c as char).to_digit(radix)) {
-        match value
-            .checked_mul(u64::from(radix))
-            .and_then(|v| v.checked_add(u64::from(digit)))
-        {
-            Some(next) => value = next,
-            None => return u64::MAX,
-        }
+    match code {
+        0x9 | 0xA | 0xD | 0x20..=0xD7FF | 0xE000..=0xFFFD | 0x10000..=0x10FFFF => Ok(code),
+        _ => Err(Failure),
     }
-    if isNegative { value.wrapping_neg() } else { value }
 }
 
-fn appendCodePoint(out: &mut String, cp: u64) {
+fn appendCodePoint(out: &mut String, cp: u32) {
     if cp < 0x80 {
         *out += cp as u8;
     } else if cp < 0x800 {
@@ -70,7 +60,9 @@ fn appendCodePoint(out: &mut String, cp: u64) {
     }
 }
 
-fn decodeEntities(raw: &[u8]) -> String {
+/// `inAttribute`: true for the value of an attribute, where the line ends and tabs that
+/// are not references are blanks.
+fn decodeEntities(raw: &[u8], inAttribute: bool) -> Result<String, Failure> {
     let mut out = String::new();
     let mut i = 0;
     while i < raw.len() {
@@ -80,7 +72,7 @@ fn decodeEntities(raw: &[u8]) -> String {
             None
         };
         let Some(length) = length else {
-            out += raw[i];
+            out += if inAttribute && isSpace(raw[i]) { b' ' } else { raw[i] };
             i += 1;
             continue;
         };
@@ -90,21 +82,25 @@ fn decodeEntities(raw: &[u8]) -> String {
             b"amp" => out += "&",
             b"quot" => out += "\"",
             b"apos" => out += "'",
-            [b'#', b'x' | b'X', digits @ ..] => appendCodePoint(&mut out, readNumber(digits, 16)),
-            [b'#', digits @ ..] if !digits.is_empty() => appendCodePoint(&mut out, readNumber(digits, 10)),
+            [b'#', b'x' | b'X', digits @ ..] => appendCodePoint(&mut out, readReference(digits, 16)?),
+            [b'#', digits @ ..] => appendCodePoint(&mut out, readReference(digits, 10)?),
             _ => out += String::from(&raw[i..=i + length]),
         }
         i += length + 1;
     }
-    out
+    Ok(out)
 }
 
-fn addText(parent: &Node, raw: &[u8], decode: bool) {
-    if raw.iter().all(|&c| isSpace(c)) {
-        return;
+fn addText(parent: &Node, raw: &[u8], decode: bool) -> Result<(), Failure> {
+    if !raw.iter().all(|&c| isSpace(c)) {
+        let text = if decode {
+            decodeEntities(raw, false)?
+        } else {
+            String::from(raw)
+        };
+        parent.appendChild(Node::new(Node::TEXT_NODE, "#text", text));
     }
-    let text = if decode { decodeEntities(raw) } else { String::from(raw) };
-    parent.appendChild(Node::new(Node::TEXT_NODE, "#text", text));
+    Ok(())
 }
 
 impl<'a> XmlTextParser<'a> {
@@ -197,7 +193,7 @@ impl<'a> XmlTextParser<'a> {
             if self.atEnd() {
                 return Err(Failure);
             }
-            element.setAttribute(name, decodeEntities(value));
+            element.setAttribute(name, decodeEntities(value, true)?);
             self.position += 1;
         }
     }
@@ -215,7 +211,7 @@ impl<'a> XmlTextParser<'a> {
                 self.skipPast("-->")?;
             } else if self.startsWithAt("<![CDATA[") {
                 self.position += 9;
-                addText(parent, self.skipPast("]]>")?, false);
+                addText(parent, self.skipPast("]]>")?, false)?;
             } else if self.startsWithAt("<!") {
                 self.skipDoctype()?;
             } else if self.startsWithAt("</") {
@@ -241,7 +237,7 @@ impl<'a> XmlTextParser<'a> {
             } else {
                 let raw = self.takeWhile(|c| c != b'<');
                 if last >= 0 {
-                    addText(parent, raw, true);
+                    addText(parent, raw, true)?;
                 }
             }
         }
@@ -266,7 +262,8 @@ impl DocumentBuilder {
 
     /// The document of an XML text, or `None` if the text is not well formed.
     pub fn parseText(text: impl AsRef<[u8]>) -> Option<Document> {
-        let text = String::from(text.as_ref());
+        // As XML asks for, the ends of the lines are only "\n"
+        let text = String::from(text.as_ref()).replace("\r\n", "\n").replace("\r", "\n");
         let mut parser = XmlTextParser {
             text: text.c_str(),
             position: 0,

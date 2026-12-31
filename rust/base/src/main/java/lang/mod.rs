@@ -111,6 +111,8 @@ mod UnsupportedOperationException_module;
 mod VirtualMachineError_module;
 #[path = "Void.rs"]
 mod Void_module;
+#[path = "_CharacterData.rs"]
+mod _CharacterData_module;
 #[path = "_FloatingDecimal.rs"]
 mod _FloatingDecimal_module;
 

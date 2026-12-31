@@ -8,12 +8,14 @@ Character::isDigit(int value) {
 
 BOOLEAN
 Character::isSpace(int value) {
-    return value == ' ' || (value >= 9 && value <= 13);
+    return value == ' ' || value == '\t' || value == '\n' || value == '\f' || value == '\r';
 }
 
 BOOLEAN
 Character::isLetter(int value) {
     return (value >= 'A' && value <= 'Z')
-           || (value >= 'a' && value <= 'z');
+           || (value >= 'a' && value <= 'z')
+           || value == 0xAA || value == 0xB5 || value == 0xBA
+           || (value >= 0xC0 && value <= 0xFF && value != 0xD7 && value != 0xF7);
 }
 

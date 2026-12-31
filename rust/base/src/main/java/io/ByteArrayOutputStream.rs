@@ -1,4 +1,5 @@
 use crate::java::io::{IOException, OutputStream};
+use crate::java::lang::{IllegalArgumentException, String};
 
 /// Port of `java.io.ByteArrayOutputStream`: the written bytes are kept in a buffer that
 /// grows as needed.
@@ -11,13 +12,21 @@ pub struct ByteArrayOutputStream {
 
 impl ByteArrayOutputStream {
     pub fn new() -> ByteArrayOutputStream {
-        ByteArrayOutputStream::new_int(32)
+        ByteArrayOutputStream {
+            buf: Vec::with_capacity(32),
+        }
     }
 
-    pub fn new_int(initialSize: i32) -> ByteArrayOutputStream {
-        ByteArrayOutputStream {
-            buf: Vec::with_capacity(initialSize.max(1) as usize),
-        }
+    /// An error when `initialSize` is negative.
+    pub fn new_int(initialSize: i32) -> Result<ByteArrayOutputStream, IllegalArgumentException> {
+        let Ok(capacity) = usize::try_from(initialSize) else {
+            return Err(IllegalArgumentException::new(
+                String::from("Negative initial size: ") + String::valueOf(initialSize),
+            ));
+        };
+        Ok(ByteArrayOutputStream {
+            buf: Vec::with_capacity(capacity),
+        })
     }
 
     pub fn write(&mut self, value: i32) {

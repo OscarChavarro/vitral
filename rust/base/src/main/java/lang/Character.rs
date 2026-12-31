@@ -1,16 +1,20 @@
-/// Emulation of the static helpers of `java.lang.Character`, for ASCII.
+use super::_CharacterData_module::_CharacterData;
+
+/// Emulation of the static helpers of `java.lang.Character`: the argument is a
+/// code point, and a negative one is in no class.
 pub struct Character;
 
 impl Character {
     pub fn isDigit(value: i32) -> bool {
-        (i32::from(b'0')..=i32::from(b'9')).contains(&value)
+        _CharacterData::isDigit(value)
     }
 
+    /// The ISO-LATIN-1 white space, without the vertical tab.
     pub fn isSpace(value: i32) -> bool {
-        value == i32::from(b' ') || (9..=13).contains(&value)
+        matches!(value, 0x09 | 0x0a | 0x0c | 0x0d | 0x20)
     }
 
     pub fn isLetter(value: i32) -> bool {
-        (i32::from(b'A')..=i32::from(b'Z')).contains(&value) || (i32::from(b'a')..=i32::from(b'z')).contains(&value)
+        _CharacterData::isLetter(value)
     }
 }

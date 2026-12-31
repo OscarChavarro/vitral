@@ -228,4 +228,86 @@ TEST(InflaterTest, given_wrongArgumentsOrAnEndedObject_when_using_then_theExcept
     EXPECT_THROW(inflater.getTotalIn(), java::NullPointerException);
     EXPECT_THROW(inflater.reset(), java::NullPointerException);
 }
+TEST(InflaterTest, given_streamsWrittenByHand_when_inflating_then_theCountsOrTheMessageOfJava)
+{
+    struct Case {
+        unsigned char bytes[16];
+        int length;
+        const char *message;
+        bool finished;
+        int bytesRead;
+        int bytesWritten;
+    };
+    const Case cases[] = {
+        {{1, 3, 0, 252, 255, 65, 66, 67}, 8, "", true, 8, 3},
+        {{1, 3, 0, 252, 254, 65, 66, 67}, 8, "invalid stored block lengths", false, 5, 0},
+        {{7}, 1, "invalid block type", false, 1, 0},
+        {{5, 0, 0}, 3, "", false, 3, 0},
+        {{3, 0}, 2, "", true, 2, 0},
+        {{1, 0, 0, 255, 255}, 5, "", true, 5, 0},
+        {{237, 1, 1, 0, 0, 0, 64, 32, 255, 87, 27, 66, 44, 79}, 14, "", false, 14, 0},
+        {{237, 223, 1, 1, 0, 0, 64, 32, 255, 87, 27, 66, 44, 79}, 14, "too many length or distance symbols", false, 3, 0},
+        {{252, 0, 0}, 3, "too many length or distance symbols", false, 3, 0},
+        {{99, 24, 5, 0}, 4, "", false, 3, 100},
+        {{4, 0, 254, 255}, 4, "invalid code lengths set", false, 4, 0},
+        {{4, 128, 73, 146, 36, 73, 146, 36, 15, 180, 255, 255, 195, 4}, 14, "", false, 14, 0}};
+
+    for ( const Case &testCase : cases ) {
+        // Arrange
+        unsigned char result[100];
+        java::Inflater inflater(true);
+        inflater.setInput(testCase.bytes, testCase.length);
+        java::String message;
+
+        // Action
+        try {
+            EXPECT_EQ(testCase.bytesWritten, inflater.inflate(result, 100));
+        }
+        catch ( const java::DataFormatException &problem ) {
+            message = problem.getMessage();
+        }
+
+        // Assert
+        const int first = testCase.bytes[0];
+        EXPECT_STREQ(testCase.message, message.c_str()) << first;
+        EXPECT_EQ(testCase.finished, inflater.finished()) << first;
+        EXPECT_EQ(testCase.bytesRead, inflater.getTotalIn()) << first;
+        EXPECT_EQ(testCase.bytesWritten, inflater.getTotalOut()) << first;
+    }
+}
+
+TEST(InflaterTest, given_damagedBytes_when_inflatingToABuffer_then_itsPosition)
+{
+    // Arrange
+    unsigned char damaged[RAW_LENGTH];
+    for ( int i = 0; i < RAW_LENGTH; i++ ) {
+        damaged[i] = RAW[i];
+    }
+    damaged[1] ^= 0x55;
+    unsigned char result[20];
+    java::ByteBuffer input = java::ByteBuffer::wrap(damaged, RAW_LENGTH);
+    java::ByteBuffer output = java::ByteBuffer::wrap(result, 20);
+    output.position(3);
+    java::Inflater inflater(true);
+    inflater.setInput(&input);
+
+    // Action, Assert
+    EXPECT_THROW(inflater.inflate(output), java::DataFormatException);
+    EXPECT_EQ(4, output.position());
+    EXPECT_EQ(4, input.position());
+    EXPECT_EQ(1, inflater.getTotalOut());
+    EXPECT_EQ(4, inflater.getTotalIn());
+}
+
+TEST(InflaterTest, given_nullArraysOrWrongPlaces_when_using_then_theExceptionsOfJava)
+{
+    java::Inflater inflater;
+    const unsigned char *noInput = nullptr;
+    unsigned char *noOutput = nullptr;
+    EXPECT_THROW(inflater.setInput(noInput, 0, 1), java::NullPointerException);
+    EXPECT_THROW(inflater.setDictionary(noInput, 0, 1), java::NullPointerException);
+    EXPECT_THROW(inflater.setDictionary(DICTIONARY, -1, 1), java::ArrayIndexOutOfBoundsException);
+    EXPECT_THROW(inflater.inflate(noOutput, 0, 1), java::NullPointerException);
+    EXPECT_STREQ("", java::DataFormatException().getMessage().c_str());
+}
 #endif

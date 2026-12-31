@@ -1,5 +1,5 @@
-use vitral_base::java::lang::System;
-use vitral_base::java::util::Date;
+use vitral_base::java::lang::{Object, System};
+use vitral_base::java::util::{ArrayList, Date, HashMap};
 
 #[test]
 fn given_twoDates_when_comparing_then_theirOrder() {
@@ -25,4 +25,28 @@ fn given_noTime_when_constructing_then_thePresentInstant() {
     let before = System::currentTimeMillis();
     let time = Date::new().getTime();
     assert!((before..=System::currentTimeMillis()).contains(&time));
+}
+
+/// `Date` is a key, and its order is the natural one.
+#[test]
+fn given_datesAsKeys_when_sorting_then_theOrderOfTheirTimes() {
+    // Arrange
+    let mut map = HashMap::new();
+    let mut dates: ArrayList<Date> = ArrayList::new();
+
+    // Act: the hashes of all of them are 0
+    for i in (0..40).rev() {
+        let date = Date::new_long((i << 32) + i);
+        assert_eq!(0, Object::hashCode(&date));
+        map.put(date, i);
+        dates.add(date);
+    }
+    dates.sort_null();
+
+    // Assert
+    assert_eq!(40, map.size());
+    for i in 0..40 {
+        assert_eq!((i << 32) + i, dates[i].getTime());
+        assert_eq!(i, *map.get(&dates[i]).unwrap());
+    }
 }

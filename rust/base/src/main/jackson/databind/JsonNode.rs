@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use crate::java::lang::{Double, String};
+use crate::java::lang::{Double, Integer, Long, String};
 use crate::java::util::{_ArrayListIterator, ArrayList};
 
 /// The types of a `JsonNode`.
@@ -48,15 +48,17 @@ pub struct JsonNode {
     fieldNames_: ArrayList<String>,
 }
 
-/// As Jackson's `NumberInput.parseAsDouble`: the number of a text around its blanks,
-/// or the default value if it is not a number.
-fn parseAsDouble(text: &String, defaultValue: f64) -> f64 {
+/// As Jackson's `NumberInput.parseAsInt`: the integer of a text around its blanks, or
+/// another number without its decimal part; the default value if it is none of them, or an
+/// integer out of the range of an `int`.
+fn parseAsInt(text: &String, defaultValue: i32) -> i32 {
     let trimmed = text.trim();
-    let (value, length) = Double::_readNumber(trimmed.c_str());
-    if length == 0 || length != trimmed.c_str().len() {
-        return defaultValue;
+    let bytes = trimmed.c_str();
+    let digits = bytes.strip_prefix(b"+").or(bytes.strip_prefix(b"-")).unwrap_or(bytes);
+    if digits.iter().all(u8::is_ascii_digit) {
+        return Integer::parseInt(&trimmed).unwrap_or(defaultValue);
     }
-    value
+    Double::parseDouble(&trimmed).map_or(defaultValue, |value| value as i32)
 }
 
 impl JsonNode {
@@ -203,7 +205,7 @@ impl JsonNode {
         match self.type_ {
             JsonNode::NUMBER => self.numberValue_,
             JsonNode::BOOLEAN => f64::from(self.boolValue_),
-            JsonNode::STRING => parseAsDouble(&self.stringValue_, defaultValue),
+            JsonNode::STRING => Double::parseDouble(&self.stringValue_).unwrap_or(defaultValue),
             _ => defaultValue,
         }
     }
@@ -213,19 +215,17 @@ impl JsonNode {
         self.asInt_int(0)
     }
 
-    /// As `asDouble`, without the decimal part.
+    /// As `asDouble`, without the decimal part, as an `int`.
     pub fn asInt_int(&self, defaultValue: i32) -> i32 {
         match self.type_ {
-            JsonNode::NUMBER | JsonNode::BOOLEAN => {
-                // The low bits of the `long`; a number out of its range gives 0
-                let value = self.asDouble();
-                if value.abs() < 9223372036854775808.0 {
-                    value as i64 as i32
-                } else {
-                    0
-                }
+            // The low bits of the `long`
+            JsonNode::NUMBER if self.isIntegralNumber() => {
+                Long::parseLong(&self.stringValue_).map_or(defaultValue, |value| value as i32)
             }
-            JsonNode::STRING => parseAsDouble(&self.stringValue_, f64::from(defaultValue)) as i32,
+            // The nearest `int`
+            JsonNode::NUMBER => self.numberValue_ as i32,
+            JsonNode::BOOLEAN => i32::from(self.boolValue_),
+            JsonNode::STRING => parseAsInt(&self.stringValue_, defaultValue),
             _ => defaultValue,
         }
     }

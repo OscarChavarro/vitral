@@ -53,6 +53,27 @@ and the plan to reduce the differences. The plan is not started.
 | C++ | `ObjectOutputStream` and `ObjectInputStream` have the protocol of Java, but the only objects are `String` and null, because C++ can not list the fields of a class. Another object gives `NotSerializableException` or `ClassNotFoundException` |
 | Turbo C++, TypeScript | `ObjectOutputStream` and `ObjectInputStream` use lines of JSON, not the format of Java, and do not extend the streams. In Turbo C++ this part of `java/io` depends on `jackson` |
 
+### Behavior different from Java
+
+The expected values of these cases come from JDK 17.
+
+- C++: in the regular expressions `$` does not match before a final end of line,
+  `a{,3}` and `a**` are accepted, `[[:alpha:]]` is a class of POSIX, and the
+  escapes that are not supported (`\Z`, `\G`, `\p`, `\Q`, `\x`, `\u`,
+  `\h`) throw `PatternSyntaxException`.
+- C++: `PriorityQueue.contains` and `remove` compare by order, not with `equals`;
+  `Formatter.close` closes the stream also when the write fails;
+  `File.mkdirs` is true for an existing folder; `PrintStream.print(null)` writes
+  nothing; `String.substring` cuts the range instead of throwing.
+- Turbo C++: `Character` knows only ISO-LATIN-1, because a table of all the
+  letters does not fit well in its 64 KB of data; `String.valueOf` of a `double`
+  has six digits; `Double.parseDouble` takes what `strtod` takes; `File` does not
+  normalize its path; and the regular expressions treat escapes as POSIX, with
+  `.` matching the end of a line.
+- Turbo C++: where `int` has 16 bits, `DataInputStream.readInt` and
+  `readUnsignedShort`, and `DataOutputStream.size`, use `long`, and `readUTF`
+  takes at most 32766 bytes.
+
 ### Classes of the layer that are not from the JDK
 
 | Port | Class | Use |

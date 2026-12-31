@@ -1,5 +1,9 @@
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 
+#include "java/lang/Double.h"
+#include "java/lang/NumberFormatException.h"
 #include "java/lang/_FloatingDecimal.h"
 
 namespace java {
@@ -397,6 +401,58 @@ class DecimalDigits {
     int getExponent() const { return exponent; }
 };
 
+}
+
+/**
+`strtod` also takes other texts: "inf", "nan" and their variants, and the
+numbers in hexadecimal without exponent. The "NaN" of Java is not for it.
+@return false for a text that is one of them, or that can not be a number
+*/
+/// BORROW: `textRef`: valid during the call; never deleted here.
+static bool
+isTextOfJava(const char *textRef)
+{
+    /// BORROW: place inside the text; valid in this function; never deleted here.
+    const char *startRef = *textRef == '+' || *textRef == '-' ? textRef + 1 : textRef;
+    if ( std::strcmp(startRef, "Infinity") == 0 ) {
+        return true;
+    }
+    if ( startRef[0] == '0' && (startRef[1] == 'x' || startRef[1] == 'X') ) {
+        return std::strpbrk(startRef, "pP") != nullptr;
+    }
+    return *startRef == '.' || (*startRef >= '0' && *startRef <= '9');
+}
+
+double
+_FloatingDecimal::parse(const String &text, bool isFloat)
+{
+    if ( text.isEmpty() ) {
+        throw NumberFormatException("empty String");
+    }
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *startRef = text.c_str();
+    if ( static_cast<unsigned char>(startRef[0]) <= ' ' ||
+         static_cast<unsigned char>(startRef[std::strlen(startRef) - 1]) <= ' ' ) {
+        return parse(text.trim(), isFloat);
+    }
+    if ( std::strcmp(*startRef == '+' || *startRef == '-' ? startRef + 1 : startRef, "NaN") == 0 ) {
+        // It has no sign
+        return Double::NaN;
+    }
+    if ( isTextOfJava(startRef) ) {
+        /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+        char *endRef = nullptr;
+        const double value = isFloat ?
+            static_cast<double>(std::strtof(startRef, &endRef)) : std::strtod(startRef, &endRef);
+        // Java accepts an optional float/double suffix
+        if ( endRef != startRef && *endRef != '\0' && std::strchr("dDfF", *endRef) != nullptr ) {
+            endRef++;
+        }
+        if ( endRef != startRef && *endRef == '\0' ) {
+            return value;
+        }
+    }
+    throw NumberFormatException(String("For input string: \"") + text + "\"");
 }
 
 String

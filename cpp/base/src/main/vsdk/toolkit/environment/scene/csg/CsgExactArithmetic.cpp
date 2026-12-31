@@ -3,12 +3,19 @@
 #include "vsdk/toolkit/mathCore/numerics/FloatingInterval.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 
+int CsgExactArithmetic::binaryExponent(double magnitude)
+{
+    const int exponent=java::Math::getExponent(magnitude);
+    if (exponent>=-1022) return exponent;
+    return java::Math::getExponent(java::Math::scalb(magnitude,54))-54;
+}
+
 bool CsgExactArithmetic::decompose(double value, unsigned long long& significand, int& exponent)
 {
     if (!java::Double::isFinite(value)) return false;
     if (value==0) { significand=0; exponent=0; return true; }
     const double magnitude=java::Math::abs(value);
-    exponent=java::Math::getExponent(magnitude);
+    exponent=binaryExponent(magnitude);
     const double normalized=java::Math::scalb(magnitude,-exponent);
     const double integer=java::Math::scalb(normalized,52);
     if (!java::Double::isFinite(integer) || integer<4503599627370496.0 || integer>=9007199254740992.0)

@@ -1,3 +1,5 @@
+#include <unistd.h>
+#include <cstring>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -73,7 +75,7 @@ TEST(XmlDocumentTest, elementsAttributesAndTexts) {
 TEST(XmlDocumentTest, entitiesAndSections) {
     // Action
     const std::unique_ptr<Document> document = parse(
-        "<r a='&lt;&#65;&quot;'>&lt;&gt;&amp;&quot;&apos;|&#x41;&#233;&#x20AC;&#X1F600;|&other;|&<b/>"
+        "<r a='&lt;&#65;&quot;'>&lt;&gt;&amp;&quot;&apos;|&#x41;&#233;&#x20AC;&#x1F600;|&other;|&<b/>"
         "<![CDATA[<c>&amp;</c>]]></r>");
 
     // Assert: the characters in UTF-8
@@ -180,4 +182,80 @@ TEST(XmlDocumentTest, writtenAndReadFromAFile) {
     EXPECT_STREQ(transformer.toXmlText(document.get()).c_str(), transformer.toXmlText(read.get()).c_str());
     EXPECT_FALSE(transformer.transform(document.get(), java::File("/none/file.xml")));
     EXPECT_EQ(nullptr, DocumentBuilder::parse(java::File("/none/file.xml")));
+}
+
+TEST(XmlDocumentTest, referencesToCharactersThatXmlDoesNotHaveAreRejected) {
+    for ( const char *reference : {"&#0;", "&#x110000;", "&#xD800;", "&#xFFFE;", "&#;", "&#x;", "&#12a;", "&#xg;",
+              "&#-5;", "&#x0x41;", "&#65z;", "&#99999999999999999999;", "&#1;"} ) {
+        const std::string text = std::string("<r>") + reference + "</r>";
+        const std::string attribute = std::string("<r a='") + reference + "'/>";
+        EXPECT_EQ(nullptr, parse(text.c_str())) << reference;
+        EXPECT_EQ(nullptr, parse(attribute.c_str())) << reference;
+    }
+    EXPECT_STREQ("\t|\xC3\xA9|\xC3\xAB", parse("<r>&#9;|&#xe9;|&#xEB;</r>")->getDocumentElement()->getTextContent().c_str());
+}
+
+/// As XML asks for: in the attributes, only the references give them
+TEST(XmlDocumentTest, endsOfLines) {
+    const std::unique_ptr<Document> document = parse("<r a='1\n2\t3\r\n4&#10;5&#13;'>x\r\ny\rz&#13;</r>");
+    ASSERT_NE(nullptr, document);
+    EXPECT_STREQ("1 2 3 4\n5\r", document->getDocumentElement()->getAttribute("a").c_str());
+    EXPECT_STREQ("x\ny\nz\r", document->getDocumentElement()->getTextContent().c_str());
+}
+
+TEST(XmlDocumentTest, endsOfLinesAreWrittenToBeReadAgain) {
+    // Arrange
+    const std::unique_ptr<Document> document(DocumentBuilder::newDocument());
+    Element *root = document->createElement("r");
+    document->appendChild(root);
+    root->setAttribute("a", "1\n2\t3\r'>\"");
+    root->appendChild(document->createTextNode("x\r\n>\""));
+
+    // Action
+    const java::String text = Transformer().toXmlText(document.get());
+    const std::unique_ptr<Document> read(DocumentBuilder::parseText(text));
+
+    // Assert
+    EXPECT_NE(nullptr, std::strstr(text.c_str(), "<r a=\"1&#10;2&#9;3&#13;'&gt;&quot;\">x&#13;\n&gt;\"</r>"));
+    ASSERT_NE(nullptr, read);
+    EXPECT_STREQ("1\n2\t3\r'>\"", read->getDocumentElement()->getAttribute("a").c_str());
+    EXPECT_STREQ("x\r\n>\"", read->getDocumentElement()->getTextContent().c_str());
+}
+
+TEST(XmlDocumentTest, emptyListsAndTexts) {
+    // Arrange
+    const std::unique_ptr<Document> document = parse("<r a='1'>text<b/></r>");
+    ASSERT_NE(nullptr, document);
+    Element *root = document->getDocumentElement();
+
+    // Action
+    root->setTextContent("");
+
+    // Assert
+    EXPECT_EQ(nullptr, root->getFirstChild());
+    EXPECT_EQ(0, root->getChildNodes().getLength());
+    EXPECT_EQ(0, NodeList().getLength());
+    EXPECT_EQ(nullptr, NodeList().item(0));
+    EXPECT_STREQ("a", root->getAttributes()->item(0)->getNodeName().c_str());
+    EXPECT_EQ(nullptr, root->getAttributes()->item(1));
+    EXPECT_EQ(nullptr, root->getAttributes()->item(-1));
+}
+
+/// C++ port: only elements and texts are written
+TEST(XmlDocumentTest, nodesOfOtherTypesAreNotWritten) {
+    const std::unique_ptr<Document> document = parse("<r/>");
+    ASSERT_NE(nullptr, document);
+    document->getDocumentElement()->appendChild(new Node(8, "#comment", "c"));
+    const std::string text = Transformer().toXmlText(document.get()).c_str();
+    EXPECT_EQ(std::string::npos, text.find("c-"));
+    EXPECT_NE(std::string::npos, text.find("<r></r>") == std::string::npos ? text.find("<r/>") : text.find("<r></r>"));
+}
+
+TEST(XmlDocumentTest, aFullDeviceIsNotWritten) {
+    const std::unique_ptr<Document> document = parse("<r/>");
+    ASSERT_NE(nullptr, document);
+    if ( access("/dev/full", W_OK) != 0 ) {
+        GTEST_SKIP() << "/dev/full is not available";
+    }
+    EXPECT_FALSE(Transformer().transform(document.get(), java::File("/dev/full")));
 }

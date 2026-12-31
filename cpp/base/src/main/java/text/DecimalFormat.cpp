@@ -104,14 +104,12 @@ DecimalFormat::applyPattern(const String &pattern) {
                 grouping++;
             }
         }
-        else if ( symbol == ',' && point < 0 ) {
+        else if ( symbol == ',' ) {
+            // After the point it stays at 0, which is an error at the end
             grouping = 0;
         }
         else if ( symbol == '.' && point < 0 ) {
             point = leftCount + zeroCount + rightCount;
-        }
-        else if ( symbol == ',' ) {
-            throwMalformed(pattern);
         }
         else if ( symbol == '.' ) {
             throw IllegalArgumentException(
@@ -142,9 +140,6 @@ DecimalFormat::applyPattern(const String &pattern) {
     minimumIntegerDigits = effectivePoint - leftCount;
     maximumFractionDigits = point >= 0 ? total - point : 0;
     minimumFractionDigits = point >= 0 ? leftCount + zeroCount - point : 0;
-    if ( minimumFractionDigits < 0 ) {
-        minimumFractionDigits = 0;
-    }
     groupingSize = grouping > 0 ? grouping : 0;
     decimalSeparatorAlwaysShown = point == 0 || point == total;
 }

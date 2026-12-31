@@ -403,7 +403,64 @@ fn fileOfAnEmptyPath() {
 fn namesOfFiles() {
     assert_eq!("name", File::new("some/long/name").getName());
     assert_eq!("name", File::new("name").getName());
-    assert_eq!("", File::new("some/").getName());
+    // The path has no repeated separators nor one at its end
+    for (text, path, name) in [
+        ("a/b/", "a/b", "b"),
+        ("a//b", "a/b", "b"),
+        ("/", "/", ""),
+        ("//", "/", ""),
+        ("a/", "a", "a"),
+        ("", "", ""),
+        ("/x/y/z", "/x/y/z", "z"),
+        ("x", "x", "x"),
+        ("/x", "/x", "x"),
+    ] {
+        let file = File::new(text);
+        assert_eq!(path, file.getPath(), "{text}");
+        assert_eq!(name, file.getName(), "{text}");
+    }
+}
+
+/// Name of the variable that makes `childProgram` do its checks.
+const TASK: &str = "VITRAL_TEST_CHILD";
+
+/// It is not a test, but the program that the next one runs, as the current folder is
+/// the one of the whole process.
+#[test]
+fn childProgram() {
+    let Ok(folder) = std::env::var(TASK) else {
+        return;
+    };
+    std::env::set_current_dir("/").unwrap();
+    assert_eq!("/a/b", File::new("a/b").getAbsolutePath());
+
+    std::fs::create_dir(&folder).unwrap();
+    std::env::set_current_dir(&folder).unwrap();
+    std::fs::remove_dir(&folder).unwrap();
+    // Rust port: as in C++, there is no path to give
+    assert_eq!("a/b", File::new("a/b").getAbsolutePath());
+}
+
+#[test]
+fn absolutePathInTheRootOrADeletedFolder() {
+    let folder = std::env::temp_dir().join(format!("vitral-FileStreamsTest-{}", std::process::id()));
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["java::io::FileStreamsTest::childProgram", "--exact"])
+        .env(TASK, folder)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
+}
+
+/// The files of `/proc` have the size 0 for Java, although they have bytes.
+#[test]
+fn sizeOfAFileThatTheSystemMakes() {
+    let Ok(input) = FileInputStream::new("/proc/self/status") else {
+        return;
+    };
+    assert_eq!(0, input.getChannel().size().unwrap());
+    assert_eq!(0, input.available().unwrap());
+    assert_eq!(i32::from(b'N'), input.read().unwrap());
 }
 
 /// The same answers as the command `test`, which uses `access`.
@@ -437,4 +494,23 @@ fn permissionsAreTheOnesOfTheSystem() {
             assert_eq!(has("-w"), File::new(name).canWrite(), "write {name} {mode:o}");
         }
     }
+}
+
+#[test]
+fn inputAsAnInputStream() {
+    // Arrange
+    let temporary = TemporaryFile::new();
+    temporary.write(b"abcd");
+    let mut file = FileInputStream::new(temporary.name()).unwrap();
+    let input: &mut dyn InputStream = &mut file;
+    let mut buffer = [0; 3];
+
+    // Act / Assert
+    assert_eq!(4, input.available().unwrap());
+    assert_eq!(1, input.skip(1).unwrap());
+    assert_eq!(2, input.read_bytes(&mut buffer, 1, 2).unwrap());
+    assert_eq!(b"\0bc", &buffer);
+    input.close().unwrap();
+    assert!(failsWith::<IOException>(input.available()));
+    assert!(failsWith::<IOException>(input.skip(1)));
 }

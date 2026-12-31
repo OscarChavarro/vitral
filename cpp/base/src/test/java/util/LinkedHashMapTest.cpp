@@ -294,3 +294,40 @@ TEST(LinkedHashMapTest, NumbersAreComparedAsTheirBoxes)
     EXPECT_EQ(map.size(), 3);
     EXPECT_EQ(*map.get(nan), 4);
 }
+
+TEST(LinkedHashMapTest, given_aConstantMap_when_readingIt_then_itsEntries)
+{
+    // Arrange
+    java::LinkedHashMap<int, int> map;
+    map.put(3, 30);
+    map.put(1, 10);
+    const java::LinkedHashMap<int, int> &constant = map;
+
+    // Action
+    auto iterator = constant.entrySet().iterator();
+
+    // Assert
+    ASSERT_NE(nullptr, constant.get(3));
+    EXPECT_EQ(30, *constant.get(3));
+    EXPECT_EQ(nullptr, constant.get(2));
+    EXPECT_EQ(3, iterator.next().getKey());
+    EXPECT_EQ(10, iterator.next().getValue());
+    EXPECT_FALSE(iterator.hasNext());
+}
+
+TEST(LinkedHashMapTest, given_aNullValue_when_computeIfAbsent_then_itIsReplaced)
+{
+    // Arrange
+    int number = 5;
+    java::LinkedHashMap<int, int *> map;
+    map.put(1, nullptr);
+
+    // Action
+    int **value = map.computeIfAbsent(1, [&number](const int &) { return &number; });
+
+    // Assert
+    ASSERT_NE(nullptr, value);
+    EXPECT_EQ(&number, *value);
+    EXPECT_EQ(1, map.size());
+    EXPECT_EQ(&number, *map.get(1));
+}

@@ -1,12 +1,16 @@
+#include <cstdarg>
+
 #include <gtest/gtest.h>
 
 #include "java/io/ByteArrayOutputStream.h"
 #include "java/io/IOException.h"
 #include "java/io/PrintStream.h"
 #include "java/lang/IndexOutOfBoundsException.h"
+#include "java/lang/NullPointerException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/Formatter.h"
 #include "java/util/FormatterClosedException.h"
+#include "java/util/_CFormatter.h"
 
 // The expected values are the ones of the JDK 17.
 
@@ -25,6 +29,32 @@ class LogStream : public java::OutputStream {
     }
     void flush() override { flushes++; }
     void close() override { closes++; }
+};
+
+class BrokenStream : public LogStream {
+  public:
+    void flush() override { throw java::IOException("full"); }
+};
+
+/// A stream whose operations fail with their name when they are in `failing`
+class FailingStream : public java::OutputStream {
+  private:
+    java::String failing;
+
+    void
+    doOperation(const char *name) const
+    {
+        if ( failing.contains(name) ) {
+            throw java::IOException(name);
+        }
+    }
+
+  public:
+    explicit FailingStream(const char *failing) : failing(failing) {}
+    void write(int) override { doOperation("write"); }
+    void write(const unsigned char *, int, int) override { doOperation("write"); }
+    void flush() override { doOperation("flush"); }
+    void close() override { doOperation("close"); }
 };
 
 class FailingAppendable : public java::Appendable {
@@ -198,4 +228,129 @@ TEST(FormatterTest, appendables) {
 
     // Action / Assert
     EXPECT_THROW(ps.append("abc", 2, 1), java::IndexOutOfBoundsException);
+}
+
+TEST(FormatterTest, given_muchText_when_formatting_then_theStreamGetsItWithoutAFlush) {
+    // Arrange
+    LogStream log;
+    java::Formatter formatter(&log);
+
+    // Action
+    formatter.format("%8191d", 1);
+    const int before = log.text.length();
+    formatter.format("%d", 2);
+
+    // Assert
+    EXPECT_EQ(0, before);
+    EXPECT_EQ(8192, log.text.length());
+    EXPECT_EQ(0, log.flushes);
+}
+
+TEST(FormatterTest, given_aStreamThatFails_when_flushingAndClosing_then_theExceptionIsKeptAndTheStreamIsClosed) {
+    // Arrange
+    BrokenStream broken;
+    java::Formatter formatter(&broken);
+    formatter.format("x");
+
+    // Action
+    formatter.flush();
+
+    // Assert
+    ASSERT_NE(nullptr, formatter.ioException());
+    EXPECT_STREQ("full", formatter.ioException()->getMessage().c_str());
+    EXPECT_EQ(0, broken.closes);
+
+    // Action
+    formatter.close();
+
+    // Assert
+    EXPECT_EQ(1, broken.closes);
+    EXPECT_STREQ("full", formatter.ioException()->getMessage().c_str());
+}
+
+static java::String
+problemOf(const java::Formatter &formatter)
+{
+    return formatter.ioException() == nullptr ? java::String("") : formatter.ioException()->getMessage();
+}
+
+TEST(FormatterTest, exceptionsOfTheStream)
+{
+    struct Case {
+        /// BORROW: string constants; never deleted.
+        const char *failingRef;
+        const char *afterFlushRef;
+        const char *afterCloseRef;
+    };
+    const Case cases[] = {
+        {"", "", ""},
+        {"write", "write", "write"},
+        {"flush", "flush", "flush"},
+        {"write flush", "write", "write"},
+        {"close", "", "close"},
+        {"write close", "write", "write"},
+        {"flush close", "flush", "close"},
+        {"write flush close", "write", "write"},
+    };
+    for ( const Case &item : cases ) {
+        // 1. Arrange
+        FailingStream stream(item.failingRef);
+        java::Formatter flushed(&stream);
+        java::Formatter closed(&stream);
+        flushed.format("abc");
+        closed.format("abc");
+        // The text waits for one of them
+        ASSERT_EQ(nullptr, flushed.ioException());
+
+        // Action
+        flushed.flush();
+        closed.close();
+
+        // Assert
+        EXPECT_STREQ(item.afterFlushRef, problemOf(flushed).c_str()) << item.failingRef;
+        EXPECT_STREQ(item.afterCloseRef, problemOf(closed).c_str()) << item.failingRef;
+    }
+}
+
+TEST(FormatterTest, given_noFormat_when_formatting_then_nullPointerException) {
+    java::Formatter formatter;
+    EXPECT_THROW(formatter.format(nullptr), java::NullPointerException);
+    EXPECT_STREQ("", formatter.toString().c_str());
+}
+
+static java::String
+formatWithC(const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    const java::String text = java::_CFormatter::toString(format, arguments);
+    va_end(arguments);
+    return text;
+}
+
+static int
+formatToBuffer(char *buffer, int size, const char *format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    const int length = java::_CFormatter::vformat(buffer, size, format, arguments);
+    va_end(arguments);
+    return length;
+}
+
+TEST(_CFormatterTest, given_formats_when_formatting_then_theTextOrNothingWithAnError) {
+    // Arrange: a character that is not in the locale `C`
+    const wchar_t wide[] = {static_cast<wchar_t>(0x4E2D), 0};
+    char buffer[4] = "abc";
+
+    // Action, Assert
+    EXPECT_EQ(300, formatWithC("%300d", 1).length());
+    EXPECT_STREQ("", formatWithC(nullptr).c_str());
+    EXPECT_STREQ("", formatWithC("a%ls", wide).c_str());
+    EXPECT_EQ(5, formatToBuffer(buffer, 4, "%d", 12345));
+    EXPECT_STREQ("123", buffer);
+    EXPECT_EQ(-1, formatToBuffer(buffer, 4, "a%ls", wide));
+    EXPECT_STREQ("", buffer);
+    EXPECT_EQ(-1, formatToBuffer(nullptr, 4, "a"));
+    EXPECT_EQ(-1, formatToBuffer(buffer, 0, "a"));
 }

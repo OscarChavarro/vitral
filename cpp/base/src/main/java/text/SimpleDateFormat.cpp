@@ -1,6 +1,8 @@
 #include <ctime>
 
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/Integer.h"
+#include "java/lang/Long.h"
 #include "java/lang/StringBuilder.h"
 #include "java/text/ParseException.h"
 #include "java/text/SimpleDateFormat.h"
@@ -16,6 +18,25 @@ const char *const MONTHS[NUMBER_OF_MONTHS] = {
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
     "November", "December"
 };
+
+/**
+The value of a number for a field, which has 32 bits: the lowest ones of the
+number, or the limit when it does not fit in 64.
+*/
+int
+toField(const String &text, int begin, int end, bool isNegative) {
+    const unsigned long long limit =
+        static_cast<unsigned long long>(Long::MAX_VALUE) + (isNegative ? 1 : 0);
+    unsigned long long magnitude = 0;
+    for ( int i = begin; i < end; i++ ) {
+        const unsigned long long digit = text.charAt(i) - '0';
+        if ( magnitude > (limit - digit) / 10 ) {
+            return isNegative ? Integer::MIN_VALUE : Integer::MAX_VALUE;
+        }
+        magnitude = magnitude * 10 + digit;
+    }
+    return static_cast<int>(static_cast<unsigned int>(isNegative ? 0 - magnitude : magnitude));
+}
 
 void
 appendNumber(StringBuilder &out, long value, int width) {
@@ -323,9 +344,7 @@ SimpleDateFormat::parse(const String &text) const {
             at++;
         }
         const int firstDigit = at;
-        long value = 0;
         while ( at < end && isDigit(text.charAt(at)) ) {
-            value = value * 10 + (text.charAt(at) - '0');
             at++;
         }
         const int digits = at - firstDigit;
@@ -333,9 +352,7 @@ SimpleDateFormat::parse(const String &text) const {
             errorAt = start;
             continue;
         }
-        if ( isNegative ) {
-            value = -value;
-        }
+        const long value = toField(text, firstDigit, at, isNegative);
         switch ( symbol ) {
           case 'y':
             year = value;

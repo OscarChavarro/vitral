@@ -20,3 +20,15 @@ fn given_aRegisteredClass_when_loadingItByName_then_itIsFound() {
         ClassLoader::getSystemClassLoader()
     ));
 }
+
+#[test]
+fn given_aNameMadeByTheProgram_when_aClassIsDescribed_then_itHasItAndItsSuperclass() {
+    static PARENT: Class = Class::_new("vsdk.Solid", None);
+    let name = format!("vsdk.{}", "Cone");
+    let class = Class::new(name, Some(&PARENT));
+
+    assert_eq!("vsdk.Cone", class.getName());
+    assert!(std::ptr::eq(&PARENT, class.getSuperclass().unwrap()));
+    assert!(PARENT.getSuperclass().is_none());
+    assert!(ClassLoader::default().loadClass("vsdk.Cone").is_err());
+}

@@ -170,10 +170,10 @@ _PosixExpression::findFirstCharacters()
 }
 
 bool
-_PosixExpression::execute(const char *textRef, int length, bool isLineStart,
+_PosixExpression::execute(const char *textRef, int length, int from,
                           java::ArrayList<_PosixMatch> &groups) const
 {
-    _PosixSearch search(this, textRef, length, isLineStart);
+    _PosixSearch search(this, textRef, length, from);
     return search.find(groups);
 }
 

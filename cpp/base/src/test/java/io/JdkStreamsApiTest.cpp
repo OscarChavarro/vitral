@@ -21,6 +21,10 @@
 #include "java/lang/ClassNotFoundException.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/StringBuilder.h"
+#include <string>
+#include "java/io/BufferedInputStream.h"
+#include "java/io/Reader.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 
 // The expected values are the ones that JDK 17 gives
 
@@ -426,4 +430,234 @@ TEST(DataOutputStreamTest, given_anInnerStreamThatCanNotBeFlushed_when_closing_t
     EXPECT_THROW(output.close(), java::IOException);
     output.close();
     EXPECT_EQ(1, inner.closes);
+}
+
+TEST(PushbackInputStreamTest, given_bytesGivenBack_when_readingBlocks_then_theyComeBeforeTheOthers)
+{
+    // Arrange
+    const unsigned char bytes[] = {1, 2};
+    const unsigned char back[] = {7, 8, 9};
+    java::ByteArrayInputStream source(bytes, 2);
+    java::PushbackInputStream input(&source, 4);
+    unsigned char buffer[8] = {};
+    input.unread(back, 0, 3);
+
+    // Action, Assert
+    EXPECT_EQ(2, input.read(buffer, 0, 2));
+    EXPECT_EQ(7, buffer[0]);
+    EXPECT_EQ(8, buffer[1]);
+    EXPECT_EQ(3, input.read(buffer, 1, 5));
+    EXPECT_EQ(9, buffer[1]);
+    EXPECT_EQ(2, buffer[3]);
+    EXPECT_EQ(0, input.read(buffer, 0, 0));
+    EXPECT_EQ(-1, input.read(buffer, 0, 1));
+    input.unread(5);
+    EXPECT_EQ(1, input.read(buffer, 0, 4));
+    EXPECT_EQ(5, buffer[0]);
+    input.unread(back, 0, 3);
+    EXPECT_EQ(2, input.skip(2));
+    EXPECT_EQ(9, input.read());
+    EXPECT_THROW(input.read(buffer, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.read(buffer, 0, -1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.unread(back, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.unread(back, 0, -1), java::IndexOutOfBoundsException);
+    input.dispose();
+    EXPECT_EQ(0, input.available());
+}
+
+TEST(StringReaderTest, given_blocksOfEachSize_when_reading_then_asInJava)
+{
+    // Arrange
+    java::StringReader reader("abc");
+    char buffer[4] = {};
+
+    // Action, Assert
+    EXPECT_EQ(0, reader.read(buffer, 0, 0));
+    EXPECT_EQ(2, reader.read(buffer, 1, 2));
+    EXPECT_EQ('a', buffer[1]);
+    EXPECT_EQ('b', buffer[2]);
+    EXPECT_EQ(1, reader.read(buffer, 0, 4));
+    EXPECT_EQ(-1, reader.read(buffer, 0, 1));
+    EXPECT_EQ(0, reader.read(buffer, 0, 0));
+    EXPECT_THROW(reader.read(buffer, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(reader.read(buffer, 0, -1), java::IndexOutOfBoundsException);
+}
+
+TEST(DataStreamsTest, given_bytesThatAreNotAscii_when_readingALine_then_eachOneIsACharacter)
+{
+    // Arrange
+    const unsigned char bytes[] = {0x61, 0xE9, 0x00, 0x62, '\r', 0x63, '\r', '\n', '\r'};
+    java::ByteArrayInputStream source(bytes, 9);
+    java::DataInputStream input(&source);
+
+    // Action, Assert: as in modified UTF-8, the character 0 has two bytes
+    EXPECT_STREQ("a\xC3\xA9\xC0\x80" "b", input.readLine().c_str());
+    EXPECT_STREQ("c", input.readLine().c_str());
+    EXPECT_STREQ("", input.readLine().c_str());
+    EXPECT_EQ(-1, input.read());
+}
+
+/// The byte after a "\r" is read in advance
+TEST(DataStreamsTest, given_aLineEndedByAReturn_when_usingTheStream_then_noByteIsLost)
+{
+    // Arrange
+    const unsigned char bytes[] = {'a', '\r', 'b', 'c', 'd', '\r', 'e', 'f', 'g', '\r', 'h'};
+    java::ByteArrayInputStream source(bytes, 11);
+    java::DataInputStream input(&source);
+    unsigned char buffer[4] = {};
+
+    // Action, Assert
+    EXPECT_STREQ("a", input.readLine().c_str());
+    EXPECT_EQ(2, input.read(buffer, 0, 2));
+    EXPECT_EQ('b', buffer[0]);
+    EXPECT_EQ('c', buffer[1]);
+    EXPECT_STREQ("d", input.readLine().c_str());
+    EXPECT_EQ(5, input.available());
+    EXPECT_EQ(2, input.skip(2));
+    EXPECT_EQ('g', input.read());
+    EXPECT_STREQ("", input.readLine().c_str());
+    EXPECT_EQ(1, input.read(buffer, 0, 4));
+    EXPECT_EQ('h', buffer[0]);
+    EXPECT_THROW(input.readFully(buffer, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.readFully(buffer, 0, -1), java::IndexOutOfBoundsException);
+}
+
+/// @return the message of the exception of `readUTF`
+static java::String
+readUtfMessage(const std::string &bytes)
+{
+    java::ByteArrayInputStream source(reinterpret_cast<const unsigned char *>(bytes.data()),
+        static_cast<int>(bytes.size()));
+    java::DataInputStream input(&source);
+    try {
+        input.readUTF();
+    }
+    catch ( const java::UTFDataFormatException &problem ) {
+        return problem.getMessage();
+    }
+    return "no exception";
+}
+
+TEST(DataStreamsTest, given_bytesThatAreNotUtf8_when_readingAText_then_theMessagesOfJava)
+{
+    EXPECT_STREQ("malformed input around byte 1", readUtfMessage(std::string("\0\2" "a\x80", 4)).c_str());
+    EXPECT_STREQ("malformed input around byte 2", readUtfMessage(std::string("\0\2\xC3" "A", 4)).c_str());
+    EXPECT_STREQ("malformed input around byte 2", readUtfMessage(std::string("\0\3\xE2" "A\x82", 5)).c_str());
+    EXPECT_STREQ("malformed input around byte 2", readUtfMessage(std::string("\0\3\xE2\x82" "A", 5)).c_str());
+    EXPECT_STREQ("malformed input: partial character at end",
+        readUtfMessage(std::string("\0\2" "a\xC3", 4)).c_str());
+}
+
+TEST(DataStreamsTest, given_charactersOfFourBytes_when_writingThem_then_theirTwoHalves)
+{
+    // Arrange
+    java::ByteArrayOutputStream bytes;
+    java::DataOutputStream output(&bytes);
+    const unsigned char expected[] = {0x61, 0x3d, 0x00, 0x62, 0xac, 0x00, 0xe9};
+
+    // Action
+    output.writeBytes("a\xF0\x9F\x98\x80" "b\xE2\x82\xAC");
+    output.writeChars("\xC3\xA9");
+
+    // Assert
+    ASSERT_EQ(7, bytes.size());
+    EXPECT_EQ(0, std::memcmp(expected, bytes.toByteArray(), 7));
+}
+
+namespace {
+
+/// Tells who closed it
+class ClosingInputStream : public java::InputStream {
+  public:
+    int closes = 0;
+    int read() override { return closes == 0 ? 5 : -1; }
+    int read(unsigned char *buffer, int offset, int length) override
+    {
+        for ( int i = 0; i < length; i++ ) {
+            buffer[offset + i] = 6;
+        }
+        return length;
+    }
+    void close() override { closes++; }
+};
+
+/// A reader that only defines what a reader has to
+class LettersReader : public java::Reader {
+  private:
+    int next = 0;
+
+  public:
+    int read(char *buffer, int offset, int length) override
+    {
+        if ( next == 2 ) {
+            return -1;
+        }
+        EXPECT_EQ(1, length);
+        buffer[offset] = next++ == 0 ? 'a' : static_cast<char>(0xE9);
+        return 1;
+    }
+    using java::Reader::read;
+    void close() override { next = 2; }
+};
+
+}
+
+TEST(DataStreamsTest, given_aStream_when_closingAndFlushing_then_theInnerOneToo)
+{
+    // Arrange
+    ClosingInputStream source;
+    ClosingOutputStream target;
+    java::DataInputStream input(&source);
+    java::DataOutputStream output(&target);
+
+    // Action
+    input.dispose();
+    const int afterDispose = source.closes;
+    input.close();
+    output.flush();
+
+    // Assert
+    EXPECT_EQ(0, afterDispose);
+    EXPECT_EQ(1, source.closes);
+    EXPECT_EQ(1, target.flushes);
+    EXPECT_EQ(0, target.closes);
+}
+
+TEST(BufferedInputStreamTest, given_aStream_when_readingAndClosing_then_itUsesTheInnerOne)
+{
+    // Arrange
+    ClosingInputStream source;
+    java::BufferedInputStream input(&source);
+    unsigned char buffer[3] = {};
+
+    // Action, Assert
+    EXPECT_EQ(5, input.read());
+    EXPECT_EQ(2, input.read(buffer, 1, 2));
+    EXPECT_EQ(0, buffer[0]);
+    EXPECT_EQ(6, buffer[2]);
+    input.close();
+    input.close();
+    EXPECT_EQ(1, source.closes);
+}
+
+TEST(BufferedOutputStreamTest, given_aStream_when_disposing_then_theInnerOneIsNotUsedMore)
+{
+    java::ByteArrayOutputStream bytes;
+    java::BufferedOutputStream output(&bytes);
+    output.write(1);
+
+    output.dispose();
+    output.dispose();
+    output.write(2);
+
+    EXPECT_EQ(1, bytes.size());
+}
+
+/// The method that gives a character has a definition for every reader
+TEST(ReaderTest, given_aReaderOfBlocks_when_readingACharacter_then_oneOfABlock)
+{
+    LettersReader reader;
+    EXPECT_EQ('a', reader.read());
+    EXPECT_EQ(0xE9, reader.read());
+    EXPECT_EQ(-1, reader.read());
 }

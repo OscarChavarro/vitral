@@ -193,10 +193,15 @@ impl JsonParser<'_> {
                 }
                 b'u' => {
                     let mut code = self.readHex4();
-                    // Surrogate pair
-                    if (0xD800..=0xDBFF).contains(&code) && self.consumeWord("\\u") {
+                    while (0xD800..=0xDBFF).contains(&code) && self.consumeWord("\\u") {
                         let low = self.readHex4();
-                        code = (0x10000 + ((code - 0xD800) << 10)).wrapping_add(low.wrapping_sub(0xDC00));
+                        if (0xDC00..=0xDFFF).contains(&low) {
+                            // Surrogate pair
+                            code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                        } else {
+                            JsonParser::appendUtf8(&mut out, code);
+                            code = low;
+                        }
                     }
                     JsonParser::appendUtf8(&mut out, code);
                 }
@@ -246,7 +251,7 @@ impl JsonParser<'_> {
         if integral {
             return JsonNode::newIntegralNumber(readLong(digits));
         }
-        JsonNode::newNumber(Double::_readNumber(digits).0)
+        JsonNode::newNumber(Double::parseDouble(digits).unwrap_or(0.0))
     }
 
     fn parseValue(&mut self) -> JsonNode {

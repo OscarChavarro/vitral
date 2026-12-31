@@ -235,3 +235,103 @@ fn appendables() {
     assert_eq!("cdQz", log.text());
     assert!(ps.append_int_int(&String::from("abc"), 2, 1).is_err());
 }
+
+/// A stream whose operations fail with their name when they are in `failing`.
+struct FailingStream {
+    failing: &'static str,
+}
+
+impl FailingStream {
+    fn doOperation(&self, name: &str) -> Result<(), IOException> {
+        if self.failing.contains(name) {
+            return Err(IOException::new(name));
+        }
+        Ok(())
+    }
+}
+
+impl OutputStream for FailingStream {
+    fn write(&mut self, _value: i32) -> Result<(), IOException> {
+        self.doOperation("write")
+    }
+
+    fn write_bytes(&mut self, _buffer: &[u8], _offset: i32, _length: i32) -> Result<(), IOException> {
+        self.doOperation("write")
+    }
+
+    fn flush(&mut self) -> Result<(), IOException> {
+        self.doOperation("flush")
+    }
+
+    fn close(&mut self) -> Result<(), IOException> {
+        self.doOperation("close")
+    }
+}
+
+#[test]
+fn exceptionsOfTheStream() {
+    let cases = [
+        // The operations that fail, and the exception after `flush` and after `close`
+        ("", "", ""),
+        ("write", "write", "write"),
+        ("flush", "flush", "flush"),
+        ("write flush", "write", "write"),
+        ("close", "", "close"),
+        ("write close", "write", "write"),
+        ("flush close", "flush", "close"),
+        ("write flush close", "write", "write"),
+    ];
+    let problemOf = |f: &Formatter<_>| {
+        f.ioException()
+            .map_or(String::new(), |problem| problem.getMessage().clone())
+    };
+    for (failing, afterFlush, afterClose) in cases {
+        // 1. Arrange
+        let mut flushed = Formatter::new_OutputStream(FailingStream { failing });
+        let mut closed = Formatter::new_OutputStream(FailingStream { failing });
+        flushed.format("abc", &[]).unwrap();
+        closed.format("abc", &[]).unwrap();
+        // The text waits for one of them
+        assert!(flushed.ioException().is_none());
+
+        // Action
+        flushed.flush().unwrap();
+        closed.close();
+
+        // Assert
+        assert_eq!(afterFlush, problemOf(&flushed), "{failing}");
+        assert_eq!(afterClose, problemOf(&closed), "{failing}");
+    }
+}
+
+/// An exception that is not an `IOException` is of the program, and `format` does not
+/// keep it.
+#[test]
+#[should_panic(expected = "not of the destination")]
+fn otherExceptionsAreNotKept() {
+    struct WrongAppendable;
+    impl Appendable for WrongAppendable {
+        fn append(&mut self, _text: &String) -> Result<(), Exception> {
+            Err(IllegalStateException::new("not of the destination").into())
+        }
+
+        fn append_int_int(&mut self, _text: &String, _start: i32, _end: i32) -> Result<(), Exception> {
+            Ok(())
+        }
+
+        fn append_char(&mut self, _ch: u8) -> Result<(), Exception> {
+            Ok(())
+        }
+    }
+    let _ = Formatter::new_Appendable(WrongAppendable).format("x", &[]);
+}
+
+#[test]
+fn flushAndCloseWithoutText() {
+    let log = LogStream::default();
+    let mut f = Formatter::new_OutputStream(log.clone());
+    f.flush().unwrap();
+    assert_eq!(1, log.flushes());
+    f.close();
+    assert_eq!((0, 2, 1), (log.text().length(), log.flushes(), log.closes()));
+}

@@ -326,3 +326,111 @@ fn given_aThreadThatWaitsForAMessage_when_theSocketIsDropped_then_itEnds() {
     // Assert
     assert_eq!("open;close 1006;", events.get());
 }
+
+#[test]
+fn given_linesWithoutCarriageReturn_when_reading_then_theAnswerIsTheSame() {
+    assert_eq!("ok", bodyOf("HTTP/1.1 200 OK\nContent-Length: 2\n\nok").unwrap());
+}
+
+#[test]
+fn given_headersWithoutTheirLastEnd_when_asking_then_theValueIsWhole() {
+    let empty = HttpResponse::new();
+    let response = HttpResponse::new_int_String_String(200, "A: 1\r\nB: two", "text");
+
+    assert_eq!("two", response.firstHeaderValue("b"));
+    assert_eq!("", response.firstHeaderValue("c"));
+    assert_eq!(0, empty.statusCode());
+    assert_eq!("", *empty.body());
+    assert_eq!("", empty.firstHeaderValue("a"));
+}
+
+#[test]
+fn given_namesAndValues_when_makingARequest_then_theOnesThatJavaAccepts() {
+    for name in ["", "a b", "a:b", "A(b", "A\u{e9}", "a\n", "a\rb"] {
+        let problem = HttpRequest::new("http://a").header(name, "x").map(|_| ()).unwrap_err();
+        assert_eq!(
+            format!("invalid header name: \"{name}\""),
+            problem.getMessage()._asStr()
+        );
+    }
+    for value in ["a\x01", "a\x7f", "a\nb", "\r"] {
+        assert!(HttpRequest::new("http://a").header("A", value).is_err(), "{value:?}");
+    }
+    let methodMessage = |name| {
+        let mut request = HttpRequest::new("http://a");
+        request
+            .method_String_String(name, "")
+            .map(|_| ())
+            .unwrap_err()
+            .getMessage()
+            .clone()
+    };
+    assert_eq!("illegal method \"A B\"", methodMessage("A B"));
+    assert_eq!("illegal method <empty string>", methodMessage(""));
+
+    let mut request = HttpRequest::new("http://a");
+    request.header("Az09!#$%&'*+-.^_`|~", "a\tb \u{e9}").unwrap();
+    request.header("B", "").unwrap();
+    request.method_String_String("PATCH", "x").unwrap();
+    assert_eq!("Az09!#$%&'*+-.^_`|~: a\tb \u{e9}\r\nB: \r\n", *request.getHeaders());
+    assert_eq!("PATCH", *request.method());
+}
+
+#[test]
+fn given_otherAddresses_when_sending_then_theirHostIsUsed() {
+    let client = HttpClient::newHttpClient();
+    let place = PortWithoutServer::new();
+
+    let withoutScheme = client.send(&HttpRequest::new("host/path")).map(|_| ()).unwrap_err();
+    let numeric6 = client
+        .send(&HttpRequest::new(format!("http://[::1]:{}/", place.getPort())))
+        .map(|_| ())
+        .unwrap_err();
+
+    assert!(withoutScheme.isInstanceOf::<IllegalArgumentException>());
+    assert!(numeric6.isInstanceOf::<ConnectException>());
+}
+
+#[test]
+fn given_noListener_when_closing_then_theServerIsTold() {
+    // Arrange: the close frame of the client has 8 bytes
+    let server = OneAnswerServer::new_int_int(b"HTTP/1.1 101 Switching Protocols\r\n\r\n", 0, 8);
+    let socket = WebSocket::new(server.address("ws://127.0.0.1:")).unwrap();
+
+    // Action
+    for _ in 0..1000 {
+        if socket.sendClose().is_ok() {
+            break;
+        }
+        Thread::sleep(1);
+    }
+
+    // Assert
+    assert!(socket.isOutputClosed());
+    assert!(socket.sendText("late").is_err());
+    assert!(server.waitForRequest().ends_with(b"\x88\x82\0\0\0\0\x03\xe8"));
+}
+
+/// It has only the methods of the interface, that do nothing
+struct DefaultListener;
+
+impl WebSocket_Listener for DefaultListener {}
+
+#[test]
+fn given_aListenerWithoutMethods_when_thingsHappen_then_theConnectionGoesToItsEnd() {
+    // Arrange
+    let server = OneAnswerServer::new(b"HTTP/1.1 101 Switching Protocols\r\n\r\n\x81\x02yo\x88\x02\x03\xe8");
+    let place = PortWithoutServer::new();
+
+    // Action
+    let socket = WebSocket::new_Listener(server.address("ws://127.0.0.1:"), DefaultListener).unwrap();
+    let withoutServer =
+        WebSocket::new_Listener(format!("ws://127.0.0.1:{}", place.getPort()), DefaultListener).unwrap();
+    waitUntilClosed(&socket);
+    waitUntilClosed(&withoutServer);
+
+    // Assert
+    assert!(socket.isOutputClosed());
+    assert!(withoutServer.isOutputClosed());
+    assert!(server.waitForRequest().starts_with(b"GET / HTTP/1.1\r\n"));
+}

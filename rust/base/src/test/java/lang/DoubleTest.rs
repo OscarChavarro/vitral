@@ -1,4 +1,4 @@
-use vitral_base::java::lang::{Double, Float, Integer, Long};
+use vitral_base::java::lang::{Double, Float, Integer, Long, ThrowableType};
 
 #[test]
 fn DistinguishesSignedZeroAndOrdersNaNLast() {
@@ -17,6 +17,7 @@ fn DistinguishesSignedZeroAndOrdersNaNLast() {
     assert_eq!(0, comparison4);
     assert!(comparison5 > 0);
     assert!(comparison6 < 0);
+    assert!(Double::compare(2.0, -1.0) > 0);
 }
 
 #[test]
@@ -68,4 +69,81 @@ fn WritesTheTextsOfJava() {
     assert_eq!("0.0", Float::toString(0.0f32));
     assert_eq!("NaN", Float::toString(f32::NAN));
     assert_eq!("0.1", Float::toString(0.1f32));
+}
+
+/// The bits of the number of a text, or `None` when it is not a number.
+fn bitsOf(text: &str) -> Option<i64> {
+    Double::parseDouble(text).ok().map(Double::doubleToRawLongBits)
+}
+
+#[test]
+fn ParsesTheNumbersInHexadecimalOfJava() {
+    let texts = [
+        ("0x1p3", 0x4020000000000000),
+        ("0x.8p1", 0x3ff0000000000000),
+        ("0x1.p0", 0x3ff0000000000000),
+        ("0X1P-2f", 0x3fd0000000000000),
+        ("-0x0p0", i64::MIN),
+        // Rounded once to the nearest one, or to the even one
+        ("0x1.00000000000008p0", 0x3ff0000000000000),
+        ("0x1.00000000000018p0", 0x3ff0000000000002),
+        ("0x1.000000000000081p0", 0x3ff0000000000001),
+        ("0x123456789abcdef01p0", 0x43f23456789abcdf),
+        ("0x123456789abcdef0123.8p4", 0x44b23456789abcdf),
+        ("0x0.0000000000000000001p0", 0x3b30000000000000),
+        // The limits of the format
+        ("0x1p-1074", 1),
+        ("0x1p-1075", 0),
+        ("0x1.8p-1075", 1),
+        ("0x1p-99999999999", 0),
+        ("0x0.fffffffffffff8p-1022", 0x0010000000000000),
+        ("0x1.fffffffffffff7p1023", 0x7fefffffffffffff),
+        ("0x1.fffffffffffff8p1023", 0x7ff0000000000000),
+        ("0x1p99999999999", 0x7ff0000000000000),
+    ];
+    for (text, bits) in texts {
+        assert_eq!(Some(bits), bitsOf(text), "{text}");
+    }
+    for text in ["0x", "0x1", "0x1.8", "0x1p", "0xp1", "0x1.1.1p0", "0xgp0"] {
+        assert_eq!(None, bitsOf(text), "{text}");
+    }
+}
+
+/// Only with the letters of Java, and without a suffix.
+#[test]
+fn ParsesTheNamesOfTheInfinityAndNaN() {
+    assert_eq!(Some(0x7ff0000000000000), bitsOf("+Infinity"));
+    assert_eq!(Some(0xfff0000000000000u64 as i64), bitsOf(" -Infinity"));
+    assert_eq!(Some(0x7ff8000000000000), bitsOf("NaN"));
+    assert_eq!(Some(0x7ff8000000000000), bitsOf("-NaN"));
+    for text in ["inf", "INF", "infinity", "nan", "NaNf", "Infinityd"] {
+        assert_eq!(None, bitsOf(text), "{text}");
+    }
+}
+
+#[test]
+fn ParsesTheDecimalTextsAtTheLimits() {
+    assert_eq!(f64::INFINITY, Double::parseDouble("1e400").unwrap());
+    assert_eq!(f64::INFINITY, Double::parseDouble("1e999999999999").unwrap());
+    assert_eq!(0.0, Double::parseDouble("1e-999999999999").unwrap());
+    assert_eq!(0.5, Double::parseDouble(".5").unwrap());
+    assert_eq!(1.0, Double::parseDouble("\u{1} 1\u{b}").unwrap());
+    for text in [".", "1e", "1e+", "- 1", "+-1", "1 d", "1__0", "+"] {
+        assert_eq!(None, bitsOf(text), "{text}");
+    }
+}
+
+#[test]
+fn TellsWhatTextIsNotANumber() {
+    let problemOf = |text| Double::parseDouble(text).unwrap_err().getMessage().clone();
+    assert_eq!("empty String", problemOf("  "));
+    assert_eq!("For input string: \"1.5 2\"", problemOf(" 1.5 2 "));
+}
+
+#[test]
+fn TellsNaNAndTheFiniteNumbers() {
+    assert!(Double::isNaN(f64::NAN));
+    assert!(!Double::isNaN(f64::INFINITY));
+    assert!(Double::isFinite(Double::MAX_VALUE));
+    assert!(!Double::isFinite(f64::NEG_INFINITY));
 }

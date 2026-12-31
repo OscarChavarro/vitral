@@ -10,6 +10,16 @@
 
 namespace java {
 
+static StreamCorruptedException
+invalidHandle(int handle) {
+    return StreamCorruptedException(String::format("invalid handle value: %08X", static_cast<unsigned int>(handle)));
+}
+
+static StreamCorruptedException
+invalidTypeCode(int code) {
+    return StreamCorruptedException(String::format("invalid type code: %02X", static_cast<unsigned int>(code)));
+}
+
 ObjectInputStream::ObjectInputStream(InputStream *inputRef) : blockInput(inputRef), dataInput(&blockInput), handles() {
     const unsigned int magic = static_cast<unsigned int>(dataInput.readUnsignedShort());
     const unsigned int version = static_cast<unsigned int>(dataInput.readUnsignedShort());
@@ -76,7 +86,7 @@ ObjectInputStream::readContent(bool oldMode) {
         blockInput.read();
         const int handle = dataInput.readInt();
         if ( handle < baseWireHandle || handle - baseWireHandle >= handles.size() ) {
-            throw StreamCorruptedException(String::format("invalid handle value: %08X", static_cast<unsigned int>(handle)));
+            throw invalidHandle(handle);
         }
         return new String(handles.get(handle - baseWireHandle));
       }
@@ -110,13 +120,15 @@ ObjectInputStream::readContent(bool oldMode) {
         failWithClass();
         return nullptr;
       default:
-        throw StreamCorruptedException(String::format("invalid type code: %02X", static_cast<unsigned int>(code)));
+        throw invalidTypeCode(code);
     }
 }
 
 /**
-@throws ClassNotFoundException with the name of the class of the object, when it
-is in the stream
+@throws ClassNotFoundException with the name of the class of the object, or the
+one of its first interface when it is a proxy
+@throws StreamCorruptedException when the class is not after the object, as
+there are no classes read before
 */
 void
 ObjectInputStream::failWithClass() {
@@ -124,7 +136,17 @@ ObjectInputStream::failWithClass() {
     if ( code != TC_CLASSDESC && code != TC_PROXYCLASSDESC ) {
         code = dataInput.readUnsignedByte();
     }
-    throw ClassNotFoundException(code == TC_CLASSDESC ? dataInput.readUTF() : String());
+    if ( code == TC_REFERENCE ) {
+        throw invalidHandle(dataInput.readInt());
+    }
+    if ( code != TC_CLASSDESC && code != TC_PROXYCLASSDESC ) {
+        throw invalidTypeCode(code);
+    }
+    if ( code == TC_PROXYCLASSDESC ) {
+        // The number of interfaces
+        dataInput.readInt();
+    }
+    throw ClassNotFoundException(dataInput.readUTF());
 }
 
 String *

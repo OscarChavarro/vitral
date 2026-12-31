@@ -42,8 +42,8 @@ ImagePersistenceRgbe::rgbToRgbe(unsigned char *rgbeRef, double r, double g, doub
         return;
     }
 
-    // d = mantissa * 2^e, with mantissa in [0.5, 1); compared before adding
-    // one, as the exponent of an infinite d is the largest int
+    // d = mantissa * 2^e, with mantissa in [0.5, 1); an infinite d has
+    // the exponent 1024
     int e = java::Math::getExponent(d);
     if ( e >= 255 - EXPONENT_EXCESS ) {
         // Too large for the exponent byte: the brightest representable value

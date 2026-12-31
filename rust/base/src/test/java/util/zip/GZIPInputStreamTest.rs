@@ -100,3 +100,17 @@ fn given_aSize_when_readingAndSkipping_then_theSameBytes() {
         .unwrap();
     assert!(problem.isInstanceOf::<IllegalArgumentException>());
 }
+
+/// More bytes than the ones of a header and a trailer follow the only member.
+#[test]
+fn given_manyBytesThatAreNotAMember_when_reading_then_theyAreIgnored() {
+    let mut bytes = HELLO.to_vec();
+    bytes.extend([0; 30]);
+    let mut input = GZIPInputStream::new(MemoryInputStream::new(&bytes)).unwrap();
+    input.mark(100);
+    let mut text = [0; 40];
+    assert_eq!(23, input.read_bytes(&mut text, 0, 40).unwrap());
+    assert_eq!(b"hello world hello world", &text[..23]);
+    assert_eq!(-1, input.read().unwrap());
+    assert_eq!(0, input.available().unwrap());
+}

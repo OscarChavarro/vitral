@@ -22,6 +22,11 @@ Collections<T>::reverse(ArrayList<T> &list) {
     }
 }
 
+template <class T> void
+Collections<T>::sort(ArrayList<T> &list, const Comparator<T> &comparator) {
+    list.sort(comparator);
+}
+
 /**
 C++ port note: new gives NULL, without exceptions (Turbo C++ 3.0), when
 there is no memory: the list is then shorter than `n` (the callers that

@@ -3,6 +3,7 @@
 #include "java/io/IOException.h"
 #include "java/io/OutputStream.h"
 #include "java/io/PrintStream.h"
+#include "java/lang/NullPointerException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/Formatter.h"
 #include "java/util/FormatterClosedException.h"
@@ -67,10 +68,24 @@ class StreamAppendable : public Appendable, public Closeable, public Flushable {
         streamRef->flush();
     }
 
+    /// The exception is the one of the text, or else the one of closing the stream, or else the
+    /// one of its `flush`, as in Java.
     void
     close() override {
         try {
-            flush();
+            writeBuffer();
+        }
+        catch ( const IOException & ) {
+            try {
+                streamRef->close();
+            }
+            catch ( const IOException & ) {
+                // The one of the text is kept
+            }
+            throw;
+        }
+        try {
+            streamRef->flush();
         }
         catch ( const IOException & ) {
             streamRef->close();
@@ -134,7 +149,7 @@ Formatter &
 Formatter::format(const char *formatTextRef, ...) {
     checkOpen();
     if ( formatTextRef == nullptr ) {
-        return *this;
+        throw NullPointerException();
     }
 
     va_list arguments;

@@ -9,8 +9,8 @@ namespace java {
 
 /**
 C++ port of `java.io.PrintStream`. As in Java, it never throws
-`IOException`: a failed write, flush or close of the wrapped stream is
-recorded, and `checkError` reports it.
+`IOException`: a failed write, flush or close of the wrapped stream, or the
+use of a closed one, is recorded, and `checkError` reports it.
 */
 class PrintStream : public OutputStream, public Appendable {
   private:
@@ -34,7 +34,7 @@ class PrintStream : public OutputStream, public Appendable {
 
     /**
     @param autoFlush as Java: when true, the stream is flushed after each
-    `println` and each `printf`
+    `println`, each `printf` and each text with a new line
     */
     /// BORROW: `streamRef`: stream of the caller; must outlive this one; `close` closes it but
     /// never deletes it.

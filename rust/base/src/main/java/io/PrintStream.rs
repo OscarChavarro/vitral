@@ -5,7 +5,8 @@ use crate::java::lang::{_Appended, Appendable, AutoCloseable, Exception, IndexOu
 use crate::java::util::{_CFormatter, _FormatArgument};
 
 /// Port of `java.io.PrintStream`. As in Java, it never gives an `IOException`: a failed
-/// write, flush or close of the wrapped stream is recorded, and `checkError` reports it.
+/// write, flush or close of the wrapped stream, or the use of a closed one, is recorded,
+/// and `checkError` reports it.
 ///
 /// Rust port note: the methods take `&self`, and each one writes its text without other
 /// threads in the middle, so `&stream` is also an `OutputStream` and an `Appendable`.
@@ -43,7 +44,7 @@ impl<O: OutputStream> PrintStream<O> {
     }
 
     /// `autoFlush`: as Java, when true, the stream is flushed after each `println`,
-    /// `printf`, array of bytes and new line character.
+    /// `printf`, array of bytes and text with a new line.
     pub fn new_boolean(stream: O, autoFlush: bool) -> PrintStream<O> {
         PrintStream {
             content: Mutex::new(Content {
@@ -58,14 +59,11 @@ impl<O: OutputStream> PrintStream<O> {
         self.content.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Does an action with the stream, unless it is closed, and remembers its error.
+    /// Does an action with the stream, and remembers its error, or that it is closed.
     fn withStream(&self, action: impl FnOnce(&mut O) -> Result<(), IOException>) {
         let mut content = self.lock();
-        if let Some(stream) = &mut content.stream
-            && action(stream).is_err()
-        {
-            content.trouble = true;
-        }
+        let isDone = content.stream.as_mut().is_some_and(|stream| action(stream).is_ok());
+        content.trouble |= !isDone;
     }
 
     /// As `withStream`, and then flushes the stream if it has to.
@@ -118,7 +116,11 @@ impl<O: OutputStream> PrintStream<O> {
 
     pub fn print(&self, value: impl _Appended) {
         let text = textOf(value);
-        self.withStream(|stream| writeText(stream, &text));
+        if text.contains(&b'\n') {
+            self.withFlush(|stream| writeText(stream, &text));
+        } else {
+            self.withStream(|stream| writeText(stream, &text));
+        }
     }
 
     /// Prints a value and ends the line. Both are given in one write, so that a file
@@ -149,8 +151,12 @@ impl<O: OutputStream> PrintStream<O> {
     /// As Java: flushes the stream when it is open and tells whether any operation on
     /// it failed.
     pub fn checkError(&self) -> bool {
-        self.flush();
-        self.lock().trouble
+        let mut content = self.lock();
+        if let Some(stream) = &mut content.stream {
+            let isFlushed = stream.flush().is_ok();
+            content.trouble |= !isFlushed;
+        }
+        content.trouble
     }
 }
 

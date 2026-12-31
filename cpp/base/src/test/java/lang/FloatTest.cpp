@@ -50,3 +50,31 @@ TEST(FloatTest, WritesTheTextsOfTheJdk17)
     EXPECT_STREQ("7.0098632E25", java::Float::toString(7.0098632e25f).c_str());
     EXPECT_STREQ("0.35", java::Float::toString(0.35f).c_str());
 }
+
+/// A number between two `float` is rounded once: not first to a `double`
+TEST(FloatTest, ParsesWithOneRounding)
+{
+    EXPECT_EQ(1.5f, java::Float::parseFloat(" 1.5f "));
+    EXPECT_EQ(1065353217, java::Float::floatToIntBits(java::Float::parseFloat("1.00000017881393432617187499")));
+    EXPECT_EQ(1065353217, java::Float::floatToIntBits(
+        java::Float::parseFloat("1.00000017881393421514957253748434595763683319091796875001")));
+    EXPECT_EQ(1065353216, java::Float::floatToIntBits(java::Float::parseFloat("0x1.000001p0")));
+    EXPECT_EQ(2139095040, java::Float::floatToIntBits(java::Float::parseFloat("1e40")));
+    EXPECT_EQ(2139095039, java::Float::floatToIntBits(java::Float::parseFloat("3.4028235e38")));
+    EXPECT_EQ(2143289344, java::Float::floatToIntBits(java::Float::parseFloat("NaN")));
+    EXPECT_EQ(0.0f, java::Float::parseFloat("1e-46"));
+}
+
+TEST(FloatTest, TellsTheFiniteOnes)
+{
+    EXPECT_TRUE(java::Float::isFinite(java::Float::MAX_VALUE));
+    EXPECT_FALSE(java::Float::isFinite(HUGE_VALF));
+    EXPECT_FALSE(java::Float::isFinite(std::nanf("")));
+}
+
+/// The remainder of their digits gets shorter while they are written
+TEST(FloatTest, WritesTheTextsOfNumbersWithAShorterRemainder)
+{
+    EXPECT_STREQ("0.099800505", java::Float::toString(java::Float::intBitsToFloat(0x3dcc6435)).c_str());
+    EXPECT_STREQ("0.099802844", java::Float::toString(java::Float::intBitsToFloat(0x3dcc656f)).c_str());
+}

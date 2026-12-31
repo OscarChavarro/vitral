@@ -22,3 +22,13 @@ fn given_places_when_hashCodeAndEquals_then_asInJava() {
     assert!(!known.equals(&unknown));
     assert!(unknown.getFileName().is_none());
 }
+
+#[test]
+fn given_aPlace_when_itsPartsAreAsked_then_theyAreTheGivenOnes() {
+    let place = StackTraceElement::new("a.B", "m", Some("F.java"), 7);
+
+    assert_eq!("a.B", *place.getClassName());
+    assert_eq!("m", *place.getMethodName());
+    assert_eq!("F.java", *place.getFileName().unwrap());
+    assert_eq!(7, place.getLineNumber());
+}

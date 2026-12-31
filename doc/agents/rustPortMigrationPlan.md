@@ -178,22 +178,70 @@ needs exact transcendental functions, port `StrictMath` (fdlibm).
 | libpng, libjpeg, zlib, OpenEXR | Vitral's own codecs (above) |
 | FreeType | a TrueType reader of Vitral (`cmap`, `loca`, `glyf`), or `ttf-parser` if it has no `unsafe`. The outlines are a parity target, the pixels of labels are not |
 | ALSA, Core Audio, OSS, mpg123, vorbis, avcodec | none in the core: the models `media/sound`, `media/music` and `media/video` are ported with `SilentPcmSoundOutput`. A device or a decoder needs a crate of the platform list |
-| OpenGL, Vulkan, GLUT, Xt, Xaw, Motif, GTK, Xlib | the safe GPU and window crates |
+| OpenGL, Vulkan, GLUT, Xt, Xaw, Motif, GTK, Xlib | none in the core. The adapters are chosen before phase 9 (below) |
 | sockets, processes, directories | `std::net`, `std::process`, `std::fs`; not `libc` or `nix` |
 | SpharmonicKit, LZW | port them (`pkgs/SpharmonicKit27`, `pkgs/LempelZivWelch`) |
 
 `NativeLibraryLoader` and `NativeImageReaderWrapper` follow the path of Java
 when the library is not loaded.
 
-**GPU stack** (decision of the user, before phase 9):
+### GPU, windows and interfaces: not chosen yet
 
-- `wgpu` with `winit`: the most audited one; Vulkan, Metal, DirectX, OpenGL and
-  WebAssembly. The shaders need a WGSL version and the renderers another
-  structure. Recommended, because the goal is safety.
-- `glium` with `winit`: uses the GLSL shaders of `etc/` and keeps the structure
-  of `cpp/opengl4`, with fewer maintainers, and OpenGL is deprecated in macOS.
+The port starts pure, with the fewest dependencies: phases 2 to 8 develop only the
+base, without external crates. Meanwhile the state of the APIs is followed, and
+before phase 9 the user decides what to adopt, and in which order. The platforms can
+advance separately: for example, Metal in macOS before Vulkan in Linux.
 
-Only `gpu/`, `window/`, `viewer/` and the interactive programs depend on them.
+Only `gpu/`, `window/`, `viewer/` and the interactive programs will depend on what is
+chosen. The models of `gui` (phase 7) do not.
+
+| Candidate | For | State |
+|---|---|---|
+| [`gpui`](https://github.com/zed-industries/gpui) (Apache-2.0) | Windows, input, layout, text, menus and dialogs of the interactive programs | Preferred for the interfaces, possibly not from the start. Details below |
+| `wgpu`, with `winit` or `gpui` | GPU in all the platforms | Safe interface; the shaders need a WGSL version |
+| Metal, through `objc2-metal` | GPU in macOS | To be studied: how much `unsafe` its use needs |
+| Vulkan, through `vulkano` or `ash` | GPU in Linux | `ash` 0.38, under both, has no Vulkan 1.4, and its direct use needs `unsafe` |
+
+What to follow: Vulkan 1.4 in `ash` and `wgpu`, ray tracing in `wgpu` without
+`unsafe`, and textures of the program inside a window of `gpui`.
+
+The facts below are of `gpui` 0.3.0, with `wgpu` 31.0.1. Check them again before
+choosing: both change often.
+
+| Platform | What `gpui` draws with |
+|---|---|
+| Linux (Wayland and X11) | `wgpu`, over Vulkan or OpenGL ES |
+| macOS | Metal, without `wgpu` |
+| Windows | Direct3D 11, without `wgpu` |
+
+**Vulkan 1.4 is not available through `gpui`:**
+
+- `wgpu` asks the driver for Vulkan 1.3 at most, and `ash` 0.38, the bindings under
+  it, has no Vulkan 1.4. A device with 1.4 works, used as one with 1.3.
+- `cpp/vulkan14` requires 1.4, but of that version it only calls
+  `vkCmdPushDescriptorSet`, which `wgpu` replaces with its bind groups. The rest is
+  dynamic rendering (1.3), compute, ray queries and ray tracing pipelines
+  (extensions). `wgpu` has compute, and both forms of ray tracing as experimental
+  features, which are enabled with an `unsafe` call.
+- The shaders of `etc/vulkanShaders` are GLSL. They need a WGSL version: `wgpu` takes
+  SPIR-V without translation only through an `unsafe` function.
+
+**An image made on the GPU inside a window of `gpui`:**
+
+- 0.3.0 has no public way to draw a texture of the program in Linux: its `wgpu`
+  renderer ignores the element `surface`, which exists only for macOS and iOS.
+- What works in all the platforms is to read the image back to memory and give it to
+  `gpui` as a `RenderImage`. It is enough for a render that takes longer than the
+  copy, and slow for a viewport that moves.
+- The [pull request 1322](https://github.com/zed-industries/gpui/pull/1322), not
+  merged, gives the program the `wgpu` device of the window and draws its textures
+  without a copy, only in Linux. With it, the renderers of Vitral would share that
+  device.
+
+**`gpui` does not meet the rules of dependencies.** Its tree has about 700 crates in its
+`Cargo.lock` for all the platforms, with internal `unsafe`, and in Linux it links C
+libraries: `xkbcommon`, FreeType and Fontconfig. Adopting it needs an
+exception, approved by the user, only for the folders above.
 
 ## Future work: phases
 
@@ -219,7 +267,7 @@ with the output of Java.
 | 6. Input and output | `31` to `37` | Files, network, images, MCP, audio, MGF, VRML and the other geometry formats. Fixtures from `etc/` |
 | 7. GUI model | `61` to `66` | Interaction, widgets, dialogs, framebuffer GUI, gizmos, viewports, tangible interfaces |
 | 8. CPU rendering | `71`, `72_render_global_illumination`, `72_render_tektronix4014` | Shaders, raytracer, raymarcher, hidden lines and surfaces, rasterizer, Galerkin. Then the offline programs, with the images and the console output of Java. No crate with `unsafe` up to here |
-| 9. GPU, windows and viewers | `72_render_opengl`, `73` | Renderers, recovery of lost devices, asset viewers, GPU examples and scene editor |
+| 9. GPU, windows and viewers | `72_render_opengl`, `73` | Renderers, recovery of lost devices, asset viewers, GPU examples and scene editor, with what is chosen |
 | 10. Optional | - | WebAssembly, whose glue has `unsafe` and overlaps the TypeScript port. The kernel `cpp/x86_64_smp_kernel` needs FFI: only with an exception of the user |
 
 Platforms: Linux x86_64 and macOS arm64; Linux i386 is optional. There is no Rust
@@ -228,7 +276,13 @@ add `rust` to its `ports` in `etc/portMachines/secrets.json`.
 
 ## Decisions that remain
 
-1. **GPU stack**, before phase 9.
+Before phase 9:
+
+1. **What to adopt first** for the GPU, the windows and the interfaces, and in which
+   platform.
+2. **Exceptions to the safety rules** that it needs: dependencies with `unsafe` or
+   with C libraries (`gpui`), and a small crate with `unsafe` if ray tracing by
+   hardware or Vulkan 1.4 need it.
 
 ## Risks
 

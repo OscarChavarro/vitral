@@ -1,4 +1,4 @@
-use vitral_base::java::lang::{StringBuilder, System};
+use vitral_base::java::lang::{Boolean, StringBuilder, System};
 use vitral_base::java::util::ArrayList;
 use vitral_base::java::util::concurrent::ConcurrentLinkedQueue;
 
@@ -61,4 +61,14 @@ fn StringBuilderAppendsAPartOfTheCharacters() {
     sb._append_int_int("abcdef", 2, 2);
 
     assert_eq!("cd", sb.toString());
+}
+
+#[test]
+fn BooleanGetBooleanReadsAProperty() {
+    System::setProperty("vitral.test.flag", "TRUE");
+    System::setProperty("vitral.test.noFlag", "yes");
+
+    assert!(Boolean::getBoolean("vitral.test.flag"));
+    assert!(!Boolean::getBoolean("vitral.test.noFlag"));
+    assert!(!Boolean::getBoolean("vitral.test.missingFlag"));
 }

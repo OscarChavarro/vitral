@@ -1,3 +1,4 @@
+#include "java/lang/IllegalStateException.h"
 #include "java/util/Arrays.h"
 
 #include <gtest/gtest.h>
@@ -6,6 +7,8 @@
 
 #include "java/lang/ArrayIndexOutOfBoundsException.h"
 #include "java/lang/Double.h"
+
+static const float NOT_A_NUMBER = static_cast<float>(java::Double::NaN);
 
 namespace {
 /** Compared only by its key. */
@@ -117,4 +120,65 @@ TEST(ArraysTest, SortOfALongArray)
         ASSERT_TRUE(objects[i - 1].key != objects[i].key || objects[i - 1].place < objects[i].place);
         ASSERT_LT(numbers[i - 1], numbers[i]);
     }
+}
+
+TEST(ArraysTest, given_floats_when_sorting_then_theOrderOfFloatCompareTo)
+{
+    // Arrange
+    float numbers[] = {0.0f, NOT_A_NUMBER, -1.0f, -0.0f, 3.0f};
+
+    // Action
+    java::Arrays::sort(numbers, 0, 5);
+
+    // Assert
+    EXPECT_EQ(-1.0f, numbers[0]);
+    EXPECT_TRUE(std::signbit(numbers[1]));
+    EXPECT_FALSE(std::signbit(numbers[2]));
+    EXPECT_EQ(3.0f, numbers[3]);
+    EXPECT_NE(numbers[4], numbers[4]);
+}
+
+/// The two halves are already in order, one after the other: they are not merged
+TEST(ArraysTest, given_anArrayInOrder_when_sorting_then_itDoesNotChange)
+{
+    int numbers[100];
+    for ( int i = 0; i < 100; i++ ) {
+        numbers[i] = i;
+    }
+    java::Arrays::sort(numbers, 0, 100);
+    for ( int i = 0; i < 100; i++ ) {
+        EXPECT_EQ(i, numbers[i]);
+    }
+}
+
+namespace {
+
+/// Its order throws when both numbers are negative
+class FragileNumber {
+  private:
+    int number;
+
+  public:
+    FragileNumber(): number(0) {}
+    explicit FragileNumber(int inNumber): number(inNumber) {}
+
+    int
+    compareTo(const FragileNumber &other) const
+    {
+        if ( number < 0 && other.number < 0 ) {
+            throw java::IllegalStateException("not comparable");
+        }
+        return number - other.number;
+    }
+};
+
+}
+
+TEST(ArraysTest, given_anOrderThatThrows_when_sorting_then_theCallerGetsTheException)
+{
+    FragileNumber numbers[100];
+    for ( int i = 0; i < 100; i++ ) {
+        numbers[i] = FragileNumber(i >= 98 ? -i : i);
+    }
+    EXPECT_THROW(java::Arrays::sort(numbers, 0, 100), java::IllegalStateException);
 }

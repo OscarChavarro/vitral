@@ -6,4 +6,4 @@ mod PrintStreamTest;
 mod PrintWriterTest;
 mod RandomAccessFileTest;
 mod StreamTokenizerTest;
-mod TemporaryFile;
+pub mod TemporaryFile;

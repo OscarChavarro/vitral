@@ -40,17 +40,11 @@ StringTokenizer::dispose() {
 
 bool
 StringTokenizer::isDelimiter(char ch) const {
-    if ( delimiters == nullptr ) {
-        return false;
-    }
     return std::strchr(delimiters, ch) != nullptr;
 }
 
 int
 StringTokenizer::findTokenStart(int from) const {
-    if ( text == nullptr ) {
-        return -1;
-    }
     int index = from < 0 ? 0 : from;
     while ( text[index] != '\0' && isDelimiter(text[index]) ) {
         index++;
@@ -63,9 +57,6 @@ StringTokenizer::findTokenStart(int from) const {
 
 int
 StringTokenizer::findTokenEnd(int from) const {
-    if ( text == nullptr ) {
-        return -1;
-    }
     int index = from < 0 ? 0 : from;
     while ( text[index] != '\0' && !isDelimiter(text[index]) ) {
         index++;

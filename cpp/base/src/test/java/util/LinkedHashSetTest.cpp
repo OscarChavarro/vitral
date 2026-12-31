@@ -119,3 +119,25 @@ TEST(LinkedHashSetTest, IteratorFailsWhenTheSetChanges)
     set.remove(1);
     EXPECT_THROW(iterator.next(), java::ConcurrentModificationException);
 }
+
+TEST(LinkedHashSetTest, given_aSet_when_assigningACopyOrItself_then_itsElements)
+{
+    // Arrange
+    java::LinkedHashSet<int> set;
+    set.add(2);
+    set.add(1);
+    const java::LinkedHashSet<int> &same = set;
+    java::LinkedHashSet<int> other;
+    other.add(9);
+
+    // Action
+    set = same;
+    other = set;
+    set.add(3);
+
+    // Assert
+    ASSERT_EQ(2, other.size());
+    EXPECT_EQ(2, other.toArray().get(0));
+    EXPECT_EQ(1, other.toArray().get(1));
+    EXPECT_FALSE(other.contains(9));
+}

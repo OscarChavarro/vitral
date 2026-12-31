@@ -1,7 +1,9 @@
 #ifndef __VITRAL_JAVA_LANG_MATH__
 #define __VITRAL_JAVA_LANG_MATH__
 
+#include <climits>
 #include <cmath>
+#include <cstring>
 #include <stdlib.h>
 namespace java {
 class Math {
@@ -48,6 +50,12 @@ class Math {
     static float sqrt(float a);
     static double sqrt(double a);
     static double nextAfter(double start, double direction);
+    /**
+    Size of an ulp of the argument: the distance from its magnitude to the
+    next larger one. NaN for NaN and infinity for the infinities.
+    */
+    static double ulp(double d);
+    static float ulp(float f);
     static int getExponent(double a);
     static int getExponent(float a);
     static double toRadians(double angdeg);
@@ -86,7 +94,20 @@ Math::floor(double a) {
 
 inline long
 Math::round(double a) {
-    return std::lround(a);
+    // As java.lang.Math.round: the closest integer, the greater one for
+    // halfway cases; 0 for NaN, and the closest limit when out of range
+    if ( a != a ) {
+        return 0;
+    }
+    if ( a <= static_cast<double>(LONG_MIN) ) {
+        return LONG_MIN;
+    }
+    if ( a >= -static_cast<double>(LONG_MIN) ) {
+        return LONG_MAX;
+    }
+    const double low = std::floor(a);
+    const long result = static_cast<long>(low);
+    return a - low >= 0.5 && result < LONG_MAX ? result + 1 : result;
 }
 
 inline float
@@ -176,11 +197,19 @@ Math::exp(double a) {
 
 inline float
 Math::pow(float a, float e) {
+    // As java.lang.Math.pow: NaN where the C library gives 1
+    if ( e != e || (std::isinf(e) && (a == 1.0f || a == -1.0f)) ) {
+        return static_cast<float>(__builtin_nan(""));
+    }
     return std::pow(a, e);
 }
 
 inline double
 Math::pow(double a, double e) {
+    // As java.lang.Math.pow: NaN where the C library gives 1
+    if ( e != e || (std::isinf(e) && (a == 1.0 || a == -1.0)) ) {
+        return static_cast<double>(__builtin_nan(""));
+    }
     return std::pow(a, e);
 }
 
@@ -218,22 +247,50 @@ Math::max(int a, int b) {
 
 inline float
 Math::min(float a, float b) {
-    return a < b ? a : b;
+    // As java.lang.Math.min: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0f && b == 0.0f ) {
+        return std::signbit(a) ? a : b;
+    }
+    return a <= b ? a : b;
 }
 
 inline float
 Math::max(float a, float b) {
-    return a > b ? a : b;
+    // As java.lang.Math.max: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0f && b == 0.0f ) {
+        return std::signbit(a) ? b : a;
+    }
+    return a >= b ? a : b;
 }
 
 inline double
 Math::min(double a, double b) {
-    return a < b ? a : b;
+    // As java.lang.Math.min: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0 && b == 0.0 ) {
+        return std::signbit(a) ? a : b;
+    }
+    return a <= b ? a : b;
 }
 
 inline double
 Math::max(double a, double b) {
-    return a > b ? a : b;
+    // As java.lang.Math.max: NaN if any argument is NaN, and -0.0 < 0.0
+    if ( a != a ) {
+        return a;
+    }
+    if ( a == 0.0 && b == 0.0 ) {
+        return std::signbit(a) ? b : a;
+    }
+    return a >= b ? a : b;
 }
 
 inline long
@@ -261,14 +318,45 @@ Math::nextAfter(double start, double direction) {
     return std::nextafter(start, direction);
 }
 
+inline double
+Math::ulp(double d) {
+    double magnitude = std::fabs(d);
+    if ( !std::isfinite(magnitude) ) {
+        return magnitude;
+    }
+    double next = std::nextafter(magnitude, HUGE_VAL);
+    // The next one of the largest number is infinity; the previous one is at
+    // the same distance
+    return std::isfinite(next) ? next - magnitude :
+        magnitude - std::nextafter(magnitude, 0.0);
+}
+
+inline float
+Math::ulp(float f) {
+    float magnitude = std::fabs(f);
+    if ( !std::isfinite(magnitude) ) {
+        return magnitude;
+    }
+    float next = std::nextafter(magnitude, HUGE_VALF);
+    return std::isfinite(next) ? next - magnitude :
+        magnitude - std::nextafter(magnitude, 0.0f);
+}
+
 inline int
 Math::getExponent(double a) {
-    return std::ilogb(a);
+    // As java.lang.Math.getExponent: the unbiased exponent field, that is
+    // -1023 for zero and subnormal numbers, and 1024 for infinity and NaN
+    unsigned long long bits;
+    std::memcpy(&bits, &a, sizeof(bits));
+    return static_cast<int>((bits >> 52) & 0x7ffULL) - 1023;
 }
 
 inline int
 Math::getExponent(float a) {
-    return std::ilogb(a);
+    // -127 for zero and subnormal numbers, and 128 for infinity and NaN
+    unsigned int bits;
+    std::memcpy(&bits, &a, sizeof(bits));
+    return static_cast<int>((bits >> 23) & 0xffU) - 127;
 }
 
 inline double

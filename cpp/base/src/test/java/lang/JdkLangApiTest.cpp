@@ -19,6 +19,11 @@
 #include "java/io/Serial.h"
 #include "java/io/Serializable.h"
 #include "java/util/TreeSet.txx"
+#include "java/lang/Class.h"
+#include "java/lang/Object.h"
+#include "java/lang/Runnable.h"
+#include "java/util/concurrent/atomic/AtomicLong.h"
+#include "java/util/concurrent/locks/ReentrantLock.h"
 
 // The expected values are the ones that JDK 17 gives
 
@@ -241,4 +246,102 @@ TEST(AnnotationsTest, given_theirValues_when_getting_then_theyAreTheSame)
     (void)java::Override();
     (void)java::FunctionalInterface();
     (void)java::Serial();
+}
+
+TEST(StringBufferTest, given_numbers_when_appending_then_theirTexts)
+{
+    java::StringBuffer buffer;
+    buffer.append(5L).append(-7LL).append('x');
+    EXPECT_STREQ("5-7x", buffer.toString().c_str());
+    EXPECT_EQ('-', buffer.charAt(1));
+}
+
+TEST(StackTraceElementTest, given_aPlace_when_gettingItsParts_then_theOnesGiven)
+{
+    const java::StackTraceElement place("a.B", "m", "F.java", 7);
+    EXPECT_STREQ("a.B", place.getClassName().c_str());
+    EXPECT_STREQ("m", place.getMethodName().c_str());
+    EXPECT_STREQ("F.java", place.getFileName());
+    EXPECT_EQ(7, place.getLineNumber());
+    EXPECT_FALSE(place.isNativeMethod());
+}
+
+TEST(ClassTest, given_aHierarchy_when_askingForTheSuperclass_then_theOneAbove)
+{
+    const java::Class number("java.lang.Number");
+    const java::Class integer("java.lang.Integer", &number);
+    EXPECT_EQ(&number, integer.getSuperclass());
+    EXPECT_EQ(nullptr, number.getSuperclass());
+    EXPECT_TRUE(number.isAssignableFrom(&integer));
+    EXPECT_FALSE(integer.isAssignableFrom(&number));
+}
+
+/// The value of a thread is between the ones of other two
+TEST(ThreadLocalTest, given_aThreadThatIsAlive_when_anotherOneRemovesItsValue_then_itKeepsItsOwn)
+{
+    // Arrange
+    java::ThreadLocal<int> variable(java::Supplier<int>([]() { return 5; }));
+    java::ReentrantLock gate;
+    java::AtomicLong ready;
+    java::AtomicLong seen;
+    java::Runnable task = [&]() {
+        variable.set(8);
+        ready.incrementAndGet();
+        gate.lock();
+        gate.unlock();
+        seen.set(variable.get());
+    };
+    java::Thread thread(&task);
+    variable.set(1);
+    gate.lock();
+    thread.start();
+    while ( ready.get() == 0 ) {
+        java::Thread::sleep(1);
+    }
+
+    // Action
+    variable.remove();
+    const int afterRemoval = variable.get();
+    gate.unlock();
+    thread.join();
+
+    // Assert
+    EXPECT_EQ(5, afterRemoval);
+    EXPECT_EQ(8, seen.get());
+    EXPECT_EQ(5, variable.get());
+}
+
+TEST(RunnableTest, given_aLambda_when_copying_then_eachCopyCallsIt)
+{
+    // Arrange
+    int calls = 0;
+    java::Runnable task = [&calls]() { calls++; };
+    java::Runnable copy(task);
+    java::Runnable other(nullptr);
+
+    // Action
+    other.run();
+    const int callsOfNothing = calls;
+    other = copy;
+    task = nullptr;
+    copy.run();
+    other.run();
+    task.run();
+
+    // Assert
+    EXPECT_EQ(0, callsOfNothing);
+    EXPECT_EQ(2, calls);
+}
+
+/// The method that the classes with resources replace
+TEST(ObjectTest, given_aClassWithoutResources_when_disposing_then_itsStateIsTheSame)
+{
+    class Point : public java::Object {
+      public:
+        int x = 3;
+    };
+    Point point;
+    java::Object *object = &point;
+    object->dispose();
+    EXPECT_EQ(3, point.x);
 }

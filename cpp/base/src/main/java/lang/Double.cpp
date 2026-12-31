@@ -12,43 +12,9 @@
 
 namespace java {
 
-namespace {
-bool isSpace(char c)
-{
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
-}
-}
-
 double Double::parseDouble(const java::String& text)
 {
-    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
-    const char* startRef = text.c_str();
-    while ( isSpace(*startRef) ) {
-        startRef++;
-    }
-    if ( *startRef == '\0' ) {
-        throw NumberFormatException(
-            text.isEmpty() ? java::String("empty String") : text);
-    }
-    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
-    char* endRef = nullptr;
-    double value = std::strtod(startRef, &endRef);
-    if ( endRef == startRef ) {
-        throw NumberFormatException(
-            java::String("For input string: \"") + text + "\"");
-    }
-    // Java accepts an optional float/double suffix
-    if ( *endRef == 'd' || *endRef == 'D' || *endRef == 'f' || *endRef == 'F' ) {
-        endRef++;
-    }
-    while ( isSpace(*endRef) ) {
-        endRef++;
-    }
-    if ( *endRef != '\0' ) {
-        throw NumberFormatException(
-            java::String("For input string: \"") + text + "\"");
-    }
-    return value;
+    return _FloatingDecimal::parse(text, false);
 }
 
 java::String Double::toString(double value)

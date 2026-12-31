@@ -91,7 +91,7 @@ fn everyMethodWritesToTheStream() {
     assert!(wrongRange.isInstanceOf::<IndexOutOfBoundsException>());
 }
 
-/// As documented by Java: with arrays of bytes, `println` and the new line character.
+/// As Java: with arrays of bytes, `println`, `printf` and the texts with a new line.
 #[test]
 fn automaticFlush() {
     // Arrange
@@ -99,6 +99,8 @@ fn automaticFlush() {
     let output = PrintStream::new_boolean(stream.clone(), true);
 
     // Act / Assert
+    output.print("a");
+    assert_eq!(0, stream.flushes());
     output.write(i32::from(b'a'));
     assert_eq!(0, stream.flushes());
     output.write(i32::from(b'\n'));
@@ -111,8 +113,10 @@ fn automaticFlush() {
     assert_eq!(4, stream.flushes());
     output.printf("", &[]);
     assert_eq!(5, stream.flushes());
-    output.print("text\n");
-    assert_eq!(5, stream.flushes());
+    output.print("a\nb");
+    assert_eq!(6, stream.flushes());
+    output.append(b'\n');
+    assert_eq!(7, stream.flushes());
 }
 
 #[test]
@@ -171,6 +175,38 @@ fn closedStreamDoesNotWrite() {
     assert_eq!("before", stream.text());
 }
 
+/// Closing it twice is not an error.
+#[test]
+fn checkErrorTellsTheUseOfAClosedStream() {
+    type Output = PrintStream<RecordingStream>;
+    let operations: [fn(&Output); 7] = [
+        |output| output.write(i32::from(b'a')),
+        |output| output.write_bytes(b"x", 0, 1),
+        |output| {
+            output.printf("%d", &[&1]);
+        },
+        |output| output.print("a"),
+        |output| output.println("a"),
+        |output| output.println_void(),
+        |output| output.flush(),
+    ];
+
+    for (i, operation) in operations.iter().enumerate() {
+        // Arrange
+        let output = PrintStream::new(RecordingStream::default());
+        output.close();
+        output.close();
+        let errorBefore = output.checkError();
+
+        // Act
+        operation(&output);
+
+        // Assert
+        assert!(!errorBefore);
+        assert!(output.checkError(), "operation {i}");
+    }
+}
+
 #[test]
 fn longFormattedText() {
     // Arrange
@@ -199,7 +235,7 @@ fn valuesOfEachType() {
     output.println(1.0);
     output.println(1e10);
     output.println(0.1);
-    output.println(0.5f32);
+    output.println(0.1f32);
     output.println(true);
     output.println(b'c');
     output.println(String::from("text"));
@@ -207,7 +243,7 @@ fn valuesOfEachType() {
 
     // Assert
     assert_eq!(
-        "-5\n4294967295\n-9223372036854775808\n1.0\n1.0E10\n0.1\n0.5\ntrue\nc\ntext\ncut\n",
+        "-5\n4294967295\n-9223372036854775808\n1.0\n1.0E10\n0.1\n0.1\ntrue\nc\ntext\ncut\n",
         stream.text()
     );
 }
@@ -256,4 +292,26 @@ fn asAStreamAndAnAppendable() {
 
     // Assert
     assert_eq!("one two 3", stream.text());
+}
+
+#[test]
+fn everyInterfaceIsTheOneOfTheClass() {
+    // Arrange
+    let stream = RecordingStream::default();
+    let mut output = PrintStream::new(stream.clone());
+    let text = String::from("abcd");
+
+    // Act
+    OutputStream::write(&mut output, i32::from(b'1')).unwrap();
+    Appendable::append_int_int(&mut output, &text, 1, 3).unwrap();
+    let wrongRange = Appendable::append_int_int(&mut output, &text, 3, 5).err().unwrap();
+    OutputStream::flush(&mut output).unwrap();
+    OutputStream::close(&mut output).unwrap();
+    OutputStream::write(&mut output, i32::from(b'2')).unwrap();
+
+    // Assert
+    assert_eq!("1bc", stream.text());
+    assert_eq!(1, stream.flushes());
+    assert!(stream.record.lock().unwrap().isClosed);
+    assert!(wrongRange.isInstanceOf::<IndexOutOfBoundsException>());
 }

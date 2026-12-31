@@ -266,3 +266,165 @@ fn given_blocksOfAllTheTypes_when_inflatingInPieces_then_theirBytes() {
         assert_eq!(compressed.len() as i64, inflater.getBytesRead().unwrap());
     }
 }
+
+/// Streams written by hand. The error is the same when many bytes follow, which are
+/// decoded in another way.
+#[test]
+fn given_blocksWithWrongCodes_when_inflating_then_theMessageAndTheCountsOfJava() {
+    // Without the format of zlib, the bytes, the message, and the bytes read and written
+    let cases: [(bool, &[u8], &str, i32, i32); 15] = [
+        // The method 9
+        (false, &[121, 24, 0], "unknown compression method", 2, 0),
+        // A window of 64 KB
+        (false, &[136, 28, 0], "invalid window size", 2, 0),
+        // A stored block of 5 bytes whose complement is 0
+        (true, &[1, 5, 0, 0, 0], "invalid stored block lengths", 5, 0),
+        // 287 codes of lengths and literals
+        (true, &[245, 0, 0], "too many length or distance symbols", 3, 0),
+        // 31 codes of distances
+        (true, &[5, 30, 0], "too many length or distance symbols", 3, 0),
+        // Four codes of one bit
+        (true, &[5, 0, 146, 4], "invalid code lengths set", 4, 0),
+        // Only one code of one bit
+        (true, &[5, 0, 2, 0], "invalid code lengths set", 4, 0),
+        // The first length repeats the one before
+        (true, &[5, 0, 2, 36, 0], "invalid bit length repeat", 4, 0),
+        // 276 lengths of 258
+        (true, &[5, 0, 128, 228, 255, 31, 0], "invalid bit length repeat", 6, 0),
+        // All the lengths are 0
+        (
+            true,
+            &[5, 0, 128, 228, 127, 27, 0],
+            "invalid code -- missing end-of-block",
+            6,
+            0,
+        ),
+        // Four literals of one bit
+        (
+            true,
+            &[5, 192, 1, 9, 0, 0, 0, 0, 16, 252, 31, 13, 0],
+            "invalid literal/lengths set",
+            12,
+            0,
+        ),
+        // Three distances of one bit
+        (
+            true,
+            &[5, 194, 1, 9, 0, 0, 0, 0, 16, 255, 87, 3, 0],
+            "invalid distances set",
+            12,
+            0,
+        ),
+        // The literal "a" and the length 286
+        (true, &[75, 28, 3], "invalid literal/length code", 3, 1),
+        // The literal "a" and the distance 30
+        (true, &[75, 4, 62], "invalid distance code", 3, 1),
+        // The literal "a" and the distance 2
+        (true, &[75, 4, 66, 0], "invalid distance too far back", 3, 1),
+    ];
+    for (nowrap, bytes, message, bytesRead, bytesWritten) in cases {
+        for others in [0, 20] {
+            // Arrange
+            let mut input = bytes.to_vec();
+            input.extend(vec![0; others]);
+            let mut inflater = Inflater::new_bool(nowrap);
+            inflater.setInput(&input);
+
+            // Action
+            let problem = inflater.inflate(&mut [0; 1000]).unwrap_err();
+
+            // Assert
+            assert!(problem.isInstanceOf::<DataFormatException>(), "{message}");
+            assert_eq!(message, problem.getMessage().to_string());
+            assert_eq!(bytesRead, inflater.getTotalIn().unwrap(), "{message}");
+            assert_eq!(bytesWritten, inflater.getTotalOut().unwrap(), "{message}");
+            // It goes on being an error
+            assert!(inflater.inflate(&mut [0; 1000]).is_err());
+        }
+    }
+}
+
+/// The codes have from 1 to 11 bits, as each letter is almost as frequent as all the ones
+/// before it together.
+#[test]
+fn given_longCodes_when_inflatingInPieces_then_theirBytes() {
+    // Arrange: as zlib writes it with the strategy `Z_HUFFMAN_ONLY`
+    let compressed = [
+        5, 193, 129, 97, 36, 201, 17, 4, 49, 219, 244, 199, 157, 174, 12, 248, 239, 143, 128, 255, 253, 247, 223, 191,
+        127, 255, 254, 254, 254, 254, 254, 126, 191, 223, 239, 247, 251, 253, 190, 239, 251, 190, 239, 251, 190, 239,
+        251, 190, 247, 222, 123, 239, 189, 247, 222, 123, 239, 189, 247, 222, 123, 119, 119, 119, 119, 119, 119, 119,
+        119, 119, 119, 119, 119, 119, 119, 119, 119, 119, 219, 182, 109, 219, 182, 109, 219, 182, 109, 219, 182, 109,
+        219, 182, 109, 219, 182, 109, 219, 182, 173, 170, 170, 170, 170, 170, 170, 170, 170, 170, 170, 170, 170, 170,
+        170, 170, 170, 170, 170, 170, 170, 170, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128, 255, 3,
+    ];
+    let counts = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144];
+    let expected: Vec<u8> = (b'A'..)
+        .zip(counts)
+        .flat_map(|(letter, count)| vec![letter; count])
+        .collect();
+
+    for (inputSize, outputSize) in [(1, 1), (3, 7), (1000, 1000)] {
+        // Action
+        let mut inflater = Inflater::new_bool(true);
+        let mut result = Vec::new();
+        let mut piece = vec![0; outputSize];
+        for part in compressed.chunks(inputSize) {
+            inflater.setInput(part);
+            while !inflater.needsInput() || !inflater.finished() {
+                let count = inflater.inflate(&mut piece).unwrap();
+                if count == 0 {
+                    break;
+                }
+                result.extend_from_slice(&piece[..count as usize]);
+            }
+        }
+
+        // Assert
+        assert!(inflater.finished());
+        assert_eq!(expected, result, "{inputSize} {outputSize}");
+    }
+}
+
+/// The lengths of its codes are 8, 255 times, and 9, given with the code 16.
+#[test]
+fn given_repeatedLengthsOfCodes_when_inflating_then_itsBytes() {
+    let compressed = [
+        5, 96, 4, 72, 144, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        255, 255, 191, 83, 8, 10, 253, 7,
+    ];
+    let mut inflater = Inflater::new_bool(true);
+    let mut result = [0; 10];
+    inflater.setInput(&compressed);
+
+    assert_eq!(2, inflater.inflate(&mut result).unwrap());
+
+    assert_eq!(b"AB", &result[..2]);
+    assert!(inflater.finished());
+}
+
+/// Without the format of zlib nothing tells which the dictionary is: it goes first.
+#[test]
+fn given_aDictionaryForRawData_when_inflating_then_theText() {
+    let compressed = [3, 19, 10, 229, 8, 1, 8, 27, 0];
+    let mut inflater = Inflater::new_bool(true);
+    let mut result = [0; 100];
+    inflater.setDictionary(DICTIONARY).unwrap();
+    inflater.setInput(&compressed);
+
+    let count = inflater.inflate(&mut result).unwrap();
+
+    assert_eq!(TEXT, &result[..count as usize]);
+    assert!(inflater.finished());
+}
+
+#[test]
+fn given_theIdOfTheDictionaryInPieces_when_inflating_then_asksForIt() {
+    let mut inflater = Inflater::new();
+    for length in 1..=6 {
+        assert!(!inflater.needsDictionary());
+        inflater.setInput(&WITH_DICTIONARY[length - 1..length]);
+        assert_eq!(0, inflater.inflate(&mut [0; 10]).unwrap());
+    }
+    assert!(inflater.needsDictionary());
+    assert_eq!(444793949, inflater.getAdler().unwrap());
+}

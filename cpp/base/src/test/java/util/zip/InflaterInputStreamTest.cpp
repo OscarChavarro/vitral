@@ -3,6 +3,7 @@
 #include "java/io/ByteArrayInputStream.h"
 #include "java/io/EOFException.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/NullPointerException.h"
 #include "java/lang/StringBuilder.h"
 #include "java/util/zip/InflaterInputStream.h"
@@ -128,5 +129,16 @@ TEST(InflaterInputStreamTest, given_wrongArguments_when_constructing_then_theExc
     EXPECT_THROW(java::InflaterInputStream input(nullptr), java::NullPointerException);
     EXPECT_THROW(java::InflaterInputStream input(&source, nullptr), java::NullPointerException);
     EXPECT_THROW(java::InflaterInputStream input(&source, &inflater, 0), java::IllegalArgumentException);
+}
+TEST(InflaterInputStreamTest, given_wrongArguments_when_reading_then_theExceptionsOfJava)
+{
+    unsigned char byte = 0;
+    java::ByteArrayInputStream source(HELLO, LENGTH);
+    java::InflaterInputStream input(&source);
+    EXPECT_THROW(input.read(nullptr, 0, 1), java::NullPointerException);
+    EXPECT_THROW(input.read(&byte, -1, 1), java::IndexOutOfBoundsException);
+    EXPECT_THROW(input.read(&byte, 0, -1), java::IndexOutOfBoundsException);
+    EXPECT_EQ(0, input.read(&byte, 0, 0));
+    EXPECT_EQ(LENGTH, source.available());
 }
 #endif

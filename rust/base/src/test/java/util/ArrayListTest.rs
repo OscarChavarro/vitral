@@ -567,3 +567,45 @@ fn SetAndRemoveGiveThePreviousElement() {
 fn NegativeCapacityThrows() {
     assert!(ArrayList::<i32>::new_long(-1).is_err());
 }
+
+#[test]
+fn CapacityIsNotTheSize() {
+    let mut list = ArrayList::new_long(5).unwrap();
+    assert!(list.isEmpty());
+    for i in 0..20 {
+        list.add(i);
+    }
+    assert_eq!(20, list.size());
+    assert_eq!(19, list[19]);
+}
+
+#[test]
+fn ToArrayGivesACopy() {
+    let mut list = listOf(3);
+    let copy = list.toArray();
+    list.set(0, 9).unwrap();
+    assert_eq!([0, 1, 2], copy._asSlice());
+}
+
+/// The values are the ones of `List.hashCode` of JDK 17.
+#[test]
+fn HashCodeIsTheOneOfJava() {
+    let numbers: ArrayList<i32> = (1..4).collect();
+    assert_eq!(30817, numbers.hashCode());
+    assert_eq!(4066, listOfTexts(&["a", "b"]).hashCode());
+    assert_eq!(1, ArrayList::<i32>::new().hashCode());
+    assert_eq!(numbers.hashCode(), numbers.clone().hashCode());
+}
+
+#[test]
+fn LoopsCanChangeTheElements() {
+    let mut list = listOf(3);
+    for element in &mut list {
+        *element += 1;
+    }
+    for element in list.iter_mut() {
+        *element *= 10;
+    }
+    assert_eq!([10, 20, 30], list._asSlice());
+    assert!(list.into_iter().eq([10, 20, 30]));
+}

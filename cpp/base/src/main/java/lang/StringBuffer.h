@@ -73,6 +73,9 @@ class StringBuffer : public Appendable, public CharSequence {
     append(double value);
 
     StringBuffer &
+    append(float value);
+
+    StringBuffer &
     append(bool value);
 
     String

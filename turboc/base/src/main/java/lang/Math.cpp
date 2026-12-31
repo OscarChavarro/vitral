@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <string.h>
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Double.h"
@@ -5,6 +6,50 @@
 
 const double Math::E = 2.7182818284590452354;
 const double Math::PI = 3.14159265358979323846;
+
+long
+Math::round(double a)
+{
+    if ( a != a ) {
+        return 0;
+    }
+    if ( a <= (double)LONG_MIN ) {
+        return LONG_MIN;
+    }
+    if ( a >= -(double)LONG_MIN ) {
+        return LONG_MAX;
+    }
+    const double low = ::floor(a);
+    const long result = (long)low;
+    return a - low >= 0.5 && result < LONG_MAX ? result + 1 : result;
+}
+
+double
+Math::pow(double a, double e)
+{
+    if ( e != e || (Cpp98Support::isInfinite(e) && (a == 1.0 || a == -1.0)) ) {
+        return Cpp98Support::nan();
+    }
+    return ::pow(a, e);
+}
+
+// The exponent is read from the bytes of the number (little endian, as every
+// target of the port)
+int
+Math::getExponent(double a)
+{
+    unsigned char bytes[8];
+    memcpy(bytes, &a, sizeof(bytes));
+    return (((bytes[7] & 0x7f) << 4) | (bytes[6] >> 4)) - 1023;
+}
+
+int
+Math::getExponent(float a)
+{
+    unsigned char bytes[4];
+    memcpy(bytes, &a, sizeof(bytes));
+    return (((bytes[3] & 0x7f) << 1) | (bytes[2] >> 7)) - 127;
+}
 
 double
 Math::nextAfter(double start, double direction)
@@ -210,4 +255,34 @@ Math::fma(double a, double b, double c)
     }
     const double magnitude = fmaRound(sums[sign]);
     return sign == 0 ? magnitude : -magnitude;
+}
+
+double
+Math::ulp(double d)
+{
+    double magnitude = Math::abs(d);
+    if ( !Cpp98Support::isFinite(magnitude) ) {
+        return magnitude;
+    }
+    if ( magnitude == Double::MAX_VALUE ) {
+        // The next one is infinity; the previous one is at the same distance
+        return magnitude - Math::nextAfter(magnitude, 0.0);
+    }
+    return Math::nextAfter(magnitude, Double::MAX_VALUE) - magnitude;
+}
+
+float
+Math::ulp(float f)
+{
+    double magnitude = Math::abs((double)f);
+    if ( !Cpp98Support::isFinite(magnitude) ) {
+        return (float)magnitude;
+    }
+    // 24 bits of significand; the subnormal numbers have the exponent of the
+    // smallest normal one, 2^-126
+    int exponent = -126;
+    if ( magnitude != 0.0 && Cpp98Support::ilogb(magnitude) > exponent ) {
+        exponent = Cpp98Support::ilogb(magnitude);
+    }
+    return (float)ldexp(1.0, exponent - 23);
 }

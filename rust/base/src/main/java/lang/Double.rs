@@ -3,13 +3,22 @@ use crate::java::lang::{_FloatingDecimal, NumberFormatException, String};
 /// Emulation of the static part of `java.lang.Double`.
 pub struct Double;
 
-fn isSpace(c: u8) -> bool {
-    matches!(c, b' ' | b'\t' | b'\n' | b'\r' | 0x0C)
+/// The number of a text, as `FloatingDecimal.readJavaFormatString` of the JDK reads it
+/// (internal to `Double` and `Float`, that round it to their formats).
+pub enum _NumberText {
+    /// Infinity, NaN or a decimal number, as the functions of Rust take them.
+    Decimal(std::string::String),
+    /// `mantissa` * 2^`exponent`.
+    Hexadecimal {
+        isNegative: bool,
+        mantissa: u64,
+        exponent: i32,
+    },
 }
 
 /// The length of the digits at the start of `text`.
-fn countDigits(text: &[u8], isDigit: fn(&u8) -> bool) -> usize {
-    text.iter().take_while(|digit| isDigit(digit)).count()
+fn countDigits(text: &[u8]) -> usize {
+    text.iter().take_while(|digit| digit.is_ascii_digit()).count()
 }
 
 /// The exponent after `marker` at the start of `text`: its value and its length,
@@ -20,7 +29,7 @@ fn readExponent(text: &[u8], marker: u8) -> (i32, usize) {
     }
     let sign = usize::from(matches!(text.get(1), Some(b'+' | b'-')));
     let digits = &text[1 + sign..];
-    let count = countDigits(digits, u8::is_ascii_digit);
+    let count = countDigits(digits);
     if count == 0 {
         return (0, 0);
     }
@@ -31,9 +40,9 @@ fn readExponent(text: &[u8], marker: u8) -> (i32, usize) {
     (if text[1] == b'-' { -value } else { value }, 1 + sign + count)
 }
 
-/// The number written in hexadecimal at the start of `text`, after "0x", and its
-/// length; 0 when there are no digits.
-fn readHexadecimal(text: &[u8]) -> (f64, usize) {
+/// The mantissa, the exponent and the length of the number written in hexadecimal at the
+/// start of `text`, after "0x"; `None` without digits or without its exponent.
+fn readHexadecimal(text: &[u8]) -> Option<(u64, i32, usize)> {
     let mut mantissa: u64 = 0;
     let mut exponent: i32 = 0;
     let mut hasDigits = false;
@@ -57,87 +66,93 @@ fn readHexadecimal(text: &[u8]) -> (f64, usize) {
         }
         length += 1;
     }
-    if !hasDigits {
-        return (0.0, 0);
-    }
     let (power, powerLength) = readExponent(&text[length..], b'p');
-    (
-        makeNumber(mantissa, exponent.saturating_add(power)),
-        length + powerLength,
-    )
+    (hasDigits && powerLength > 0).then(|| (mantissa, exponent.saturating_add(power), length + powerLength))
 }
 
-/// `mantissa` * 2^`exponent`, rounded once to the nearest even number.
-fn makeNumber(mantissa: u64, exponent: i32) -> f64 {
-    if mantissa == 0 {
-        return 0.0;
-    }
-    let shift = mantissa.leading_zeros() as i32;
-    let bits = mantissa << shift;
-    // The value is 1.xxx * 2^top
-    let top = exponent.saturating_add(63 - shift);
-    if top > 1023 {
-        return f64::INFINITY;
-    }
-    let dropped = if top >= -1022 { 11 } else { 11 + (-1022 - top) };
-    if dropped > 64 {
-        return 0.0;
-    }
-    let wide = u128::from(bits);
-    let kept = (wide >> dropped) as u64;
-    let rest = wide & ((1u128 << dropped) - 1);
-    let half = 1u128 << (dropped - 1);
-    let rounded = kept + u64::from(rest > half || (rest == half && kept & 1 == 1));
-    // The hidden bit of a normal number adds 1 to the exponent field
-    let field = if top >= -1022 { (top + 1022) as u64 } else { 0 };
-    f64::from_bits((field << 52) + rounded)
-}
-
-/// The number at the start of a text and its length, as the C function `strtod`;
-/// the length is 0 when there is none.
-fn readNumber(text: &[u8]) -> (f64, usize) {
-    let sign = usize::from(matches!(text.first(), Some(b'+' | b'-')));
-    let isNegative = text.first() == Some(&b'-');
-    let body = &text[sign..];
-    let startsWith = |word: &[u8]| body.len() >= word.len() && body[..word.len()].eq_ignore_ascii_case(word);
-    let (magnitude, length) = if startsWith(b"infinity") {
-        (f64::INFINITY, 8)
-    } else if startsWith(b"inf") {
-        (f64::INFINITY, 3)
-    } else if startsWith(b"nan") {
-        (f64::NAN, 3)
-    } else {
-        let (value, length) = if startsWith(b"0x") {
-            readHexadecimal(&body[2..])
-        } else {
-            (0.0, 0)
-        };
-        if length > 0 {
-            (value, length + 2)
-        } else {
-            readDecimal(body)
-        }
-    };
-    if length == 0 {
-        return (0.0, 0);
-    }
-    (if isNegative { -magnitude } else { magnitude }, sign + length)
-}
-
-fn readDecimal(text: &[u8]) -> (f64, usize) {
-    let integerDigits = countDigits(text, u8::is_ascii_digit);
+/// The length of the decimal number at the start of `text`, 0 when there is none.
+fn countDecimal(text: &[u8]) -> usize {
+    let integerDigits = countDigits(text);
     let mut length = integerDigits;
     let mut fractionDigits = 0;
     if text.get(length) == Some(&b'.') {
-        fractionDigits = countDigits(&text[length + 1..], u8::is_ascii_digit);
+        fractionDigits = countDigits(&text[length + 1..]);
         length += 1 + fractionDigits;
     }
     if integerDigits + fractionDigits == 0 {
-        return (0.0, 0);
+        return 0;
     }
-    length += readExponent(&text[length..], b'e').1;
-    let digits = std::str::from_utf8(&text[..length]).unwrap_or("");
-    (digits.parse::<f64>().unwrap_or(0.0), length)
+    length + readExponent(&text[length..], b'e').1
+}
+
+/// `None` when the text, without blanks around it, is not a number.
+fn readNumber(text: &[u8]) -> Option<_NumberText> {
+    let sign = usize::from(matches!(text.first(), Some(b'+' | b'-')));
+    let isNegative = text.first() == Some(&b'-');
+    let body = &text[sign..];
+    if body == b"NaN" {
+        return Some(_NumberText::Decimal("NaN".to_string()));
+    }
+    let (number, length) = if body == b"Infinity" {
+        (None, body.len())
+    } else if body.len() >= 2 && body[..2].eq_ignore_ascii_case(b"0x") {
+        let (mantissa, exponent, length) = readHexadecimal(&body[2..])?;
+        let number = _NumberText::Hexadecimal {
+            isNegative,
+            mantissa,
+            exponent,
+        };
+        (Some(number), length + 2)
+    } else {
+        (None, countDecimal(body))
+    };
+    // Java accepts an optional float/double suffix
+    let isWhole = matches!(body[length..], [] | [b'd' | b'D' | b'f' | b'F']);
+    if length == 0 || !isWhole {
+        return None;
+    }
+    let digits = std::string::String::from_utf8_lossy(&text[..sign + length]);
+    Some(number.unwrap_or_else(|| _NumberText::Decimal(digits.into_owned())))
+}
+
+impl _NumberText {
+    /// Leading and trailing characters up to the space are ignored, as in
+    /// `String.trim`.
+    pub fn parse(text: impl AsRef<[u8]>) -> Result<_NumberText, NumberFormatException> {
+        let text = String::from(text.as_ref()).trim();
+        if text.isEmpty() {
+            return Err(NumberFormatException::new("empty String"));
+        }
+        readNumber(text.c_str()).ok_or_else(|| NumberFormatException::new(format!("For input string: \"{text}\"")))
+    }
+
+    /// The bits of `mantissa` * 2^`exponent`, rounded once to the nearest even number of a
+    /// format of `precision` bits and exponents from `minExponent`.
+    pub fn roundToBits(mantissa: u64, exponent: i32, precision: i32, minExponent: i32) -> u64 {
+        if mantissa == 0 {
+            return 0;
+        }
+        let shift = mantissa.leading_zeros() as i32;
+        let bits = mantissa << shift;
+        // The value is 1.xxx * 2^top
+        let top = exponent.saturating_add(63 - shift);
+        let maxExponent = 1 - minExponent;
+        if top > maxExponent {
+            return ((2 * maxExponent + 1) as u64) << (precision - 1);
+        }
+        let dropped = 64 - precision + (minExponent - top).max(0);
+        if dropped > 64 {
+            return 0;
+        }
+        let wide = u128::from(bits);
+        let kept = (wide >> dropped) as u64;
+        let rest = wide & ((1u128 << dropped) - 1);
+        let half = 1u128 << (dropped - 1);
+        let rounded = kept + u64::from(rest > half || (rest == half && kept & 1 == 1));
+        // The hidden bit of a normal number adds 1 to the exponent field
+        let field = (top - minExponent).max(0) as u64;
+        (field << (precision - 1)) + rounded
+    }
 }
 
 impl Double {
@@ -160,36 +175,23 @@ impl Double {
     /// Emulation of `Double.parseDouble`: leading and trailing white space is
     /// ignored.
     pub fn parseDouble(text: impl AsRef<[u8]>) -> Result<f64, NumberFormatException> {
-        let text = String::from(text.as_ref());
-        let wrongText = || NumberFormatException::new(format!("For input string: \"{text}\""));
-        let bytes = text.c_str();
-        let start = bytes.iter().take_while(|&&c| isSpace(c)).count();
-        if start == bytes.len() {
-            return Err(NumberFormatException::new(if text.isEmpty() {
-                String::from("empty String")
-            } else {
-                text
-            }));
-        }
-        let (value, length) = readNumber(&bytes[start..]);
-        if length == 0 {
-            return Err(wrongText());
-        }
-        let mut rest = &bytes[start + length..];
-        // Java accepts an optional float/double suffix
-        if let Some(b'd' | b'D' | b'f' | b'F') = rest.first() {
-            rest = &rest[1..];
-        }
-        if !rest.iter().all(|&c| isSpace(c)) {
-            return Err(wrongText());
-        }
-        Ok(value)
-    }
-
-    /// The number at the start of a text and its length, as the C function `strtod`; the
-    /// length is 0 when there is none.
-    pub fn _readNumber(text: &[u8]) -> (f64, usize) {
-        readNumber(text)
+        Ok(match _NumberText::parse(text)? {
+            _NumberText::Decimal(digits) => digits.parse().unwrap_or(f64::NAN),
+            _NumberText::Hexadecimal {
+                isNegative,
+                mantissa,
+                exponent,
+            } => {
+                let bits = _NumberText::roundToBits(
+                    mantissa,
+                    exponent,
+                    _FloatingDecimal::DOUBLE_PRECISION,
+                    _FloatingDecimal::DOUBLE_MIN_EXPONENT,
+                );
+                let magnitude = f64::from_bits(bits);
+                if isNegative { -magnitude } else { magnitude }
+            }
+        })
     }
 
     /// Emulation of `Double.toString`: the decimal text of the JDK 17, that reads

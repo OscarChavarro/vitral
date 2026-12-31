@@ -12,10 +12,13 @@ namespace regex {
 Emulation of `java.util.regex.Pattern` over POSIX extended regular
 expressions. The Java expression is translated to the POSIX syntax:
 character classes, groups, non capturing groups `(?:...)`, alternatives,
-quantifiers, `\\s`, `\\S`, `\\d`, `\\D`, `\\w`, `\\W` and escapes are
-supported. Java only features (lazy and possessive quantifiers,
-lookaround, backreferences, `\\Q...\\E` inside patterns) are not: `quote`
-escapes each special character instead. As POSIX matching finds the
+quantifiers, back references, `\\s`, `\\S`, `\\d`, `\\D`, `\\w`, `\\W`, `\\b`,
+`\\B`, `\\A`, `\\z` and the escapes of characters are supported. Java only
+features (lazy and possessive quantifiers, lookaround, classes inside other
+ones, `\\Q...\\E` inside patterns) are not: `quote` escapes each special
+character instead, and the other escapes with a letter throw
+`PatternSyntaxException`. A character is a byte, and `$` only matches at the end
+of the text, not before its last end of line. As POSIX matching finds the
 longest match at the leftmost position, alternatives that are prefixes of
 other alternatives may select a longer text than Java.
 */

@@ -25,7 +25,7 @@ class _PosixSearch final {
     /// deleted here.
     const char *textRef;
     int length;
-    bool lineStart;
+    int searchStart;
     /// The states of the current position and of the next one that are not
     /// visited yet
     java::ArrayList<int> pending[2];
@@ -90,10 +90,11 @@ class _PosixSearch final {
 
   public:
     /**
-    @param isLineStart false when `^` does not match at the start of the text
+    @param from the first place where a match can start; the anchors see the
+    characters before it
     */
     /// BORROW: `expressionRef`, `textRef`: they must outlive this search; never deleted here.
-    _PosixSearch(const _PosixExpression *expressionRef, const char *textRef, int length, bool isLineStart);
+    _PosixSearch(const _PosixExpression *expressionRef, const char *textRef, int length, int from);
 
     /**
     Looks for the first match.

@@ -118,6 +118,14 @@ StringBuffer::append(double value) {
 }
 
 StringBuffer &
+StringBuffer::append(float value) {
+    lock.lock();
+    builder.append(value);
+    lock.unlock();
+    return *this;
+}
+
+StringBuffer &
 StringBuffer::append(bool value) {
     lock.lock();
     builder.append(value);

@@ -165,9 +165,9 @@ impl DecimalFormat {
                         grouping += 1;
                     }
                 }
-                b',' if point < 0 => grouping = 0,
+                // After the point it stays at 0, which is an error at the end
+                b',' => grouping = 0,
                 b'.' if point < 0 => point = leftCount + zeroCount + rightCount,
-                b',' => return Err(malformedPattern(pattern)),
                 b'.' => {
                     return Err(IllegalArgumentException::new(format!(
                         "Multiple decimal separators in pattern \"{pattern}\""

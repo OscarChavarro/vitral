@@ -126,6 +126,7 @@ fn wrongTextsGiveAProblem() {
         "\"abc\\",
         "\"\\x\"",
         "\"\\u12\"",
+        "\"\\u12",
         "\"\\u12G4\"",
         "\"a\nb\"",
         "1.",
@@ -134,6 +135,8 @@ fn wrongTextsGiveAProblem() {
         "2e+",
         "-",
         "tru",
+        "01",
+        "-01",
         "[,]",
     ];
     for text in texts {
@@ -235,4 +238,98 @@ fn given_textsThatAreNotUtf8_when_writing_then_theWrongBytesAreReplaced() {
     let written = ObjectWriter::new().writeValueAsString(&JsonNode::newString(text));
 
     assert_eq!("\"a\u{e9}\u{fffd}|\u{fffd}\u{fffd}\u{fffd}|\u{1f600}\"", written);
+}
+
+/// A half without its pair is another character, as in Java.
+#[test]
+fn escapesOfHalvesOfASurrogatePair() {
+    const HIGH: &[u8] = b"\xed\xa0\xbd";
+    let texts = [
+        (r#""\ud83dA""#, [HIGH, b"A"].concat()),
+        (r#""\ud83d\u0041""#, [HIGH, b"A"].concat()),
+        (r#""\ud83d\n""#, [HIGH, b"\n"].concat()),
+        (r#""\ud83d\ud83d\ude00""#, [HIGH, b"\xf0\x9f\x98\x80"].concat()),
+        (r#""\ude00""#, b"\xed\xb8\x80".to_vec()),
+        (r#""\ud83d""#, HIGH.to_vec()),
+    ];
+    for (text, expected) in texts {
+        assert_eq!(expected, read(text).asText().c_str(), "{text}");
+    }
+}
+
+#[test]
+fn aBlankContentIsMissing() {
+    assert!(read(" \n").isMissingNode());
+    assert_eq!("", read("").asText());
+}
+
+#[test]
+fn integersOfNumbersAndTexts() {
+    // The low bits of a long, and the nearest int to a double
+    assert_eq!(-1294967296, read("3000000000").asInt());
+    assert_eq!(1, read("9007199254740993").asInt());
+    assert_eq!(i32::MAX, read("1e10").asInt());
+    assert_eq!(i32::MAX, read("3000000000.5").asInt());
+    assert_eq!(i32::MIN, read("-1e30").asInt());
+
+    let asInt = |text| JsonNode::newString(text).asInt_int(42);
+    assert_eq!(5, asInt("+5"));
+    assert_eq!(-5, asInt(" -5 "));
+    assert_eq!(7, asInt("7.9"));
+    assert_eq!(1, asInt("1d"));
+    assert_eq!(0, asInt("NaN"));
+    assert_eq!(i32::MAX, asInt("1e10"));
+    // An integer out of range is not a number
+    assert_eq!(42, asInt("3000000000"));
+    assert_eq!(42, asInt("-"));
+    assert_eq!(42, asInt("inf"));
+}
+
+#[test]
+fn doublesOfTexts() {
+    let asDouble = |text| JsonNode::newString(text).asDouble_double(42.0);
+    assert_eq!(f64::INFINITY, asDouble("Infinity"));
+    assert_eq!(1.0, asDouble("1d"));
+    assert_eq!(42.0, asDouble("inf"));
+    assert_eq!(42.0, asDouble("0x10"));
+}
+
+#[test]
+fn textsAndBooleansOfOtherNodes() {
+    assert_eq!("1.0E10", read("1e10").asText());
+    assert_eq!("-0.0", read("-0.0").asText());
+    assert!(JsonNode::newNull().asBoolean_bool(true));
+}
+
+#[test]
+fn given_controlCharacters_when_writing_then_theyAreEscaped() {
+    let text = JsonNode::newString("\u{8}\u{c}\r\t\u{1}");
+
+    let written = ObjectWriter::new().writeValueAsString(&text);
+
+    assert_eq!(r#""\b\f\r\t\u0001""#, written);
+}
+
+/// Neither too long forms, nor surrogates, nor codes over U+10FFFF (RFC 3629).
+#[test]
+fn lengthsOfCharactersInUtf8() {
+    let lengths: [(&[u8], usize); 14] = [
+        (b"", 0),
+        (b"a", 1),
+        (b"\xc3\xa9", 2),
+        (b"\xc1\x81", 0),
+        (b"\xe0\xa0\x80", 3),
+        (b"\xe0\x9f\x80", 0),
+        (b"\xe2\x82\xac", 3),
+        (b"\xf0\x90\x80\x80", 4),
+        (b"\xf0\x8f\x80\x80", 0),
+        (b"\xf1\x80\x80\x80", 4),
+        (b"\xf4\x8f\xbf\xbf", 4),
+        (b"\xf4\x90\x80\x80", 0),
+        (b"\xf1\x80\x80A", 0),
+        (b"\xf5\x80\x80\x80", 0),
+    ];
+    for (bytes, length) in lengths {
+        assert_eq!(length, ObjectWriter::utf8Length(bytes), "{bytes:x?}");
+    }
 }

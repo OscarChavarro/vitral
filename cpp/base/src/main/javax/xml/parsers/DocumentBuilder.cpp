@@ -1,5 +1,4 @@
 #include <cstdio>
-#include <cstdlib>
 
 #include "java/util/ArrayList.txx"
 #include "javax/xml/parsers/DocumentBuilder.h"
@@ -133,7 +132,43 @@ private:
         out += buffer;
     }
 
-    static java::String decodeEntities(const java::String& raw)
+    /**
+    @param digits what follows "#" in a reference to a character
+    @return the character, or 0 when XML does not allow it
+    */
+    static unsigned long readReference(const java::String& digits)
+    {
+        const bool isHexadecimal = digits.startsWith("x") || digits.startsWith("X");
+        const unsigned long radix = isHexadecimal ? 16 : 10;
+        unsigned long cp = 0;
+        int i;
+        for ( i = isHexadecimal ? 1 : 0; i < digits.length(); i++ ) {
+            const char c = digits.charAt(i);
+            unsigned long digit = radix;
+            if ( c >= '0' && c <= '9' ) {
+                digit = (unsigned long)(c - '0');
+            }
+            else if ( c >= 'a' && c <= 'f' ) {
+                digit = (unsigned long)(c - 'a' + 10);
+            }
+            else if ( c >= 'A' && c <= 'F' ) {
+                digit = (unsigned long)(c - 'A' + 10);
+            }
+            if ( digit >= radix || cp > 0x10FFFF ) {
+                return 0;
+            }
+            cp = cp * radix + digit;
+        }
+        const bool isAllowed = cp == 0x9 || cp == 0xA || cp == 0xD || (cp >= 0x20 && cp <= 0xD7FF) ||
+            (cp >= 0xE000 && cp <= 0xFFFD) || (cp >= 0x10000 && cp <= 0x10FFFF);
+        return isAllowed ? cp : 0;
+    }
+
+    /**
+    @param inAttribute true for the value of an attribute, where the line ends
+    and tabs that are not references are blanks
+    */
+    java::String decodeEntities(const java::String& raw, bool inAttribute)
     {
         java::String out;
         char buffer[2] = {'\0', '\0'};
@@ -142,7 +177,7 @@ private:
         while ( i < n ) {
             char c = raw.charAt(i);
             if ( c != '&' ) {
-                buffer[0] = c;
+                buffer[0] = inAttribute && isSpace(c) ? ' ' : c;
                 out += buffer;
                 i++;
                 continue;
@@ -170,13 +205,11 @@ private:
             else if ( entity.equals("apos") ) {
                 out += "'";
             }
-            else if ( entity.length() > 1 && entity.charAt(0) == '#' ) {
-                unsigned long cp;
-                if ( entity.charAt(1) == 'x' || entity.charAt(1) == 'X' ) {
-                    cp = std::strtoul(entity.c_str() + 2, nullptr, 16);
-                }
-                else {
-                    cp = std::strtoul(entity.c_str() + 1, nullptr, 10);
+            else if ( entity.startsWith("#") ) {
+                const unsigned long cp = readReference(entity.substring(1));
+                if ( cp == 0 ) {
+                    failed = true;
+                    return out;
                 }
                 appendCodePoint(out, cp);
             }
@@ -209,7 +242,7 @@ private:
         /// OWN: handed to list `children`, returned to the caller.
         org::w3c::dom::Node* textNode = new org::w3c::dom::Node(
             org::w3c::dom::Node::TEXT_NODE, "#text",
-            decode ? decodeEntities(raw) : raw);
+            decode ? decodeEntities(raw, false) : raw);
         parentRef->appendChild(textNode);
     }
 
@@ -259,7 +292,7 @@ private:
                 return false;
             }
             elementRef->setAttribute(name,
-                decodeEntities(text.substring(start, position)));
+                decodeEntities(text.substring(start, position), true));
             position++;
         }
     }
@@ -362,7 +395,9 @@ org::w3c::dom::Document* DocumentBuilder::newDocument()
 
 org::w3c::dom::Document* DocumentBuilder::parseText(const java::String& text)
 {
-    XmlTextParser parser(text);
+    // As XML asks for, the ends of the lines are only "\n"
+    const java::String lines = text.replace("\r\n", "\n").replace("\r", "\n");
+    XmlTextParser parser(lines);
     return parser.parse();
 }
 

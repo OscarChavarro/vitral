@@ -196,10 +196,16 @@ private:
               case 't': out.append('\t'); break;
               case 'u': {
                 unsigned long code = readHex4();
-                // Surrogate pair
-                if ( code >= 0xD800 && code <= 0xDBFF && consumeWord("\\u") ) {
-                    unsigned long low = readHex4();
-                    code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                while ( code >= 0xD800 && code <= 0xDBFF && consumeWord("\\u") ) {
+                    const unsigned long low = readHex4();
+                    if ( low >= 0xDC00 && low <= 0xDFFF ) {
+                        // Surrogate pair
+                        code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
+                    }
+                    else {
+                        appendUtf8(out, code);
+                        code = low;
+                    }
                 }
                 appendUtf8(out, code);
                 break;

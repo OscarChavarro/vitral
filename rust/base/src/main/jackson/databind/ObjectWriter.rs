@@ -72,7 +72,7 @@ impl ObjectWriter {
         let mut digits = String::new();
         for precision in 1..=17 {
             digits = String::format("%.*g", &[&precision, &value]);
-            if Double::_readNumber(digits.c_str()).0 == value {
+            if Double::parseDouble(&digits).is_ok_and(|number| number == value) {
                 break;
             }
         }

@@ -11,6 +11,8 @@
 #include "java/net/http/HttpClient.h"
 #include "java/net/http/WebSocket.h"
 #include "java/util/concurrent/ExecutionException.h"
+#include "java/lang/OutOfMemoryError.h"
+#include "java/lang/ResourceLimit.h"
 
 using java::net::http::HttpClient;
 using java::net::http::HttpRequest;
@@ -244,4 +246,91 @@ TEST(WebSocketTest, given_noServer_when_connecting_then_onlyOnError)
         waitUntilClosed(socket);
     }
     EXPECT_EQ("error;", listener.getEvents());
+}
+
+TEST(HttpClientTest, given_theAddressOfIpv6_when_sending_then_itsPortIsAfterTheBrackets)
+{
+    int port;
+    {
+        java::net::ServerSocket server(0, 1, java::net::InetAddress::getLoopbackAddress());
+        port = server.getLocalPort();
+    }
+    const HttpRequest request(java::String("http://[::1]:") + java::String::valueOf(port) + "/");
+    EXPECT_THROW(HttpClient::newHttpClient().send(request), java::net::ConnectException);
+}
+
+/// @return the message of the exception
+static java::String
+headerMessage(const char *name, const char *value)
+{
+    try {
+        HttpRequest("http://a").header(name, value);
+    }
+    catch ( const java::IllegalArgumentException &problem ) {
+        return problem.getMessage();
+    }
+    return "no exception";
+}
+
+static java::String
+methodMessage(const char *name)
+{
+    try {
+        HttpRequest("http://a").method(name, "");
+    }
+    catch ( const java::IllegalArgumentException &problem ) {
+        return problem.getMessage();
+    }
+    return "no exception";
+}
+
+TEST(HttpClientTest, given_namesAndValues_when_makingARequest_then_theOnesThatJavaAccepts)
+{
+    for ( const char *name : {"a b", "a:b", "", "A(b", "A\xC3\xA9", "a\n"} ) {
+        EXPECT_STREQ((java::String("invalid header name: \"") + name + "\"").c_str(), headerMessage(name, "v").c_str());
+    }
+    for ( const char *value : {"a\x01", "a\x7f", "a\nb", "\r"} ) {
+        EXPECT_THROW(HttpRequest("http://a").header("A", value), java::IllegalArgumentException);
+    }
+    EXPECT_STREQ("illegal method \"A B\"", methodMessage("A B").c_str());
+    EXPECT_STREQ("illegal method <empty string>", methodMessage("").c_str());
+
+    HttpRequest request("http://a");
+    request.header("Az09!#$%&'*+-.^_`|~", "a\tb \xC3\xA9").header("B", "").method("PATCH", "x");
+    EXPECT_STREQ("Az09!#$%&'*+-.^_`|~: a\tb \xC3\xA9\r\nB: \r\n", request.getHeaders().c_str());
+    EXPECT_STREQ("PATCH", request.method().c_str());
+}
+
+TEST(HttpClientTest, given_linesOfAHeader_when_askingForAValue_then_alsoTheLastOne)
+{
+    const HttpResponse response(200, "A: 1\r\nno colon\r\nB: 2", "");
+    EXPECT_STREQ("1", response.firstHeaderValue("a").c_str());
+    EXPECT_STREQ("2", response.firstHeaderValue("b").c_str());
+    EXPECT_STREQ("", response.firstHeaderValue("c").c_str());
+}
+
+/// The methods of a listener do nothing until it replaces them
+TEST(WebSocketTest, given_aListenerWithoutMethods_when_messagesArrive_then_theConnectionEnds)
+{
+    WebSocket::Listener listener;
+    {
+        OneAnswerServer server("HTTP/1.1 101 Switching Protocols\r\n\r\n\x81\x02yo\x88\x02\x03\xe8", 0, 0);
+        WebSocket socket(server.address("ws://127.0.0.1:"), &listener);
+        waitUntilClosed(socket);
+        EXPECT_TRUE(socket.isOutputClosed());
+    }
+    WebSocket wrong("http://127.0.0.1/", &listener);
+    waitUntilClosed(wrong);
+    EXPECT_TRUE(wrong.isOutputClosed());
+}
+
+TEST(WebSocketTest, given_noThreads_when_connecting_then_exception)
+{
+    if ( geteuid() == 0 ) {
+        GTEST_SKIP() << "the limit is not for the administrator";
+    }
+    RecordingListener listener;
+    const ResourceLimit limit(RLIMIT_NPROC, 0);
+    EXPECT_THROW(WebSocket("ws://127.0.0.1:1/", &listener), java::OutOfMemoryError);
+    EXPECT_EQ("", listener.getEvents());
 }

@@ -36,6 +36,16 @@ java::String escape(const java::String& in, bool inAttribute)
         else if ( c == '"' && inAttribute ) {
             out += "&quot;";
         }
+        else if ( c == '\r' ) {
+            // A reader would change it, as the next ones in an attribute
+            out += "&#13;";
+        }
+        else if ( c == '\n' && inAttribute ) {
+            out += "&#10;";
+        }
+        else if ( c == '\t' && inAttribute ) {
+            out += "&#9;";
+        }
         else {
             buffer[0] = c;
             out += buffer;
@@ -184,9 +194,9 @@ bool Transformer::transform(const org::w3c::dom::Document* documentRef,
         return false;
     }
     size_t n = (size_t)xmlText.length();
-    bool ok = std::fwrite(xmlText.c_str(), 1, n, fdRef) == n;
-    std::fclose(fdRef);
-    return ok;
+    const bool isWritten = std::fwrite(xmlText.c_str(), 1, n, fdRef) == n;
+    // The last bytes are written here
+    return std::fclose(fdRef) == 0 && isWritten;
 }
 
 }

@@ -75,10 +75,13 @@ impl<O: OutputStream> Flushable for _StreamAppendable<O> {
 }
 
 impl<O: OutputStream> AutoCloseable for _StreamAppendable<O> {
+    /// The error is the one of the text, or else the one of closing the stream, or else
+    /// the one of its `flush`, as in Java.
     fn close(&mut self) -> Result<(), IOException> {
-        let flushed = self.flush();
-        self.stream.close()?;
-        flushed
+        let written = self.writeBuffer();
+        let flushed = if written.is_ok() { self.stream.flush() } else { Ok(()) };
+        let closed = self.stream.close();
+        written.and(closed).and(flushed)
     }
 }
 

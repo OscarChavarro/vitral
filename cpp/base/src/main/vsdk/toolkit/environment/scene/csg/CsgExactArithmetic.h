@@ -11,6 +11,12 @@ private:
     /// BORROW: `targetRef`: valid during the call; never deleted here.
     static bool addWord(unsigned long long* targetRef, int index, unsigned long long word);
 public:
+    /**
+    @param magnitude finite positive number
+    @return its true binary exponent, also for a subnormal number (-1074 for
+    java::Double::MIN_VALUE), where java::Math::getExponent gives -1023
+    */
+    static int binaryExponent(double magnitude);
     /// BORROW: `aRef`, `bRef`, `cRef`, `dRef`: valid during the call; never deleted here.
     static bool equalSumProducts(const double* aRef, const double* bRef, const double* cRef, const double* dRef, int count);
     static bool equalProducts(double a, double b, double c, double d);

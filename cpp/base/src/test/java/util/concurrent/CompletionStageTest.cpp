@@ -1,3 +1,5 @@
+#include <memory>
+
 #include <gtest/gtest.h>
 #include "java/lang/IllegalStateException.h"
 #include "java/lang/Runnable.h"
@@ -94,4 +96,67 @@ TEST(CompletionStageTest, given_anExceptionOfAnyType_when_chaining_then_theStage
     EXPECT_THROW(applied.toCompletableFuture().get(), java::ExecutionException);
     EXPECT_THROW(accepted.toCompletableFuture().get(), java::ExecutionException);
     EXPECT_THROW(recovered.toCompletableFuture().get(), java::ExecutionException);
+}
+
+TEST(CompletionStageTest, given_exceptionsOfJava_when_chaining_then_theStagesHaveTheirMessages)
+{
+    // Arrange
+    const java::CompletionStage<int> first = java::CompletionStage<int>::completedFuture(1);
+
+    // Action
+    const java::CompletionStage<java::Void *> accepted = first.thenAccept(
+        java::Consumer<int>([](const int &) { throw java::IllegalStateException("not accepted"); }));
+    const java::CompletionStage<int> recovered =
+        java::CompletionStage<int>::failedFuture(java::IllegalStateException("x")).exceptionally(
+            java::Function<const java::Throwable &, int>([](const java::Throwable &) -> int {
+                throw java::IllegalStateException("not recovered");
+            }));
+
+    // Assert
+    try {
+        accepted.toCompletableFuture().get();
+        FAIL();
+    }
+    catch ( const java::ExecutionException &problem ) {
+        EXPECT_STREQ("not accepted", problem.getMessage().c_str());
+    }
+    try {
+        recovered.toCompletableFuture().get();
+        FAIL();
+    }
+    catch ( const java::ExecutionException &problem ) {
+        EXPECT_STREQ("not recovered", problem.getMessage().c_str());
+    }
+}
+
+/// The state deletes the functions that never ran, with what they have inside
+TEST(CompletionStageTest, given_aStageThatIsNeverCompleted_when_itEnds_then_itsActionsAreDeletedWithoutRunning)
+{
+    // Arrange
+    int calls = 0;
+    const std::shared_ptr<int> shared = std::make_shared<int>(0);
+    java::_CompletionState<int> *stateRef = new java::_CompletionState<int>();
+
+    // Action
+    {
+        const java::CompletionStage<int> first(stateRef);
+        stateRef->release();
+        first.thenApply<int>(java::Function<int, int>([&calls, shared](int value) { calls++; return value; }));
+        EXPECT_GT(shared.use_count(), 1);
+    }
+
+    // Assert
+    EXPECT_EQ(1, shared.use_count());
+    EXPECT_EQ(0, calls);
+}
+
+TEST(CompletionStageTest, given_stages_when_copyingAndAssigning_then_theyShareTheResult)
+{
+    java::CompletionStage<int> stage = java::CompletionStage<int>::completedFuture(1);
+    const java::CompletionStage<int> copy(stage);
+    stage = java::CompletionStage<int>::completedFuture(2);
+    EXPECT_EQ(1, copy.toCompletableFuture().get());
+    EXPECT_EQ(2, stage.toCompletableFuture().get());
+    stage = copy;
+    EXPECT_EQ(1, stage.toCompletableFuture().get());
 }

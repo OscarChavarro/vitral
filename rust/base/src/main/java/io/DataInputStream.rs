@@ -34,7 +34,12 @@ impl<I: InputStream> DataInputStream<I> {
     pub fn read_bytes(&mut self, buffer: &mut [u8], offset: i32, length: i32) -> Result<i32, IOException> {
         if self.peeked >= 0 && length > 0 {
             buffer[offset as usize] = self.read()? as u8;
-            return Ok(1);
+            let count = if length > 1 {
+                self.input.read_bytes(buffer, offset + 1, length - 1)?
+            } else {
+                0
+            };
+            return Ok(count.max(0) + 1);
         }
         self.input.read_bytes(buffer, offset, length)
     }
@@ -122,7 +127,7 @@ impl<I: InputStream> DataInputStream<I> {
     /// modified UTF-8.
     pub fn readUTF(&mut self) -> Result<String, IOException> {
         let length = self.readUnsignedShort()?;
-        let mut bytes = ByteArrayOutputStream::new_int(length + 1);
+        let mut bytes = ByteArrayOutputStream::new();
         let mut part = [0; 256];
         while bytes.size() < length {
             let size = (length - bytes.size()).min(part.len() as i32);

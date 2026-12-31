@@ -250,8 +250,8 @@ impl String {
         result
     }
 
-    /// The text of a number: the integers in decimal and the others as `%g` of
-    /// `printf`. `Double::toString` gives the text of Java.
+    /// The text of a number: the integers in decimal and the others as the `toString` of
+    /// their class.
     pub fn valueOf(value: impl _FormatArgument) -> String {
         String::from(value._toText())
     }

@@ -1,9 +1,12 @@
+#include <cstring>
+
 #include <gtest/gtest.h>
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
 #include "java/util/HashSet.h"
 #include "java/util/PriorityQueue.txx"
+#include "java/util/Random.h"
 #include "java/util/TreeMap.txx"
 #include "java/util/TreeSet.txx"
 
@@ -440,4 +443,224 @@ TEST(HashMapTest, given_aSetWithCollisions_when_itsIteratorRemoves_then_noElemen
     EXPECT_TRUE(set.isEmpty());
     EXPECT_TRUE(set.add("AaAaAaAa"));
     EXPECT_TRUE(set.contains("AaAaAaAa"));
+}
+
+namespace {
+
+/**
+Key with a chosen hash, and with the order of its number.
+*/
+class OrderedKey {
+  private:
+    int id;
+    int hash;
+
+  public:
+    OrderedKey(): id(0), hash(0) {}
+    OrderedKey(int inId, int inHash): id(inId), hash(inHash) {}
+    bool equals(const OrderedKey &other) const { return id == other.id; }
+    int hashCode() const { return hash; }
+    int compareTo(const OrderedKey &other) const { return id < other.id ? -1 : (id > other.id ? 1 : 0); }
+    int getId() const { return id; }
+};
+
+int hashFor(int id, int kind)
+{
+    switch ( kind ) {
+      case 0:
+        // All the same
+        return 7;
+      case 1:
+        // The same bucket until the table grows
+        return (id % 40) * 64;
+      case 2:
+        return (id % 3) * 1024 + id % 2;
+      default:
+        return (id % 9) * (1 << 20);
+    }
+}
+
+void mix(unsigned int &digest, int value)
+{
+    digest = digest * 31 + static_cast<unsigned int>(value);
+}
+
+unsigned int digestOfKeys(const java::HashMap<OrderedKey, int> &map)
+{
+    unsigned int digest = 0;
+    const java::ArrayList<OrderedKey> keys = map.keySet();
+    for ( long i = 0; i < keys.size(); i++ ) {
+        mix(digest, keys.get(i).getId());
+    }
+    return digest;
+}
+
+}
+
+/// The digests are the ones of a program for JDK 17 with the same operations
+TEST(HashMapTest, given_collidingKeysWithOrder_when_theMapGrowsAndShrinks_then_theOrderIsTheOneOfJava)
+{
+    const int digests[] = {1418274661, -1913149107, 149631631, 212106993};
+    const long mapSizes[] = {71, 74, 71, 63};
+    const long setSizes[] = {41, 44, 35, 33};
+    const int digestsOfCopies[] = {1546762129, 1497244157, -2067783754, -2116200114};
+    for ( int kind = 0; kind < 4; kind++ ) {
+        // Arrange
+        unsigned int digest = 0;
+        java::Random random(kind);
+        java::HashMap<OrderedKey, int> map;
+        java::HashSet<OrderedKey> set;
+
+        // Action
+        for ( int step = 0; step < 6000; step++ ) {
+            const int id = random.nextInt(300);
+            const bool isAddition = random.nextInt(100) < ((step / 1000) % 2 == 0 ? 80 : 20);
+            const OrderedKey key(id, hashFor(id, kind));
+            if ( isAddition ) {
+                map.put(key, step);
+                set.add(key);
+            }
+            else {
+                map.remove(key);
+                set.remove(key);
+            }
+            if ( step % 500 == 499 ) {
+                java::_HashSetIterator<OrderedKey> iterator = set.iterator();
+                while ( iterator.hasNext() ) {
+                    if ( iterator.next().getId() % 3 == step / 500 % 3 ) {
+                        iterator.remove();
+                    }
+                }
+            }
+            if ( step % 10 == 0 ) {
+                const java::ArrayList<OrderedKey> keys = map.keySet();
+                for ( long i = 0; i < keys.size(); i++ ) {
+                    mix(digest, keys.get(i).getId());
+                }
+                const java::ArrayList<int> values = map.values();
+                for ( long i = 0; i < values.size(); i++ ) {
+                    mix(digest, values.get(i));
+                }
+                java::_HashSetIterator<OrderedKey> iterator = set.iterator();
+                while ( iterator.hasNext() ) {
+                    mix(digest, iterator.next().getId());
+                }
+            }
+        }
+        const java::HashMap<OrderedKey, int> copy(map);
+        java::HashMap<OrderedKey, int> assigned;
+        assigned.put(OrderedKey(1, 1), 1);
+        assigned = map;
+
+        // Assert
+        EXPECT_EQ(digests[kind], static_cast<int>(digest)) << kind;
+        EXPECT_EQ(mapSizes[kind], map.size()) << kind;
+        EXPECT_EQ(setSizes[kind], set.size()) << kind;
+        EXPECT_EQ(digestsOfCopies[kind], static_cast<int>(digestOfKeys(copy))) << kind;
+        EXPECT_EQ(digestsOfCopies[kind], static_cast<int>(digestOfKeys(assigned))) << kind;
+    }
+}
+
+TEST(HashMapTest, given_collidingNumbers_when_iterating_then_theOrderIsTheOneOfJava)
+{
+    // Arrange
+    java::HashMap<long long, int> longs;
+    java::HashMap<double, int> doubles;
+    java::Random random(9);
+
+    // Action: the two halves of the bits have the same hash in all the keys
+    for ( int i = 0; i < 200; i++ ) {
+        long long high = random.nextInt(1000);
+        longs.put((high << 32) | (high ^ 5), i);
+        const long long top = 0x3FF00000LL + high;
+        const long long bits = (top << 32) | (top ^ 5);
+        double number;
+        std::memcpy(&number, &bits, sizeof(number));
+        doubles.put(number, i);
+        if ( i % 3 == 0 ) {
+            high = random.nextInt(1000);
+            longs.remove((high << 32) | (high ^ 5));
+        }
+    }
+
+    // Assert
+    unsigned int digest = 0;
+    const java::ArrayList<long long> keys = longs.keySet();
+    for ( long i = 0; i < keys.size(); i++ ) {
+        mix(digest, static_cast<int>(keys.get(i)));
+    }
+    EXPECT_EQ(360994512, static_cast<int>(digest));
+    EXPECT_EQ(177, longs.size());
+    digest = 0;
+    const java::ArrayList<int> values = doubles.values();
+    for ( long i = 0; i < values.size(); i++ ) {
+        mix(digest, values.get(i));
+    }
+    EXPECT_EQ(-585296905, static_cast<int>(digest));
+    EXPECT_EQ(184, doubles.size());
+}
+
+namespace {
+
+/**
+Key with the same hash as all the other ones and without order.
+*/
+class UnorderedKey {
+  private:
+    int id;
+
+  public:
+    UnorderedKey(): id(0) {}
+    explicit UnorderedKey(int inId): id(inId) {}
+    bool equals(const UnorderedKey &other) const { return id == other.id; }
+    int hashCode() const { return 5; }
+};
+
+}
+
+TEST(HashMapTest, given_collidingKeysWithoutOrder_when_lookingForThem_then_theyAreFound)
+{
+    // Arrange
+    java::HashMap<UnorderedKey, int> map;
+
+    // Action
+    for ( int i = 0; i < 100; i++ ) {
+        EXPECT_FALSE(map.put(UnorderedKey(i), i).isPresent());
+    }
+    for ( int i = 0; i < 100; i += 3 ) {
+        EXPECT_EQ(i, map.remove(UnorderedKey(i)).get());
+    }
+
+    // Assert
+    const java::HashMap<UnorderedKey, int> &constant = map;
+    EXPECT_EQ(66, map.size());
+    for ( int i = 0; i < 101; i++ ) {
+        const int *value = constant.get(UnorderedKey(i));
+        if ( i % 3 == 0 || i == 100 ) {
+            EXPECT_EQ(nullptr, value) << i;
+        }
+        else {
+            ASSERT_NE(nullptr, value) << i;
+            EXPECT_EQ(i, *value);
+        }
+    }
+}
+
+TEST(HashMapTest, given_aMap_when_assignedToItselfOrFromAnEmptyOne_then_itsElements)
+{
+    // Arrange
+    java::HashMap<int, int> map;
+    map.put(1, 10);
+    const java::HashMap<int, int> &same = map;
+    const java::HashMap<int, int> empty;
+
+    // Action, Assert
+    map = same;
+    EXPECT_EQ(1, map.size());
+    EXPECT_EQ(10, map.getOrDefault(1, 0));
+    map = empty;
+    EXPECT_TRUE(map.isEmpty());
+    EXPECT_EQ(nullptr, map.get(1));
+    map.put(2, 20);
+    EXPECT_EQ(20, *map.get(2));
 }

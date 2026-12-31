@@ -91,3 +91,32 @@ fn given_aSignAtTheEnd_when_askingForMore_then_itIsTheEnd() {
     assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
     assert_eq!(StreamTokenizer::TT_EOF, tokenizer.nextToken().unwrap());
 }
+
+/// A character that is neither of a word nor of a number is its own type.
+#[test]
+fn ordinaryCharacters() {
+    assert_eq!(
+        "a '+' b '(' <1.000000> ')' '$' <-0.000000> ",
+        all(&mut newTokenizer("a+b (1) $ -."))
+    );
+}
+
+#[test]
+fn withoutSyntaxEveryCharacterIsOrdinary() {
+    // Arrange
+    let mut tokenizer = newTokenizer("a1 \n");
+    tokenizer.resetSyntax();
+
+    // Act / Assert
+    assert_eq!("'a' '1' ' ' EOL ", all(&mut tokenizer));
+}
+
+#[test]
+fn endAfterACarriageReturn() {
+    // Arrange
+    let mut tokenizer = newTokenizer("a\r\n");
+    tokenizer.eolIsSignificant(true);
+
+    // Act / Assert
+    assert_eq!("a EOL ", all(&mut tokenizer));
+}

@@ -4307,3 +4307,6 @@ base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePart
 base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPTRTE.CPP,BinarySpacePartitionTreeTest.cpp,BISPTRTE.CPP
 base/src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaterniondTest.cpp,BASE/SRC/TEST/V/T/MATHCORE/LINEALGE/QUATDTE.CPP,QuaterniondTest.cpp,QUATDTE.CPP
 base/src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaternionfTest.cpp,BASE/SRC/TEST/V/T/MATHCORE/LINEALGE/QUATFTE.CPP,QuaternionfTest.cpp,QUATFTE.CPP
+base/src/main/java/io/UTFDataFormatException.h,BASE/SRC/MAIN/JAVA/IO/UTDAFOEX.H,UTFDataFormatException.h,UTDAFOEX.H
+base/src/main/java/io/_ModifiedUtf8.cpp,BASE/SRC/MAIN/JAVA/IO/MODIUTF8.CPP,_ModifiedUtf8.cpp,MODIUTF8.CPP
+base/src/main/java/io/_ModifiedUtf8.h,BASE/SRC/MAIN/JAVA/IO/MODIUTF8.H,_ModifiedUtf8.h,MODIUTF8.H

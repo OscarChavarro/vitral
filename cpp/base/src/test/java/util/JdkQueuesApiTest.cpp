@@ -1,9 +1,13 @@
+#include <memory>
+
 #include <gtest/gtest.h>
 #include "java/lang/Double.h"
+#include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayDeque.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Iterator.h"
 #include "java/util/PriorityQueue.txx"
+#include "java/util/Random.h"
 #include "java/util/TreeMap.txx"
 #include "java/util/TreeSet.txx"
 
@@ -210,9 +214,11 @@ TEST(JdkQueuesApiTest, ArrayDequeAndPriorityQueueIterators)
 TEST(JdkQueuesApiTest, PriorityQueueLimits)
 {
     // 1. Arrange
-    java::PriorityQueue<int> queue(0);
+    java::PriorityQueue<int> queue(1);
 
     // Action / Assert
+    EXPECT_THROW(java::PriorityQueue<int>(0), java::IllegalArgumentException);
+    EXPECT_THROW(java::PriorityQueue<int>(-1), java::IllegalArgumentException);
     EXPECT_EQ(0, queue.peek());
     EXPECT_EQ(0, queue.poll());
     EXPECT_EQ(0, queue.size());
@@ -263,4 +269,92 @@ TEST(JdkQueuesApiTest, given_decimals_when_polling_then_theyHaveTheOrderOfDouble
     EXPECT_EQ(0, java::Double::compare(-0.0, queue.poll()));
     EXPECT_EQ(0, java::Double::compare(0.0, queue.poll()));
     EXPECT_TRUE(java::Double::isNaN(queue.poll()));
+}
+
+/// The digest is the one of a program for JDK 17 with the same operations
+TEST(JdkQueuesApiTest, given_randomOperations_when_iteratingAPriorityQueue_then_theHeapIsTheOneOfJava)
+{
+    // Arrange
+    unsigned int digest = 0;
+    const auto mix = [&digest](int value) { digest = digest * 31 + static_cast<unsigned int>(value); };
+    java::PriorityQueue<int> queue;
+    java::Random random(3);
+
+    // Action
+    for ( int i = 0; i < 3000; i++ ) {
+        const int value = random.nextInt(50);
+        switch ( random.nextInt(6) ) {
+          case 0:
+          case 1:
+          case 2:
+            queue.offer(value);
+            break;
+          case 3:
+            mix(queue.remove(value) ? 1 : 0);
+            break;
+          case 4:
+            mix(queue.poll());
+            break;
+          default:
+            if ( i % 7 == 0 ) {
+                mix(queue.removeIf([value](const int &element) { return element % 5 == value % 5; }) ? 1 : 0);
+            }
+            mix(queue.contains(value) ? 1 : 0);
+            break;
+        }
+        if ( i % 10 == 0 ) {
+            queue.forEach(mix);
+        }
+    }
+
+    // Assert
+    EXPECT_EQ(1462122891, static_cast<int>(digest));
+    EXPECT_EQ(39, queue.size());
+}
+
+TEST(JdkQueuesApiTest, given_aPriorityQueue_when_toArrayAndClear_then_itsElementsAndNone)
+{
+    // Arrange
+    java::PriorityQueue<int> queue;
+    queue.add(5);
+    queue.add(1);
+    queue.add(3);
+    int target[4] = {0, 0, 0, 7};
+
+    // Action
+    const std::unique_ptr<int[]> elements(queue.toArray());
+    const int *result = queue.toArray(target);
+    queue.clear();
+
+    // Assert
+    const int expected[] = {1, 5, 3, 7};
+    EXPECT_EQ(target, result);
+    for ( int i = 0; i < 4; i++ ) {
+        EXPECT_EQ(expected[i], target[i]);
+    }
+    for ( int i = 0; i < 3; i++ ) {
+        EXPECT_EQ(expected[i], elements[i]);
+    }
+    EXPECT_EQ(0, queue.size());
+    EXPECT_FALSE(queue.contains(1));
+}
+
+TEST(JdkQueuesApiTest, given_aDequeWithACapacity_when_pollingAndClearing_then_theDefaultValueAtTheEnd)
+{
+    // Arrange
+    java::ArrayDeque<int> deque(40);
+    for ( int i = 1; i <= 100; i++ ) {
+        deque.addLast(i);
+    }
+
+    // Action, Assert
+    EXPECT_EQ(1, deque.pollFirst());
+    EXPECT_EQ(100, deque.pollLast());
+    EXPECT_EQ(98, deque.size());
+    deque.clear();
+    EXPECT_TRUE(deque.isEmpty());
+    EXPECT_EQ(0, deque.pollFirst());
+    EXPECT_EQ(0, deque.pollLast());
+    deque.addFirst(8);
+    EXPECT_EQ(8, deque.pollLast());
 }

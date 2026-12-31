@@ -52,15 +52,11 @@ FileChannel::position(long newPosition) {
 long
 FileChannel::size() {
     const long here = position();
-    if ( std::fseek(streamRef, 0, SEEK_END) != 0 ) {
-        throw IOException("Illegal seek");
-    }
-    const long end = std::ftell(streamRef);
+    const long end = std::fseek(streamRef, 0, SEEK_END) == 0 ? std::ftell(streamRef) : 0;
     std::fseek(streamRef, here, SEEK_SET);
-    if ( end < 0 ) {
-        throw IOException("Illegal seek");
-    }
-    return end;
+    // The files that the system makes when they are read, as the ones of
+    // /proc, have no end: for Java too, their size is 0
+    return end < 0 ? 0 : end;
 }
 
 }

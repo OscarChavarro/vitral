@@ -1,3 +1,5 @@
+#include <sys/mman.h>
+#include <vector>
 #include <gtest/gtest.h>
 #include <memory>
 #include "java/lang/IllegalArgumentException.h"
@@ -8,6 +10,9 @@
 #include "java/nio/channels/AlreadyBoundException.h"
 #include "java/nio/channels/AsynchronousCloseException.h"
 #include "java/nio/channels/DatagramChannel.h"
+#include "java/lang/ResourceLimit.h"
+#include "java/lang/UnsupportedOperationException.h"
+#include "java/net/SocketException.h"
 
 using java::ByteBuffer;
 using java::DatagramChannel;
@@ -164,4 +169,96 @@ TEST(DatagramChannelTest, CloseEndsTheOperationThatWaits)
     EXPECT_FALSE(channel->isOpen());
     EXPECT_THROW(channel->getLocalAddress(), java::ClosedChannelException);
     EXPECT_NO_THROW(channel->close());
+}
+
+TEST(DatagramChannelTest, WithoutDescriptorsThereIsNoChannel)
+{
+    for ( int count = 0; count < 2; count++ ) {
+        const FreeDescriptors limit(count);
+        EXPECT_THROW(DatagramChannel::open(), java::net::SocketException) << count;
+        EXPECT_THROW(DatagramChannel::open(), java::net::SocketException) << "it did not close them, " << count;
+    }
+}
+
+TEST(DatagramChannelTest, OnlyTheOptionOfTheBroadcastCanBeSet)
+{
+    static const java::net::SocketOption<bool> other("OTHER");
+    ChannelPointer channel(DatagramChannel::open());
+    try {
+        channel->setOption(other, true);
+        FAIL();
+    }
+    catch ( const java::UnsupportedOperationException &problem ) {
+        EXPECT_STREQ("'OTHER' not supported", problem.getMessage().c_str());
+    }
+    EXPECT_STREQ("SO_BROADCAST", java::net::StandardSocketOptions::SO_BROADCAST_OPTION.name().c_str());
+}
+
+TEST(DatagramChannelTest, WrongDatagramsAreNotSent)
+{
+    // Arrange: the longest one has 65507 bytes
+    ChannelPointer channel = openLocal();
+    const AddressPointer own(channel->getLocalAddress());
+    std::vector<unsigned char> bytes(65535);
+    ByteBuffer source = ByteBuffer::wrap(bytes.data(), 65535);
+
+    // Action, Assert
+    EXPECT_THROW(channel->send(source, *own), java::net::SocketException);
+    EXPECT_THROW(channel->send(source, InetSocketAddress(InetAddress::getLoopbackAddress(), 0)),
+        java::net::SocketException);
+    EXPECT_EQ(0, source.position());
+
+    // Action, Assert
+    channel->close();
+    EXPECT_THROW(channel->send(source, *own), java::AsynchronousCloseException);
+}
+
+TEST(DatagramChannelTest, TheReceptionWaitsForADatagram)
+{
+    // 1. Arrange
+    ChannelPointer sender = openLocal();
+    ChannelPointer receiver = openLocal();
+    const AddressPointer to(receiver->getLocalAddress());
+    unsigned char bytes[2] = {};
+    unsigned char message[] = {7};
+    ByteBuffer destination = ByteBuffer::wrap(bytes, 2);
+    java::Runnable task = [&]() {
+        java::Thread::sleep(20);
+        ByteBuffer source = ByteBuffer::wrap(message, 1);
+        sender->send(source, *to);
+    };
+    java::Thread thread(&task);
+
+    // Action
+    thread.start();
+    const AddressPointer origin(receiver->receive(destination));
+    thread.join();
+
+    // Assert
+    ASSERT_NE(nullptr, origin);
+    EXPECT_EQ(1, destination.position());
+    EXPECT_EQ(7, bytes[0]);
+}
+
+TEST(DatagramChannelTest, AFailureOfTheSystemIsAnException)
+{
+    // 1. Arrange: a buffer that can not be written
+    ChannelPointer channel = openLocal();
+    const AddressPointer own(channel->getLocalAddress());
+    unsigned char bytes[] = {1};
+    ByteBuffer source = ByteBuffer::wrap(bytes, 1);
+    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    void *memory = mmap(nullptr, page, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    ASSERT_NE(MAP_FAILED, memory);
+    ByteBuffer readOnly = ByteBuffer::wrap(static_cast<unsigned char *>(memory), 8);
+    channel->send(source, *own);
+
+    // Action, Assert
+    EXPECT_THROW(channel->receive(readOnly), java::net::SocketException);
+    munmap(memory, page);
+
+    // Action, Assert: the wait is for two descriptors
+    ByteBuffer destination = ByteBuffer::wrap(bytes, 1);
+    const ResourceLimit limit(RLIMIT_NOFILE, 1);
+    EXPECT_THROW(channel->receive(destination), java::net::SocketException);
 }

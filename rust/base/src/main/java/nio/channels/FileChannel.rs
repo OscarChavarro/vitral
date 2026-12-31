@@ -120,10 +120,12 @@ impl FileChannel {
             return Err(ClosedChannelException::default().into());
         };
         let here = stream.tell().map_err(illegalSeek)?;
-        stream.seek(SeekFrom::End(0)).map_err(illegalSeek)?;
-        let end = stream.tell();
+        stream.flush().map_err(illegalSeek)?;
+        // The files that the system makes when they are read, as the ones of `/proc`,
+        // have no end: for Java too, their size is 0
+        let end = stream.seek(SeekFrom::End(0)).and_then(|()| stream.tell()).unwrap_or(0);
         stream.seek(SeekFrom::Start(here as u64)).map_err(illegalSeek)?;
-        end.map_err(illegalSeek)
+        Ok(end)
     }
 
     /// Asks for the exclusive lock of the whole file, without waiting. Gives the lock,

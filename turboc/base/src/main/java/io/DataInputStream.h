@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/InputStream.h"
+#include "java/lang/String.h"
 
 /**
 Emulation of `java.io.DataInputStream`: reads the primitive values of Java,
@@ -15,6 +16,7 @@ class DataInputStream : public InputStream {
   private:
     /// BORROW: stream of the caller; must outlive this one; closed in `close`, never deleted here.
     InputStream *inputRef;
+    int peeked; // Byte read after a carriage return that was not a line feed, or -1
 
     DataInputStream(const DataInputStream &other);
     DataInputStream &operator=(const DataInputStream &other);
@@ -47,6 +49,18 @@ class DataInputStream : public InputStream {
     readShort();
 
     /**
+    @return the value from 0 to 65535, in a `long` for the `int` of 16 bits
+    */
+    long
+    readUnsignedShort();
+
+    /**
+    @return a UTF-16 unit
+    */
+    unsigned short
+    readChar();
+
+    /**
     @return the `int` of Java, of 32 bits
     */
     long
@@ -57,6 +71,31 @@ class DataInputStream : public InputStream {
 
     float
     readFloat();
+
+    double
+    readDouble();
+
+    /**
+    Reads the bytes up to a line end, each one as a character (ISO 8859-1).
+    C++ port note: at the end of the stream the text is empty, where Java
+    gives null.
+    */
+    String
+    readLine();
+
+    /**
+    Reads what `writeUTF` writes.
+    @throws UTFDataFormatException when it is not modified UTF-8, or it has
+    more bytes than the largest `int`
+    */
+    String
+    readUTF();
+
+    /**
+    @return the bytes skipped, fewer than `count` at the end of the stream
+    */
+    int
+    skipBytes(int count);
 
     /**
     Reads all the bytes, waiting for them.

@@ -26,14 +26,16 @@ class HttpRequest {
 
     /**
     Adds a header.
-    @throws IllegalArgumentException when it has a line break
+    @throws IllegalArgumentException when the name has a character that is not
+    of a name, or the value a line break or another control character
     */
     HttpRequest &
     header(const java::String &name, const java::String &value);
 
     /**
     Changes the method of the request, i.e. to `POST`, with the text to send.
-    @throws IllegalArgumentException when the name has blanks or is empty
+    @throws IllegalArgumentException when the name is empty or has a
+    character that is not of a name
     */
     HttpRequest &
     method(const java::String &name, const java::String &bodyText);

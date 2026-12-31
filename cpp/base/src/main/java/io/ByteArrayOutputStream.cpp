@@ -2,7 +2,9 @@
 #include <cstring>
 
 #include "java/io/ByteArrayOutputStream.h"
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/RuntimeException.h"
+#include "java/lang/String.h"
 namespace java {
 
 ByteArrayOutputStream::ByteArrayOutputStream():
@@ -14,6 +16,9 @@ ByteArrayOutputStream::ByteArrayOutputStream():
 ByteArrayOutputStream::ByteArrayOutputStream(int initialSize):
     buf(nullptr), count(0), capacity(0)
 {
+    if ( initialSize < 0 ) {
+        throw IllegalArgumentException(String("Negative initial size: ") + String::valueOf(initialSize));
+    }
     ensureCapacity(initialSize > 0 ? initialSize : 1);
 }
 
@@ -22,10 +27,10 @@ ByteArrayOutputStream::~ByteArrayOutputStream() {
     buf = nullptr;
 }
 
-bool
+void
 ByteArrayOutputStream::ensureCapacity(int minimumCapacity) {
     if ( minimumCapacity <= capacity ) {
-        return true;
+        return;
     }
     int newCapacity = capacity > 0 ? capacity : 32;
     while ( newCapacity < minimumCapacity ) {
@@ -42,14 +47,11 @@ ByteArrayOutputStream::ensureCapacity(int minimumCapacity) {
     }
     buf = grown;
     capacity = newCapacity;
-    return true;
 }
 
 void
 ByteArrayOutputStream::write(int value) {
-    if ( !ensureCapacity(count + 1) ) {
-        return;
-    }
+    ensureCapacity(count + 1);
     buf[count++] = static_cast<unsigned char>(value & 0xff);
 }
 
@@ -58,9 +60,7 @@ ByteArrayOutputStream::write(const unsigned char *bufferRef, int offset, int len
     if ( bufferRef == nullptr || offset < 0 || length <= 0 ) {
         return;
     }
-    if ( !ensureCapacity(count + length) ) {
-        return;
-    }
+    ensureCapacity(count + length);
     std::memcpy(buf + count, bufferRef + offset, static_cast<size_t>(length));
     count += length;
 }

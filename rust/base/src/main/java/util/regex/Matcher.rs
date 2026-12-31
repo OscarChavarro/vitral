@@ -33,22 +33,13 @@ impl Matcher {
             self.matched = false;
             return false;
         }
-        let from = self.searchFrom;
-        let text = &self.input.c_str()[from as usize..];
-        self.matched = self
-            .expressionRef
-            .getExpression()
-            .execute(text, from == 0, &mut self.groups);
+        self.matched =
+            self.expressionRef
+                .getExpression()
+                .execute(self.input.c_str(), self.searchFrom as usize, &mut self.groups);
         if !self.matched {
             self.searchFrom = self.input.length() + 1;
             return false;
-        }
-        // Offsets are relative to the start of the search
-        for group in &mut self.groups {
-            if group.begin >= 0 {
-                group.begin += from;
-                group.end += from;
-            }
         }
         let _PosixMatch { begin, end } = self.groups[0];
         // An empty match advances one character, as Java does
@@ -62,7 +53,7 @@ impl Matcher {
         self.matched = self
             .expressionRef
             .getExpression()
-            .execute(self.input.c_str(), true, &mut self.groups)
+            .execute(self.input.c_str(), 0, &mut self.groups)
             && self.groups[0].begin == 0
             && self.groups[0].end == self.input.length();
         self.matched

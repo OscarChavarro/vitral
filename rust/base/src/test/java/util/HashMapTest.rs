@@ -1,5 +1,5 @@
 use vitral_base::java::lang::{Object, String, ThrowableType};
-use vitral_base::java::util::{ArrayList, HashMap, HashSet};
+use vitral_base::java::util::{ArrayList, HashMap, HashSet, Random};
 
 // Contract tests for `HashMap`, the emulation of `java.util.HashMap`, with the
 // `String` keys used by the readers: insertion, replacement, removal, growth and
@@ -443,4 +443,148 @@ fn given_aSetWithCollisions_when_itsIteratorRemoves_then_noElementIsSkipped() {
     assert!(set.isEmpty());
     assert!(set.add(String::from("AaAaAaAa")));
     assert!(set.contains("AaAaAaAa"));
+}
+
+/// Key of one of five hashes, all of them in the first bucket of a table of up to 1024.
+#[derive(Clone)]
+struct FiveHashesKey {
+    id: i32,
+}
+
+impl Object for FiveHashesKey {
+    fn equals(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+
+    fn hashCode(&self) -> i32 {
+        self.id % 5 * 1024
+    }
+
+    fn _compareKeys(&self, other: &Self) -> Option<i32> {
+        Some(self.id - other.id)
+    }
+}
+
+/// The hash is the one that JDK 17 gives with the same operations on keys that are
+/// `Comparable`: the values that they give, and the order of the entries.
+#[test]
+fn given_trees_when_manyEntriesArePutAndRemoved_then_theOrderIsTheOneOfJava() {
+    let mut random = Random::new_long(17);
+    let mut hash = 1i32;
+    let mut mix = |value: i32| hash = hash.wrapping_mul(31).wrapping_add(value);
+    for _ in 0..40 {
+        // Arrange
+        let mut map = HashMap::new();
+        let mut set = HashSet::new();
+        let range = 20 + random.nextInt_int(180);
+
+        // Act
+        for i in 0..500 {
+            let key = FiveHashesKey {
+                id: random.nextInt_int(range),
+            };
+            if random.nextInt_int(10) < 6 - i / 250 * 2 {
+                mix(map.put(key.clone(), i).orElse(-1));
+                set.add(key);
+            } else {
+                mix(map.remove(&key).orElse(-1));
+            }
+            if i % 100 == 99 {
+                for (key, value) in &map {
+                    mix(key.id);
+                    mix(*value);
+                }
+                let step = 2 + random.nextInt_int(3);
+                let mut count = 0;
+                let mut iterator = set.iterator_mut();
+                while iterator.hasNext() {
+                    mix(iterator.next().unwrap().id);
+                    if count % step != 0 {
+                        iterator.remove().unwrap();
+                    }
+                    count += 1;
+                }
+            }
+        }
+        for key in &set {
+            mix(key.id);
+        }
+    }
+
+    // Assert
+    assert_eq!(1135056206, hash);
+}
+
+/// Key with the hash that it is given.
+struct KeyWithHash {
+    id: i32,
+    hash: i32,
+}
+
+impl Object for KeyWithHash {
+    fn equals(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+
+    fn hashCode(&self) -> i32 {
+        self.hash
+    }
+
+    fn _compareKeys(&self, other: &Self) -> Option<i32> {
+        Some(self.id - other.id)
+    }
+}
+
+/// The hashes 0 and 64 are in the same bucket until the table has 128. The orders are the
+/// ones of JDK 17.
+#[test]
+fn given_aTreeWithTwoHashes_when_theTableGrows_then_eachPartHasTheOrderOfJava() {
+    let first = [4, 7, 2, 0, 9, 3, 11, 10, 6, 5, 1, 8];
+    // A part with few entries is a list
+    let cases: [(i32, &[i32]); 2] = [
+        (4, &[100, 103, 105, 110]),
+        (12, &[104, 100, 103, 102, 101, 105, 110, 109, 111, 108, 106, 107]),
+    ];
+    for (count, second) in cases {
+        // Arrange
+        let mut map = HashMap::new_long(64).unwrap();
+        for i in 0..12 {
+            map.put(
+                KeyWithHash {
+                    id: i * 7 % 12,
+                    hash: 0,
+                },
+                i,
+            );
+        }
+        for i in 0..count {
+            let id = 100 + i * 5 % 12;
+            map.put(KeyWithHash { id, hash: 64 }, i);
+        }
+
+        // Act
+        for i in 0..40 {
+            map.put(
+                KeyWithHash {
+                    id: 200 + i,
+                    hash: 1 + i,
+                },
+                i,
+            );
+        }
+
+        // Assert
+        let order: Vec<i32> = map.iter().map(|(key, _)| key.id).filter(|&id| id < 200).collect();
+        assert_eq!([&first, second].concat(), order);
+        assert_eq!(0, *map.get(&KeyWithHash { id: 100, hash: 64 }).unwrap());
+    }
+}
+
+#[test]
+fn TheCopyOfAnEmptyMapIsEmpty() {
+    let map: HashMap<i32, i32> = HashMap::new();
+    let mut copy = map.clone();
+    assert!(copy.isEmpty());
+    copy.put(1, 2);
+    assert!(map.isEmpty());
 }

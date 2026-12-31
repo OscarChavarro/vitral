@@ -1,11 +1,15 @@
+use std::cell::Cell;
+use std::rc::Rc;
+
 use vitral_base::jackson::databind::{JsonNode, ObjectMapper, ObjectWriter};
 use vitral_base::java::io::{
-    ByteArrayInputStream, ByteArrayOutputStream, DataInput, DataInputStream, DataOutputStream, EOFException,
-    IOException, NotSerializableException, ObjectInput, ObjectInputStream, ObjectOutput, ObjectOutputStream,
-    OptionalDataException, PushbackInputStream, StreamCorruptedException, StringReader, UTFDataFormatException,
+    _BlockDataInputStream, _BlockDataOutputStream, BufferedReader, ByteArrayInputStream, ByteArrayOutputStream,
+    DataInput, DataInputStream, DataOutput, DataOutputStream, EOFException, IOException, InputStream,
+    NotSerializableException, ObjectInput, ObjectInputStream, ObjectOutput, ObjectOutputStream, OptionalDataException,
+    PushbackInputStream, Reader, StreamCorruptedException, StringReader, UTFDataFormatException, WriteAbortedException,
 };
 use vitral_base::java::lang::{
-    ClassNotFoundException, IllegalArgumentException, Object, String, StringBuilder, ThrowableType,
+    AutoCloseable, ClassNotFoundException, IllegalArgumentException, Object, String, StringBuilder, ThrowableType,
 };
 
 // The expected values are the ones that JDK 17 gives
@@ -73,6 +77,9 @@ fn given_bytesGivenBack_when_reading_then_theyComeFirst() {
     assert_eq!(-1, input.read().unwrap());
     input.unread(9).unwrap();
     assert_eq!(9, input.read().unwrap());
+    input.unread(8).unwrap();
+    assert_eq!(1, input.skip(1).unwrap());
+    assert_eq!(-1, input.read().unwrap());
 }
 
 #[test]
@@ -205,8 +212,14 @@ fn given_aCarriageReturn_when_usingTheOtherMethods_then_theNextByteIsThere() {
     // Act / Assert
     assert_eq!(3, newInput().available().unwrap());
     assert_eq!(2, newInput().skip(2).unwrap());
-    assert_eq!(1, newInput().read_bytes(&mut buffer, 1, 2).unwrap());
-    assert_eq!(b"\0b\0", &buffer);
+    assert_eq!(2, newInput().read_bytes(&mut buffer, 1, 2).unwrap());
+    assert_eq!(b"\0bc", &buffer);
+    assert_eq!(1, newInput().read_bytes(&mut buffer, 2, 1).unwrap());
+    assert_eq!(b"\0bb", &buffer);
+    let mut last = DataInputStream::new(ByteArrayInputStream::new("a\rb"));
+    last.readLine().unwrap();
+    assert_eq!(1, last.read_bytes(&mut buffer, 0, 3).unwrap());
+    assert_eq!(-1, last.read_bytes(&mut buffer, 0, 3).unwrap());
     newInput().readFully(&mut buffer, 0, 3).unwrap();
     assert_eq!(b"bcd", &buffer);
 }
@@ -384,4 +397,449 @@ fn given_aJsonNode_when_theCallerConvertsIt_then_itIsRead() {
 
     // Assert
     assert_eq!("line\nbreak", copy.path("name").asText());
+}
+
+/// An `ObjectInputStream` with the header and these bytes.
+fn objectStreamOf(bytes: &[u8]) -> ObjectInputStream<ByteArrayInputStream<Vec<u8>>> {
+    let content = [&[0xac, 0xed, 0x00, 0x05], bytes].concat();
+    ObjectInputStream::new(ByteArrayInputStream::new(content)).unwrap()
+}
+
+/// The exception of a failed operation, as `toString` of Java.
+fn problemOf<T>(result: Result<T, impl ThrowableType + std::fmt::Display>) -> std::string::String {
+    result.err().map_or("none".to_string(), |problem| problem.to_string())
+}
+
+/// What `OptionalDataException` tells.
+fn optionalDataOf(bytes: &[u8]) -> (i32, bool) {
+    let problem = objectStreamOf(bytes).readObject().err().unwrap();
+    let optional = problem.cast::<OptionalDataException>().unwrap();
+    (optional.getLength(), optional.isEof())
+}
+
+#[test]
+fn given_everyPrimitive_when_writingAndReadingAnObjectStream_then_theBytesAreTheOnesOfJava() {
+    // Arrange
+    let mut bytes = ByteArrayOutputStream::new();
+    let mut output = ObjectOutputStream::new(&mut bytes).unwrap();
+    let expected = [
+        0xac, 0xed, 0x00, 0x05, 0x77, 0x22, 0x2c, 0x02, 0x03, 0xff, 0xff, 0xfe, 0x20, 0xac, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0xfd, 0x3f, 0xc0, 0x00, 0x00, 0xbf, 0xb9, 0x99, 0x99, 0x99, 0x99, 0x99, 0x9a, 0x61, 0xac,
+        0x00, 0x62, 0x20, 0xac,
+    ];
+
+    // Act
+    output.write(300).unwrap();
+    output.write_bytes(&[1, 2, 3], 1, 2).unwrap();
+    output.writeByte(-1).unwrap();
+    output.writeShort(-2).unwrap();
+    output.writeChar(0x20AC).unwrap();
+    output.writeLong(-3).unwrap();
+    output.writeFloat(1.5).unwrap();
+    output.writeDouble(-0.1).unwrap();
+    output.writeBytes("a\u{20AC}").unwrap();
+    output.writeChars("b\u{20AC}").unwrap();
+    output._drain().unwrap();
+    AutoCloseable::close(&mut output).unwrap();
+
+    // Assert
+    assert_eq!(expected, bytes.toByteArray());
+    let mut input = ObjectInputStream::new(ByteArrayInputStream::new(bytes.toByteArray())).unwrap();
+    assert_eq!(44, input.readUnsignedByte().unwrap());
+    assert_eq!(1, input.skip(1).unwrap());
+    assert_eq!(3, input.readByte().unwrap());
+    assert_eq!(-1, input.readByte().unwrap());
+    assert_eq!(-2, input.readShort().unwrap());
+    assert_eq!(0x20AC, input.readChar().unwrap());
+    assert_eq!(-3, input.readLong().unwrap());
+    assert_eq!(1.5, input.readFloat().unwrap());
+    assert_eq!(-0.1, input.readDouble().unwrap());
+    assert_eq!(2, input.skipBytes(2).unwrap());
+    assert_eq!(0x62, input.readUnsignedShort().unwrap());
+    assert_eq!(0x20AC, input.readUnsignedShort().unwrap());
+    assert_eq!(-1, input.read().unwrap());
+}
+
+#[test]
+fn given_severalBlocks_when_readingParts_then_theyGoOnUpToTheObject() {
+    // Arrange
+    let bytes = [0x77, 2, 1, 2, 0x77, 2, 3, 4, 0x70];
+    let mut buffer = [0; 4];
+
+    // Act / Assert
+    let mut input = objectStreamOf(&bytes);
+    input.readFully(&mut buffer, 1, 3).unwrap();
+    assert_eq!([0, 1, 2, 3], buffer);
+    assert_eq!(4, input.read().unwrap());
+    assert_eq!(-1, input.read_bytes(&mut buffer, 0, 4).unwrap());
+    assert_eq!(0, input.read_bytes(&mut buffer, 0, 0).unwrap());
+    assert_eq!(0, input.skip(3).unwrap());
+    assert_eq!(0, input.skipBytes(3).unwrap());
+    assert!(input.readObject().unwrap().is_none());
+
+    let mut input = objectStreamOf(&bytes);
+    assert_eq!(2, input.read_bytes(&mut buffer, 0, 4).unwrap());
+    assert_eq!([1, 2, 2, 3], buffer);
+
+    let mut input = objectStreamOf(&bytes);
+    assert_eq!(3, input.skip(3).unwrap());
+    assert_eq!(4, input.read().unwrap());
+    assert_eq!(4, objectStreamOf(&bytes).skipBytes(9).unwrap());
+
+    let mut input = objectStreamOf(&[0x77, 5, 0x61, 0xe9, 13, 10, 0x62]);
+    assert_eq!("a\u{e9}", input.readLine().unwrap());
+    assert_eq!("b", input.readLine().unwrap());
+}
+
+#[test]
+fn given_emptyAndCutBlocks_when_askingWhatIsAvailable_then_asInJava() {
+    let mut empty = objectStreamOf(&[0x77, 0, 0x77, 0, 0x77, 2, 8, 9]);
+    assert_eq!(2, empty.available().unwrap());
+    assert_eq!(8, empty.read().unwrap());
+    assert_eq!(1, empty.available().unwrap());
+    assert_eq!(9, empty.read().unwrap());
+    assert_eq!(0, empty.available().unwrap());
+    assert_eq!(-1, empty.read().unwrap());
+
+    let mut object = objectStreamOf(&[0x70]);
+    assert_eq!(0, object.available().unwrap());
+    assert_eq!(-1, object.read().unwrap());
+    assert!(object.readObject().unwrap().is_none());
+
+    assert_eq!(0, objectStreamOf(&[]).available().unwrap());
+    // The header of the block, or its content, did not arrive whole
+    assert_eq!(0, objectStreamOf(&[0x7a, 0, 0]).available().unwrap());
+    assert_eq!(2, objectStreamOf(&[0x77, 9, 1, 2]).available().unwrap());
+    assert_eq!(1, objectStreamOf(&[0x79, 0x77, 1, 5]).available().unwrap());
+    assert_eq!(
+        "java.io.StreamCorruptedException: invalid type code: 00",
+        problemOf(objectStreamOf(&[0]).available())
+    );
+}
+
+#[test]
+fn given_aClosedObjectStream_when_reading_then_itHasNothing() {
+    let mut input = objectStreamOf(&[0x77, 2, 1, 2]);
+    assert_eq!(1, input.read().unwrap());
+
+    AutoCloseable::close(&mut input).unwrap();
+
+    assert_eq!(-1, input.read().unwrap());
+    assert_eq!(0, input.available().unwrap());
+}
+
+#[test]
+fn given_wrongBlocks_when_reading_then_streamCorruptedException() {
+    let problems: [(&[u8], &str); 6] = [
+        (&[0], "invalid type code: 00"),
+        (&[0x7f], "invalid type code: 7F"),
+        (&[0x77], "unexpected EOF while reading block data header"),
+        (&[0x7a, 0, 0], "unexpected EOF while reading block data header"),
+        (&[0x7a, 0xff, 0xff, 0xff, 0xff], "illegal block data header length: -1"),
+        (&[0x77, 3], "unexpected EOF in middle of data block"),
+    ];
+    for (bytes, message) in problems {
+        assert_eq!(
+            format!("java.io.StreamCorruptedException: {message}"),
+            problemOf(objectStreamOf(bytes).read())
+        );
+    }
+
+    // After the error there is nothing more
+    let mut input = objectStreamOf(&[0x77, 3, 9]);
+    assert_eq!(9, input.read().unwrap());
+    assert!(input.read().is_err());
+    assert_eq!(-1, input.read().unwrap());
+}
+
+#[test]
+fn given_primitiveValues_when_readingAnObject_then_optionalDataException() {
+    assert_eq!((2, false), optionalDataOf(&[0x77, 2, 1, 2]));
+    assert_eq!((258, false), optionalDataOf(&[0x7a, 0, 0, 1, 2, 5]));
+    assert_eq!((0, false), optionalDataOf(&[0x77, 0, 0x74, 0, 1, 0x61]));
+    // The end of the values of an object
+    assert_eq!((0, true), optionalDataOf(&[0x78]));
+
+    // The rest of a block
+    let mut input = objectStreamOf(&[0x77, 3, 1, 2, 3, 0x70]);
+    assert_eq!(1, input.read().unwrap());
+    let problem = input.readObject().err().unwrap();
+    assert_eq!(2, problem.cast::<OptionalDataException>().unwrap().getLength());
+    assert_eq!(2, input.skip(5).unwrap());
+    assert!(input.readObject().unwrap().is_none());
+}
+
+#[test]
+fn given_wrongObjects_when_reading_then_theExceptionsOfJava() {
+    let problems: [(&[u8], &str); 9] = [
+        (&[0], "java.io.StreamCorruptedException: invalid type code: 00"),
+        (&[0x7f], "java.io.StreamCorruptedException: invalid type code: 7F"),
+        (
+            &[0x71, 0, 0x7e, 0, 5],
+            "java.io.StreamCorruptedException: invalid handle value: 007E0005",
+        ),
+        (
+            &[0x71, 0, 0, 0, 5],
+            "java.io.StreamCorruptedException: invalid handle value: 00000005",
+        ),
+        (
+            &[0x75, 0x71, 0, 0x7e, 0, 3],
+            "java.io.StreamCorruptedException: invalid handle value: 007E0003",
+        ),
+        (
+            &[0x76, 0x74, 0, 1, 0x61],
+            "java.io.StreamCorruptedException: invalid type code: 74",
+        ),
+        // A proxy with the interface "a.B"
+        (
+            &[0x73, 0x7d, 0, 0, 0, 1, 0, 3, 0x61, 0x2e, 0x42, 0x78, 0x70],
+            "java.lang.ClassNotFoundException: a.B",
+        ),
+        (
+            &[0x7a, 0, 0, 1, 2],
+            "java.io.StreamCorruptedException: unexpected EOF in middle of data block",
+        ),
+        (&[], "java.io.EOFException"),
+    ];
+    for (bytes, problem) in problems {
+        assert_eq!(problem, problemOf(objectStreamOf(bytes).readObject()));
+    }
+    // The description of the class "a.B", that Java gives as an object
+    let description = [
+        0x72, 0, 3, 0x61, 0x2e, 0x42, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0x78, 0x70,
+    ];
+    assert_eq!(
+        "java.lang.ClassNotFoundException: a.B",
+        problemOf(objectStreamOf(&description).readObject())
+    );
+    // What the writer could not write; Java also tells its exception
+    let aborted = objectStreamOf(&[0x7b, 0x73]).readObject().err().unwrap();
+    assert!(aborted.isInstanceOf::<WriteAbortedException>());
+}
+
+/// A reset forgets the texts, also when it is found by a read of primitive values.
+#[test]
+fn given_aReset_when_readingAReference_then_itsTextIsNotKnown() {
+    let mut input = objectStreamOf(&[0x74, 0, 1, 0x61, 0x79, 0x77, 1, 5, 0x71, 0, 0x7e, 0, 0]);
+    assert_eq!("a", textOf(&mut input));
+    assert_eq!(5, input.read().unwrap());
+    assert_eq!(
+        "java.io.StreamCorruptedException: invalid handle value: 007E0000",
+        problemOf(input.readObject())
+    );
+}
+
+#[test]
+fn given_theInterfaceObjectInput_when_using_then_itIsTheOneOfTheClass() {
+    fn read(input: &mut dyn ObjectInput) {
+        let mut buffer = [0; 5];
+        assert_eq!(9, input.available().unwrap());
+        assert_eq!(1, input.read().unwrap());
+        assert_eq!(2, ObjectInput::read_bytes(input, &mut buffer, 1, 2).unwrap());
+        assert_eq!([0, 2, 3, 0, 0], buffer);
+        assert_eq!(2, ObjectInput::skip(input, 2).unwrap());
+        assert_eq!(1, input.skipBytes(1).unwrap());
+        input.readFully(&mut buffer, 2, 3).unwrap();
+        assert_eq!([0, 2, 7, 8, 9], buffer);
+    }
+    read(&mut objectStreamOf(&[0x77, 9, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+}
+
+#[test]
+fn given_theInterfaceDataOutput_when_writingBytes_then_itIsTheOneOfTheClass() {
+    fn write(output: &mut dyn DataOutput) {
+        output.write_bytes(&[1, 2, 3, 4], 1, 2).unwrap();
+    }
+    let mut bytes = ByteArrayOutputStream::default();
+    write(&mut DataOutputStream::new(&mut bytes));
+    assert_eq!([2, 3], bytes.toByteArray());
+}
+
+/// `writeUTF` of a text of these bytes.
+fn withLength(bytes: &[u8], length: usize) -> Vec<u8> {
+    [&[0, length as u8], bytes].concat()
+}
+
+const HALF: &[u8] = b"\xed\xa0\xbd";
+
+#[test]
+fn given_halvesOfASurrogatePair_when_reading_then_theyAreKept() {
+    let texts: [(&[u8], &[u8]); 5] = [
+        (b"\xed\xa0\xbdA", b"\xed\xa0\xbdA"),
+        (HALF, HALF),
+        (b"\xed\xa0\xbd\xed\xa0\xbd\xed\xb8\x80", b"\xed\xa0\xbd\xf0\x9f\x98\x80"),
+        (b"\xed\xb8\x80", b"\xed\xb8\x80"),
+        (b"\xc1\x81", b"A"),
+    ];
+    for (bytes, text) in texts {
+        let mut input = DataInputStream::new(ByteArrayInputStream::new(withLength(bytes, bytes.len())));
+        assert_eq!(text, input.readUTF().unwrap().c_str());
+    }
+}
+
+#[test]
+fn given_wrongModifiedUtf8_when_reading_then_theProblemOfJava() {
+    // The problem when all the bytes are there, and the one of an `ObjectInputStream` whose
+    // bytes end before
+    let around = |position| format!("java.io.UTFDataFormatException: malformed input around byte {position}");
+    let partial = "java.io.UTFDataFormatException: malformed input: partial character at end".to_string();
+    let texts: [(&[u8], std::string::String, bool); 8] = [
+        (b"\x80", around(0), true),
+        (b"\xf0\x9f\x98\x80", around(0), true),
+        (b"a\xff", around(1), true),
+        (b"\xc3A", around(2), true),
+        (b"\xe2AB", around(2), true),
+        (b"\xe2\x82A", around(2), true),
+        (b"\xc3", partial.clone(), false),
+        (b"\xe2\x82", partial, false),
+    ];
+    for (bytes, problem, isWrongBeforeTheEnd) in texts {
+        let whole = withLength(bytes, bytes.len());
+        let short = withLength(bytes, bytes.len() + 3);
+        let blockOf = |content: &[u8]| [&[0x77, content.len() as u8], content].concat();
+
+        let mut data = DataInputStream::new(ByteArrayInputStream::new(&whole));
+        assert_eq!(problem, problemOf(data.readUTF()));
+        assert!(failsWith::<UTFDataFormatException>(
+            objectStreamOf(&blockOf(&whole)).readUTF()
+        ));
+
+        let mut data = DataInputStream::new(ByteArrayInputStream::new(&short));
+        assert!(failsWith::<EOFException>(data.readUTF()));
+        let shortProblem = objectStreamOf(&blockOf(&short)).readUTF().err().unwrap();
+        assert_eq!(
+            isWrongBeforeTheEnd,
+            shortProblem.isInstanceOf::<UTFDataFormatException>(),
+            "{bytes:?}"
+        );
+        assert_eq!(!isWrongBeforeTheEnd, shortProblem.isInstanceOf::<EOFException>());
+    }
+}
+
+#[test]
+fn given_bytesThatAreNotAscii_when_readingALine_then_eachOneIsACharacter() {
+    let mut input = DataInputStream::new(ByteArrayInputStream::new(b"a\xe9\x00\xff\nb"));
+
+    assert_eq!(b"a\xc3\xa9\xc0\x80\xc3\xbf", input.readLine().unwrap().c_str());
+}
+
+#[test]
+fn given_aCharacterOfFourBytes_when_writingBytes_then_theLowPartOfEachUnit() {
+    let mut bytes = ByteArrayOutputStream::new();
+    let mut output = DataOutputStream::new(&mut bytes);
+
+    output.writeBytes("a\u{1F600}\u{20AC}").unwrap();
+    output.writeChars("a\u{20AC}").unwrap();
+    output.flush().unwrap();
+
+    assert_eq!([97, 61, 0, 0xac, 0, 97, 0x20, 0xac], bytes.toByteArray());
+}
+
+/// A stream that tells if it was closed.
+struct Watched {
+    isClosed: Rc<Cell<bool>>,
+}
+
+impl InputStream for Watched {
+    fn read(&mut self) -> Result<i32, IOException> {
+        Ok(-1)
+    }
+
+    fn read_bytes(&mut self, _: &mut [u8], _: i32, _: i32) -> Result<i32, IOException> {
+        Ok(-1)
+    }
+
+    fn close(&mut self) -> Result<(), IOException> {
+        self.isClosed.set(true);
+        Ok(())
+    }
+}
+
+#[test]
+fn given_aStreamOverAnotherOne_when_closing_then_bothAreClosed() {
+    let isClosed = Rc::new(Cell::new(false));
+    let watched = Watched {
+        isClosed: Rc::clone(&isClosed),
+    };
+    let mut input: Box<dyn InputStream> = Box::new(DataInputStream::new(watched));
+
+    // By default nothing can be read without waiting
+    assert_eq!(0, input.available().unwrap());
+    assert_eq!(0, input.skip(3).unwrap());
+    assert!(!isClosed.get());
+    input.close().unwrap();
+
+    assert!(isClosed.get());
+}
+
+#[test]
+fn given_noRoomOrTheEnd_when_readingAText_then_asInJava() {
+    let mut reader = StringReader::new("a");
+    let mut buffer = [0; 2];
+
+    assert_eq!(0, reader.read_chars(&mut buffer, 0, 0).unwrap());
+    assert_eq!(1, reader.read_chars(&mut buffer, 1, 1).unwrap());
+    assert_eq!([0, b'a'], buffer);
+    assert_eq!(0, reader.read_chars(&mut buffer, 0, 0).unwrap());
+    assert_eq!(-1, reader.read_chars(&mut buffer, 0, 1).unwrap());
+}
+
+/// A reader with only what `Reader` asks for.
+struct Letters {
+    left: i32,
+}
+
+impl Reader for Letters {
+    fn read_chars(&mut self, buffer: &mut [u8], offset: i32, _length: i32) -> Result<i32, IOException> {
+        if self.left == 0 {
+            return Ok(-1);
+        }
+        self.left -= 1;
+        buffer[offset as usize] = b'z';
+        Ok(1)
+    }
+
+    fn close(&mut self) -> Result<(), IOException> {
+        self.left = 0;
+        Ok(())
+    }
+}
+
+#[test]
+fn given_aReaderWithoutRead_when_reading_then_itIsOneOfItsCharacters() {
+    let mut letters = Letters { left: 5 };
+
+    assert_eq!(i32::from(b'z'), letters.read().unwrap());
+    let mut buffered = BufferedReader::new(&mut letters);
+    assert_eq!(i32::from(b'z'), buffered.read().unwrap());
+    Reader::close(&mut buffered).unwrap();
+
+    assert_eq!(-1, letters.read().unwrap());
+}
+
+/// Without blocks, all the bytes go as they are, also the one that was looked at before.
+#[test]
+fn given_aBlockStreamWithoutBlocks_when_using_then_everyByteGoes() {
+    // Arrange
+    let mut bytes = ByteArrayOutputStream::new();
+    let mut output = _BlockDataOutputStream::new(&mut bytes);
+    let mut buffer = [0; 4];
+
+    // Act
+    let oldMode = output.setBlockDataMode(false).unwrap();
+    output.write_bytes(&[0x77, 1, 5], 0, 3).unwrap();
+    output.flush().unwrap();
+    let mut input = _BlockDataInputStream::new(ByteArrayInputStream::new(bytes.toByteArray()));
+
+    // Assert
+    assert!(!oldMode);
+    assert_eq!(0x77, input.peek().unwrap());
+    assert_eq!(3, input.available().unwrap());
+    assert_eq!(1, input.read_bytes(&mut buffer, 0, 1).unwrap());
+    assert_eq!(1, input.peek().unwrap());
+    assert_eq!(2, input.read_bytes(&mut buffer, 1, 3).unwrap());
+    assert_eq!([0x77, 1, 5, 0], buffer);
+    assert_eq!(-1, input.peek().unwrap());
+    assert_eq!(-1, input.read_bytes(&mut buffer, 0, 4).unwrap());
+    input.close().unwrap();
 }

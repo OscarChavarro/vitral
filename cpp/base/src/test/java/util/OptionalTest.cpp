@@ -120,3 +120,39 @@ TEST(OptionalTest, CopiesAndReleasesTheValue)
     }
     EXPECT_EQ(CountedValue::alive, 0);
 }
+
+TEST(OptionalTest, given_aTemporaryOptional_when_constructingAndAssigning_then_itsValueMoves)
+{
+    // Arrange
+    java::Optional<java::String> source = java::Optional<java::String>::of(java::String("a"));
+    java::Optional<java::String> target;
+
+    // Action, Assert
+    java::Optional<java::String> moved(static_cast<java::Optional<java::String> &&>(source));
+    EXPECT_STREQ("a", moved.get().c_str());
+    target = static_cast<java::Optional<java::String> &&>(moved);
+    EXPECT_STREQ("a", target.get().c_str());
+    target = java::Optional<java::String>::of(java::String("b"));
+    EXPECT_STREQ("b", target.get().c_str());
+    target = java::Optional<java::String>::empty();
+    EXPECT_TRUE(target.isEmpty());
+    java::Optional<java::String> nothing(static_cast<java::Optional<java::String> &&>(target));
+    EXPECT_FALSE(nothing.isPresent());
+}
+
+TEST(OptionalTest, given_optionals_when_assigningACopy_then_itsValueOrNothing)
+{
+    // Arrange
+    const java::Optional<java::String> source = java::Optional<java::String>::of(java::String("a"));
+    const java::Optional<java::String> nothing;
+    java::Optional<java::String> target;
+
+    // Action, Assert
+    target = source;
+    EXPECT_STREQ("a", target.get().c_str());
+    target = source;
+    EXPECT_STREQ("a", target.orElseThrow().c_str());
+    target = nothing;
+    EXPECT_TRUE(target.isEmpty());
+    EXPECT_THROW(target.get(), java::NoSuchElementException);
+}

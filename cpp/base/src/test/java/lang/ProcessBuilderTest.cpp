@@ -5,6 +5,8 @@
 #include "java/lang/IllegalThreadStateException.h"
 #include "java/lang/Thread.h"
 #include "java/lang/ProcessBuilder.h"
+#include "java/io/OutputStream.h"
+#include "java/lang/ResourceLimit.h"
 
 TEST(ProcessBuilderTest, PipesBothStandardStreams)
 {
@@ -142,4 +144,55 @@ TEST(ProcessBuilderTest, ReadsOfNothing)
     EXPECT_EQ(-1, withoutBuffer);
     EXPECT_EQ('t', first);
     EXPECT_EQ(0, process->waitFor());
+}
+
+TEST(ProcessBuilderTest, TheBytesOfItsInputAreWrittenOneByOne)
+{
+    java::ProcessBuilder builder("read text; test \"$text\" = ab");
+    const std::unique_ptr<java::Process> process(builder.start());
+    process->getOutputStream()->write('a');
+    process->getOutputStream()->write(0x100 + 'b');
+    process->getOutputStream()->write('\n');
+    EXPECT_EQ(0, process->waitFor());
+}
+
+TEST(ProcessBuilderTest, ExitValueOfAProcessEndedByASignal)
+{
+    // 1. Arrange
+    const std::unique_ptr<java::Process> waited(java::ProcessBuilder("kill -9 $$").start());
+    const std::unique_ptr<java::Process> asked(java::ProcessBuilder("kill -9 $$").start());
+
+    // Action
+    int value = -1;
+    for ( int i = 0; i < 2000 && value == -1; i++ ) {
+        try {
+            value = asked->exitValue();
+        }
+        catch ( const java::IllegalThreadStateException & ) {
+            java::Thread::sleep(1);
+        }
+    }
+
+    // Assert
+    EXPECT_EQ(137, waited->waitFor());
+    EXPECT_EQ(137, value);
+}
+
+TEST(ProcessBuilderTest, WithoutDescriptorsOrProcessesThereIsAnException)
+{
+    java::ProcessBuilder builder("true");
+    {
+        // One pipe can be made, and the other one can not
+        const FreeDescriptors limit(2);
+        EXPECT_THROW(builder.start(), java::IOException);
+        // The first one was closed
+        EXPECT_THROW(builder.start(), java::IOException);
+        builder.redirectInput(java::ProcessBuilder::Redirect::INHERIT);
+        const std::unique_ptr<java::Process> process(builder.start());
+        EXPECT_EQ(0, process->waitFor());
+    }
+    if ( geteuid() != 0 ) {
+        const ResourceLimit limit(RLIMIT_NPROC, 0);
+        EXPECT_THROW(builder.start(), java::IOException);
+    }
 }

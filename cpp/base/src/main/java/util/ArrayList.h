@@ -37,9 +37,6 @@ namespace java {
         {
             if (maxSize > 0) {
                 Data = new T[maxSize];
-                if (!Data) {
-                    maxSize = 0;
-                }
             } else {
                 Data = nullptr;
             }
