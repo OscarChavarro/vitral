@@ -135,6 +135,21 @@ public:
     */
     inline double component(int axis) const { return axis == 0 ? x_ : (axis == 1 ? y_ : z_); }
 
+    /**
+    This vector with another value in the component of the given axis: 0 for
+    x, 1 for y, 2 for z
+    */
+    inline Vector3Dd withComponent(int axis, double value) const
+    {
+        if ( axis == 0 ) {
+            return withX(value);
+        }
+        if ( axis == 1 ) {
+            return withY(value);
+        }
+        return withZ(value);
+    }
+
     /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayVector() const;
     double obtainSphericalThetaAngle() const;

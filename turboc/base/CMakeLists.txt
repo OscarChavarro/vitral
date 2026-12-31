@@ -313,6 +313,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionRayWalk.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp

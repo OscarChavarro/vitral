@@ -4310,3 +4310,14 @@ base/src/test/vsdk/toolkit/mathCore/linealAlgebra/QuaternionfTest.cpp,BASE/SRC/T
 base/src/main/java/io/UTFDataFormatException.h,BASE/SRC/MAIN/JAVA/IO/UTDAFOEX.H,UTFDataFormatException.h,UTDAFOEX.H
 base/src/main/java/io/_ModifiedUtf8.cpp,BASE/SRC/MAIN/JAVA/IO/MODIUTF8.CPP,_ModifiedUtf8.cpp,MODIUTF8.CPP
 base/src/main/java/io/_ModifiedUtf8.h,BASE/SRC/MAIN/JAVA/IO/MODIUTF8.H,_ModifiedUtf8.h,MODIUTF8.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPACE.CPP,BinarySpacePartitionCell.cpp,BISPPACE.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPACE.H,BinarySpacePartitionCell.h,BISPPACE.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALO.CPP,BinarySpacePartitionLeafObjects.cpp,BISPPALO.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALO.H,BinarySpacePartitionLeafObjects.h,BISPPALO.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPASI.CPP,BinarySpacePartitionSpatialIndex.cpp,BISPPASI.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPASI.H,BinarySpacePartitionSpatialIndex.h,BISPPASI.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPABU.CPP,_BinarySpacePartitionBuilder.cpp,BISPPABU.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPABU.H,_BinarySpacePartitionBuilder.h,BISPPABU.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionRayWalk.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPARW.CPP,_BinarySpacePartitionRayWalk.cpp,BISPPARW.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionRayWalk.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPARW.H,_BinarySpacePartitionRayWalk.h,BISPPARW.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionWall.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPAWA.H,_BinarySpacePartitionWall.h,BISPPAWA.H
