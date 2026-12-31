@@ -446,8 +446,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatch.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionRayWalk.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
@@ -1631,7 +1635,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCellTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElementTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjectsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndexTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest.cpp

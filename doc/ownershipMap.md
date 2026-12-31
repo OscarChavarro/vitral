@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 392 | value or `Box` |
+| `OWN` | 394 | value or `Box` |
 | `ARENA` | 195 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 576 | see the next table |
+| `BORROW` | 584 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -25,8 +25,8 @@ The script deduces it from the type and from the words of the comment, so it is 
 | Object that can change, during a call | 49 | `&mut T` |
 | Object that the threads of a parallel call change: only one could have `&mut` | 2 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
-| Object that is only read, kept longer than a call | 90 | `&T` or `Rc<T>` |
-| Object that can change, kept longer than a call: `&mut` would block its owner | 213 | `Rc<RefCell<T>>`, `Weak` or parameter |
+| Object that is only read, kept longer than a call | 95 | `&T` or `Rc<T>` |
+| Object that can change, kept longer than a call: `&mut` would block its owner | 216 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
 | Object that owns this one or has it as a member | 32 | parameter or `Weak` |
@@ -1521,11 +1521,36 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/environment/geometry/spatialIndex/bsp
 
+### `BinarySpacePartitionSpatialIndex` (BinarySpacePartitionSpatialIndex.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `madeTree` | OWN | value or `Box` | the tree made for the boxes, or null if it is one of the program; deleted in the destructor. |
+| `treeRef` | BORROW | `&T` or `Rc<T>` | `madeTree`, or the tree of the program, which must outlive this object; never deleted here. |
+| `objects` | OWN | value or `Box` | deleted in the destructor. |
+
 ### `BinarySpacePartitionTree` (BinarySpacePartitionTree.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `planes` | OWN | list of value or `Box` | its planes, deleted in the destructor. |
+
+### `_BinarySpacePartitionBuilder` (_BinarySpacePartitionBuilder.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `boxes` | BORROW | `&T` or `Rc<T>` | boxes of the caller; must outlive this object; never deleted here. |
+| `tree` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | tree of the caller, which this object fills; must outlive it; never deleted here. |
+
+### `_BinarySpacePartitionRayWalk` (_BinarySpacePartitionRayWalk.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `tree` | BORROW | `&T` or `Rc<T>` | tree of the index; must outlive this object; never deleted here. |
+| `objects` | BORROW | `&T` or `Rc<T>` | lists of the index; must outlive this object; never deleted here. |
+| `ray` | BORROW | `&T` or `Rc<T>` | ray of the caller of the query; must outlive this object; never deleted here. |
+| `test` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | exact test of the caller of the query; must outlive this object; never deleted here. |
+| `workspace` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | workspace of the caller of the query; must outlive this object; never deleted here. |
 
 ## vsdk/toolkit/environment/geometry/surface
 

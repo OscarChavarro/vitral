@@ -267,7 +267,7 @@ paths are `cpp/base/src/main/vsdk/toolkit/...` unless stated otherwise.
 |---|---|---|
 | Toolkit, model | `environment/acoustics` | `AcousticMaterial`, `AcousticSource`, `AcousticReceiver`, `AcousticListener` (head + two ear receivers), `DirectivityPattern`, `FrequencyResponse`, `AcousticPose`, band set definition |
 | Toolkit, prepared data | `environment/acoustics` | `PreparedAcousticScene`: flat indexed tables of acoustic faces, materials, sources, receivers; derivation from a visual scene (section 4) |
-| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location and the matrix of bits exist; builder, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
+| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location, the matrix of bits and the lists of objects of the leaves exist; builder, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
 | Toolkit, query contract | `render/auralization` | `AcousticPath`, `ImpulseResponse`, `Auralizer` contract with declared capabilities, `AuralizationConfiguration` |
 | Framework | `vsdk/framework/auralizers/beamTracing` (C++ module beside `base`) | [FUNK1998] implementation: beam tree, path generation, binaural impulse response |
 | Media | `media/sound` | Convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
@@ -828,6 +828,7 @@ rules are in section 5.6. What each side has is:
 |---|---|
 | `BinarySpacePartitionTree`: planes, nodes with two children, leaves, boxes, parents, several roots; point location, sides of a box | `MapNode`: range of faces. `MapLeaf`: contents, marked faces, entity fragments, ambient sound levels |
 | `BinarySpacePartitionElement`: typed index of a node or of a leaf | `VisibleLeaves`: marks of the frame, of the renderer |
+| `BinarySpacePartitionCell`: the polyhedron of a node, of a leaf or of a solid branch. `BinarySpacePartitionSpatialIndex`: rays over the objects of the leaves | Nothing: the game does not need them |
 | `BinarySpacePartitionLeafMatrix`, `BinarySpacePartitionLeafSet`: bits by leaf | `MapTreeLoader`: the adapter. It fills the package from the models of the file, which stay in hexViewer (`QuakeMapNode`, `QuakeMapLeaf`, `QuakeMapPlane`), opens the runs of zeros and sets the "everything visible" row of leaf 0 |
 | | `ClippingHull`: the trees of the collisions. They only take the planes from the tree |
 
@@ -865,32 +866,46 @@ required to be equal: the original tool is not here, and its result is not even
 exactly symmetric. Each difference is explained.
 
 hexViewer is the visual check of each step. Its views are in TypeScript, where
-`QuakeMapCell` already computes the cell of a leaf, and they keep their code
-until the C++ implementation is complete. When the kernel has links, a view of
+`QuakeMapCell` computes the cell of a leaf, and they keep their code until the
+C++ implementation is complete. `BinarySpacePartitionCell` gives the same walls as
+it in the 44,531 cells of the 21 maps of the shareware pack: all their nodes,
+leaves and solid branches. When the kernel has links, a view of
 the links of a cell, and later one of the beams of a source, are its natural
 extensions.
 
 ### 5.6 How to use the package `spatialIndex/bsp`
 
-A program with a BSP of its own (a game with compiled maps, a hidden surface
-algorithm, a beam tracer) replaces its geometry with the package
-`vsdk/toolkit/environment/geometry/spatialIndex/bsp`, and keeps only its data.
-The package exists in the Java, C++, Turbo C++ and TypeScript ports. The examples
-here are in C++.
+The center of the package `vsdk/toolkit/environment/geometry/spatialIndex/bsp` is a
+tree that divides space with planes, and nothing more. What is in a leaf is beside
+the tree, and there are two ways to see it:
+
+- **A volume**: the convex cell of the leaf, for a program with a BSP of its own (a
+  game with compiled maps, a hidden surface algorithm, a beam tracer), which
+  replaces its geometry with the package and keeps only its data.
+- **A list of objects**: the ones that touch the leaf. With it the tree is a
+  `SpatialIndex`, as the hierarchy of boxes and the grid.
+
+The same tree can be used in both ways at once. The package exists in the Java,
+C++, Turbo C++ and TypeScript ports; `BinarySpacePartitionCell`,
+`BinarySpacePartitionLeafObjects` and `BinarySpacePartitionSpatialIndex` are only in
+C++. The examples here are in C++.
 
 | Class | What it is |
 |---|---|
 | `BinarySpacePartitionTree` | The whole interface: construction, planes, structure, and queries of points and boxes |
 | `BinarySpacePartitionElement` | How a program names a node or a leaf: its kind and its index, or no element. A value of the size of an `int` |
+| `BinarySpacePartitionCell` | The convex polyhedron of a node or of a leaf, with the plane of each wall |
+| `BinarySpacePartitionLeafObjects` | The list of objects of each leaf, by their boxes |
+| `BinarySpacePartitionSpatialIndex` | The tree with those lists as a `SpatialIndex`: the closest object that a ray hits, or any one |
 | `BinarySpacePartitionLeafSet` | A set of leaves, one bit for each one |
 | `BinarySpacePartitionLeafMatrix` | A relation between leaves: a `BinarySpacePartitionLeafSet` for each leaf |
-| `_BinarySpacePartitionNode`, `_BinarySpacePartitionLeaf` | Internal: no program includes them |
+| The ones whose names start with `_` | Internal: no program includes them |
 
 **When to use it.** For space that is divided by planes and does not change, when
 the program asks where a point is, what a box touches, or in which order things
-are seen. It is not a `SpatialIndex`: it has no primitives and answers no rays. To
-find the primitives that a ray hits, use `BinnedSahSpatialIndex` or
-`GridSpatialIndex`. The 2D BSP of Doom is another structure
+are seen. For rays alone, `BinnedSahSpatialIndex` is faster and is made sooner: the
+index of this package is for a program that has the tree already, or that asks the
+tree other things too. The 2D BSP of Doom is another structure
 (`environment/geometry/doom`).
 
 **Construction.** Planes, nodes and leaves are added in any order, and each
@@ -955,10 +970,65 @@ void visit(const BinarySpacePartitionTree &tree, const BinarySpacePartitionEleme
 }
 ```
 
-The convex cell of a leaf is implicit: the half-spaces of its branch, going up with
-`getParent`. The box of a leaf can be larger than its cell. When several nodes
-share a leaf, as the only solid leaf of a map of Quake, that leaf is not a convex
-cell, and only one of its nodes is its parent.
+**Cells.** The convex cell of a leaf is implicit in the tree: the half-spaces of its
+branch, going up with `getParent`. The box of a leaf can be larger than its cell.
+`BinarySpacePartitionCell` makes the polyhedron: it starts with the box of the root,
+and each plane of the branch cuts it.
+
+```cpp
+const BinarySpacePartitionCell cell = BinarySpacePartitionCell::ofElement(tree, leaf, 0.001);
+for ( int i = 0; i < cell.getWallCount(); i++ ) {
+    // Counterclockwise from out of the cell. The plane is NO_PLANE in the sides of the box
+    drawWall(cell.getWallPolygon(i), cell.getWallPlaneIndex(i));
+}
+```
+
+- The tolerance is a length in the units of the scene: 0.01 is good for the maps of
+  Quake, and too much for a room in meters. A cell thinner than it is empty.
+- When several nodes share a leaf, as the only solid leaf of a map of Quake, that
+  leaf is not a convex cell, and only one of its nodes is its parent. Each solid
+  branch is `ofElement(tree, node, tolerance).cut(tree, node, side)`.
+- To make all the cells, go down the tree and cut the cell of each node with `cut`:
+  each cell costs one plane, and not all the ones of its branch. The largest maps
+  of the pack of Quake take less than 0.1 s.
+- `getSection(plane)` is the part of a plane inside a cell: the first step to find
+  the links of a node (section 5.1).
+
+**Lists of objects.** `BinarySpacePartitionSpatialIndex` receives a box for each object
+(six numbers, in the order of their indices), and the program gives the exact test
+of a ray and an object, as with any other `SpatialIndex`.
+
+```cpp
+const java::ArrayList<int> unbounded;                                    // The objects without a box
+const BinarySpacePartitionSpatialIndex overTheMap(tree, boxes, unbounded);  // With the tree of the program
+const BinarySpacePartitionSpatialIndex alone(boxes, unbounded);             // With a tree made for the boxes
+SpatialIndexWorkspace workspace(overTheMap.getWorkspaceSize());          // One for each thread
+const SpatialQueryResult hit = overTheMap.query(ray, 0, 1e30, SpatialQueryMode::CLOSEST_HIT, test, workspace);
+```
+
+- `getObjects()` gives the lists, for other questions than rays: the objects that
+  can be seen from a leaf are the ones in the lists of its row of the matrix.
+  `BinarySpacePartitionLeafObjects` also works alone, without the index.
+- An object that touches several leaves is in the list of each one, and a query tests
+  it once.
+- Each node that shares a leaf has a list of its own: `getList(node, side)` says which
+  one. The list of the leaf is that of its parent.
+- The tree does not change when the objects move: only the lists are made again.
+- The tree made for the boxes has planes across the axes, where the surface area
+  heuristic says. It does not follow the polygons, so it is not the builder of
+  section 5.2.
+
+With the 42,398 faces of the 21 maps of Quake as objects, and 63,000 rays from inside:
+
+| Index | Made in | A ray | Tests of a ray |
+|---|---|---|---|
+| Linear | | 78 µs | 2,019 |
+| BSP of the maps | 84 ms | 4.4 µs | 42 |
+| BSP made for the boxes | 601 ms | 1.6 µs | 5 |
+| `BinnedSahSpatialIndex` | 43 ms | 0.9 µs | 3 |
+
+The planes of a map follow its walls, but its cells are large and have many faces:
+it is good to have no second structure, not to have the fastest rays.
 
 **Planes.** They are the `InfinitePlane` of Vitral, with the coefficients as they
 were given.
