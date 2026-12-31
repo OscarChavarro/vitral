@@ -202,6 +202,18 @@ class Vector3DdTest
         assertThat(thirdComponent).isEqualTo(value.z());
     }
 
+    @Test
+    void given_axis_when_replacingAComponent_then_theOthersStay()
+    {
+        // 1. Arrange
+        final Vector3Dd v = new Vector3Dd(1.0, 2.0, 3.0);
+
+        // Action & Assert
+        assertThat(v.withComponent(0, 9.0)).isEqualTo(new Vector3Dd(9.0, 2.0, 3.0));
+        assertThat(v.withComponent(1, 9.0)).isEqualTo(new Vector3Dd(1.0, 9.0, 3.0));
+        assertThat(v.withComponent(2, 9.0)).isEqualTo(new Vector3Dd(1.0, 2.0, 9.0));
+    }
+
     @ParameterizedTest
     @CsvSource({"30", "90", "120", "180", "225", "270", "330"})
     void given_directionsInEveryQuadrant_when_obtainSphericalThetaAngle_then_azimuthIsRecovered(

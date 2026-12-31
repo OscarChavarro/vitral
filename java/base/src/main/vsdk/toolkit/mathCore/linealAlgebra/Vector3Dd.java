@@ -208,6 +208,14 @@ public final class Vector3Dd extends FundamentalEntity
         return axis == 0 ? x : (axis == 1 ? y : z);
     }
 
+    /**
+    This vector with another value in the component of the given axis: 0 for
+    x, 1 for y, 2 for z
+    */
+    public Vector3Dd withComponent(int axis, double value) {
+        return axis == 0 ? withX(value) : (axis == 1 ? withY(value) : withZ(value));
+    }
+
     public float[] exportToFloatArrayVector()
     {
         return new float[]{(float)x, (float)y, (float)z, 1};
