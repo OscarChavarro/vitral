@@ -739,7 +739,8 @@ extensions.
 A program with a BSP of its own (a game with compiled maps, a hidden surface
 algorithm, a beam tracer) replaces its geometry with the package
 `vsdk/toolkit/environment/geometry/spatialIndex/bsp`, and keeps only its data.
-The package exists in the C++ port.
+The package exists in the Java, C++, Turbo C++ and TypeScript ports. The examples
+here are in C++.
 
 | Class | What it is |
 |---|---|

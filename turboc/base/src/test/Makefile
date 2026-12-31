@@ -203,6 +203,11 @@ TESTS = \
     vsdk/toolkit/environment/geometry/point/PointCloudTest \
     vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest \
     vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElementTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest \
+    vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest \
     vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest \
     vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest \
     vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchTest \

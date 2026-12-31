@@ -254,6 +254,11 @@ void InfinitePlane::setFromPointNormal(const Vector3Dd& p, const Vector3Dd& n)
 
 double InfinitePlane::pointDistance(const Vector3Dd& p) const { return a*p.x()+b*p.y()+c*p.z()+d; }
 
+double InfinitePlane::signedDistance(const Vector3Dd& point) const
+{
+    return pointDistance(point) / Vector3Dd(a, b, c).length();
+}
+
 Vector3Dd InfinitePlane::projectPoint(const Vector3Dd& p) const
 {
     Vector3Dd n(a, b, c);

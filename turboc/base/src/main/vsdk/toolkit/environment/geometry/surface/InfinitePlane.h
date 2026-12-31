@@ -35,6 +35,8 @@ public:
     /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const { return new InfinitePlane(*this); }
     virtual void getBounds(GeometryBounds& result) const;
+    /** The plane bounds the half-space n.p + d <= 0: its points have a negative distance */
+    double signedDistance(const Vector3Dd& point) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
     /// BORROW: `hitRef`: valid during the call; never deleted here.

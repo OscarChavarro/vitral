@@ -4291,3 +4291,17 @@ base/src/main/java/util/concurrent/_CommonPool.cpp,BASE/SRC/MAIN/JAVA/UTIL/CONCU
 base/src/main/java/util/concurrent/_ParallelRange.h,BASE/SRC/MAIN/JAVA/UTIL/CONCURRE/PARARANG.H,_ParallelRange.h,PARARANG.H
 base/src/main/java/util/concurrent/_ParallelRange.cpp,BASE/SRC/MAIN/JAVA/UTIL/CONCURRE/PARARANG.CPP,_ParallelRange.cpp,PARARANG.CPP
 base/src/test/java/util/stream/IntStreamTest.cpp,BASE/SRC/TEST/JAVA/UTIL/STREAM/INTSTRTE.CPP,IntStreamTest.cpp,INTSTRTE.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElement.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPAEL.H,BinarySpacePartitionElement.h,BISPPAEL.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALM.CPP,BinarySpacePartitionLeafMatrix.cpp,BISPPALM.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALM.H,BinarySpacePartitionLeafMatrix.h,BISPPALM.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALS.CPP,BinarySpacePartitionLeafSet.cpp,BISPPALS.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALS.H,BinarySpacePartitionLeafSet.h,BISPPALS.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPATR.CPP,BinarySpacePartitionTree.cpp,BISPPATR.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPATR.H,BinarySpacePartitionTree.h,BISPPATR.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionLeaf.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALE.H,_BinarySpacePartitionLeaf.h,BISPPALE.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionNode.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPANO.H,_BinarySpacePartitionNode.h,BISPPANO.H
+base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElementTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPELTE.CPP,BinarySpacePartitionElementTest.cpp,BISPELTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPLMTE.CPP,BinarySpacePartitionLeafMatrixTest.cpp,BISPLMTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPLSTE.CPP,BinarySpacePartitionLeafSetTest.cpp,BISPLSTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPTVTE.CPP,BinarySpacePartitionTraversalTest.cpp,BISPTVTE.CPP
+base/src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SPATINDX/BSP/BISPTRTE.CPP,BinarySpacePartitionTreeTest.cpp,BISPTRTE.CPP

@@ -16,7 +16,7 @@ layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
 | Constructive solids, quadrics, polynomials, blobs, height fields, voxels | ✅ | ✅ | ✅ | ✅ |
 | Polygon triangulation and clipping | ✅ | ✅ | ✅ | ✅ |
 | Bounding volume hierarchies (binned SAH) | ✅ | ✅ | ✅ | ✅ |
-| Binary space partitions of convex cells (`spatialIndex/bsp`) | — | ✅ | — | — |
+| Binary space partitions of convex cells (`spatialIndex/bsp`) | ✅ | ✅ | ✅ | ✅ |
 | Animation events | ✅ | ✅ | — | ✅ |
 
 ## Rendering
