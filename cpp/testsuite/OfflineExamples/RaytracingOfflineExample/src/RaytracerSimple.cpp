@@ -241,7 +241,6 @@ static void offlineExecution(const java::String& fileName,
                                   sceneSnapshot,
                                   true);
         rayStatistics = parallelRaytracer.getRayStatistics();
-        parallelRaytracer.dispose();
     }
     else {
         visualizationEngine.setShadowsEnabled(shadows);

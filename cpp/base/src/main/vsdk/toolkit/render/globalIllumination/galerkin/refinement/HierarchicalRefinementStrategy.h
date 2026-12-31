@@ -185,8 +185,6 @@ class HierarchicalRefinementStrategy {
     /// BORROW: `galerkinStateRef`: valid during the call; never deleted here.
     static bool parallelRefinementSupported(const GalerkinState *galerkinStateRef);
 
-    template<class F>
-    static void runWorkers(int numberOfThreads, const F &body);
     /// BORROW: `elementRef`: valid during the call; never deleted here.
     static int ownerOf(const GalerkinElement *elementRef, int numberOfThreads);
 

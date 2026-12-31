@@ -206,7 +206,6 @@ TEST(RaytracerDepthBufferTest, given_depthMode_when_raytracingInParallel_then_de
     // Assert
     EXPECT_EQ(parallel.getDepthBuffer(), (ZBuffer*)0);
 
-    parallel.dispose();
     delete snapshot;
 }
 
@@ -237,7 +236,6 @@ TEST(RaytracerDepthBufferTest, given_customDepthRange_when_raytracingInParallel_
     delete[] remappedValues;
     delete[] standardValues;
 
-    parallel.dispose();
     delete snapshot;
 }
 

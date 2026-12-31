@@ -3,18 +3,12 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IllegalStateException.h"
+#include "java/lang/Runnable.h"
+#include "java/lang/Runtime.h"
+#include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
-#include "java/util/concurrent/Callable.h"
 #include "java/util/concurrent/ConcurrentLinkedQueue.h"
-#include "java/util/concurrent/ExecutorService.h"
-#include "java/util/concurrent/Executors.h"
-#include "java/util/concurrent/FutureTask.h"
-#include "java/util/concurrent/Future.h"
-#include "java/lang/PosixThreads.h"
-#include "java/lang/Void.h"
-#ifdef VITRAL_WITH_POSIX_THREADS
-#include <unistd.h>
-#endif
+#include "java/util/stream/IntStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitor.h"
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorConsumer.h"
@@ -32,19 +26,25 @@
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 #include "java/lang/Exception.h"
 
-class ParallelRaytracerConsumerThreadData {
+/** The body of the thread that shows the progress */
+class ParallelRaytracerProgressTask : public Runnable {
   private:
     /// BORROW: consumer of the `executeWithEncoder` call, which joins the thread before it ends.
     ParallelProgressMonitorConsumer* consumerRef;
 
   public:
-    /// BORROW (return): the attribute `consumerRef`; never deleted by the caller.
-    ParallelProgressMonitorConsumer* getConsumerRef() const { return consumerRef; }
-    /// BORROW: `value`: kept in attribute `consumerRef`; never deleted here.
-    void setConsumerRef(ParallelProgressMonitorConsumer* value) { consumerRef = value; }
+    /// BORROW: `inConsumerRef`: kept in attribute `consumerRef`; never deleted here.
+    explicit ParallelRaytracerProgressTask(ParallelProgressMonitorConsumer* inConsumerRef)
+        : consumerRef(inConsumerRef) {}
+
+    virtual void run() { consumerRef->run(); }
 };
 
-class ParallelRaytracerTileWorker : public Callable<Void*> {
+/**
+The work of each thread: with a raytracer of its own, takes tiles until there
+are none
+*/
+class ParallelRaytracerTileWorker : public IntConsumer {
   private:
     /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
     /// here.
@@ -69,7 +69,7 @@ class ParallelRaytracerTileWorker : public Callable<Void*> {
     ProgressMonitor* progressReporterRef;
     /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
     /// here.
-    RenderRayStatistics* rayStatisticsRef; // This worker's slot, read after the join
+    ArrayList<RenderRayStatistics>* rayStatisticsRef; // A slot for each worker, read after the loop
 
   public:
     /// BORROW: `pendingTilesRef`: kept in attribute `pendingTilesRef` (see its owner); never
@@ -95,7 +95,7 @@ class ParallelRaytracerTileWorker : public Callable<Void*> {
                const RendererConfiguration* rendererConfigurationRef,
                SimpleSceneSnapshot* sceneSnapshotRef,
                ProgressMonitor* progressReporterRef,
-               RenderRayStatistics* rayStatisticsRef)
+               ArrayList<RenderRayStatistics>* rayStatisticsRef)
         : pendingTilesRef(pendingTilesRef),
           resultingImageRef(resultingImageRef),
           depthBufferRef(depthBufferRef),
@@ -107,8 +107,7 @@ class ParallelRaytracerTileWorker : public Callable<Void*> {
     {
     }
 
-    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
-    virtual Void* call()
+    virtual void accept(long worker)
     {
         RasterTileArea tile(resultingImageRef, 0, 0,
             resultingImageRef->getXSize(), resultingImageRef->getYSize());
@@ -126,14 +125,12 @@ class ParallelRaytracerTileWorker : public Callable<Void*> {
                               tile.getEndX(),
                               tile.getEndY());
         }
-        *rayStatisticsRef = raytracer.getRayStatistics();
-        return NULL;
+        rayStatisticsRef->get(worker) = raytracer.getRayStatistics();
     }
 };
 
 ParallelRaytracer::ParallelRaytracer()
-    : numberOfThreads(availableProcessors()),
-      executorService(0),
+    : numberOfThreads(Runtime::getRuntime().availableProcessors()),
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
@@ -144,7 +141,6 @@ ParallelRaytracer::ParallelRaytracer()
 
 ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
     : numberOfThreads(numberOfThreads),
-      executorService(0),
       depthBufferMode(DepthBufferMode::NONE),
       openGlDepthRangeNear(0.0),
       openGlDepthRangeFar(1.0),
@@ -160,7 +156,6 @@ ParallelRaytracer::ParallelRaytracer(int numberOfThreads)
 
 ParallelRaytracer::~ParallelRaytracer()
 {
-    dispose();
     delete depthBuffer;
 }
 
@@ -199,17 +194,6 @@ ZBuffer* ParallelRaytracer::getDepthBuffer() const
     return depthBuffer;
 }
 
-int ParallelRaytracer::availableProcessors()
-{
-#ifdef VITRAL_WITH_POSIX_THREADS
-    long cpuCount = sysconf(_SC_NPROCESSORS_ONLN);
-    return cpuCount > 0 ? (int)cpuCount : 1;
-#else
-    // Without POSIX threads the pool runs each task in the caller
-    return 1;
-#endif
-}
-
 int ParallelRaytracer::getNumberOfThreads() const
 {
     return numberOfThreads;
@@ -218,23 +202,6 @@ int ParallelRaytracer::getNumberOfThreads() const
 const RenderRayStatistics& ParallelRaytracer::getRayStatistics() const
 {
     return rayStatistics;
-}
-
-ExecutorService* ParallelRaytracer::getExecutorService()
-{
-    if ( executorService == 0 ) {
-        executorService = Executors::newFixedThreadPool(numberOfThreads);
-    }
-    return executorService;
-}
-
-void* ParallelRaytracer::progressConsumerMain(void* argRef)
-{
-    /// BORROW: parameter `argRef`; valid in this function; never deleted here.
-    ParallelRaytracerConsumerThreadData* dataRef =
-        ((ParallelRaytracerConsumerThreadData*)(argRef));
-    dataRef->getConsumerRef()->run();
-    return 0;
 }
 
 long long ParallelRaytracer::calculateTotalProgressElements(
@@ -327,9 +294,8 @@ void ParallelRaytracer::executeWithEncoder(
     ProgressMonitor* progressReporterRef = 0;
 
 #ifdef VITRAL_WITH_POSIX_THREADS
-    pthread_t consumerThread;
-    ParallelRaytracerConsumerThreadData consumerData;
-    consumerData.setConsumerRef(&consumer);
+    ParallelRaytracerProgressTask consumerTask(&consumer);
+    Thread consumerThread(&consumerTask);
 #endif
 
     if ( reportProgress ) {
@@ -337,7 +303,7 @@ void ParallelRaytracer::executeWithEncoder(
         producer.init(calculateTotalProgressElements(generatedTiles));
         progressReporterRef = &producer;
 #ifdef VITRAL_WITH_POSIX_THREADS
-        pthread_create(&consumerThread, 0, &progressConsumerMain, &consumerData);
+        consumerThread.start();
 #endif
     }
 
@@ -353,35 +319,27 @@ void ParallelRaytracer::executeWithEncoder(
         workerRayStatistics.add(RenderRayStatistics());
     }
 
-    ArrayList<Future<Void*> > futures;
-    for ( i = 0; i < numberOfThreads; i++ ) {
-        futures.add(FutureTask<Void*>::submit(getExecutorService(),
-            new ParallelRaytracerTileWorker(
-            &pendingTiles,
-            resultingImageRef,
-            depthEncoderRef != 0 ? outDepthRef : 0,
-            depthEncoderRef,
-            rendererConfigurationRef,
-            sceneSnapshotRef,
-            progressReporterRef,
-            &workerRayStatistics.get(i))));
-    }
+    ParallelRaytracerTileWorker renderTiles(
+        &pendingTiles,
+        resultingImageRef,
+        depthEncoderRef != 0 ? outDepthRef : 0,
+        depthEncoderRef,
+        rendererConfigurationRef,
+        sceneSnapshotRef,
+        progressReporterRef,
+        &workerRayStatistics);
 
     BOOLEAN failed = FALSE;
     String failure;
-    for ( i = 0; i < futures.size(); i++ ) {
-        try {
-            futures.get(i).get();
-        }
-#ifndef VSDK_WITHOUT_EXCEPTIONS
-        catch ( const Exception& e ) {
-            if ( !failed ) {
-                failed = TRUE;
-                failure = String("Parallel raytracing failed: ").concat(e.getMessage().c_str());
-            }
-        }
-#endif
+    try {
+        IntStream::range(0, numberOfThreads).parallel().forEach(renderTiles);
     }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( const Exception& e ) {
+        failed = TRUE;
+        failure = String("Parallel raytracing failed: ").concat(e.getMessage().c_str());
+    }
+#endif
 
     for ( i = 0; i < numberOfThreads; i++ ) {
         rayStatistics.add(workerRayStatistics.get(i));
@@ -390,7 +348,7 @@ void ParallelRaytracer::executeWithEncoder(
     if ( reportProgress ) {
         producer.finish();
 #ifdef VITRAL_WITH_POSIX_THREADS
-        pthread_join(consumerThread, 0);
+        consumerThread.join();
 #else
         consumer.run();
 #endif
@@ -404,15 +362,6 @@ void ParallelRaytracer::executeWithEncoder(
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Parallel raytracing finished with pending tiles");
         throw IllegalStateException("Parallel raytracing finished with pending tiles");
-    }
-}
-
-void ParallelRaytracer::dispose()
-{
-    if ( executorService != 0 ) {
-        executorService->shutdownNow();
-        delete executorService;
-        executorService = 0;
     }
 }
 

@@ -123,8 +123,6 @@ MitSceneRenderer::renderInCpu(const RendererConfiguration &configuration, Simple
         const double time = watch.getElapsedRealTime();
         cpuTime = i == 0 || time < cpuTime ? time : cpuTime;
     }
-    raytracer.dispose();
-    raymarcher.dispose();
     return cpuTime;
 }
 

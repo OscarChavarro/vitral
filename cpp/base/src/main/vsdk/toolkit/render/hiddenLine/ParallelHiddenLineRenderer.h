@@ -1,15 +1,11 @@
 #ifndef __PARALLEL_HIDDEN_LINE_RENDERER__
 #define __PARALLEL_HIDDEN_LINE_RENDERER__
 
-#include <pthread.h>
-
 #include "java/util/ArrayList.h"
+#include "java/util/concurrent/locks/ReentrantLock.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineTimings.h"
 
-namespace java {
-class ExecutorService;
-}
 class Calligraphic2DBuffer;
 class Calligraphic3DBuffer;
 class Camera;
@@ -37,8 +33,7 @@ on the caller's thread, as the serial renderer does.
 Scenes with a body whose geometry is not a `PolyhedralBoundedSolid` (i.e. a
 `Box`, which answers the quantitative invisibility by itself), and scenes too
 small to be worth dividing, are processed on the caller's thread, with the
-same code. Without POSIX threads (`VITRAL_WITH_POSIX_THREADS`), the pool runs
-each block in the caller's thread.
+same code.
 
 While a rendering runs, the visibility-query caches of its solids are in use:
 renderings sharing a solid (serial or parallel) wait for each other, and the
@@ -48,12 +43,11 @@ pending ones; the call waits for the running ones, releases the caches and
 throws `java::IllegalStateException`, leaving the caller's buffers as they
 were.
 
-The threads are created once and reused by every call, so this class suits
-interactive use (one drawing per frame); `dispose` (and the destructor) stops
-them. A call blocks its thread. Unlike Java, the configuration methods are not
-synchronized: call them from the thread that calls `executeAppelAlgorithm`;
-`dispose` may be called from another thread while a call runs (it then
-fails, after its running blocks finish).
+The threads are the ones of the parallel streams (`java::IntStream`), kept from
+one call to the next, so this class suits interactive use (one drawing per
+frame). A call blocks its thread. Unlike Java, the configuration methods are
+not synchronized: call them from the thread that calls
+`executeAppelAlgorithm`.
 
 C++ counterpart of Java's `vsdk.toolkit.render.hiddenLine.ParallelHiddenLineRenderer`.
 */
@@ -70,10 +64,6 @@ private:
     static const int MINIMUM_EDGES_PER_BLOCK = 16;
 
     int numberOfThreads;
-    /// OWN: deleted in `ParallelHiddenLineRenderer::dispose`.
-    java::ExecutorService* executorService;
-    /// Guards `executorService` between the calls and `dispose`
-    pthread_mutex_t executorMutex;
     /// Edges per block, or 0 to choose them from the scene
     int edgesPerBlock;
     /// Order of the blocks in the queue: 0 for their order, otherwise the
@@ -81,11 +71,9 @@ private:
     long long schedulingSeed;
     ParallelHiddenLineTimings lastTimings;
     /// Guards `lastTimings`, written by concurrent calls (Java: `synchronized`)
-    mutable pthread_mutex_t timingsMutex;
+    mutable java::ReentrantLock timingsLock;
 
     void setLastTimings(const ParallelHiddenLineTimings& callTimings);
-
-    static int availableProcessors();
 
     /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
     /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
@@ -116,7 +104,6 @@ private:
         ParallelHiddenLineTimings& callTimings,
         java::ArrayList<_ParallelHiddenLineBlock*>& outResults);
 
-    // Threads are owned: copying would share them
     ParallelHiddenLineRenderer(const ParallelHiddenLineRenderer& other);
     ParallelHiddenLineRenderer& operator=(const ParallelHiddenLineRenderer& other);
 
@@ -130,8 +117,6 @@ public:
     @param numberOfThreads number of threads to render with (at least 1)
     */
     explicit ParallelHiddenLineRenderer(int numberOfThreads);
-
-    ~ParallelHiddenLineRenderer();
 
     /**
     @return number of threads used to render
@@ -166,11 +151,6 @@ public:
     concurrent calls replace them)
     */
     ParallelHiddenLineTimings getLastTimings() const;
-
-    /**
-    Stops the threads. The next call creates them again.
-    */
-    void dispose();
 
     /**
     As `HiddenLineRenderer::executeAppelAlgorithm`: generates the three sets

@@ -48,6 +48,7 @@ and the plan to reduce the differences. The plan is not started.
 | C++, Turbo C++ | `FileInputStream` and `FileOutputStream` have no constructor from `File` |
 | Turbo C++ | `Files` returns a boolean instead of a `Path` or a `String` |
 | TypeScript | `HashMap.keySet`, `values` and `entrySet` return arrays; `HashMap` and `HashSet` do not declare `Map` and `Set` |
+| All | `IntStream` has only `range`, `parallel`, `sequential`, `isParallel` and `forEach`. C++ and Turbo C++ wait for all the threads before they throw what an action threw (Java does not); Turbo C++ throws a `RuntimeException` with its message, and counts with `long`. In TypeScript a parallel loop runs in the calling thread, because a function can not be sent to a worker |
 | All | `HttpClient` and `WebSocket` have an API of their own; `SecureRandom` does not extend `Random` |
 | C++ | `ObjectOutputStream` and `ObjectInputStream` have the protocol of Java, but the only objects are `String` and null, because C++ can not list the fields of a class. Another object gives `NotSerializableException` or `ClassNotFoundException` |
 | Turbo C++, TypeScript | `ObjectOutputStream` and `ObjectInputStream` use lines of JSON, not the format of Java, and do not extend the streams. In Turbo C++ this part of `java/io` depends on `jackson` |
@@ -57,6 +58,7 @@ and the plan to reduce the differences. The plan is not started.
 | Port | Class | Use |
 |---|---|---|
 | Turbo C++ | `java/lang/PosixThreads.h` | selects POSIX threads or their replacement with one thread (DOS, Debian 1.1); in about 20 files |
+| C++, Turbo C++ | `java/util/concurrent/_CommonPool`, `_ParallelRange` | threads and loops behind the parallel `IntStream`; internal, as the common pool of Java |
 | TypeScript | `java/concurrent/*` | workers, shared locks, barriers and counters: 11 files in `base` and `fs`, named in about 40 |
 | TypeScript | `java/lang/JavaArray.ts` | named in about 10 files |
 | TypeScript | `java/lang/Serial.ts`, `java/lang/Serializable.ts` | duplicates of the ones of `java/io`; `index.ts` exports the one of `java/lang` |

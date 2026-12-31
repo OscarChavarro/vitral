@@ -7,7 +7,6 @@
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "vsdk/toolkit/render/raytracing/DepthBufferMode.h"
 
-class ExecutorService;
 class RGBImageUncompressed;
 class RendererConfiguration;
 class SimpleSceneSnapshot;
@@ -22,9 +21,9 @@ finishes one, so threads stay busy even if some areas of the image are much
 more expensive than others. Each thread uses its own `SimpleRaytracer` over the
 same (read only) scene snapshot, and writes disjoint rows of the image.
 
-The threads are created once and reused by every call, so this class suits
-interactive use (one image per frame). `dispose` (and the destructor) stops
-them.
+The threads are the ones of the parallel streams (`IntStream`), kept from one
+call to the next, so this class suits interactive use (one image per frame).
+Without POSIX threads the calling thread does all the work.
 
 Optionally (see `setDepthBufferMode`), each call also exports the depth of
 the primary ray of every pixel into a `ZBuffer` of the size of the image:
@@ -43,8 +42,6 @@ class ParallelRaytracer {
     enum { BANDS_PER_THREAD = 8 };
 
     int numberOfThreads;
-    /// OWN: deleted in `ParallelRaytracer::dispose`.
-    ExecutorService* executorService;
 
     DepthBufferMode depthBufferMode;
     double openGlDepthRangeNear;
@@ -74,16 +71,9 @@ class ParallelRaytracer {
         SimpleSceneSnapshot* sceneSnapshotRef,
         BOOLEAN reportProgress);
 
-    /// BORROW (return): attribute `executorService`; never deleted by the caller.
-    ExecutorService* getExecutorService();
-    static int availableProcessors();
     static long long calculateTotalProgressElements(
         const ArrayList<RasterTileArea>& generatedTiles);
-    /// BORROW: `argRef`: valid during the call; never deleted here.
-    /// BORROW (return): always null.
-    static void* progressConsumerMain(void* argRef);
-
-    // Threads are owned: copying would share them
+    // The depth buffer is owned: copying would share it
     ParallelRaytracer(const ParallelRaytracer& other);
     ParallelRaytracer& operator=(const ParallelRaytracer& other);
 
@@ -196,11 +186,6 @@ class ParallelRaytracer {
         const RendererConfiguration* rendererConfigurationRef,
         SimpleSceneSnapshot* sceneSnapshotRef,
         BOOLEAN reportProgress);
-
-    /**
-    Stops the threads. The next `execute` creates them again.
-    */
-    void dispose();
 };
 
 #endif

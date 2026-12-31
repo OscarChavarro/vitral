@@ -143,7 +143,6 @@ class ParallelRaytracerStressTest
                 parallelRaytracer.execute(parallelImage, quality, snapshot, false);
                 differentPixels += countDifferentPixels(serialImage, parallelImage);
             }
-            parallelRaytracer.dispose();
         }
         return differentPixels;
     }

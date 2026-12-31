@@ -191,6 +191,9 @@ SOURCES = \
     src/main/java/util/regex/_PosixToken.cpp \
     src/main/java/util/regex/_PosixTree.cpp \
     src/main/java/util/concurrent/Executors.cpp \
+    src/main/java/util/concurrent/_CommonPool.cpp \
+    src/main/java/util/concurrent/_ParallelRange.cpp \
+    src/main/java/util/stream/IntStream.cpp \
     src/main/vsdk/toolkit/gui/KeyEvent.cpp \
     src/main/vsdk/toolkit/gui/MouseEvent.cpp \
     src/main/vsdk/toolkit/gui/framebuffer/Framebuffer.cpp \
@@ -498,7 +501,6 @@ SOURCES = \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/QuadraticTriangle.cpp \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.cpp \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.cpp \
-    src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.cpp \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.cpp \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/PointFormFactor.cpp \
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/TriangleFormFactor.cpp \

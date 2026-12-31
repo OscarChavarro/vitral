@@ -103,7 +103,6 @@ TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_imageEqua
     parallelRaytracer.execute(&parallelImage, &quality, snapshot, false);
     // Threads are reused between images
     parallelRaytracer.execute(&parallelImage, &quality, snapshot, false);
-    parallelRaytracer.dispose();
     serialImage.getPixelRgb(0, 0, &backgroundPixel);
     for ( int y = 0; y < height; y++ ) {
         for ( int x = 0; x < width; x++ ) {
@@ -156,7 +155,6 @@ TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_rayStatis
     parallelRaytracer.execute(&image, &quality, snapshot, false);
     // Each call reports its own rays, not the sum of the calls
     parallelRaytracer.execute(&image, &quality, snapshot, false);
-    parallelRaytracer.dispose();
     const RenderRayStatistics& serial = serialRaytracer.getRayStatistics();
     const RenderRayStatistics& parallel = parallelRaytracer.getRayStatistics();
 

@@ -120,7 +120,7 @@ TEST_F(ParallelRaymarcherTest, given_methodsAndThreads_when_marching_then_imageD
     }
 }
 
-TEST_F(ParallelRaymarcherTest, given_raymarcher_when_usedAgainAndDisposed_then_theImageIsTheSame)
+TEST_F(ParallelRaymarcherTest, given_raymarcher_when_usedAgain_then_theImageIsTheSame)
 {
     // 1. Arrange
     ParallelRaymarcher raymarcher(5);
@@ -132,7 +132,6 @@ TEST_F(ParallelRaymarcherTest, given_raymarcher_when_usedAgainAndDisposed_then_t
     raymarcher.execute(&first.image, &quality, snapshot, false, &first.depth, DepthBufferMode::RAY_DISTANCE);
     const long long steps = raymarcher.getMarchingStatistics().getSteps();
     raymarcher.execute(&second.image, &quality, snapshot, false, &second.depth, DepthBufferMode::RAY_DISTANCE);
-    raymarcher.dispose();
     raymarcher.execute(&third.image, &quality, snapshot, false, &third.depth, DepthBufferMode::RAY_DISTANCE);
 
     // Assert

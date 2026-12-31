@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.h"
+#include "java/util/function/IntConsumer.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h"
 
@@ -39,16 +39,16 @@ links. Every iteration:
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
 
-The phases run on a WorkerPool created with the solver, whose threads live
-as long as it. Triangle-link phases run over patches, handed out to workers
+The phases run in loops over the workers (IntStream).
+Triangle-link phases run over patches, handed out to workers
 by an atomic counter. A MemoryGuard stops the solve when the resident
 memory goes over the limit of the configuration. Cluster-link evaluation and relinking use worker-owned requests and
 outputs, with an ordered merge. Cluster gathering gives each receiver one
 writer and preserves its link order. With one thread the same phases run in
 the calling thread.
 
-Turbo C++ port: there are no threads (none under DOS). The pool runs its
-single worker in the calling thread and the counters of the phases are plain
+Turbo C++ port: there are no threads (none under DOS). The single worker
+runs in the calling thread and the counters of the phases are plain
 fields (takeBlock stands for the getAndAdd of the cpp port's atomic
 counters); the phases, blocks and orders are the cpp port's, so is the
 solution.
@@ -94,10 +94,10 @@ class ParallelJacobiSolver {
     };
 
     /**
-    The task of one phase on the pool: every worker takes patches (or blocks)
+    The work of one phase: every worker takes patches (or blocks)
     from the counters of the phase until there are none left
     */
-    class PhaseTask : public WorkerPool::Task {
+    class PhaseTask : public IntConsumer {
       private:
         /// BORROW: solver that runs the phase; outlives this task.
         ParallelJacobiSolver *solverRef;
@@ -106,7 +106,7 @@ class ParallelJacobiSolver {
         /// BORROW: `inSolverRef`: kept in attribute `solverRef` (see its owner); never deleted
         /// here.
         PhaseTask(ParallelJacobiSolver *inSolverRef, Phase::Value inPhase);
-        void work(int worker);
+        virtual void accept(long worker);
     };
 
     const DiscontinuityMeshingConfiguration configuration;
@@ -134,8 +134,6 @@ class ParallelJacobiSolver {
     const VisibilityClassifier classifier;
     /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     ArrayList<WorkerScratch *> scratch; // One per worker, owned
-    /// OWN: deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
-    WorkerPool *pool; // Owned
     MemoryGuard memoryGuard;
     /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     ArrayList<SourcePolygon *> sources; // Owned

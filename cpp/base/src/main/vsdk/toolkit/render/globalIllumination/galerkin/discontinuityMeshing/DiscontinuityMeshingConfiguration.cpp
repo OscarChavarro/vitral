@@ -1,4 +1,4 @@
-#include <unistd.h>
+#include "java/lang/Runtime.h"
 
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfiguration.h"
 
@@ -74,7 +74,7 @@ int
 DiscontinuityMeshingConfiguration::resolveNumberOfThreads() const {
     int threads = numberOfThreads;
     if ( threads <= 0 ) {
-        threads = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
+        threads = java::Runtime::getRuntime().availableProcessors();
     }
     return threads < 1 ? 1 : threads;
 }

@@ -5,14 +5,13 @@ Hierarchical refinement
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/AxisAlignedBoundingBox.h"
 #include <cstdint>
-#include <unistd.h>
 
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
-#include "java/lang/Runnable.h"
-#include "java/lang/Thread.h"
+#include "java/lang/Runtime.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/concurrent/atomic/AtomicLong.h"
+#include "java/util/stream/IntStream.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/clustering/ClusterTraversalStrategy.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/formFactors/FormFactorStrategy.h"
@@ -941,32 +940,9 @@ HierarchicalRefinementStrategy::numberOfRefinementThreads(const GalerkinState *g
     }
     int threads = galerkinStateRef->getNumberOfThreads();
     if ( threads <= 0 ) {
-        threads = static_cast<int>(sysconf(_SC_NPROCESSORS_ONLN));
+        threads = java::Runtime::getRuntime().availableProcessors();
     }
     return threads < 1 ? 1 : threads;
-}
-
-/**
-Runs body(w) for w = 0 .. numberOfThreads - 1, each in its own thread, and
-waits for all
-*/
-template<class F>
-void
-HierarchicalRefinementStrategy::runWorkers(int numberOfThreads, const F &body) {
-    java::ArrayList<java::Runnable *> tasks;
-    java::ArrayList<java::Thread *> threads;
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        tasks.add(new java::Runnable([&body, w]() { body(w); }));
-        threads.add(new java::Thread(tasks.get(w)));
-    }
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        threads.get(w)->start();
-    }
-    for ( int w = 0; w < numberOfThreads; w++ ) {
-        threads.get(w)->join();
-        delete threads.get(w);
-        delete tasks.get(w);
-    }
 }
 
 /**
@@ -1020,7 +996,7 @@ HierarchicalRefinementStrategy::applyLightTransports(
         sourceParts.add(new java::ArrayList<int>());
     }
     const long int sliceSize = (n + W - 1) / W;
-    runWorkers(W, [&](int slice) {
+    java::IntStream::range(0, W).parallel().forEach([&](int slice) {
         const long int first = slice * sliceSize;
         const long int end = java::Math::min(first + sliceSize, n);
         for ( long int i = first; i < end; i++ ) {
@@ -1030,7 +1006,7 @@ HierarchicalRefinementStrategy::applyLightTransports(
             sourceParts.get(static_cast<long int>(slice) * W + ownerOf(interactionRef->getSourceElement(), W))->add(static_cast<int>(i));
         }
     });
-    runWorkers(W, [&](int owner) {
+    java::IntStream::range(0, W).parallel().forEach([&](int owner) {
         for ( int slice = 0; slice < W; slice++ ) {
             /// BORROW: element of `receiverParts`; valid in this function; never deleted here.
             const java::ArrayList<int> *partRef = receiverParts.get(static_cast<long int>(slice) * W + owner);
@@ -1039,7 +1015,7 @@ HierarchicalRefinementStrategy::applyLightTransports(
             }
         }
     });
-    runWorkers(W, [&](int owner) {
+    java::IntStream::range(0, W).parallel().forEach([&](int owner) {
         for ( int slice = 0; slice < W; slice++ ) {
             /// BORROW: element of `sourceParts`; valid in this function; never deleted here.
             const java::ArrayList<int> *partRef = sourceParts.get(static_cast<long int>(slice) * W + owner);
@@ -1119,7 +1095,7 @@ HierarchicalRefinementStrategy::applyClusterLightTransports(
         /// OWN: deleted in this function.
         ClusterTransportPlan *plans = new ClusterTransportPlan[end - first];
         java::AtomicLong next(first);
-        runWorkers(numberOfThreads, [&](int w) {
+        java::IntStream::range(0, numberOfThreads).parallel().forEach([&](int w) {
             samplePools[w].clear();
             for ( long int i = next.getAndAdd(1); i < end; i = next.getAndAdd(1) ) {
                 planClusterTransport(transportsRef->get(i), workspaces[w], galerkinStateRef, w, &samplePools[w], &plans[i - first], epsilon);

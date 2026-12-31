@@ -4,6 +4,7 @@
 pub mod concurrent;
 pub mod function;
 pub mod regex;
+pub mod stream;
 pub mod zip;
 
 #[path = "ArrayDeque.rs"]

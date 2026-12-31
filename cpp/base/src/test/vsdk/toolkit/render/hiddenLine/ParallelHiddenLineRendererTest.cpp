@@ -3,14 +3,13 @@
 // same order, with the same bits, and the same diagnostics), whatever the
 // number of threads, the size of the blocks and the order in which the threads
 // take them, and keeps the visibility-query caches of the solids consistent
-// through failures, concurrent calls and the disposal of its threads. Java's
+// through failures and concurrent calls. Java's
 // test of an interrupted caller has no counterpart: C++ threads are not
 // interrupted.
 #include <cmath>
 #include <cstring>
 #include <gtest/gtest.h>
 #include <pthread.h>
-#include <unistd.h>
 
 #include "java/io/File.h"
 #include "java/lang/Exception.h"
@@ -445,7 +444,6 @@ TEST(ParallelHiddenLineRendererTest, OneLargeSolidIsDividedInBlocks) {
 
     // Action
     renderParallel(renderer, scene, camera, lines);
-    renderer.dispose();
 
     // Assert
     expectSameLineSets("sphere", expected, lines);
@@ -465,7 +463,6 @@ TEST(ParallelHiddenLineRendererTest, EmptySceneKeepsTheLinesOfTheBuffers) {
 
     // Action
     renderParallel(renderer, scene, camera, lines);
-    renderer.dispose();
 
     // Assert
     EXPECT_EQ(1, lines.lines[0].getNumLines());
@@ -491,14 +488,13 @@ TEST(ParallelHiddenLineRendererTest, BodyWithoutBoundaryRepresentationIsProcesse
 
     // Action
     renderParallel(renderer, scene, camera, lines);
-    renderer.dispose();
 
     // Assert
     expectSameLineSets("mixed geometry", expected, lines);
     EXPECT_EQ(0, renderer.getLastTimings().getNumberOfBlocks());
 }
 
-TEST(ParallelHiddenLineRendererTest, RepeatedFramesAndDisposalKeepTheLinesAndReleaseTheCaches) {
+TEST(ParallelHiddenLineRendererTest, RepeatedFramesKeepTheLinesAndReleaseTheCaches) {
     // 1. Arrange
     TestScene scene;
     createOccludingBodies(scene);
@@ -513,16 +509,12 @@ TEST(ParallelHiddenLineRendererTest, RepeatedFramesAndDisposalKeepTheLinesAndRel
 
         // Action
         renderParallel(renderer, scene, camera, lines);
-        if ( frame == 1 ) {
-            renderer.dispose();
-        }
 
         // Assert
         expectSameLineSets(java::String::format("frame %d", frame), expected,
             lines);
         expectNoSolidIsQueried(scene);
     }
-    renderer.dispose();
 }
 
 namespace {
@@ -590,7 +582,6 @@ TEST(ParallelHiddenLineRendererTest, ConcurrentRequestsSharingASolidGetTheSerial
     for ( int i = 0; i < numberOfRequests; i++ ) {
         pthread_join(threads[i], 0);
     }
-    renderer.dispose();
 
     // Assert
     for ( int i = 0; i < numberOfRequests; i++ ) {
@@ -636,81 +627,7 @@ TEST(ParallelHiddenLineRendererTest, FailingBlockFailsWithoutPartialLinesAndRele
     renderSerial(healthy, camera, expected);
     LineSets after;
     renderParallel(renderer, healthy, camera, after);
-    renderer.dispose();
     expectSameLineSets("after a failure", expected, after);
-}
-
-namespace {
-
-class DisposedRendering {
-public:
-    ParallelHiddenLineRenderer* renderer;
-    TestScene* scene;
-    LineSets* lines;
-    bool failed;
-    bool failedOtherwise;
-};
-
-void* runDisposedRendering(void* argument)
-{
-    DisposedRendering* data = static_cast<DisposedRendering*>(argument);
-    try {
-        renderParallel(*data->renderer, *data->scene, createFarCamera(false),
-            *data->lines);
-    }
-    catch ( const java::IllegalStateException& ) {
-        data->failed = true;
-    }
-    catch ( ... ) {
-        data->failedOtherwise = true;
-    }
-    return 0;
-}
-
-} // namespace
-
-TEST(ParallelHiddenLineRendererTest, DisposalDuringARenderingLeavesItCompleteOrFailedAndReleasesCaches) {
-    // 1. Arrange
-    TestScene scene;
-    Sphere sphereGeometry(1.0);
-    Geometry* sphere = scene.own(
-        sphereGeometry.exportToPolyhedralBoundedSolid(48, 24));
-    scene.add(sphere, rotation(15, 20, 0), Vector3Dd(), 0);
-    Camera camera = createFarCamera(false);
-    LineSets expected;
-    renderSerial(scene, camera, expected);
-    ParallelHiddenLineRenderer renderer(2);
-    renderer.setEdgesPerBlock(8);
-    LineSets lines;
-    DisposedRendering data;
-    data.renderer = &renderer;
-    data.scene = &scene;
-    data.lines = &lines;
-    data.failed = false;
-    data.failedOtherwise = false;
-    pthread_t rendering;
-
-    // Action
-    pthread_create(&rendering, 0, runDisposedRendering, &data);
-    usleep(20000);
-    renderer.dispose();
-    pthread_join(rendering, 0);
-
-    // Assert
-    EXPECT_FALSE(data.failedOtherwise);
-    if ( !data.failed ) {
-        expectSameLineSets("completed", expected, lines);
-    }
-    else {
-        EXPECT_EQ(0, lines.lines[0].getNumLines());
-        EXPECT_EQ(0, lines.lines[1].getNumLines());
-        EXPECT_EQ(0, lines.lines[2].getNumLines());
-    }
-    expectNoSolidIsQueried(scene);
-    LineSets again;
-    renderParallel(renderer, scene, camera, again);
-    renderer.dispose();
-    expectSameLineSets("after the disposal", expected, again);
 }
 
 TEST(ParallelHiddenLineRendererTest, given_configuration_when_set_then_isKeptAndTheWrongOneIsRejected)

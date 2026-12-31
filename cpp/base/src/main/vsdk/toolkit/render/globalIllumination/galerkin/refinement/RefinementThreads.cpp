@@ -1,12 +1,14 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementThreads.h"
 
-RefinementThreads::RefinementThreads(const int numberOfThreads) : pool(numberOfThreads) {
+RefinementThreads::RefinementThreads(const int inNumberOfThreads) :
+    numberOfThreads(inNumberOfThreads < 1 ? 1 : inNumberOfThreads)
+{
 }
 
 int
 RefinementThreads::getNumberOfThreads() const {
-    return pool.getNumberOfWorkers();
+    return numberOfThreads;
 }
 
 void

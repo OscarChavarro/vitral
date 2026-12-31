@@ -103,6 +103,8 @@ checksums. `>>>` is a shift of the unsigned type.
   a stream class.
 - Threads share data with `Arc`, a `Mutex` or an atomic. For tasks that borrow the data of
   their caller, as the ones of a renderer, `Executors::_scopedThreadPool`.
+- A parallel loop is `IntStream::range(a, b).parallel().forEach(|i: i32| ...)`, also with
+  borrowed data. An action that throws returns a `Result`, and `forEach` gives its `Err`.
 - An object that takes another stream has it by value, as `BufferedInputStream<I>`.
   `&mut stream` is also a stream, for one that remains of the caller.
 

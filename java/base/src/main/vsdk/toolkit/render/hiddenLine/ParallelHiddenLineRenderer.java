@@ -9,16 +9,10 @@ package vsdk.toolkit.render.hiddenLine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 // VitralSDK classes
 import vsdk.toolkit.environment.camera.Camera;
@@ -59,9 +53,9 @@ stay unchanged. A failure of any block stops the pending ones; the call waits
 for the running ones, releases the caches and throws, leaving the caller's
 buffers as they were.
 
-The threads are created once and reused by every call, so this class suits
-interactive use (one drawing per frame). They are daemon threads; `dispose`
-stops them. A call blocks its thread: a GUI should call it from a thread
+The threads are the ones of the parallel streams (`IntStream`), kept from one
+call to the next, so this class suits interactive use (one drawing per frame).
+A call blocks its thread: a GUI should call it from a thread
 other than the one of its events, and publish the result on that one.
 */
 public class ParallelHiddenLineRenderer
@@ -77,8 +71,6 @@ public class ParallelHiddenLineRenderer
     private static final int MINIMUM_EDGES_PER_BLOCK = 16;
 
     private final int numberOfThreads;
-    /// OWN: part of this object; released with it, or in `ParallelHiddenLineRenderer.dispose`.
-    private ExecutorService executorService;
     /// Edges per block, or 0 to choose them from the scene
     private int edgesPerBlock;
     /// Order of the blocks in the queue: 0 for their order, otherwise the
@@ -103,7 +95,6 @@ public class ParallelHiddenLineRenderer
             throw new IllegalArgumentException("numberOfThreads must be > 0");
         }
         this.numberOfThreads = numberOfThreads;
-        this.executorService = null;
         this.edgesPerBlock = 0;
         this.schedulingSeed = 0;
         this.lastTimings = new ParallelHiddenLineTimings();
@@ -161,39 +152,6 @@ public class ParallelHiddenLineRenderer
     public synchronized ParallelHiddenLineTimings getLastTimings()
     {
         return lastTimings;
-    }
-
-    private synchronized ExecutorService getExecutorService()
-    {
-        if ( executorService == null ) {
-            AtomicInteger threadCount = new AtomicInteger();
-            ThreadFactory factory = runnable -> {
-                Thread thread = new Thread(runnable,
-                    "parallel-hidden-line-" + threadCount.incrementAndGet());
-                thread.setDaemon(true);
-                return thread;
-            };
-            executorService = Executors.newFixedThreadPool(numberOfThreads,
-                factory);
-        }
-        return executorService;
-    }
-
-    /**
-    Stops the threads. The next call creates them again. A call running in
-    another thread fails (after its running blocks finish).
-    */
-    public synchronized void dispose()
-    {
-        if ( executorService != null ) {
-            List<Runnable> pending = executorService.shutdownNow();
-            for ( Runnable task : pending ) {
-                if ( task instanceof Future<?> future ) {
-                    future.cancel(false);
-                }
-            }
-            executorService = null;
-        }
     }
 
     /**
@@ -401,11 +359,11 @@ public class ParallelHiddenLineRenderer
     }
 
     /**
-    Processes the blocks of a generation with the threads of the pool, and
+    Processes the blocks of a generation with several threads, and
     returns when no thread is processing any of them.
     @return the result of each block, indexed by its ordinal
-    @throws IllegalStateException if a block failed, the call was
-    interrupted or the pool was disposed; no block is running any more
+    @throws IllegalStateException if a block failed or the call was
+    interrupted; no block is running any more
     */
     private _AppelEdgeOutput[] processBlocks(_AppelRenderGeneration generation,
                                              int blockSize, int numberOfBlocks,
@@ -430,66 +388,34 @@ public class ParallelHiddenLineRenderer
         _AppelEdgeOutput[] results = new _AppelEdgeOutput[numberOfBlocks];
         AtomicBoolean cancelled = new AtomicBoolean(false);
         int numberOfWorkers = Math.min(numberOfThreads, numberOfBlocks);
-        List<Future<Void>> futures = new ArrayList<Future<Void>>();
-        Throwable failure = null;
-        boolean interrupted = false;
+        AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
+        Thread caller = Thread.currentThread();
         long startTime = System.nanoTime();
 
-        try {
-            ExecutorService executor = getExecutorService();
-            for ( int i = 0; i < numberOfWorkers; i++ ) {
-                futures.add(executor.submit(new BlockWorker(generation,
-                    pendingBlocks, results, blockSize, cancelled)));
+        // A failure stays in its worker: a parallel stream would throw it
+        // before the other workers end, and none may be reading the caches
+        // when they are released
+        IntStream.range(0, numberOfWorkers).parallel().forEach(worker -> {
+            try {
+                processPendingBlocks(generation, pendingBlocks, results,
+                    blockSize, cancelled, caller);
             }
-        }
-        catch ( RuntimeException e ) {
-            // i.e. the pool was disposed meanwhile
-            cancelled.set(true);
-            failure = e;
-        }
-
-        // Wait for every submitted worker, even after a failure or an
-        // interruption: none may be reading the caches when they are released
-        for ( Future<Void> future : futures ) {
-            boolean done = false;
-            while ( !done ) {
-                try {
-                    future.get();
-                    done = true;
-                }
-                catch ( InterruptedException e ) {
-                    interrupted = true;
-                    cancelled.set(true);
-                }
-                catch ( ExecutionException e ) {
-                    cancelled.set(true);
-                    if ( failure == null ) {
-                        failure = e.getCause() != null ? e.getCause() : e;
-                    }
-                    done = true;
-                }
-                catch ( CancellationException e ) {
-                    // Never started (the pool was disposed): reads nothing
-                    cancelled.set(true);
-                    if ( failure == null ) {
-                        failure = e;
-                    }
-                    done = true;
-                }
+            catch ( RuntimeException | Error e ) {
+                cancelled.set(true);
+                failure.compareAndSet(null, e);
             }
-        }
+        });
         callTimings.setEdgeProcessingNanoseconds(System.nanoTime() - startTime);
         callTimings.setNumberOfBlocks(numberOfBlocks);
         callTimings.setNumberOfWorkers(numberOfWorkers);
 
-        if ( interrupted ) {
-            Thread.currentThread().interrupt();
+        if ( caller.isInterrupted() ) {
             throw new IllegalStateException(
                 "Parallel hidden line rendering was interrupted");
         }
-        if ( failure != null ) {
+        if ( failure.get() != null ) {
             throw new IllegalStateException(
-                "Parallel hidden line rendering failed", failure);
+                "Parallel hidden line rendering failed", failure.get());
         }
         for ( int i = 0; i < numberOfBlocks; i++ ) {
             if ( results[i] == null ) {
@@ -501,50 +427,39 @@ public class ParallelHiddenLineRenderer
     }
 
     /**
-    Takes pending blocks until there are none (or the call is cancelled),
-    processing the edges of each one, in order, into a result of its own.
+    The work of one thread: takes pending blocks until there are none (or the
+    call is cancelled, or its caller interrupted), processing the edges of each
+    one, in order, into a result of its own.
+    @param outResults written only at the index of each block taken
     */
-    /// BORROW: `generation`, `results`: of the parallel call, which waits for its workers.
-    private record BlockWorker(
+    private static void processPendingBlocks(
         _AppelRenderGeneration generation,
         ConcurrentLinkedQueue<Integer> pendingBlocks,
-        // Written only at the index of each block taken; read after the join
-        _AppelEdgeOutput[] results,
+        _AppelEdgeOutput[] outResults,
         int blockSize,
-        AtomicBoolean cancelled)
-        implements Callable<Void>
+        AtomicBoolean cancelled,
+        Thread caller)
     {
-        @Override
-        public Void call()
-        {
-            Integer block;
+        Integer block;
 
-            while ( !cancelled.get() &&
-                    (block = pendingBlocks.poll()) != null ) {
-                int firstEdge = block * blockSize;
-                int endEdge = Math.min(generation.getCache().size(),
-                    firstEdge + blockSize);
-                // Room for about two segments per edge before growing
-                int initialLines = 2 * (endEdge - firstEdge);
-                /// OWN: handed to `results`; not kept when the block fails.
-                _AppelEdgeOutput output = new _AppelEdgeOutput(
-                    new Calligraphic2DBuffer(initialLines),
-                    new Calligraphic2DBuffer(initialLines),
-                    new Calligraphic2DBuffer(initialLines));
-                output.setEdgeDumps(generation.isCollectDiagnostics() ?
-                    new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null);
-                output.setDebugMessages(new ArrayList<String>());
-                try {
-                    HiddenLineRenderer.processEdgeRange(generation, firstEdge,
-                        endEdge, output);
-                }
-                catch ( RuntimeException | Error e ) {
-                    cancelled.set(true);
-                    throw e;
-                }
-                results[block] = output;
-            }
-            return null;
+        while ( !cancelled.get() && !caller.isInterrupted() &&
+                (block = pendingBlocks.poll()) != null ) {
+            int firstEdge = block * blockSize;
+            int endEdge = Math.min(generation.getCache().size(),
+                firstEdge + blockSize);
+            // Room for about two segments per edge before growing
+            int initialLines = 2 * (endEdge - firstEdge);
+            /// OWN: handed to `outResults`; not kept when the block fails.
+            _AppelEdgeOutput output = new _AppelEdgeOutput(
+                new Calligraphic2DBuffer(initialLines),
+                new Calligraphic2DBuffer(initialLines),
+                new Calligraphic2DBuffer(initialLines));
+            output.setEdgeDumps(generation.isCollectDiagnostics() ?
+                new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null);
+            output.setDebugMessages(new ArrayList<String>());
+            HiddenLineRenderer.processEdgeRange(generation, firstEdge,
+                endEdge, output);
+            outResults[block] = output;
         }
     }
 }

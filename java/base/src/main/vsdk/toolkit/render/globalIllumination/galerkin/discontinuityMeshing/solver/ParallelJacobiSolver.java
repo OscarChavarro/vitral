@@ -2,6 +2,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.sol
 
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulator;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.conforming.ConformingTriangulator;
@@ -55,16 +56,15 @@ links. Every iteration:
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
 
-The phases run on a WorkerPool created with the solver, whose threads live
-as long as it. Triangle-link phases run over patches, handed out to workers
+The phases run in parallel loops over the workers (IntStream).
+Triangle-link phases run over patches, handed out to workers
 by an atomic counter. A MemoryGuard stops the solve when the resident
 memory goes over the limit of the configuration. Cluster-link evaluation and relinking use worker-owned requests and
 outputs, with an ordered merge. Cluster gathering gives each receiver one
 writer and preserves its link order. With one thread the same phases run in
 the calling thread.
 
-Java adaptation: destroy() is the counterpart of the C++ destructor (it
-stops the pool threads).
+Java adaptation: destroy() is the counterpart of the C++ destructor.
 */
 public final class ParallelJacobiSolver {
     private static final CubatureDegree RECEIVER_CUBATURE_DEGREE = CubatureDegree.DEGREE_5;
@@ -123,7 +123,6 @@ public final class ParallelJacobiSolver {
     /// OWN: the elements belong to this object; released with it.
     private final ArrayList<WorkerScratch> scratch; // One per worker
     /// OWN: part of this object; released with it.
-    private final WorkerPool pool;
     private final MemoryGuard memoryGuard;
     /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SourcePolygon> sources;
@@ -200,12 +199,10 @@ public final class ParallelJacobiSolver {
         for ( int w = 0; w < numberOfThreads; w++ ) {
             scratch.add(new WorkerScratch(visibilityQueryRef));
         }
-        pool = new WorkerPool(numberOfThreads);
     }
 
-    /** Stops the pool threads and releases the cluster tree: the counterpart of the C++ destructor */
+    /** Releases the cluster tree: the counterpart of the C++ destructor */
     public void destroy() {
-        pool.destroy();
         occluderIndex = null;
         clusters.destroy();
     }
@@ -396,7 +393,7 @@ public final class ParallelJacobiSolver {
         nextMesh.set(0);
         nextClusterLink.set(0);
         nextLocalNode.set(0);
-        pool.run(worker -> workOnPhase(phase, worker));
+        IntStream.range(0, numberOfThreads).parallel().forEach(worker -> workOnPhase(phase, worker));
         memoryGuard.checkNow();
         stopIfOutOfMemory();
     }

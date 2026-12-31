@@ -93,6 +93,7 @@ TESTS = \
     java/util/TreeSetTest \
     java/util/regex/PatternTest \
     java/util/concurrent/ExecutorsTest \
+    java/util/stream/IntStreamTest \
     java/util/concurrent/CompletionStageTest \
     java/util/zip/CRC32Test \
     java/util/zip/GZIPInputStreamTest \

@@ -62,13 +62,14 @@ for any number of threads, block size and scheduling order.
   blocks, run on the thread of the caller.
 - If a block fails, the pending ones stop, the call waits for the running ones, releases
   the caches and throws `IllegalStateException`. The buffers of the caller stay as they were.
-- The threads are created once and reused; `dispose` stops them.
+- The threads are the ones of the parallel streams (`IntStream`), which all the parallel
+  code shares. TypeScript has workers of its own, that `dispose` stops.
 - By default there is one thread per processor and 8 blocks per thread, with a minimum size:
 
 | Port | Edges per block, at least | Threads |
 |---|---:|---|
-| Java | 16 | Pool of daemon threads; the call blocks |
-| C++ | 16 | `java::ExecutorService` over POSIX threads; without them, the thread of the caller |
+| Java | 16 | `IntStream.range(0, n).parallel()`; the call blocks |
+| C++ | 16 | `java::IntStream`, the same, over POSIX threads; without them, the thread of the caller |
 | TypeScript | 128 | Workers given by a factory; the call answers a promise, and free lines are one more task |
 
 Measured on 72 processors (Kurlander bowl, 3396 edges; sphere, 4032 edges). In Java and

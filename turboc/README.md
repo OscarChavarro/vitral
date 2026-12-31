@@ -103,7 +103,8 @@ there), so the threads / `Future` model of the cpp port is not supported
 on DOS. Without POSIX threads (`VITRAL_WITHOUT_PTHREADS`, the default of
 the Makefiles) `java/lang/PosixThreads.h` supplies a single threaded subset
 (no-op mutexes and conditions, and a `pthread_create` that fails), and
-`ExecutorService::execute` runs each task right away in the calling thread.
+`ExecutorService::execute` runs each task right away in the calling thread, as
+a parallel `IntStream` does with its loop.
 
 ## Build
 
@@ -884,9 +885,8 @@ threads. It brings in the Weiler-Atherton clipper
 (`geometricProcessing/polygonTriangulation`). Accepted deviations from the
 cpp port:
 
-- Serial only: `WorkerPool` keeps its `Task` interface but has no threads,
-  locks nor conditions; `run` calls the task of each worker in turn, in the
-  calling thread, and `DiscontinuityMeshingConfiguration::resolveNumberOfThreads`
+- Serial only: the loops over the workers of a phase (`IntStream`) are not
+  parallel, and `DiscontinuityMeshingConfiguration::resolveNumberOfThreads`
   is always 1 (the configured number of threads is kept, unused). The shared
   atomic counters of `ParallelJacobiSolver` (`nextMesh`, `nextClusterLink`,
   `nextLocalNode`) are plain `long long` fields, and `takeBlock` stands for

@@ -163,8 +163,10 @@ impl _WebSocketConnection {
 
     fn sendFrame(&self, header: &[u8], bytes: &[u8]) -> Result<(), IOException> {
         let output = self.socket.getOutputStream();
-        output.write_bytes(header, 0, header.len() as i32)?;
-        output.write_bytes(bytes, 0, bytes.len() as i32)?;
+        // In one write: the system would keep a second one until the server acknowledges
+        // the first, which may take 40 milliseconds
+        let frame = [header, bytes].concat();
+        output.write_bytes(&frame, 0, frame.len() as i32)?;
         output.flush()
     }
 

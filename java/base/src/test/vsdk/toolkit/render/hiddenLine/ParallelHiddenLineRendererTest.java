@@ -30,8 +30,7 @@ The parallel Appel renderer draws exactly the lines of the serial one: the
 same lines, in the same order, with the same bits, and the same diagnostics,
 whatever the number of threads, the size of the blocks and the order in
 which the threads take them. It also keeps the visibility-query caches of
-the solids consistent through failures, interruptions, concurrent calls and
-the disposal of its threads.
+the solids consistent through failures, interruptions and concurrent calls.
 */
 class ParallelHiddenLineRendererTest
 {
@@ -63,7 +62,6 @@ class ParallelHiddenLineRendererTest
                 // Action
                 renderer.executeAppelAlgorithm(scene, createFeaturedCamera(),
                     lines[0], lines[1], lines[2]);
-                renderer.dispose();
 
                 // Assert
                 assertSameLineSets("bowl " + angles[0] + " " + angles[1] + " " +
@@ -106,7 +104,6 @@ class ParallelHiddenLineRendererTest
                     renderer.executeAppelAlgorithmWithDiagnostics(scene, camera,
                         new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
                         new Calligraphic2DBuffer());
-                renderer.dispose();
 
                 // Assert
                 String what = "configuration " + configuration[0] + " " +
@@ -140,7 +137,6 @@ class ParallelHiddenLineRendererTest
         // Action
         renderer.executeAppelAlgorithm(scene, createFarCamera(false), lines[0],
             lines[1], lines[2]);
-        renderer.dispose();
 
         // Assert
         assertSameLineSets("sphere", expected, lines);
@@ -162,7 +158,6 @@ class ParallelHiddenLineRendererTest
         // Action
         renderer.executeAppelAlgorithm(new ArrayList<SimpleBody>(),
             createFeaturedCamera(), lines[0], lines[1], lines[2]);
-        renderer.dispose();
 
         // Assert
         assertThat(lines[0].getNumLines()).isEqualTo(1);
@@ -193,7 +188,6 @@ class ParallelHiddenLineRendererTest
         // Action
         renderer.executeAppelAlgorithm(scene, createFarCamera(false), lines[0],
             lines[1], lines[2]);
-        renderer.dispose();
 
         // Assert
         assertSameLineSets("mixed geometry", expected, lines);
@@ -201,7 +195,7 @@ class ParallelHiddenLineRendererTest
     }
 
     @Test
-    void given_repeatedFramesAndDisposal_when_renderingAgain_then_linesStayTheSameAndCachesAreReleased()
+    void given_repeatedFrames_when_renderingAgain_then_linesStayTheSameAndCachesAreReleased()
     {
         // 1. Arrange
         List<SimpleBody> scene = createOccludingBodies();
@@ -217,15 +211,11 @@ class ParallelHiddenLineRendererTest
             // Action
             renderer.executeAppelAlgorithm(scene, createFarCamera(false),
                 lines[0], lines[1], lines[2]);
-            if ( frame == 1 ) {
-                renderer.dispose();
-            }
 
             // Assert
             assertSameLineSets("frame " + frame, expected, lines);
             assertNoSolidIsQueried(scene);
         }
-        renderer.dispose();
     }
 
     @Test
@@ -273,7 +263,6 @@ class ParallelHiddenLineRendererTest
         for ( Thread thread : threads ) {
             thread.join();
         }
-        renderer.dispose();
 
         // Assert
         assertThat(failure.get()).isNull();
@@ -312,7 +301,6 @@ class ParallelHiddenLineRendererTest
         Calligraphic2DBuffer[] after = newLineSets();
         renderer.executeAppelAlgorithm(healthy, createFarCamera(false),
             after[0], after[1], after[2]);
-        renderer.dispose();
         assertSameLineSets("after a failure", expected, after);
     }
 
@@ -336,7 +324,6 @@ class ParallelHiddenLineRendererTest
         finally {
             stillInterrupted = Thread.interrupted();
         }
-        renderer.dispose();
 
         // Assert
         assertThat(stillInterrupted).isTrue();
@@ -344,56 +331,6 @@ class ParallelHiddenLineRendererTest
         assertThat(lines[1].getNumLines()).isZero();
         assertThat(lines[2].getNumLines()).isZero();
         assertNoSolidIsQueried(scene);
-    }
-
-    @Test
-    void given_disposalDuringARendering_when_itEnds_then_itIsCompleteOrFailedAndCachesAreReleased()
-        throws Exception
-    {
-        // 1. Arrange
-        PolyhedralBoundedSolid sphere =
-            new Sphere(1.0).exportToPolyhedralBoundedSolid(48, 24);
-        List<SimpleBody> scene = List.of(createBody(sphere, rotation(15, 20, 0),
-            new Vector3Dd(), null));
-        Calligraphic2DBuffer[] expected = newLineSets();
-        HiddenLineRenderer.executeAppelAlgorithm(scene, createFarCamera(false),
-            expected[0], expected[1], expected[2]);
-        ParallelHiddenLineRenderer renderer = new ParallelHiddenLineRenderer(2);
-        renderer.setEdgesPerBlock(8);
-        Calligraphic2DBuffer[] lines = newLineSets();
-        AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
-
-        // Action
-        Thread rendering = new Thread(() -> {
-            try {
-                renderer.executeAppelAlgorithm(scene, createFarCamera(false),
-                    lines[0], lines[1], lines[2]);
-            }
-            catch ( Throwable e ) {
-                failure.set(e);
-            }
-        });
-        rendering.start();
-        Thread.sleep(20);
-        renderer.dispose();
-        rendering.join();
-
-        // Assert
-        if ( failure.get() == null ) {
-            assertSameLineSets("completed", expected, lines);
-        }
-        else {
-            assertThat(failure.get()).isInstanceOf(IllegalStateException.class);
-            assertThat(lines[0].getNumLines()).isZero();
-            assertThat(lines[1].getNumLines()).isZero();
-            assertThat(lines[2].getNumLines()).isZero();
-        }
-        assertNoSolidIsQueried(scene);
-        Calligraphic2DBuffer[] again = newLineSets();
-        renderer.executeAppelAlgorithm(scene, createFarCamera(false), again[0],
-            again[1], again[2]);
-        renderer.dispose();
-        assertSameLineSets("after the disposal", expected, again);
     }
 
     //= Fixtures ===========================================================

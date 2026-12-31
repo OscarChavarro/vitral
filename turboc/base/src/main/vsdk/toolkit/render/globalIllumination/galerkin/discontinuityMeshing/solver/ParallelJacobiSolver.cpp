@@ -2,6 +2,7 @@
 
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/stream/IntStream.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
@@ -17,15 +18,14 @@
 const double ParallelJacobiSolver::BYTES_PER_GIB = 1024.0 * 1024.0 * 1024.0;
 
 ParallelJacobiSolver::PhaseTask::PhaseTask(ParallelJacobiSolver *inSolverRef, Phase::Value inPhase):
-    WorkerPool::Task(),
     solverRef(inSolverRef),
     phase(inPhase)
 {
 }
 
 void
-ParallelJacobiSolver::PhaseTask::work(int worker) {
-    solverRef->workOnPhase(phase, worker);
+ParallelJacobiSolver::PhaseTask::accept(long worker) {
+    solverRef->workOnPhase(phase, (int)worker);
 }
 
 ParallelJacobiSolver::ParallelJacobiSolver(
@@ -55,7 +55,6 @@ ParallelJacobiSolver::ParallelJacobiSolver(
         radiometry.getMaxSelfEmittedPower().maximumComponent() * inConfiguration.getLinkErrorThreshold()),
     classifier(inConfiguration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES),
     scratch(),
-    pool(NULL),
     memoryGuard(inConfiguration.resolveMemoryLimitBytes(MemoryGuard::physicalBytes())),
     sources(),
     occluderIndex(NULL),
@@ -77,7 +76,6 @@ ParallelJacobiSolver::ParallelJacobiSolver(
     for ( int w = 0; w < numberOfThreads; w++ ) {
         scratch.add(new WorkerScratch(visibilityQueryRef));
     }
-    pool = new WorkerPool(numberOfThreads);
 }
 
 void
@@ -241,8 +239,6 @@ ParallelJacobiSolver::gatherClusterLinks() {
 }
 
 ParallelJacobiSolver::~ParallelJacobiSolver() {
-    // The pool threads end before the scratch they use is deleted
-    delete pool;
     delete occluderIndex;
     int i;
     for ( i = 0; i < scratch.size(); i++ ) {
@@ -262,7 +258,7 @@ ParallelJacobiSolver::runPhase(Phase::Value phase) {
     nextClusterLink = 0;
     nextLocalNode = 0;
     PhaseTask task(this, phase);
-    pool->run(&task);
+    IntStream::range(0, numberOfThreads).forEach(task);
     memoryGuard.checkNow();
     stopIfOutOfMemory();
 }

@@ -1,4 +1,5 @@
 import { System } from "../../../../../../../java/lang/System.js";
+import { IntStream } from "../../../../../../../java/util/stream/IntStream.js";
 import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
 import { ConformingTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/conforming/ConformingTriangulator.js";
 import { DelaunayTriangulator } from "../../../../../environment/geometry/geometricProcessing/polygonTriangulation/delaunay/DelaunayTriangulator.js";
@@ -31,7 +32,6 @@ import { LocalMesh } from "../reconstruction/LocalMesh.js";
 import { TriangleFormFactor } from "../transport/TriangleFormFactor.js";
 import { VisibilityClassifier } from "../transport/VisibilityClassifier.js";
 import { MemoryGuard } from "./MemoryGuard.js";
-import { WorkerPool } from "./WorkerPool.js";
 import { WorkerScratch } from "./WorkerScratch.js";
 
 enum Phase {
@@ -54,26 +54,6 @@ enum LinkDecision {
 }
 
 /**
-The task of one phase on the pool: every worker takes patches (or blocks)
-from the counters of the phase until there are none left
-*/
-class PhaseTask implements WorkerPool.Task {
-    // The solver's work of one worker in one phase (C++: the solver and its workOnPhase)
-    private readonly workOnPhase: (phase: Phase, worker: number) => void;
-    private readonly phase: Phase;
-
-    /// BORROW: `inWorkOnPhaseRef`: kept in attribute `workOnPhase`; must outlive this object
-    public constructor(inWorkOnPhaseRef: (phase: Phase, worker: number) => void, inPhase: Phase) {
-        this.workOnPhase = inWorkOnPhaseRef;
-        this.phase = inPhase;
-    }
-
-    public work(worker: number): void {
-        this.workOnPhase(this.phase, worker);
-    }
-}
-
-/**
 The global pass of the discontinuity meshing method: Jacobi iterations of
 the constant-basis hierarchical radiosity system over the triangle element
 trees, in phases in which every value is written by one task in a fixed
@@ -91,14 +71,16 @@ links. Every iteration:
 - E. push-pull, which also gives the radiance of the next iteration.
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
-The phases run on a WorkerPool created with the solver. Triangle-link
+The phases run in loops over the workers (IntStream). Triangle-link
 phases run over patches, handed out to workers by a counter. A MemoryGuard
 stops the solve when the resident memory goes over the limit of the
 configuration. Cluster-link evaluation and relinking use worker-owned
 requests and outputs, with an ordered merge. Cluster gathering gives each
 receiver one writer and preserves its link order.
-TypeScript: the WorkerPool runs the workers one after the other in the
-calling thread (see WorkerPool), so the counters are plain numbers; the
+TypeScript: the workers run one after the other in the calling thread: a
+worker of JavaScript has a heap of its own, so the element trees, links and
+patch meshes would have to be in shared memory, as the ones of the Galerkin
+refinement workers (RefinementWorkers). So the counters are plain numbers; the
 phases, the per worker scratch and the ordered merges are kept as in C++,
 and give its results.
 */
@@ -139,8 +121,6 @@ export class ParallelJacobiSolver {
     private readonly classifier: VisibilityClassifier;
     /// OWN: elements are part of this object; released with it
     private readonly scratch: WorkerScratch[]; // One per worker
-    /// OWN: part of this object; released with it
-    private readonly pool: WorkerPool;
     private readonly memoryGuard: MemoryGuard;
     /// OWN: elements are part of this object; released with it
     private readonly sources: SourcePolygon[];
@@ -225,7 +205,6 @@ export class ParallelJacobiSolver {
         for (let w = 0; w < this.numberOfThreads; w++) {
             this.scratch.push(new WorkerScratch(this.visibilityQueryRef));
         }
-        this.pool = new WorkerPool(this.numberOfThreads);
     }
 
     /// BORROW: `outputRef`: valid during the call
@@ -451,8 +430,9 @@ export class ParallelJacobiSolver {
         this.nextMesh = 0;
         this.nextClusterLink = 0;
         this.nextLocalNode = 0;
-        const task = new PhaseTask((taskPhase, worker) => this.workOnPhase(taskPhase, worker), phase);
-        this.pool.run(task);
+        IntStream.range(0, this.numberOfThreads)
+            .parallel()
+            .forEach((worker) => this.workOnPhase(phase, worker));
         this.memoryGuard.checkNow();
         this.stopIfOutOfMemory();
     }

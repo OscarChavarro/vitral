@@ -1,8 +1,8 @@
 #include <cstdio>
 
 #include "java/lang/System.h"
-#include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
+#include "java/util/stream/IntStream.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
@@ -14,18 +14,6 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/TriangleFormFactor.h"
-
-ParallelJacobiSolver::PhaseTask::PhaseTask(ParallelJacobiSolver *inSolverRef, Phase inPhase):
-    WorkerPool::Task(),
-    solverRef(inSolverRef),
-    phase(inPhase)
-{
-}
-
-void
-ParallelJacobiSolver::PhaseTask::work(int worker) {
-    solverRef->workOnPhase(phase, worker);
-}
 
 ParallelJacobiSolver::ParallelJacobiSolver(
     const DiscontinuityMeshingConfiguration &inConfiguration,
@@ -54,7 +42,6 @@ ParallelJacobiSolver::ParallelJacobiSolver(
         radiometry.getMaxSelfEmittedPower().maximumComponent() * inConfiguration.getLinkErrorThreshold()),
     classifier(inConfiguration.getDiscontinuities() == DiscontinuityMeshingConfiguration::EVENT_DISCONTINUITIES),
     scratch(),
-    pool(nullptr),
     memoryGuard(inConfiguration.resolveMemoryLimitBytes(MemoryGuard::physicalBytes())),
     sources(),
     occluderIndex(nullptr),
@@ -76,7 +63,6 @@ ParallelJacobiSolver::ParallelJacobiSolver(
     for ( int w = 0; w < numberOfThreads; w++ ) {
         scratch.add(new WorkerScratch(visibilityQueryRef));
     }
-    pool = new WorkerPool(numberOfThreads);
 }
 
 void
@@ -239,8 +225,6 @@ ParallelJacobiSolver::gatherClusterLinks() {
 }
 
 ParallelJacobiSolver::~ParallelJacobiSolver() {
-    // The pool threads end before the scratch they use is deleted
-    delete pool;
     delete occluderIndex;
     for ( int i = 0; i < scratch.size(); i++ ) {
         delete scratch.get(i);
@@ -258,8 +242,7 @@ ParallelJacobiSolver::runPhase(Phase phase) {
     nextMesh.set(0);
     nextClusterLink.set(0);
     nextLocalNode.set(0);
-    PhaseTask task(this, phase);
-    pool->run(&task);
+    java::IntStream::range(0, numberOfThreads).parallel().forEach([this, phase](int worker) { workOnPhase(phase, worker); });
     memoryGuard.checkNow();
     stopIfOutOfMemory();
 }

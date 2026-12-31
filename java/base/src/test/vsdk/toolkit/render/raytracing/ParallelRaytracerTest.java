@@ -83,7 +83,6 @@ class ParallelRaytracerTest
         parallelRaytracer.execute(parallelImage, quality, snapshot, false);
         // Threads are reused between images
         parallelRaytracer.execute(parallelImage, quality, snapshot, false);
-        parallelRaytracer.dispose();
 
         // Assert
         int differentPixels = 0;
@@ -136,7 +135,6 @@ class ParallelRaytracerTest
         parallelRaytracer.execute(image, quality, snapshot, false);
         // Each call reports its own rays, not the sum of the calls
         parallelRaytracer.execute(image, quality, snapshot, false);
-        parallelRaytracer.dispose();
 
         // Assert
         // Diffuse bodies spawn no secondary rays, so there is one
@@ -228,7 +226,6 @@ class ParallelRaytracerTest
             .isInstanceOf(IllegalArgumentException.class);
         raytracer.setDepthBufferMode(DepthBufferMode.NONE);
         assertThat(raytracer.getDepthBuffer()).isNull();
-        raytracer.dispose();
     }
 
     @Test
@@ -244,7 +241,6 @@ class ParallelRaytracerTest
         raytracer.setDepthBufferMode(DepthBufferMode.OPENGL_DEPTH);
         raytracer.execute(createImage(width, height), new RendererConfiguration(), createSnapshot(width, height),
             false);
-        raytracer.dispose();
 
         // Assert: the center of the image sees the bodies, its corner does not
         assertThat(raytracer.getOpenGlDepthRangeNear()).isEqualTo(0.25);
@@ -268,7 +264,6 @@ class ParallelRaytracerTest
 
         // Action
         raytracer.execute(reported, quality, snapshot, true);
-        raytracer.dispose();
 
         // Assert
         RGBPixel expected = new RGBPixel();
@@ -315,7 +310,6 @@ class ParallelRaytracerTest
         assertThatThrownBy(() ->
             raytracer.execute(createImage(16, 12), new RendererConfiguration(), snapshot, false))
             .isInstanceOf(IllegalStateException.class).hasMessage("Parallel raytracing failed");
-        raytracer.dispose();
     }
 
     @Test

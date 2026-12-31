@@ -127,7 +127,6 @@ TEST_P(VulkanSimpleRaymarcherTest, RendersAsTheCpu)
     ParallelRaymarcher expected;
     expected.setConfiguration(configuration);
     expected.execute(&expectedImage, &quality, snapshot, false, &expectedDepth, DepthBufferMode::OPENGL_DEPTH);
-    expected.dispose();
     for (int precision = 0; precision < 2; precision++) {
         VulkanSimpleRaymarcher raymarcher(*session);
         raymarcher.setConfiguration(configuration);
@@ -164,7 +163,6 @@ TEST_F(VulkanSimpleRaymarcherTest, ApproachesTheCpuWithAFineTolerance)
         ParallelRaymarcher expected;
         expected.setConfiguration(configuration);
         expected.execute(&expectedImage, &quality, snapshot, false, &expectedDepth, DepthBufferMode::OPENGL_DEPTH);
-        expected.dispose();
 
         VulkanSimpleRaymarcher raymarcher(*session);
         raymarcher.setConfiguration(configuration);
@@ -192,7 +190,6 @@ TEST_F(VulkanSimpleRaymarcherTest, AbandonsTheRaysAsTheCpu)
     ParallelRaymarcher expected;
     expected.setConfiguration(configuration);
     expected.execute(&expectedImage, &quality, snapshot, false, &expectedDepth, DepthBufferMode::OPENGL_DEPTH);
-    expected.dispose();
     EXPECT_GT(expected.getMarchingStatistics().getRaysAtStepLimit(), 100);
 
     VulkanSimpleRaymarcher raymarcher(*session);
@@ -217,7 +214,6 @@ TEST_F(VulkanSimpleRaymarcherTest, FindsTheVoxelsWithTheHardware)
     ParallelRaymarcher expected;
     expected.setConfiguration(configuration);
     expected.execute(&expectedImage, &quality, snapshot, false, &expectedDepth, DepthBufferMode::OPENGL_DEPTH);
-    expected.dispose();
     for (int precision = 0; precision < 2; precision++) {
         VulkanSimpleRaymarcher raymarcher(*session);
         raymarcher.setConfiguration(configuration);
@@ -258,7 +254,6 @@ TEST_P(VulkanCsgRegionsTest, RendersAsTheCpu)
         EXPECT_LE(countOtherColors(), 2);
     }
     expected.execute(&expectedImage, &quality, snapshot, false, &expectedDepth, DepthBufferMode::OPENGL_DEPTH);
-    expected.dispose();
     for (int precision = 0; precision < 2; precision++) {
         VulkanSimpleRaymarcher raymarcher(*session);
         raymarcher.setConfiguration(configuration);

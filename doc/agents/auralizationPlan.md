@@ -293,6 +293,41 @@ in the configuration); Stage 1 runs a single broadband band with scalar
 coefficients, and every per-band array in the contracts is sized by the band
 set so widening the physics does not change signatures.
 
+#### Physical quantities
+
+The propagation has to give results in physical units, not only relative gains. For an
+omnidirectional source of power `P` at a distance `L`, with `rho` the density of the air
+(1.204 kg/m3 at 20 °C) and `c` the speed of sound:
+
+```
+I     = P / (4 * pi * L^2)        intensity, W/m2: the inverse square law
+p_rms = sqrt(I * rho * c)         pressure, Pa: falls as 1/L
+Lp    = 20 * log10(p_rms / 20e-6) sound pressure level, dB
+```
+
+So the 1/L of the paths and the inverse square law are the same law, in pressure and in
+power: twice the distance is 6 dB less. As a check, 1 W at 1 m gives 5.7 Pa, 109 dB.
+
+- `L` is the length of the whole path, with its reflections, and not the straight line.
+- Signals and responses carry **pressure**: arrivals are added as pressures, with their
+  delays, and power is computed after. Tables of materials give absorption of
+  energy `alpha`: the factor of the pressure in a reflection is `sqrt(1 - alpha)`.
+- A sample of a file has no unit. Each virtual source declares its power, or its level at
+  1 m, for a stated level of its file.
+- A virtual microphone gives pascals. A loudspeaker and a physical microphone convert between
+  samples and pascals by their sensitivity, which is measured; without it, levels are
+  only relative, and the program says so.
+- The names of attributes, options and fields of files tell the quantity and its unit
+  where it could be mistaken (power or pressure, linear or dB, seconds or samples).
+- A scene from other program declares its meters per unit when it is imported, and nothing
+  after that uses the original unit. A scale wrong by a factor `k` changes every delay by
+  `k` and every level by `20 * log10(k)` dB, so it is part of the hash of the scene.
+- The point source has no limit at `L = 0`: a minimum distance is a parameter, and paths under it are
+  reported.
+
+Tests: level at 1, 2 and 4 m, a reflection of known `alpha`, and two equal arrivals that
+add 6 dB in phase and cancel in opposition.
+
 ### 3.2 Virtual entities
 
 - `AcousticMaterial`: per band and per face side — absorption coefficient,
@@ -1303,7 +1338,8 @@ and a player heard in the browser ([README](../../typescript/testsuite/Tools/Dis
   of microphones. A head is a set of two, its ears.
 
 In both, things are placed, moved and turned with gizmos, and a sound is dropped onto a
-loudspeaker or a source. The virtual world has no geometry yet, a sound is played
+loudspeaker or a source. The virtual world has no walls yet: they are its next step, and wait for the BSP of Quake
+(section 0.1); a sound is played
 as it is, there is no mapping, the tool does not talk to the agents, and nothing
 is saved. These are its views; of them, only a part of "Room" and of "Virtual world" exists:
 

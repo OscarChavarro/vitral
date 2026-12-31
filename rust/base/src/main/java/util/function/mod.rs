@@ -9,6 +9,8 @@ mod BooleanSupplier_module;
 mod Consumer_module;
 #[path = "Function.rs"]
 mod Function_module;
+#[path = "IntConsumer.rs"]
+mod IntConsumer_module;
 #[path = "Predicate.rs"]
 mod Predicate_module;
 #[path = "Supplier.rs"]
@@ -18,5 +20,6 @@ pub use BiConsumer_module::*;
 pub use BooleanSupplier_module::*;
 pub use Consumer_module::*;
 pub use Function_module::*;
+pub use IntConsumer_module::*;
 pub use Predicate_module::*;
 pub use Supplier_module::*;

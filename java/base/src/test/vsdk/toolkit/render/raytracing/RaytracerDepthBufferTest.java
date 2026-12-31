@@ -201,7 +201,6 @@ class RaytracerDepthBufferTest
 
         // Assert
         assertThat(parallel.getDepthBuffer()).isNull();
-        parallel.dispose();
     }
 
     @Test
@@ -226,7 +225,6 @@ class RaytracerDepthBufferTest
             assertThat((double)remapped[i])
                 .isCloseTo(0.25 + 0.5 * expected[i], within(1e-6));
         }
-        parallel.dispose();
     }
 
     @Test

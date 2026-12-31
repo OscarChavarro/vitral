@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.IntConsumer;
+import java.util.stream.IntStream;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.ColorRgbCell;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
@@ -899,7 +900,7 @@ public class HierarchicalRefinementStrategy {
     serial post-order. Neither the serial refinement nor the commit visits the links
     that an element's own refinement appends to its list (receiver kept, source
     subdivided): their light transport was done when they were created.
-    Threads are java.lang.Thread (the C++ port uses VITRAL's java::Thread mirror).
+    The workers are the calls of a parallel java.util.stream.IntStream.
     */
 
     /// BORROW: `galerkinStateRef`: valid during the call.
@@ -955,38 +956,19 @@ public class HierarchicalRefinementStrategy {
     }
 
     /**
-    Runs body(w) for w = 0 .. numberOfThreads - 1, each in its own thread, and
-    waits for all
+    Runs body(w) for w = 0 .. numberOfThreads - 1 in parallel, and waits for
+    all: a failure is reported when no worker runs, as they use shared state
     */
     private static void runWorkers(int numberOfThreads, IntConsumer body) {
-        final Thread[] threads = new Thread[numberOfThreads];
         final AtomicReference<Throwable> failure = new AtomicReference<>(null);
-        for ( int w = 0; w < numberOfThreads; w++ ) {
-            final int worker = w;
-            threads[w] = new Thread(() -> {
-                try {
-                    body.accept(worker);
-                }
-                catch ( Throwable error ) {
-                    failure.compareAndSet(null, error);
-                }
-            });
-        }
-        for ( int w = 0; w < numberOfThreads; w++ ) {
-            threads[w].start();
-        }
-        for ( int w = 0; w < numberOfThreads; w++ ) {
-            boolean joined = false;
-            while ( !joined ) {
-                try {
-                    threads[w].join();
-                    joined = true;
-                }
-                catch ( InterruptedException interruption ) {
-                    // Keep waiting: the workers use shared state until they end
-                }
+        IntStream.range(0, numberOfThreads).parallel().forEach(worker -> {
+            try {
+                body.accept(worker);
             }
-        }
+            catch ( Throwable error ) {
+                failure.compareAndSet(null, error);
+            }
+        });
         if ( failure.get() != null ) {
             failure.get().printStackTrace();
             Logger.reportMessage(null, Logger.FATAL_ERROR, "runWorkers", "A parallel Jacobi worker failed: " + failure.get());

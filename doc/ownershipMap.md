@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 395 | value or `Box` |
+| `OWN` | 391 | value or `Box` |
 | `ARENA` | 195 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 592 | see the next table |
+| `BORROW` | 576 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -21,15 +21,15 @@ The script deduces it from the type and from the words of the comment, so it is 
 | `BORROW` | Attributes | Expression in Rust |
 |---|---|---|
 | Text: a constant, or characters of the caller | 49 | `&str` |
-| Object that is only read, during a call | 54 | `&T` |
-| Object that can change, during a call | 50 | `&mut T` |
-| Object that the threads of a parallel call change: only one could have `&mut` | 14 | `Mutex`, atomic, or results joined at the end |
+| Object that is only read, during a call | 51 | `&T` |
+| Object that can change, during a call | 49 | `&mut T` |
+| Object that the threads of a parallel call change: only one could have `&mut` | 2 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
 | Object that is only read, kept longer than a call | 90 | `&T` or `Rc<T>` |
-| Object that can change, kept longer than a call: `&mut` would block its owner | 212 | `Rc<RefCell<T>>`, `Weak` or parameter |
+| Object that can change, kept longer than a call: `&mut` would block its owner | 213 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
-| Object that owns this one or has it as a member | 33 | parameter or `Weak` |
+| Object that owns this one or has it as a member | 32 | parameter or `Weak` |
 | Allocator of arrays: `Vec` replaces it | 13 | not ported |
 
 ## Static mutable state
@@ -573,6 +573,22 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `stateRef` | SHARED | list of `Arc` | counted by its references: the one of this future is released in its destructor; the last one deletes it. |
+
+### `_CommonPool` (_CommonPool.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `workAvailable` | OWN | value or `Box` | never deleted, as the pool is not. |
+| `openRanges` | BORROW | list of `Rc<RefCell<T>>`, `Weak` or parameter | loops of the callers of `forRange`, which take them out before they end. |
+| `threads` | OWN | list of value or `Box` | never deleted, as the pool is not. |
+
+### `_ParallelRange` (_ParallelRange.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `actionRef` | BORROW | `&T` | action of the caller of the loop, that waits for its end. |
+| `poolLockRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | lock of the pool; guards the attributes below. |
+| `finished` | OWN | value or `Box` | deleted in the destructor. |
 
 ## java/util/concurrent/atomic
 
@@ -3703,12 +3719,6 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver
 
-### `ParallelJacobiSolver.PhaseTask` (ParallelJacobiSolver.h)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `solverRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | solver that runs the phase; outlives this task. |
-
 ### `ParallelJacobiSolver` (ParallelJacobiSolver.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
@@ -3720,26 +3730,9 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `clusterGatherTasks` | OWN | value or `Box` | deleted in `ParallelJacobiSolver::gatherClusterLinks`. |
 | `visibilityQueryRef` | BORROW | `&T` or `Rc<T>` | visibility query of the caller; must outlive this solver; never deleted here. |
 | `scratch` | OWN | list of value or `Box` | elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`. |
-| `pool` | OWN | value or `Box` | deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`. |
 | `sources` | OWN | list of value or `Box` | elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`. |
 | `occluderIndex` | OWN | value or `Box` | deleted in `ParallelJacobiSolver::prepareDiscontinuities`, `ParallelJacobiSolver::~ParallelJacobiSolver`. |
 | `localNodeStart` | OWN | value or `Box` | deleted in `ParallelJacobiSolver::buildLocalPass`. |
-
-### `WorkerPool.PoolThread` (WorkerPool.h)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `poolRef` | BORROW | parameter or `Weak` | pool that owns this runnable; outlives its thread. |
-
-### `WorkerPool` (WorkerPool.h)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `workAvailable` | OWN | value or `Box` | deleted in `WorkerPool::~WorkerPool`. |
-| `workDone` | OWN | value or `Box` | deleted in `WorkerPool::~WorkerPool`. |
-| `runnables` | OWN | list of value or `Box` | elements deleted in `WorkerPool::~WorkerPool`. |
-| `threads` | OWN | list of value or `Box` | elements deleted in `WorkerPool::~WorkerPool`. |
-| `currentTaskRef` | BORROW | `&mut T` | task of the caller of `run`; valid until `run` returns; null between runs. |
 
 ### `WorkerScratch` (WorkerScratch.h)
 
@@ -3970,12 +3963,6 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `elementRef` | ARENA | typed index | element of the `GalerkinElementTable` of the state; deleted with its tree by the solver. |
 
-### `RefinementThreads.BlockTask` (RefinementThreads.h)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `bodyRef` | BORROW | `&T` | function of the caller of `forBlocks`; valid until it returns. |
-
 ### `RefinementWaves` (RefinementWaves.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
@@ -4078,21 +4065,6 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `blocks` | OWN | value or `Box` | elements deleted in `ParallelHiddenLineBlocksScope::~ParallelHiddenLineBlocksScope`. |
-
-### `ParallelHiddenLineBlockWorker` (ParallelHiddenLineRenderer.cpp)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `generationRef` | BORROW | `Mutex`, atomic, or results joined at the end | state of the `execute` call, which waits for its workers; never deleted here. |
-| `pendingBlocksRef` | BORROW | list of `Mutex`, atomic, or results joined at the end | state of the `execute` call, which waits for its workers; never deleted here. |
-| `resultsRef` | BORROW | list of `Mutex`, atomic, or results joined at the end | state of the `execute` call, which waits for its workers; never deleted here. |
-| `cancelledRef` | BORROW | `Mutex`, atomic, or results joined at the end | state of the `execute` call, which waits for its workers; never deleted here. |
-
-### `ParallelHiddenLineRenderer` (ParallelHiddenLineRenderer.h)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `executorService` | OWN | value or `Box` | deleted in `ParallelHiddenLineRenderer::dispose`. |
 
 ### `_AppelEdgeCache` (_AppelRenderGeneration.h)
 
@@ -4249,32 +4221,10 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/render/raytracing
 
-### `ParallelRaytracerConsumerThreadData` (ParallelRaytracer.cpp)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `consumerRef` | BORROW | `Mutex`, atomic, or results joined at the end | consumer of the `executeWithEncoder` call, which joins the thread before it ends. |
-
-### `ParallelRaytracerTileWorker` (ParallelRaytracer.cpp)
-
-| Attribute | Tag | Expression in Rust | Owner and validity |
-|---|---|---|---|
-| `pendingTilesRef` | BORROW | list of `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `resultingImageRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `depthBufferRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `depthEncoderRef` | BORROW | `&T` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `rendererConfigurationRef` | BORROW | `&T` | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `sceneSnapshotRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `progressReporterRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `rayStatisticsRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `marchingStatisticsRef` | BORROW | `Mutex`, atomic, or results joined at the end | owned by the caller of the parallel call, which waits for its workers; never deleted here. |
-| `settingsRef` | BORROW | `&T` | raytracer of the parallel call, which waits for its workers; never deleted here. |
-
 ### `ParallelRaytracer` (ParallelRaytracer.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
-| `executorService` | OWN | value or `Box` | deleted in `ParallelRaytracer::dispose`. |
 | `depthBuffer` | OWN | value or `Box` | deleted in `ParallelRaytracer::execute`, `ParallelRaytracer::setDepthBufferMode`, `ParallelRaytracer::~ParallelRaytracer`. |
 | `intersectorFactoryRef` | BORROW | `&T` or `Rc<T>` | given to `setIntersectorFactory`, whose caller keeps it alive while it is set; never deleted here. |
 

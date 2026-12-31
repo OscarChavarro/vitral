@@ -3,14 +3,9 @@ package vsdk.toolkit.render.raytracing;
 // Java basic classes
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.ThreadFactory;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 // VSDK classes
 import vsdk.toolkit.mathCore.statistics.RenderRayStatistics;
@@ -32,9 +27,8 @@ the image are much more expensive than others. Each thread uses its own
 `SimpleRaytracer` over the same (read only) scene snapshot, and writes
 disjoint rows of the image.
 
-The threads are created once and reused by every call, so this class suits
-interactive use (one image per frame). They are daemon threads; `dispose`
-stops them.
+The threads are the ones of the parallel streams (`IntStream`), kept from one
+call to the next, so this class suits interactive use (one image per frame).
 
 Optionally (see `setDepthBufferMode`), each call also exports the depth of
 the primary ray of every pixel into a `ZBuffer` of the size of the image:
@@ -50,8 +44,6 @@ public class ParallelRaytracer
     private static final int BANDS_PER_THREAD = 8;
 
     private final int numberOfThreads;
-    /// OWN: part of this object; released with it, or in `ParallelRaytracer.dispose`.
-    private ExecutorService executorService;
 
     private DepthBufferMode depthBufferMode;
     private double openGlDepthRangeNear;
@@ -80,7 +72,6 @@ public class ParallelRaytracer
             throw new IllegalArgumentException("numberOfThreads must be > 0");
         }
         this.numberOfThreads = numberOfThreads;
-        this.executorService = null;
         this.depthBufferMode = DepthBufferMode.NONE;
         this.openGlDepthRangeNear = 0.0;
         this.openGlDepthRangeFar = 1.0;
@@ -162,22 +153,6 @@ public class ParallelRaytracer
     public RenderRayStatistics getRayStatistics()
     {
         return rayStatistics;
-    }
-
-    /// BORROW (return): attribute `executorService`.
-    private synchronized ExecutorService getExecutorService()
-    {
-        if ( executorService == null ) {
-            AtomicInteger threadCount = new AtomicInteger();
-            ThreadFactory factory = runnable -> {
-                Thread thread = new Thread(runnable,
-                    "parallel-raytracer-" + threadCount.incrementAndGet());
-                thread.setDaemon(true);
-                return thread;
-            };
-            executorService = Executors.newFixedThreadPool(numberOfThreads, factory);
-        }
-        return executorService;
     }
 
     /**
@@ -317,21 +292,43 @@ public class ParallelRaytracer
             workerRayStatistics.add(new RenderRayStatistics());
         }
 
+        // Each worker, with a raytracer of its own, takes tiles until there are
+        // none. A failure stays in its worker: a parallel stream would throw it
+        // before the other workers end
+        final AtomicReference<Throwable> failure = new AtomicReference<>();
+        final ProgressMonitor progressReporter = producer;
+        final Thread caller = Thread.currentThread();
         try {
-            List<Future<Void>> futures = new ArrayList<>(numberOfThreads);
-            for ( int i = 0; i < numberOfThreads; i++ ) {
-                futures.add(getExecutorService().submit(new TileWorker(
-                    pendingTiles,
-                    resultingImageRef,
-                    depthEncoderRef != null ? outDepthRef : null,
-                    depthEncoderRef,
-                    rendererConfigurationRef,
-                    sceneSnapshotRef,
-                    producer,
-                    workerRayStatistics.get(i))));
+            IntStream.range(0, numberOfThreads).parallel().forEach(worker -> {
+                try {
+                    RasterTileArea tile;
+                    SimpleRaytracer raytracer = new SimpleRaytracer();
+
+                    while ( failure.get() == null && !caller.isInterrupted() &&
+                            (tile = pendingTiles.poll()) != null ) {
+                        raytracer.execute(
+                            resultingImageRef,
+                            rendererConfigurationRef,
+                            sceneSnapshotRef,
+                            progressReporter,
+                            depthEncoderRef != null ? outDepthRef : null,
+                            depthEncoderRef,
+                            tile.getStartX(),
+                            tile.getStartY(),
+                            tile.getEndX(),
+                            tile.getEndY());
+                    }
+                    workerRayStatistics.get(worker).add(raytracer.getRayStatistics());
+                }
+                catch ( RuntimeException | Error e ) {
+                    failure.compareAndSet(null, e);
+                }
+            });
+            if ( caller.isInterrupted() ) {
+                throw new IllegalStateException("Parallel raytracing was interrupted");
             }
-            for ( Future<Void> future : futures ) {
-                future.get();
+            if ( failure.get() != null ) {
+                throw new IllegalStateException("Parallel raytracing failed", failure.get());
             }
             for ( int i = 0; i < numberOfThreads; i++ ) {
                 rayStatistics.add(workerRayStatistics.get(i));
@@ -339,13 +336,6 @@ public class ParallelRaytracer
             if ( !pendingTiles.isEmpty() ) {
                 throw new IllegalStateException("Parallel raytracing finished with pending tiles");
             }
-        }
-        catch ( InterruptedException e ) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Parallel raytracing was interrupted", e);
-        }
-        catch ( ExecutionException e ) {
-            throw new IllegalStateException("Parallel raytracing failed", e);
         }
         finally {
             if ( producer != null ) {
@@ -360,17 +350,6 @@ public class ParallelRaytracer
         }
     }
 
-    /**
-    Stops the threads. The next `execute` creates them again.
-    */
-    public synchronized void dispose()
-    {
-        if ( executorService != null ) {
-            executorService.shutdownNow();
-            executorService = null;
-        }
-    }
-
     private static long calculateTotalProgressElements(List<RasterTileArea> generatedTiles)
     {
         long totalElements = 0;
@@ -379,45 +358,5 @@ public class ParallelRaytracer
             totalElements += tile.getHeight();
         }
         return totalElements;
-    }
-
-    /// BORROW: `pendingTiles`, `resultingImage`, `depthBuffer`, `depthEncoder`,
-    /// `rendererConfiguration`, `sceneSnapshot`, `progressReporter`, `rayStatistics`: of the parallel
-    /// call, which waits for its workers.
-    private record TileWorker(
-        ConcurrentLinkedQueue<RasterTileArea> pendingTiles,
-        RGBImageUncompressed resultingImage,
-        ZBuffer depthBuffer,
-        DepthBufferEncoder depthEncoder,
-        RendererConfiguration rendererConfiguration,
-        SimpleSceneSnapshot sceneSnapshot,
-        ProgressMonitor progressReporter,
-        // This worker's slot (cleared), read after the join
-        RenderRayStatistics rayStatistics)
-        implements Callable<Void> {
-
-        @Override
-        public Void call()
-        {
-            RasterTileArea tile;
-            SimpleRaytracer raytracer = new SimpleRaytracer();
-
-            while ( (tile = pendingTiles.poll()) != null ) {
-                raytracer.execute(
-                    resultingImage,
-                    rendererConfiguration,
-                    sceneSnapshot,
-                    progressReporter,
-                    depthBuffer,
-                    depthEncoder,
-                    tile.getStartX(),
-                    tile.getStartY(),
-                    tile.getEndX(),
-                    tile.getEndY());
-            }
-            rayStatistics.add(raytracer.getRayStatistics());
-
-            return null;
-        }
     }
 }

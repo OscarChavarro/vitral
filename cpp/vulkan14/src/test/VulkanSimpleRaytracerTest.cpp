@@ -73,7 +73,6 @@ class VulkanSimpleRaytracerTest : public ::testing::Test {
         ParallelRaytracer raytracer;
         raytracer.execute(&expectedImage, &expectedDepth, DepthBufferMode::OPENGL_DEPTH,
             &configuration, &snapshot, false);
-        raytracer.dispose();
     }
 
     /** Fraction of the pixels with another color, by more than 8 of 255 */

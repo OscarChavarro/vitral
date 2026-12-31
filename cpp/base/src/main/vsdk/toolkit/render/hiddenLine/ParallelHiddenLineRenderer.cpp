@@ -3,22 +3,18 @@
 //=          the machine rendering of solids". Proceedings, ACM National    =
 //=          meeting 1967.                                                  =
 
-#include <unistd.h>
-
-#include "java/lang/Exception.h"
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IllegalStateException.h"
+#include "java/lang/Runtime.h"
 #include "java/lang/String.h"
 #include "java/lang/System.h"
-#include "java/lang/Void.h"
+#include "java/lang/Throwable.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/Random.h"
-#include "java/util/concurrent/Callable.h"
 #include "java/util/concurrent/ConcurrentLinkedQueue.h"
-#include "java/util/concurrent/ExecutorService.h"
-#include "java/util/concurrent/Executors.h"
-#include "java/util/concurrent/Future.h"
-#include "java/util/concurrent/atomic/AtomicLong.h"
+#include "java/util/concurrent/atomic/AtomicBoolean.h"
+#include "java/util/stream/IntStream.h"
+#include "vsdk/toolkit/common/concurrent/ReentrantLockGuard.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
@@ -116,96 +112,61 @@ public:
 };
 
 /**
-Takes pending blocks until there are none (or the call is cancelled),
-processing the edges of each one, in order, into a result of its own. It
-points to the state of the call, which waits for it before releasing it.
+The work of one thread: takes pending blocks until there are none (or the call
+is cancelled), processing the edges of each one, in order, into a result of its
+own. It writes `outResults` only at the index of each block taken.
 */
-class ParallelHiddenLineBlockWorker : public java::Callable<java::Void*> {
-private:
-    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
-    _AppelRenderGeneration* generationRef;
-    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
-    java::ConcurrentLinkedQueue<int>* pendingBlocksRef;
-    // Written only at the index of each block taken; read after the join
-    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
-    java::ArrayList<_ParallelHiddenLineBlock*>* resultsRef;
-    int blockSize;
-    /// BORROW: state of the `execute` call, which waits for its workers; never deleted here.
-    java::AtomicLong* cancelledRef;
+void
+processPendingBlocks(
+    _AppelRenderGeneration& generation,
+    java::ConcurrentLinkedQueue<int>& pendingBlocks,
+    java::ArrayList<_ParallelHiddenLineBlock*>& outResults,
+    int blockSize,
+    java::AtomicBoolean& cancelled)
+{
+    int block = 0;
 
-public:
-    /// BORROW: `generationRef`: kept in attribute `generationRef` (see its owner); never deleted
-    /// here.
-    /// BORROW: `pendingBlocksRef`: kept in attribute `pendingBlocksRef` (see its owner); never
-    /// deleted here.
-    /// BORROW: `resultsRef`: kept in attribute `resultsRef` (see its owner); never deleted here.
-    /// BORROW: `cancelledRef`: kept in attribute `cancelledRef` (see its owner); never deleted
-    /// here.
-    ParallelHiddenLineBlockWorker(_AppelRenderGeneration* generationRef,
-                                  java::ConcurrentLinkedQueue<int>* pendingBlocksRef,
-                                  java::ArrayList<_ParallelHiddenLineBlock*>* resultsRef,
-                                  int blockSize,
-                                  java::AtomicLong* cancelledRef)
-        : generationRef(generationRef),
-          pendingBlocksRef(pendingBlocksRef),
-          resultsRef(resultsRef),
-          blockSize(blockSize),
-          cancelledRef(cancelledRef)
-    {
-    }
-
-    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
-    virtual java::Void* call() override
-    {
-        int block = 0;
-
-        while ( cancelledRef->get() == 0 && pendingBlocksRef->poll(&block) ) {
-            int firstEdge = block * blockSize;
-            int endEdge = firstEdge + blockSize;
-            if ( endEdge > static_cast<int>(generationRef->getCache().size()) ) {
-                endEdge = static_cast<int>(generationRef->getCache().size());
-            }
-            // Room for about two segments per edge before growing
-            /// OWN: new block; kept in the results and deleted by `ParallelHiddenLineBlocksScope`,
-            /// or deleted here on an exception.
-            _ParallelHiddenLineBlock* result =
-                new _ParallelHiddenLineBlock(2 * (endEdge - firstEdge));
-            _AppelEdgeOutput output(&result->getVisibleContourLines(),
-                &result->getVisibleNonContourLines(), &result->getHiddenLines());
-            output.setEdgeDumps(generationRef->isCollectDiagnostics() ?
-                &result->getEdgeDumps() : 0);
-            output.setDebugMessages(&result->getDebugMessages());
-            try {
-                HiddenLineRenderer::processEdgeRange(*generationRef, firstEdge,
-                    endEdge, output);
-            }
-            catch ( ... ) {
-                cancelledRef->set(1);
-                delete result;
-                throw;
-            }
-            resultsRef->get(block) = result;
+    while ( !cancelled.get() && pendingBlocks.poll(&block) ) {
+        int firstEdge = block * blockSize;
+        int endEdge = firstEdge + blockSize;
+        if ( endEdge > static_cast<int>(generation.getCache().size()) ) {
+            endEdge = static_cast<int>(generation.getCache().size());
         }
-        return nullptr;
+        // Room for about two segments per edge before growing
+        /// OWN: new block; kept in the results and deleted by `ParallelHiddenLineBlocksScope`,
+        /// or deleted here on an exception.
+        _ParallelHiddenLineBlock* result =
+            new _ParallelHiddenLineBlock(2 * (endEdge - firstEdge));
+        _AppelEdgeOutput output(&result->getVisibleContourLines(),
+            &result->getVisibleNonContourLines(), &result->getHiddenLines());
+        output.setEdgeDumps(generation.isCollectDiagnostics() ?
+            &result->getEdgeDumps() : 0);
+        output.setDebugMessages(&result->getDebugMessages());
+        try {
+            HiddenLineRenderer::processEdgeRange(generation, firstEdge,
+                endEdge, output);
+        }
+        catch ( ... ) {
+            cancelled.set(true);
+            delete result;
+            throw;
+        }
+        outResults.get(block) = result;
     }
-};
+}
 
 } // namespace
 
 ParallelHiddenLineRenderer::ParallelHiddenLineRenderer()
-    : numberOfThreads(availableProcessors()),
-      executorService(0),
+    : numberOfThreads(java::Runtime::getRuntime().availableProcessors()),
       edgesPerBlock(0),
       schedulingSeed(0),
       lastTimings()
 {
-    pthread_mutex_init(&executorMutex, 0);
-    pthread_mutex_init(&timingsMutex, 0);
 }
 
 ParallelHiddenLineRenderer::ParallelHiddenLineRenderer(int numberOfThreads)
     : numberOfThreads(numberOfThreads),
-      executorService(0),
       edgesPerBlock(0),
       schedulingSeed(0),
       lastTimings()
@@ -215,26 +176,6 @@ ParallelHiddenLineRenderer::ParallelHiddenLineRenderer(int numberOfThreads)
             "ParallelHiddenLineRenderer", "numberOfThreads must be > 0");
         throw java::IllegalArgumentException("numberOfThreads must be > 0");
     }
-    pthread_mutex_init(&executorMutex, 0);
-    pthread_mutex_init(&timingsMutex, 0);
-}
-
-ParallelHiddenLineRenderer::~ParallelHiddenLineRenderer()
-{
-    dispose();
-    pthread_mutex_destroy(&executorMutex);
-    pthread_mutex_destroy(&timingsMutex);
-}
-
-int ParallelHiddenLineRenderer::availableProcessors()
-{
-#ifdef VITRAL_WITH_POSIX_THREADS
-    long cpuCount = sysconf(_SC_NPROCESSORS_ONLN);
-    return cpuCount > 0 ? (int)cpuCount : 1;
-#else
-    // Without POSIX threads the pool runs each task in the caller
-    return 1;
-#endif
 }
 
 int ParallelHiddenLineRenderer::getNumberOfThreads() const
@@ -267,30 +208,15 @@ long long ParallelHiddenLineRenderer::getSchedulingSeed() const
 
 ParallelHiddenLineTimings ParallelHiddenLineRenderer::getLastTimings() const
 {
-    pthread_mutex_lock(&timingsMutex);
-    ParallelHiddenLineTimings copy = lastTimings;
-    pthread_mutex_unlock(&timingsMutex);
-    return copy;
+    ReentrantLockGuard guard(timingsLock);
+    return lastTimings;
 }
 
 void ParallelHiddenLineRenderer::setLastTimings(
     const ParallelHiddenLineTimings& callTimings)
 {
-    pthread_mutex_lock(&timingsMutex);
+    ReentrantLockGuard guard(timingsLock);
     lastTimings = callTimings;
-    pthread_mutex_unlock(&timingsMutex);
-}
-
-void ParallelHiddenLineRenderer::dispose()
-{
-    pthread_mutex_lock(&executorMutex);
-    if ( executorService != 0 ) {
-        // Waits for the running blocks; the pending tasks end cancelled
-        executorService->shutdownNow();
-        delete executorService;
-        executorService = 0;
-    }
-    pthread_mutex_unlock(&executorMutex);
 }
 
 void ParallelHiddenLineRenderer::executeAppelAlgorithm(
@@ -466,39 +392,27 @@ void ParallelHiddenLineRenderer::processBlocks(
         }
     }
     java::ConcurrentLinkedQueue<int> pendingBlocks(order);
-    java::AtomicLong cancelled(0);
+    java::AtomicBoolean cancelled(false);
     int numberOfWorkers = numberOfThreads < numberOfBlocks ?
         numberOfThreads : numberOfBlocks;
-    java::ArrayList<java::Future<java::Void*> > futures;
     bool failed = false;
     java::String failure;
     long long startTime = java::System::nanoTime();
 
-    pthread_mutex_lock(&executorMutex);
-    if ( executorService == 0 ) {
-        executorService = java::Executors::newFixedThreadPool(numberOfThreads);
+    // It returns when no worker runs, even after a failure: none may be reading
+    // the generation or the caches when they are released
+    try {
+        java::IntStream::range(0, numberOfWorkers).parallel().forEach([&](int) {
+            processPendingBlocks(generation, pendingBlocks, outResults, blockSize, cancelled);
+        });
     }
-    for ( int i = 0; i < numberOfWorkers; i++ ) {
-        futures.add(executorService->submit(new ParallelHiddenLineBlockWorker(
-            &generation, &pendingBlocks, &outResults, blockSize, &cancelled)));
+    catch ( const java::Throwable& e ) {
+        failed = true;
+        failure = java::String("Parallel hidden line rendering failed: ").concat(e.getMessage().c_str());
     }
-    pthread_mutex_unlock(&executorMutex);
-
-    // Wait for every submitted worker, even after a failure: none may be
-    // reading the generation or the caches when they are released
-    for ( long int i = 0; i < futures.size(); i++ ) {
-        try {
-            futures.get(i).get();
-        }
-        catch ( const java::Exception& e ) {
-            cancelled.set(1);
-            if ( !failed ) {
-                failed = true;
-                failure = java::String(
-                    "Parallel hidden line rendering failed: ").concat(
-                        e.getMessage().c_str());
-            }
-        }
+    catch ( ... ) {
+        failed = true;
+        failure = "Parallel hidden line rendering failed: unknown exception";
     }
     callTimings.setEdgeProcessingNanoseconds(
         java::System::nanoTime() - startTime);

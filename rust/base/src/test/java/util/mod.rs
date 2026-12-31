@@ -18,4 +18,5 @@ mod TreeSetTest;
 mod _CFormatterTest;
 mod concurrent;
 mod regex;
+mod stream;
 mod zip;

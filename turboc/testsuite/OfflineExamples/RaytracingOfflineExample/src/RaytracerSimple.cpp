@@ -235,7 +235,6 @@ static void offlineExecution(const String& fileName,
                                   sceneSnapshot,
                                   TRUE);
         rayStatistics = parallelRaytracer.getRayStatistics();
-        parallelRaytracer.dispose();
     }
     else {
         visualizationEngine.execute(&resultingImage,

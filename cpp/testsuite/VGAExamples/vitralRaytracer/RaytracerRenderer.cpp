@@ -82,7 +82,6 @@ RaytracerRenderer::render(const char *path, int width, int height, int parallel,
         if (parallel) {
             ParallelRaytracer parallelRaytracer;
             parallelRaytracer.execute(img, &configuration, snapshot, true);
-            parallelRaytracer.dispose();
         } else {
             engine->execute(img, &configuration, snapshot, reporter, (ZBuffer *)0);
         }

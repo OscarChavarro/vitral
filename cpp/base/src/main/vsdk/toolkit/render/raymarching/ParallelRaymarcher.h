@@ -36,7 +36,7 @@ class ParallelRaymarcher {
     RaymarchingConfiguration configuration;
     ParallelRaytracer renderer;
 
-    // Threads are owned: copying would share them
+    // As its raytracer: not copyable
     ParallelRaymarcher(const ParallelRaymarcher& other);
     ParallelRaymarcher& operator=(const ParallelRaymarcher& other);
 
@@ -79,9 +79,6 @@ class ParallelRaymarcher {
     void execute(RGBImageUncompressed* inoutImageRef, const RendererConfiguration* qualityRef,
         SimpleSceneSnapshot* sceneSnapshotRef, bool reportProgress, ZBuffer* outDepthRef = nullptr,
         DepthBufferMode depthMode = DepthBufferMode::NONE);
-
-    /** Stops the threads; the next `execute` creates them again */
-    void dispose() { renderer.dispose(); }
 };
 
 #endif

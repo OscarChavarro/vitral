@@ -16,7 +16,6 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h"
 
@@ -40,8 +39,8 @@ links. Every iteration:
 The local pass (the local mesh of every patch) is built on request, after
 an iteration, by buildLocalPass.
 
-The phases run on a WorkerPool created with the solver, whose threads live
-as long as it. Triangle-link phases run over patches, handed out to workers
+The phases run in parallel loops over the workers (java::IntStream).
+Triangle-link phases run over patches, handed out to workers
 by an atomic counter. A MemoryGuard stops the solve when the resident
 memory goes over the limit of the configuration. Cluster-link evaluation and relinking use worker-owned requests and
 outputs, with an ordered merge. Cluster gathering gives each receiver one
@@ -81,22 +80,6 @@ class ParallelJacobiSolver {
         SPLIT_SOURCE
     };
 
-    /**
-    The task of one phase on the pool: every worker takes patches (or blocks)
-    from the counters of the phase until there are none left
-    */
-    class PhaseTask final : public WorkerPool::Task {
-      private:
-        /// BORROW: solver that runs the phase; outlives this task.
-        ParallelJacobiSolver *solverRef;
-        Phase phase;
-      public:
-        /// BORROW: `inSolverRef`: kept in attribute `solverRef` (see its owner); never deleted
-        /// here.
-        PhaseTask(ParallelJacobiSolver *inSolverRef, Phase inPhase);
-        void work(int worker) final;
-    };
-
     const DiscontinuityMeshingConfiguration configuration;
     /// BORROW: list of the caller; it and its patch meshes must outlive this solver; never deleted
     /// here.
@@ -122,8 +105,6 @@ class ParallelJacobiSolver {
     const VisibilityClassifier classifier;
     /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     java::ArrayList<WorkerScratch *> scratch; // One per worker, owned
-    /// OWN: deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
-    WorkerPool *pool; // Owned
     MemoryGuard memoryGuard;
     /// OWN: elements deleted in `ParallelJacobiSolver::~ParallelJacobiSolver`.
     java::ArrayList<SourcePolygon *> sources; // Owned

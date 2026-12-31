@@ -83,7 +83,6 @@ TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_imageEqua
     parallelRaytracer.execute(&parallelImage, &quality, snapshot, FALSE);
     // Threads are reused between images
     parallelRaytracer.execute(&parallelImage, &quality, snapshot, FALSE);
-    parallelRaytracer.dispose();
 
     // Assert
     int differentPixels = 0;
@@ -140,7 +139,6 @@ TEST(ParallelRaytracerTest, given_scene_when_raytracingInParallel_then_rayStatis
     parallelRaytracer.execute(&image, &quality, snapshot, FALSE);
     // Each call reports its own rays, not the sum of the calls
     parallelRaytracer.execute(&image, &quality, snapshot, FALSE);
-    parallelRaytracer.dispose();
 
     // Assert
     // Diffuse bodies spawn no secondary rays, so there is one

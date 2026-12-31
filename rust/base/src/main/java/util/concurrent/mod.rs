@@ -20,7 +20,13 @@ mod Executors_module;
 mod Future_module;
 #[path = "ThreadFactory.rs"]
 mod ThreadFactory_module;
+#[path = "_CommonPool.rs"]
+mod _CommonPool_module;
+#[path = "_ParallelRange.rs"]
+mod _ParallelRange_module;
 
+pub use _CommonPool_module::*;
+pub use _ParallelRange_module::*;
 pub use Callable_module::*;
 pub use CompletionStage_module::*;
 pub use ConcurrentLinkedQueue_module::*;

@@ -140,7 +140,6 @@ static int raytraceAtThreadCounts(SimpleScene* scene,
             parallelRaytracer.execute(&parallelImage, &quality, snapshot, false);
             differentPixels += countDifferentPixels(serialImage, parallelImage);
         }
-        parallelRaytracer.dispose();
     }
     delete snapshot;
     return differentPixels;

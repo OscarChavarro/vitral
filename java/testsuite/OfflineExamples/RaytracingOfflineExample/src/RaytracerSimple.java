@@ -209,7 +209,6 @@ public class RaytracerSimple {
                 sceneSnapshot,
                 true);
             rayStatistics.add(parallelRaytracer.getRayStatistics());
-            parallelRaytracer.dispose();
         }
         else {
             visualizationEngine.execute(

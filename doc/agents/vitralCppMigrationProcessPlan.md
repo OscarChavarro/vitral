@@ -740,7 +740,8 @@ unreviewable). This is usually the longest stage.
    change.
 6. **Big classes split by responsibility.** Parser and renderer god-classes and
    "util" dumping grounds are decomposed. A class over ~1,000 lines is a
-   candidate; a class with two reasons to change is a certainty.
+   candidate; a class with two reasons to change is a certainty. The procedure
+   is in section 9.1.
 7. **Constructors and value semantics.** Classes get proper constructors
    (no `init()` rituals), copy constructor/assignment where copies happen, and
    destructors that release owned resources. Ownership is stated in comments
@@ -752,6 +753,83 @@ Exit criteria: `voidStar = 0`, `unions = 0` (or recorded exceptions),
 `globalFunctions = 0` except `main`, `globals` reduced to explicit context
 objects, `typeTags` at recorded floor, naming violations trending to 0,
 leaks 0 on corpus, gate green.
+
+### 9.1 Splitting big classes by responsibility
+
+The aim is to raise the cohesion of each class and to lower the coupling of
+the system. Fewer lines are a consequence, not the aim. The pass is done in
+this stage and repeated in Stage 7 (section 11.4), because classes grow again
+while the program is completed. It changes structure only, never behaviour.
+
+1. **Measure the graph before.** Open the project in the DAG tool
+   (dependencyGraphAnalyzer), with one group per package, and record in the
+   ledger: nodes, relations, cycles, red lines (upward edges) and the visible
+   knots. For each candidate, select its node and flood the graph from it, to
+   see which modules depend on it and on which ones it depends.
+2. **Find the big classes with `cloc`.** A class is the sum of its `.h`,
+   `.cpp` and `.txx`. This lists the ones over 1,000 lines of code (without
+   blanks or comments), the largest first:
+
+   ```sh
+   cloc --by-file --csv --quiet --force-lang="C++",txx \
+       --include-lang="C++,C/C++ Header" src |
+       awk -F, '$1 ~ /^C/ { sub(/\.[^.\/]*$/, "", $2); n[$2] += $5 }
+           END { for (c in n) if (n[c] > 1000) print n[c], c }' | sort -rn
+   ```
+
+   The limit finds candidates; it does not decide. Tables of data and one long
+   algorithm can be big and cohesive: they stay, with the reason in
+   `decisions.md`. A smaller class with many attributes and unrelated reasons
+   to change is a candidate too.
+3. **List the responsibilities of each one**, and order them by size. For each
+   responsibility write down its methods, the attributes that only it uses,
+   its lines, and who calls it. Attributes that are always used together mark
+   a class that is not yet written.
+4. **Decide where each responsibility goes**, starting with the largest:
+   - Large (as a guide, over 100 lines) and with its own state: a new class.
+   - Small, but its data already live in another class: it moves there.
+   - Small and without a natural owner: it stays where it is.
+
+   Both extremes are defects. A *god class* knows and does everything. An
+   *anaemic class* only forwards calls, or holds a few lines that nobody can
+   understand without reading its owner. Splitting a class in halves by
+   length, or into parts that need each other's attributes, only moves the
+   problem.
+5. **Give the new classes meaningful names.** The name says what the class is
+   or decides in the domain (`RaceMenus`, `PreparedRoads`), not that it is a
+   piece of another one (`GameMenusPart2`, `RaceHelper`, `MenuManager`). A
+   class that is hard to name usually has the wrong limits. Check that the
+   name is free in the whole project.
+6. **Cut the coupling, not only the file.** The original class keeps the order
+   of the steps and owns the parts. The parts do not include it, nor each
+   other in a cycle: they receive what they need as parameters, or leave a
+   result that the original one applies. Callers that need one thing ask its
+   part, and stop knowing the whole.
+7. **Prove that nothing changed.** One class per phase, with the full gate.
+   Besides, run the former and the new version with the same inputs and
+   compare their states, not only their final output. Measure which lines of
+   the new classes the comparison reaches, and force the cases that it misses;
+   what is still not reached is compared by reading and reported as such.
+8. **Measure the graph after**, in the DAG tool, with the groups updated, and
+   compare with step 1. More nodes are expected. There must be no new cycles
+   or red lines, and there should be fewer modules that depend on the original
+   class, or smaller knots. If the knot is the same, the split improved
+   cohesion but not coupling: say so in the ledger, and look for the relation
+   that ties it (step 6) before going on with the next class.
+
+Exit criteria of the pass: every class over the limit is split or has its
+reason recorded, no anaemic classes were created, the graph is not worse than
+before, gate green.
+
+Example, from the C++ port of Need for Speed Underground 2 (all the lines of
+`.h` and `.cpp`, with comments). The last two were under the limit, and were
+chosen by their attributes (29 and 32) and their responsibilities:
+
+| Class | Lines | New classes |
+|---|---|---|
+| `GameMenus` | 1,710 → 794 | `ShopMenus`, `RaceMenus`, `OptionMenus`, `MenuInput` |
+| `PreparedRace` | 948 → 578 | `PreparedCars`, `PreparedRoads`, `PreparedStreet` |
+| `RoamRacer` | 886 → 558 | `RoamConduct`, `RoamRoad`, `RoamMoment`; the rest moved to classes that already had the data |
 
 ## 10. Stage 5 and 6: encapsulation, immutability, thread-safety
 

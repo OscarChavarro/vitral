@@ -367,6 +367,9 @@ set(VITRAL_BASE_SOURCES
     src/main/java/util/regex/_PosixToken.cpp
     src/main/java/util/regex/_PosixTree.cpp
     src/main/java/util/concurrent/Executors.cpp
+    src/main/java/util/concurrent/_CommonPool.cpp
+    src/main/java/util/concurrent/_ParallelRange.cpp
+    src/main/java/util/stream/IntStream.cpp
     src/main/vsdk/toolkit/gui/KeyEvent.cpp
     src/main/vsdk/toolkit/gui/gizmo/LightGizmoOmniBillboard.cpp
     src/main/vsdk/toolkit/gui/gizmo/InfinitePlaneGizmo.cpp
@@ -705,7 +708,6 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/QuadraticTriangle.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuard.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolver.cpp
-    src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPool.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerScratch.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/PointFormFactor.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/TriangleFormFactor.cpp
@@ -1449,6 +1451,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/java/util/TreeSetTest.cpp
     src/test/javax/xml/XmlDocumentTest.cpp
     src/test/java/util/concurrent/ExecutorsTest.cpp
+    src/test/java/util/stream/IntStreamTest.cpp
     src/test/java/util/concurrent/CompletionStageTest.cpp
     src/test/java/util/zip/CRC32Test.cpp
     src/test/java/util/zip/GZIPInputStreamTest.cpp
@@ -2024,7 +2027,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterHierarchyTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterRefinementTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/DiscontinuityMeshingConfigurationTest.cpp
-    src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/WorkerPoolTest.cpp
+    src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/MemoryGuardTest.cpp
+    src/test/vsdk/toolkit/render/globalIllumination/galerkin/refinement/RefinementThreadsTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/solver/ParallelJacobiSolverTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/GalerkinSolverVariantsTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/hierarchicalModel/GalerkinElementTest.cpp
