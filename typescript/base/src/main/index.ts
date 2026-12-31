@@ -537,6 +537,12 @@ export { LinearSpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialI
 export { BinnedSahSpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.js";
 export { SpatialGroupTree } from "./vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.js";
 export { GridSpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.js";
+export { BinarySpacePartitionElement } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElement.js";
+export { BinarySpacePartitionLeafMatrix } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.js";
+export { BinarySpacePartitionLeafSet } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.js";
+export { BinarySpacePartitionTree } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.js";
+export { _BinarySpacePartitionLeaf } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionLeaf.js";
+export { _BinarySpacePartitionNode } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionNode.js";
 export { Box } from "./vsdk/toolkit/environment/geometry/volume/Box.js";
 export { VoxelVolume } from "./vsdk/toolkit/environment/geometry/volume/VoxelVolume.js";
 export { Cone } from "./vsdk/toolkit/environment/geometry/volume/Cone.js";

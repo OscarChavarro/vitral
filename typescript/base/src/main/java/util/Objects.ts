@@ -90,6 +90,19 @@ export class Objects {
     }
 
     /**
+    `Objects.checkIndex(int, int)`: checks that `index` is one of an array of
+    `length` elements.
+    @return `index`
+    @throws IndexOutOfBoundsException when `index < 0` or `index >= length`
+    */
+    public static checkIndex(index: number, length: number): number {
+        if (index < 0 || index >= length) {
+            throw new IndexOutOfBoundsException(`Index ${index} out of bounds for length ${length}`);
+        }
+        return index;
+    }
+
+    /**
     `Objects.checkFromIndexSize(int, int, int)`: checks that the range from
     `fromIndex`, of `size` elements, is inside an array of `length` elements.
     @return `fromIndex`

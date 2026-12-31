@@ -473,6 +473,10 @@ export class InfinitePlane extends HalfSpace<Ray, RayHit> {
     public pointDistance(p: Vector3Dd) {
         return this.a * p.x() + this.b * p.y() + this.c * p.z() + this.d;
     }
+    /** The plane bounds the half-space n.p + d <= 0: its points have a negative distance */
+    public signedDistance(point: Vector3Dd): number {
+        return this.pointDistance(point) / new Vector3Dd(this.a, this.b, this.c).length();
+    }
     public projectPoint(p: Vector3Dd): Vector3Dd {
         let n = new Vector3Dd(this.a, this.b, this.c);
         const distance = this.pointDistance(p) / n.length();
