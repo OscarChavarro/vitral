@@ -114,16 +114,14 @@ The work goes in small steps. Two tracks advance independently.
 
 **Geometry track**, each step after the previous one:
 
-1. **Wait** for the adaptation of Quake and hexViewer to finish
-   (`doc/hexViewerQuakeSupportPlan.md` of the Quake repository). hexViewer
-   (`/paradigmas/master/VSDK/hexViewer`) draws the planes, the cell of each
-   node and leaf, the tree, the visibility of a leaf and the whole matrix: it
-   is the visual aid to understand and to check these structures. Phase F of
-   that plan, the review of what belongs in Vitral, is where this plan
-   connects.
-2. **Decouple** in Quake: separate the reusable BSP from the information of
-   the game, without a change of behavior.
-3. **Move** the reusable part to Vitral. Quake uses it from there.
+1. **See** the structures. hexViewer (`/paradigmas/master/VSDK/hexViewer`) draws
+   the planes, the cell of each node and leaf, the tree, the visibility of a leaf
+   and the whole matrix: it is the visual aid to understand and to check them.
+2. **Decouple** in Quake: the reusable BSP is separated from the information of
+   the game. Done.
+3. **Move** the reusable part to Vitral. Done: it is the package
+   `environment/geometry/spatialIndex/bsp`, and Quake uses it from there. How to
+   use it is in section 5.6.
 4. **Extend** it in Vitral with what [FUNK1998] needs and Quake does not have:
    links between cells, solid cells, a builder for general polygons, acoustic
    reachability.
@@ -205,7 +203,7 @@ paths are `cpp/base/src/main/vsdk/toolkit/...` unless stated otherwise.
 |---|---|---|
 | Toolkit, model | `environment/acoustics` | `AcousticMaterial`, `AcousticSource`, `AcousticReceiver`, `AcousticListener` (head + two ear receivers), `DirectivityPattern`, `FrequencyResponse`, `AcousticPose`, band set definition |
 | Toolkit, prepared data | `environment/acoustics` | `PreparedAcousticScene`: flat indexed tables of acoustic faces, materials, sources, receivers; derivation from a visual scene (section 4) |
-| Toolkit, geometry kernel | `environment/geometry/geometricProcessing/convexCells` | Convex-cell BSP: builder, cells, links/portals, adjacency, point location, reachability matrix (section 5). No acoustic or game semantics |
+| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location and the matrix of bits exist; builder, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
 | Toolkit, query contract | `render/auralization` | `AcousticPath`, `ImpulseResponse`, `Auralizer` contract with declared capabilities, `AuralizationConfiguration` |
 | Framework | `vsdk/framework/auralizers/beamTracing` (C++ module beside `base`) | [FUNK1998] implementation: beam tree, path generation, binaural impulse response |
 | Media | `media/sound` | Convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
@@ -541,8 +539,8 @@ rebuilt from them.
   the sources of the maps (`.map`). The map compiler turns them into the tree,
   and the running game has no brushes. The parts of the map that move are
   submodels, each one with a tree of its own.
-- **Tree.** A node (`BspNode`) has a plane, two children and the faces that lie
-  on its plane. A leaf (`BspLeaf`) has contents (empty, solid, water, slime,
+- **Tree.** A node has a plane, two children and the faces that lie
+  on its plane. A leaf has contents (empty, solid, water, slime,
   lava, sky), a box and the list of faces seen from inside. **Its convex
   polyhedron is implicit**: it is the intersection of the half-spaces of its
   branch. The box is not a substitute, as it can be larger than the cell.
@@ -634,9 +632,9 @@ script; the tests of the kernel must reproduce them.
    pieces cut for their textures. Each piece multiplies the reflected beams.
    Acoustics needs merged and simplified surfaces (section 4), so for the same
    map it may need **another instance** of the same structure.
-5. **Points on a plane.** `LeafVisibility::getLeafOfPoint` sends them to the
-   back child and `World::hullPointContents` to the front one. The kernel has
-   one rule, and the adapter keeps the behavior of each use.
+5. **Points on a plane.** The kernel has one rule: they are behind it. The
+   collisions of Quake (`World::hullPointContents`) send them to the front, in
+   their own code.
 6. **Units.** Quake uses its own units; acoustics uses meters. The scale is a
    parameter of the adapter.
 
@@ -677,7 +675,8 @@ Planes, BSP nodes (plane, children), cells (bounds, link range, payload
 index), links (vertex range, plane, cell pair, payload index), vertices.
 Payloads are indices into consumer tables (Quake leaf contents, acoustic
 link material/event), so the kernel tables are identical in shape for both
-consumers and uploadable to GPU unchanged.
+consumers. The tree has the first three; the links and the vertices are tables
+beside it. A packer reads them all by index and writes the buffers of the GPU.
 
 ### 5.4 Reachability matrix
 
@@ -707,30 +706,18 @@ required versus available bytes, not truncated.
 
 ### 5.5 Decoupling the BSP of Quake and moving it to Vitral
 
-It starts when the adaptation of Quake and hexViewer is finished (section 0.1).
-The class names below are the present ones of Quake and are checked again then.
+**Steps 1 and 2 are done.** The package is `spatialIndex/bsp`; its classes and its
+rules are in section 5.6. What each side has is:
 
-**Step 1: decouple, in Quake.** Today the same objects have the geometry, the
-data of the game and marks of the frame being drawn. The split is:
+| In Vitral | In Quake |
+|---|---|
+| `BinarySpacePartitionTree`: planes, nodes with two children, leaves, boxes, parents, several roots; point location, sides of a box | `MapNode`: range of faces. `MapLeaf`: contents, marked faces, entity fragments, ambient sound levels |
+| `BinarySpacePartitionElement`: typed index of a node or of a leaf | `VisibleLeaves`: marks of the frame, of the renderer |
+| `BinarySpacePartitionLeafMatrix`, `BinarySpacePartitionLeafSet`: bits by leaf | `MapTreeLoader`: the adapter. It fills the package from the models of the file, which stay in hexViewer (`QuakeMapNode`, `QuakeMapLeaf`, `QuakeMapPlane`), opens the runs of zeros and sets the "everything visible" row of leaf 0 |
+| | `ClippingHull`: the trees of the collisions. They only take the planes from the tree |
 
-| Today | Reusable | Of the game |
-|---|---|---|
-| `BspElement` | box, parent | contents, `visibleFrame` |
-| `BspNode` | plane, two children | range of faces |
-| `BspLeaf` | identity of the cell | contents, marked faces, entity fragments, `key`, ambient sound levels |
-| `Model` | planes, nodes, leaves, root of each submodel | faces, textures, light, entities, clipping hulls |
-| `LeafVisibility` | point location, bit matrix and its decompression | the "everything visible" row of leaf 0, when to use the matrix |
-
-- Children are typed indices, and not a `BspNode *` that may be a `BspLeaf`.
-- The game keeps its data in tables beside the kernel, by index of node or
-  leaf. The marks of a frame are of the renderer.
-- The behavior does not change: the gates of the Quake repository pass, golden
-  output included, and the speed of drawing is measured before and after.
-
-**Step 2: move to Vitral.** The reusable classes, already without the game, go
-to the package of section 2.1 with tests over synthetic data. Quake and its
-duplicated code change in the same step. The rows of the PVS that Quake reads
-through the kernel equal the ones of the file bit by bit, in all its maps.
+The rows of the PVS that Quake reads equal the ones of the file bit by bit, in all
+its maps, and its golden output did not change.
 
 **Step 3: extend, in Vitral.** The links from a tree that already exists (the
 algorithm of section 5.1), the identity of each solid cell, the validator, the
@@ -747,14 +734,147 @@ until the C++ implementation is complete. When the kernel has links, a view of
 the links of a cell, and later one of the beams of a source, are its natural
 extensions.
 
-**Still to be decided:**
+### 5.6 How to use the package `spatialIndex/bsp`
 
-- Whether the files keep their own models in hexViewer (`QuakeMapNode`,
-  `QuakeMapLeaf`, `QuakeMapPlane`) and an adapter fills the kernel, or the
-  kernel replaces a part of them. The first is the proposal: the models of
-  hexViewer describe the bytes of the file.
-- Whether the clipping hulls use the tree of the kernel, as they have the same
-  nodes but no cells.
+A program with a BSP of its own (a game with compiled maps, a hidden surface
+algorithm, a beam tracer) replaces its geometry with the package
+`vsdk/toolkit/environment/geometry/spatialIndex/bsp`, and keeps only its data.
+The package exists in the C++ port.
+
+| Class | What it is |
+|---|---|
+| `BinarySpacePartitionTree` | The whole interface: construction, planes, structure, and queries of points and boxes |
+| `BinarySpacePartitionElement` | How a program names a node or a leaf: its kind and its index, or no element. A value of the size of an `int` |
+| `BinarySpacePartitionLeafSet` | A set of leaves, one bit for each one |
+| `BinarySpacePartitionLeafMatrix` | A relation between leaves: a `BinarySpacePartitionLeafSet` for each leaf |
+| `_BinarySpacePartitionNode`, `_BinarySpacePartitionLeaf` | Internal: no program includes them |
+
+**When to use it.** For space that is divided by planes and does not change, when
+the program asks where a point is, what a box touches, or in which order things
+are seen. It is not a `SpatialIndex`: it has no primitives and answers no rays. To
+find the primitives that a ray hits, use `BinnedSahSpatialIndex` or
+`GridSpatialIndex`. The 2D BSP of Doom is another structure
+(`environment/geometry/doom`).
+
+**Construction.** Planes, nodes and leaves are added in any order, and each
+`add...` returns the index of what it adds. A node can name children that are not
+there yet. `finish` checks everything and computes the parents: from then on the
+tree does not change, and several threads can read it.
+
+```cpp
+BinarySpacePartitionTree tree;
+const int wall = tree.addPlane(InfinitePlane(1, 0, 0, -4));   // x = 4
+const int floor = tree.addPlane(InfinitePlane(0, 0, 1, 0));   // z = 0
+// The node 0 is the root. In front of the wall, the leaf 0; behind it, the node 1
+tree.addNode(wall, BinarySpacePartitionElement::ofLeaf(0), BinarySpacePartitionElement::ofNode(1), bounds);
+tree.addNode(floor, BinarySpacePartitionElement::ofLeaf(1), BinarySpacePartitionElement::ofLeaf(2), bounds);
+for ( int i = 0; i < 3; i++ ) {
+    tree.addLeaf(leafBounds[i]);
+}
+tree.finish();
+```
+
+- The tree copies the planes that it receives, and deletes its copies. It cannot
+  be copied: its owner keeps a pointer, and the others borrow it.
+- `finish` throws `java::IllegalArgumentException` with an index that does not
+  exist, a node with two parents, a cycle, or a node 0 that is not a root. A tree
+  that is rejected is deleted. A reader of files needs no other check of the
+  structure.
+- A builder that splits space recursively numbers a node when it decides to split,
+  beginning with 0 for the root, and adds the nodes in that order.
+- Rigid parts that move (doors, lifts) are more trees over the same tables. Their
+  roots are the nodes without a parent, and the program keeps them. `getRoot()`
+  is the root of the first one.
+
+**Queries.**
+
+| Question | Answer |
+|---|---|
+| Leaf of a point | `findLeaf(point)`, or `findLeaf(point, root)` in another tree |
+| Side of a point | `getPlaneOf(node).pointDistance(point) > 0` is the front |
+| Side of a box | `getSidesOfBox(node, box)`: `FRONT`, `BACK`, or both bits |
+| Structure | `getRoot`, `getChild(node, side)` with 0 for the front, `getParent`, `getBounds` |
+
+One rule holds for all of them: the front is the side that the normal points to, a
+point on a plane is behind it, and a box that only touches a plane is on the side
+where the box is. A program with another rule keeps it in its own code, with
+`pointDistance`, and does not change the package.
+
+A walk is a recursive function of the program. This one visits the leaves from
+front to back, and it is enough for the painter's algorithm (visiting the other
+side first) and for hidden surfaces:
+
+```cpp
+void visit(const BinarySpacePartitionTree &tree, const BinarySpacePartitionElement &element, const Vector3Dd &eye)
+{
+    if ( element.isLeaf() ) {
+        drawLeaf(leaves.get(element.getIndex()));     // A table of the program
+        return;
+    }
+    const int side = tree.getPlaneOf(element).pointDistance(eye) > 0 ? 0 : 1;
+    visit(tree, tree.getChild(element, side), eye);
+    drawFacesOnPlane(nodes.get(element.getIndex()));  // Another table of the program
+    visit(tree, tree.getChild(element, 1 - side), eye);
+}
+```
+
+The convex cell of a leaf is implicit: the half-spaces of its branch, going up with
+`getParent`. The box of a leaf can be larger than its cell. When several nodes
+share a leaf, as the only solid leaf of a map of Quake, that leaf is not a convex
+cell, and only one of its nodes is its parent.
+
+**Planes.** They are the `InfinitePlane` of Vitral, with the coefficients as they
+were given.
+
+- `InfinitePlane(a, b, c, d)` is `ax + by + cz + d = 0`. A program that keeps the
+  distance to the origin (`n . p = distance`) gives `d = -distance`.
+- `getCoefficients()` and `getConstantCoefficient()` return the same bits.
+  `getNormal()` and `signedDistance()` normalize: they cost a square root, and can
+  move the last bit of a golden.
+- `pointDistance()` is `n . p + d` without normalizing. It is a distance only if
+  the normal is a unit vector: a program that uses it as a length (acoustics)
+  gives unit normals.
+
+**Data of the program.** It stays in tables of the program, by the index of the node
+or of the leaf, and never in subclasses nor in the package. This is what each
+part of a classic BSP in C becomes:
+
+| In C | With the package |
+|---|---|
+| A pointer to a node that can be a leaf, a negative number for the contents | `BinarySpacePartitionElement` |
+| Plane with a type for the axes, `BoxOnPlaneSide` | `InfinitePlane`, `getSidesOfBox` |
+| Contents, faces, sounds, entities of a leaf | A class of the program for each leaf, in a table |
+| Faces on the plane of a node | A class of the program for each node, in a table |
+| Marks of the frame (`visframe`) | A class of the renderer, with a mark for each node and leaf |
+| Compressed visibility (PVS) | `BinarySpacePartitionLeafMatrix`, filled by the reader, which opens the runs of zeros |
+| Trees already grown by the size of a body (clipping hulls) | They stay in the program. They take the planes from the tree with `getPlane(index)` |
+
+**Relations between leaves.** The matrix does not know what it means: visibility,
+adjacency, reach of the sound. That is why it is not in the tree, which can have
+several. `add(a, b)` does not add `(b, a)`. A step of reach is `addAll` with the
+rows of the leaves that were reached. It takes a bit for each pair of leaves: with
+`n` leaves, `n * n / 8` bytes. A program with a limit of memory checks it before.
+
+**In the auralizer** the package is the subdivision, and what is acoustic is added
+around it (sections 5.2 to 5.4):
+
+- The cell of a source and of a receiver is `findLeaf`.
+- A builder over polygons makes the tree through the same `add...`. It gives each
+  solid cell its own leaf, so that a wall has two sides, and one leaf to the
+  exterior.
+- The links between cells are tables beside the tree, whose rows have the index of
+  the plane (`getPlaneIndexOf`) and of the two leaves.
+- The matrices of reach are each one a `BinarySpacePartitionLeafMatrix`. A PVS of a
+  game is not one of them.
+- The packing for a GPU and the persistence read the tables with the counts and the
+  accessors, from which an equal tree can be made again.
+
+**Gate of the adoption.** Goldens with AE = 0, and for each file of the corpus: the
+leaf of many points, with whole coordinates so that some are on a plane, equal to
+the one of the old descent; the planes and boxes of the file, exact; and all the
+bits of the matrix. The speed is measured before and after: the walks are hot loops. The example is Quake (`MapTreeLoader` fills the package from the models
+of the file, `MapNode` and `MapLeaf` have the data of the game, `VisibleLeaves` the
+marks of the frame).
 
 ## 6. Corpus, oracles and golden output
 
@@ -858,7 +978,7 @@ lowered bar.
   golden on the box scene with reflections disabled. This proves the
   synthesis chain before propagation exists.
 - **Phase 2 — Convex-cell BSP kernel.** The three steps of section 5.5, each
-  one with its own gate: 2a, decouple in Quake; 2b, move to Vitral; 2c, extend
+  one with its own gate: 2a, decouple in Quake, and 2b, move to Vitral, are done; 2c, extend
   with links, solid cells, validator, builder and both reachability matrices,
   gated on corpus subdivisions and invariants. This phase is the center of
   Stage 1. It does not depend on phase 1.

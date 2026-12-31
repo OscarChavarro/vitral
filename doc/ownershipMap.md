@@ -9,7 +9,7 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 391 | value or `Box` |
+| `OWN` | 392 | value or `Box` |
 | `ARENA` | 195 | typed index |
 | `SHARED` | 9 | `Arc` |
 | `BORROW` | 576 | see the next table |
@@ -1518,6 +1518,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `lastQueryByPrimitive` | OWN | value or `Box` | deleted in `SpatialIndexWorkspace::~SpatialIndexWorkspace`. |
+
+## vsdk/toolkit/environment/geometry/spatialIndex/bsp
+
+### `BinarySpacePartitionTree` (BinarySpacePartitionTree.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `planes` | OWN | list of value or `Box` | its planes, deleted in the destructor. |
 
 ## vsdk/toolkit/environment/geometry/surface
 

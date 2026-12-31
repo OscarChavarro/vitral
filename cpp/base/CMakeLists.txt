@@ -443,6 +443,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialGroupTree.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/VisibilityBatch.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Triangle.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex.cpp
     src/main/vsdk/toolkit/environment/geometry/element/Vertex2D.cpp
@@ -1612,6 +1615,11 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/GridSpatialIndexTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElementTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/Md2MeshTest.cpp
