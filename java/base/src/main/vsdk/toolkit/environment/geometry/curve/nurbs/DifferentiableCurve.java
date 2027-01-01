@@ -5,7 +5,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
 
 /**
- * The abstract class DifferentiableCurve describes the
+ * The interface DifferentiableCurve describes the
  * common behavior of curves in 3D space that can be derived.
  * The main characteristic of these curves is that they
  * are parameterized. The DifferentiableCurve class shows:
@@ -28,10 +28,10 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * construction of curves with null length or curves which
  * self-intersect.
  */
-public abstract class DifferentiableCurve
+public interface DifferentiableCurve
 {
     /** Result of D1 evaluation: point and first derivative. */
-    public static class ValuesUpToFirstDerivative
+    class ValuesUpToFirstDerivative
     {
         private Vector3Dd point = new Vector3Dd();
         private Vector3Dd firstDerivative = new Vector3Dd();
@@ -68,7 +68,7 @@ public abstract class DifferentiableCurve
     }
 
     /** Result of D2 evaluation: point and first two derivatives. */
-    public static class ValuesUpToSecondDerivative
+    class ValuesUpToSecondDerivative
     {
         private Vector3Dd point = new Vector3Dd();
         private Vector3Dd firstDerivative = new Vector3Dd();
@@ -117,7 +117,7 @@ public abstract class DifferentiableCurve
     }
 
     /** Result of D3 evaluation: point and first three derivatives. */
-    public static class ValuesUpToThirdDerivative
+    class ValuesUpToThirdDerivative
     {
         private Vector3Dd point = new Vector3Dd();
         private Vector3Dd firstDerivative = new Vector3Dd();
@@ -186,7 +186,7 @@ public abstract class DifferentiableCurve
      * getEndPoint of the reversed curve and the getEndPoint of the initial
      * curve becomes the StartPoint of the reversed curve.
      */
-    public abstract void reverse();
+    void reverse();
 
     /**
      * Returns the parameter on the reversed curve for
@@ -198,7 +198,7 @@ public abstract class DifferentiableCurve
      *
      * me->getValue(U)
      */
-    public abstract double getReversedParameter(double parameter);
+    double getReversedParameter(double parameter);
 
     /**
      * Returns the value of the first parameter.
@@ -206,7 +206,7 @@ public abstract class DifferentiableCurve
      * It can be RealFirst
      * if the curve is infinite
      */
-    public abstract double getFirstParameter();
+    double getFirstParameter();
 
     /**
      * Returns the value of the last parameter.
@@ -214,7 +214,7 @@ public abstract class DifferentiableCurve
      * It can be RealLast
      * if the curve is infinite
      */
-    public abstract double getLastParameter();
+    double getLastParameter();
 
     /**
      * Returns true if the curve is closed.
@@ -226,7 +226,7 @@ public abstract class DifferentiableCurve
      * from the linear algebra package which is a fixed criterion independent of the
      * application.
      */
-    public abstract boolean isClosed();
+    boolean isClosed();
 
     /**
      * Is the parametrization of the curve periodic ?
@@ -245,13 +245,13 @@ public abstract class DifferentiableCurve
      * and you have to turn (explicitly) the curve into a periodic
      * curve if you want the curve to be periodic.
      */
-    public abstract boolean isPeriodic();
+    boolean isPeriodic();
 
     /**
      * Returns the period of this curve.
      * Exceptions NoSuchElementException if this curve is not periodic.
      */
-    public double getPeriod()
+    default double getPeriod()
     {
         if (!isPeriodic()) {
             throw new NoSuchElementException("DifferentiableCurve::getPeriod");
@@ -270,76 +270,76 @@ public abstract class DifferentiableCurve
      * G2 : curvature continuity all along the Curve,
      * CN : the order of continuity is infinite.
      */
-    public abstract ContinuityOrder getContinuity();
+    ContinuityOrder getContinuity();
 
     /**
      * Returns true if the degree of continuity of this curve is at least N.
      * Exceptions - IllegalArgumentException if N is less than 0.
      */
-    public abstract boolean hasContinuityOrder(int order);
+    boolean hasContinuityOrder(int order);
 
     /**
      * Computes the point of parameter U.
      * Raises an exception on failure (e.g. getOffsetCurve at singular point).
      */
-    public abstract Vector3Dd evaluatePoint(double parameter);
+    Vector3Dd evaluatePoint(double parameter);
 
     /**
      * Computes the point and first derivative at parameter U.
      * Raises an exception if the curve continuity is not C1.
      */
-    public abstract ValuesUpToFirstDerivative evaluateUpToFirstDerivative(double parameter);
+    ValuesUpToFirstDerivative evaluateUpToFirstDerivative(double parameter);
 
     /**
      * Computes the point and first two derivatives at parameter U.
      * Raises an exception if the curve continuity is not C2.
      */
-    public abstract ValuesUpToSecondDerivative evaluateUpToSecondDerivative(double parameter);
+    ValuesUpToSecondDerivative evaluateUpToSecondDerivative(double parameter);
 
     /**
      * Computes the point and first three derivatives at parameter U.
      * Raises an exception if the curve continuity is not C3.
      */
-    public abstract ValuesUpToThirdDerivative evaluateUpToThirdDerivative(double parameter);
+    ValuesUpToThirdDerivative evaluateUpToThirdDerivative(double parameter);
 
     /**
      * Computes the Nth derivative at parameter U.
      * Raises an exception if the curve continuity is not CN, or N < 1.
      */
-    public abstract Vector3Dd evaluateDerivative(double parameter, int derivativeOrder);
+    Vector3Dd evaluateDerivative(double parameter, int derivativeOrder);
 
     /** Returns in P the point of parameter U. */
-    public Vector3Dd computePoint(double parameter)
+    default Vector3Dd computePoint(double parameter)
     {
         return evaluatePoint(parameter);
     }
 
     /** Returns the point P of parameter U and the first derivative V1. */
-    public ValuesUpToFirstDerivative computeUpToFirstDerivative(double parameter)
+    default ValuesUpToFirstDerivative computeUpToFirstDerivative(double parameter)
     {
         return evaluateUpToFirstDerivative(parameter);
     }
 
     /** Returns the point P of parameter U, the first and second derivatives V1 and V2. */
-    public ValuesUpToSecondDerivative computeUpToSecondDerivative(double parameter)
+    default ValuesUpToSecondDerivative computeUpToSecondDerivative(double parameter)
     {
         return evaluateUpToSecondDerivative(parameter);
     }
 
     /** Returns the point P of parameter U, the first, the second and the third derivative. */
-    public ValuesUpToThirdDerivative computeUpToThirdDerivative(double parameter)
+    default ValuesUpToThirdDerivative computeUpToThirdDerivative(double parameter)
     {
         return evaluateUpToThirdDerivative(parameter);
     }
 
     /** The returned vector gives the value of the derivative for the order of derivation N. */
-    public Vector3Dd computeDerivative(double parameter, int derivativeOrder)
+    default Vector3Dd computeDerivative(double parameter, int derivativeOrder)
     {
         return evaluateDerivative(parameter, derivativeOrder);
     }
 
     /** Computes the point of parameter U on <me>. */
-    public Vector3Dd getValue(double parameter)
+    default Vector3Dd getValue(double parameter)
     {
         return evaluatePoint(parameter);
     }

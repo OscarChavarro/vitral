@@ -1,6 +1,7 @@
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { IndexOutOfBoundsException } from "../../../../../../java/lang/IndexOutOfBoundsException.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
+import { NoSuchElementException } from "../../../../../../java/util/NoSuchElementException.js";
 import type { RangedArray } from "../../../../common/dataStructures/RangedArray.js";
 import type { RangedArray2D } from "../../../../common/dataStructures/RangedArray2D.js";
 import type { RangedArray2DOfDoubles } from "../../../../common/dataStructures/RangedArray2DOfDoubles.js";
@@ -12,11 +13,13 @@ import type { BSplineBasis } from "../../../../mathCore/numericalAnalysis/bsplin
 import { BSplineCurveAlgorithms } from "../../../../mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.js";
 import type { BSplineKnotDistribution } from "../../../../mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.js";
 import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOrder.js";
+import { Geometry, type GeometryRay, type GeometryRayHit } from "../../Geometry.js";
+import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import { InvalidNurbsSegmentException } from "../../curve/nurbs/InvalidNurbsSegmentException.js";
 import { NurbsCurve } from "../../curve/nurbs/NurbsCurve.js";
 import { NurbsTolerances } from "../../curve/nurbs/NurbsTolerances.js";
 import type { AlternateSurfaceEvaluation } from "./AlternateSurfaceEvaluation.js";
-import { BoundedSurface } from "./BoundedSurface.js";
+import type { BoundedSurface } from "./BoundedSurface.js";
 import { DifferentiableSurface } from "./DifferentiableSurface.js";
 import { _NurbsSurfaceData } from "./_NurbsSurfaceData.js";
 import { _NurbsSurfaceEvaluation } from "./_NurbsSurfaceEvaluation.js";
@@ -135,7 +138,7 @@ import { _NurbsSurfaceModification } from "./_NurbsSurfaceModification.js";
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-export class NurbsSurface extends BoundedSurface {
+export class NurbsSurface extends Geometry implements BoundedSurface {
     private data: _NurbsSurfaceData;
     private alternateEvaluationRef: AlternateSurfaceEvaluation | null = null; // not owned
     private uResolution = 0.0; // see _NurbsSurfaceEvaluation.computeResolution
@@ -467,7 +470,7 @@ export class NurbsSurface extends BoundedSurface {
      * surface is reversed.
      * The knots and poles tables are modified.
      */
-    public override reverseU(): void {
+    public reverseU(): void {
         this.dataChanged();
         _NurbsSurfaceModification.reverse(this.data, true);
     }
@@ -480,7 +483,7 @@ export class NurbsSurface extends BoundedSurface {
      * surface is reversed.
      * The knots and poles tables are modified.
      */
-    public override reverseV(): void {
+    public reverseV(): void {
         this.dataChanged();
         _NurbsSurfaceModification.reverse(this.data, false);
     }
@@ -495,7 +498,7 @@ export class NurbsSurface extends BoundedSurface {
      * the values of the first and last parameters of this
      * BSpline surface, in the u parametric directions.
      */
-    public override getUReversedParameter(uParameter: number): number {
+    public getUReversedParameter(uParameter: number): number {
         return this.data.getUBasis().getKnots().getFirst() + this.data.getUBasis().getKnots().getLast() - uParameter;
     }
 
@@ -509,7 +512,7 @@ export class NurbsSurface extends BoundedSurface {
      * the values of the first and last parameters of this
      * BSpline surface, in the v pametric directions.
      */
-    public override getVReversedParameter(vParameter: number): number {
+    public getVReversedParameter(vParameter: number): number {
         return this.data.getVBasis().getKnots().getFirst() + this.data.getVBasis().getKnots().getLast() - vParameter;
     }
 
@@ -1348,7 +1351,7 @@ export class NurbsSurface extends BoundedSurface {
      * control points row are identical. The tolerance criterion
      * is Resolution from the linear algebra package.
      */
-    public override isUClosed(): boolean {
+    public isUClosed(): boolean {
         return _NurbsSurfaceEvaluation.isClosed(this.data, true);
     }
 
@@ -1357,7 +1360,7 @@ export class NurbsSurface extends BoundedSurface {
      * last last control points column are identical.
      * The tolerance criterion is Resolution from the linear algebra package.
      */
-    public override isVClosed(): boolean {
+    public isVClosed(): boolean {
         return _NurbsSurfaceEvaluation.isClosed(this.data, false);
     }
 
@@ -1366,7 +1369,7 @@ export class NurbsSurface extends BoundedSurface {
      * U direction is N.
      * Raised if N < 0.
      */
-    public override hasUContinuityOrder(order: number): boolean {
+    public hasUContinuityOrder(order: number): boolean {
         return this.data.getUBasis().hasContinuityOrder(order);
     }
 
@@ -1375,7 +1378,7 @@ export class NurbsSurface extends BoundedSurface {
      * in the V direction is N.
      * Raised if N < 0.
      */
-    public override hasVContinuityOrder(order: number): boolean {
+    public hasVContinuityOrder(order: number): boolean {
         return this.data.getVBasis().hasContinuityOrder(order);
     }
 
@@ -1384,7 +1387,7 @@ export class NurbsSurface extends BoundedSurface {
      * and if the B-spline has been turned into a periodic surface
      * using the function setUPeriodic.
      */
-    public override isUPeriodic(): boolean {
+    public isUPeriodic(): boolean {
         return this.data.getUBasis().isPeriodic();
     }
 
@@ -1406,7 +1409,7 @@ export class NurbsSurface extends BoundedSurface {
      * and if the B-spline has been turned into a periodic
      * surface using the function setVPeriodic.
      */
-    public override isVPeriodic(): boolean {
+    public isVPeriodic(): boolean {
         return this.data.getVBasis().isPeriodic();
     }
 
@@ -1431,7 +1434,7 @@ export class NurbsSurface extends BoundedSurface {
      * last knots have a multiplicity equal to UDegree + 1 or
      * VDegree + 1
      */
-    public override computeBounds(
+    public computeBounds(
         uFirstParameter: Float64Array,
         uLastParameter: Float64Array,
         vFirstParameter: Float64Array,
@@ -1458,7 +1461,7 @@ export class NurbsSurface extends BoundedSurface {
      * If the surface is C1 in the V direction and C2 in the U
      * direction this function returns Shape = C1.
      */
-    public override getContinuity(): ContinuityOrder {
+    public getContinuity(): ContinuityOrder {
         const uContinuity = this.data.getUBasis().getContinuity();
         const vContinuity = this.data.getVBasis().getContinuity();
         return vContinuity < uContinuity ? vContinuity : uContinuity;
@@ -1718,7 +1721,7 @@ export class NurbsSurface extends BoundedSurface {
      * Computes the point of parameter (U, V) on the surface.
      * Raises an exception on failure.
      */
-    public override evaluatePoint(uParameter: number, vParameter: number): Vector3Dd {
+    public evaluatePoint(uParameter: number, vParameter: number): Vector3Dd {
         const result: Vector3Dd[] = [new Vector3Dd()];
         if (
             this.alternateEvaluationRef !== null &&
@@ -1733,7 +1736,7 @@ export class NurbsSurface extends BoundedSurface {
      * Computes the point and first partial derivatives at (U, V).
      * Raises an exception if the surface continuity is not C1.
      */
-    public override evaluateUpToFirstDerivative(
+    public evaluateUpToFirstDerivative(
         uParameter: number,
         vParameter: number,
     ): DifferentiableSurface.ValuesUpToFirstDerivative {
@@ -1751,7 +1754,7 @@ export class NurbsSurface extends BoundedSurface {
      * Computes the point and partial derivatives up to 2nd order at (U, V).
      * Raises an exception if the surface continuity is not C2.
      */
-    public override evaluateUpToSecondDerivative(
+    public evaluateUpToSecondDerivative(
         uParameter: number,
         vParameter: number,
     ): DifferentiableSurface.ValuesUpToSecondDerivative {
@@ -1769,7 +1772,7 @@ export class NurbsSurface extends BoundedSurface {
      * Computes the point and partial derivatives up to 3rd order at (U, V).
      * Raises an exception if the surface continuity is not C3.
      */
-    public override evaluateUpToThirdDerivative(
+    public evaluateUpToThirdDerivative(
         uParameter: number,
         vParameter: number,
     ): DifferentiableSurface.ValuesUpToThirdDerivative {
@@ -1806,7 +1809,7 @@ export class NurbsSurface extends BoundedSurface {
      * definition of the surface. Of course the evaluations are
      * different outside this parametric domain.
      */
-    public override evaluateDerivative(
+    public evaluateDerivative(
         uParameter: number,
         vParameter: number,
         uDerivativeOrder: number,
@@ -2034,6 +2037,130 @@ export class NurbsSurface extends BoundedSurface {
     /// OWN (return): new object; the caller deletes it. It has the same alternate evaluation, which it does not own.
     public copy(): NurbsSurface {
         return new NurbsSurface(this);
+    }
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    public override copyGeometry(): Geometry {
+        return this.copy();
+    }
+
+    /**
+     * The box of the poles. It contains the surface in the intervals of its parameters, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    public override getBounds(result: GeometryBounds): void {
+        const minMax = this.getMinMax();
+        result.setFinite(
+            new Vector3Dd(minMax[0]!, minMax[1]!, minMax[2]!),
+            new Vector3Dd(minMax[3]!, minMax[4]!, minMax[5]!),
+        );
+    }
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    public override getMinMax(): number[] {
+        const poles = this.getPoles();
+        let minimum = poles.getValue(poles.getLowerRow(), poles.getLowerCol());
+        let maximum = minimum;
+        for (let row = poles.getLowerRow(); row <= poles.getUpperRow(); row++) {
+            for (let column = poles.getLowerCol(); column <= poles.getUpperCol(); column++) {
+                const pole = poles.getValue(row, column);
+                minimum = new Vector3Dd(
+                    Math.min(minimum.x(), pole.x()),
+                    Math.min(minimum.y(), pole.y()),
+                    Math.min(minimum.z(), pole.z()),
+                );
+                maximum = new Vector3Dd(
+                    Math.max(maximum.x(), pole.x()),
+                    Math.max(maximum.y(), pole.y()),
+                    Math.max(maximum.z(), pole.z()),
+                );
+            }
+        }
+        return [minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()];
+    }
+
+    /** There is no intersection of a ray with a NURBS surface yet: always false. */
+    public override doIntersectionFirstHit(_inRay: GeometryRay, _outHitRef: GeometryRayHit): boolean {
+        return false;
+    }
+
+    /**
+     * Returns the period of this surface in the u parametric direction.
+     * Raises if the surface is not uperiodic.
+     */
+    public getUPeriod(): number {
+        if (!this.isUPeriodic()) {
+            throw new NoSuchElementException("DifferentiableSurface.getUPeriod");
+        }
+
+        const uFirstParameter = new Float64Array(1);
+        const uLastParameter = new Float64Array(1);
+        const vFirstParameter = new Float64Array(1);
+        const vLastParameter = new Float64Array(1);
+        this.computeBounds(uFirstParameter, uLastParameter, vFirstParameter, vLastParameter);
+        return uLastParameter[0]! - uFirstParameter[0]!;
+    }
+
+    /**
+     * Returns the period of this surface in the v parametric direction.
+     * raises if the surface is not vperiodic.
+     */
+    public getVPeriod(): number {
+        if (!this.isVPeriodic()) {
+            throw new NoSuchElementException("DifferentiableSurface.getVPeriod");
+        }
+
+        const uFirstParameter = new Float64Array(1);
+        const uLastParameter = new Float64Array(1);
+        const vFirstParameter = new Float64Array(1);
+        const vLastParameter = new Float64Array(1);
+        this.computeBounds(uFirstParameter, uLastParameter, vFirstParameter, vLastParameter);
+        return vLastParameter[0]! - vFirstParameter[0]!;
+    }
+
+    /** Computes the point of parameter (U, V). */
+    public computePoint(uParameter: number, vParameter: number): Vector3Dd {
+        return this.evaluatePoint(uParameter, vParameter);
+    }
+
+    /** Computes the point and first partial derivatives. */
+    public computeUpToFirstDerivative(
+        uParameter: number,
+        vParameter: number,
+    ): DifferentiableSurface.ValuesUpToFirstDerivative {
+        return this.evaluateUpToFirstDerivative(uParameter, vParameter);
+    }
+
+    /** Computes the point and partial derivatives up to 2nd order. */
+    public computeUpToSecondDerivative(
+        uParameter: number,
+        vParameter: number,
+    ): DifferentiableSurface.ValuesUpToSecondDerivative {
+        return this.evaluateUpToSecondDerivative(uParameter, vParameter);
+    }
+
+    /** Computes the point and partial derivatives up to 3rd order. */
+    public computeUpToThirdDerivative(
+        uParameter: number,
+        vParameter: number,
+    ): DifferentiableSurface.ValuesUpToThirdDerivative {
+        return this.evaluateUpToThirdDerivative(uParameter, vParameter);
+    }
+
+    /** Computes the derivative of order Nu in U and Nv in V. */
+    public computeDerivative(
+        uParameter: number,
+        vParameter: number,
+        uDerivativeOrder: number,
+        vDerivativeOrder: number,
+    ): Vector3Dd {
+        return this.evaluateDerivative(uParameter, vParameter, uDerivativeOrder, vDerivativeOrder);
+    }
+
+    /** Computes the point of parameter (U, V) on the surface. */
+    public getValue(uParameter: number, vParameter: number): Vector3Dd {
+        return this.evaluatePoint(uParameter, vParameter);
     }
 
     /** Forgets what was known about the surface when its data change. */

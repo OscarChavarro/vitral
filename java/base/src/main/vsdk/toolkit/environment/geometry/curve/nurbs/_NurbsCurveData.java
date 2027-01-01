@@ -1,5 +1,8 @@
 package vsdk.toolkit.environment.geometry.curve.nurbs;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 import vsdk.toolkit.common.dataStructures.RangedArray;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfDoubles;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfInts;
@@ -19,8 +22,10 @@ import vsdk.toolkit.mathCore.numericalAnalysis.bspline.UnitWeights;
  *
  * The arrays start at 1.
  */
-public class _NurbsCurveData
+public class _NurbsCurveData implements Serializable
 {
+    @Serial private static final long serialVersionUID = 20270101L;
+
     private final BSplineBasis basis;
     private final RangedArray<Vector3Dd> poles;
     /** All of them are 1, in memory of UnitWeights, if the curve is not rational. */

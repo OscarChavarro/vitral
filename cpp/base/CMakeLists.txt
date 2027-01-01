@@ -1564,6 +1564,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/curve/PolylineSetTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveEvaluationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveModificationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/point/PointCloudTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
@@ -1683,6 +1684,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceChangeTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceEvaluationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceModificationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2DTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/PolygonMeshTest.cpp

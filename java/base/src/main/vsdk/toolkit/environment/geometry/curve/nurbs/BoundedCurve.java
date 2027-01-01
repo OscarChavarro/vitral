@@ -3,7 +3,7 @@ package vsdk.toolkit.environment.geometry.curve.nurbs;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
- * The abstract class BoundedCurve describes the
+ * The interface BoundedCurve describes the
  * common behavior of bounded curves in 3D space. A
  * bounded curve is limited by two finite values of the
  * parameter, termed respectively "first parameter" and
@@ -13,11 +13,11 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
  * The length of a bounded curve is finite.
  * NurbsCurve is the concrete class.
  */
-public abstract class BoundedCurve extends DifferentiableCurve
+public interface BoundedCurve extends DifferentiableCurve
 {
     /** Returns the end point of the curve. */
-    public abstract Vector3Dd getEndPoint();
+    Vector3Dd getEndPoint();
 
     /** Returns the start point of the curve. */
-    public abstract Vector3Dd getStartPoint();
+    Vector3Dd getStartPoint();
 }

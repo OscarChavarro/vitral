@@ -1,8 +1,14 @@
 package vsdk.toolkit.environment.geometry.curve.nurbs;
 
+import java.io.Serial;
+
 import vsdk.toolkit.common.dataStructures.RangedArray;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfDoubles;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfInts;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.element.RayHit;
+import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.numericalAnalysis.bspline.BSplineCurveAlgorithms;
@@ -97,10 +103,13 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-public class NurbsCurve extends BoundedCurve
+public class NurbsCurve extends Geometry implements BoundedCurve
 {
+    @SuppressWarnings("FieldNameHidesFieldInSuperclass")
+    @Serial private static final long serialVersionUID = 20270101L;
+
     private _NurbsCurveData data;
-    private AlternateCurveEvaluation alternateEvaluationRef = null; // not owned
+    private transient AlternateCurveEvaluation alternateEvaluationRef = null; // not owned, and not serialized
     private double resolution = 0.0; // see _NurbsCurveEvaluation.computeResolution
     private boolean resolutionKnown = false;
 
@@ -1182,6 +1191,50 @@ public class NurbsCurve extends BoundedCurve
     public NurbsCurve copy()
     {
         return new NurbsCurve(this);
+    }
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    @Override
+    public Geometry copyGeometry()
+    {
+        return copy();
+    }
+
+    /**
+     * The box of the poles. It contains the curve in the interval of its parameter, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double[] minMax = getMinMax();
+        result.setFinite(new Vector3Dd(minMax[0], minMax[1], minMax[2]),
+            new Vector3Dd(minMax[3], minMax[4], minMax[5]));
+    }
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    @Override
+    public double[] getMinMax()
+    {
+        RangedArray<Vector3Dd> poles = getPoles();
+        Vector3Dd minimum = poles.getValue(poles.getLower());
+        Vector3Dd maximum = minimum;
+        for (int index = poles.getLower() + 1; index <= poles.getUpper(); index++) {
+            Vector3Dd pole = poles.getValue(index);
+            minimum = new Vector3Dd(Math.min(minimum.x(), pole.x()), Math.min(minimum.y(), pole.y()),
+                Math.min(minimum.z(), pole.z()));
+            maximum = new Vector3Dd(Math.max(maximum.x(), pole.x()), Math.max(maximum.y(), pole.y()),
+                Math.max(maximum.z(), pole.z()));
+        }
+        return new double[] {minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()};
+    }
+
+    /** There is no intersection of a ray with a NURBS curve yet: always false. */
+    @Override
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
+    {
+        return false;
     }
 
     /** Compare two Bspline curve on identity; */

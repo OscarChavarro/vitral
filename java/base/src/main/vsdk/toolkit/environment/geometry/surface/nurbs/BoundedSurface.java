@@ -18,7 +18,7 @@ package vsdk.toolkit.environment.geometry.surface.nurbs;
  * described by the DifferentiableSurface class.
  * NurbsSurface is the concrete class.
  */
-public abstract class BoundedSurface extends DifferentiableSurface
+public interface BoundedSurface extends DifferentiableSurface
 {
 
 }

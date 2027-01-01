@@ -1,6 +1,7 @@
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { IndexOutOfBoundsException } from "../../../../../../java/lang/IndexOutOfBoundsException.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
+import { NoSuchElementException } from "../../../../../../java/util/NoSuchElementException.js";
 import type { RangedArray } from "../../../../common/dataStructures/RangedArray.js";
 import { RangedArrayOfDoubles } from "../../../../common/dataStructures/RangedArrayOfDoubles.js";
 import { RangedArrayOfInts } from "../../../../common/dataStructures/RangedArrayOfInts.js";
@@ -9,8 +10,10 @@ import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { BSplineCurveAlgorithms } from "../../../../mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.js";
 import type { BSplineKnotDistribution } from "../../../../mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.js";
 import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOrder.js";
+import { Geometry, type GeometryRay, type GeometryRayHit } from "../../Geometry.js";
+import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import type { AlternateCurveEvaluation } from "./AlternateCurveEvaluation.js";
-import { BoundedCurve } from "./BoundedCurve.js";
+import type { BoundedCurve } from "./BoundedCurve.js";
 import { DifferentiableCurve } from "./DifferentiableCurve.js";
 import { NurbsTolerances } from "./NurbsTolerances.js";
 import { _NurbsCurveData } from "./_NurbsCurveData.js";
@@ -105,7 +108,7 @@ import { _NurbsCurveModification } from "./_NurbsCurveModification.js";
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-export class NurbsCurve extends BoundedCurve {
+export class NurbsCurve extends Geometry implements BoundedCurve {
     private data: _NurbsCurveData;
     private alternateEvaluationRef: AlternateCurveEvaluation | null = null; // not owned
     private resolution = 0.0; // see _NurbsCurveEvaluation.computeResolution
@@ -413,7 +416,7 @@ export class NurbsCurve extends BoundedCurve {
      * and the getEndPoint of the initial curve becomes the StartPoint
      * of the reversed curve.
      */
-    public override reverse(): void {
+    public reverse(): void {
         this.dataChanged();
         _NurbsCurveModification.reverse(this.data);
     }
@@ -424,7 +427,7 @@ export class NurbsCurve extends BoundedCurve {
      *
      * returns UFirst + ULast - U
      */
-    public override getReversedParameter(parameter: number): number {
+    public getReversedParameter(parameter: number): number {
         return this.getFirstParameter() + this.getLastParameter() - parameter;
     }
 
@@ -741,7 +744,7 @@ export class NurbsCurve extends BoundedCurve {
      * Returns the continuity of the curve, the curve is at least C0.
      * Raised if N < 0.
      */
-    public override hasContinuityOrder(order: number): boolean {
+    public hasContinuityOrder(order: number): boolean {
         return this.data.getBasis().hasContinuityOrder(order);
     }
 
@@ -767,12 +770,12 @@ export class NurbsCurve extends BoundedCurve {
      * The first and the last point can be different from the first
      * pole and the last pole of the curve.
      */
-    public override isClosed(): boolean {
+    public isClosed(): boolean {
         return this.getStartPoint().distanceSquared(this.getEndPoint()) <= NurbsTolerances.COMPUTATIONAL;
     }
 
     /** Returns True if the curve is periodic. */
-    public override isPeriodic(): boolean {
+    public isPeriodic(): boolean {
         return this.data.getBasis().isPeriodic();
     }
 
@@ -798,7 +801,7 @@ export class NurbsCurve extends BoundedCurve {
      * Knots. In the interior of a knot span the curve is infinitely
      * continuously differentiable.
      */
-    public override getContinuity(): ContinuityOrder {
+    public getContinuity(): ContinuityOrder {
         return this.data.getBasis().getContinuity();
     }
 
@@ -813,7 +816,7 @@ export class NurbsCurve extends BoundedCurve {
     }
 
     /** Returns the point of parameter U. */
-    public override evaluatePoint(parameter: number): Vector3Dd {
+    public evaluatePoint(parameter: number): Vector3Dd {
         const result: Vector3Dd[] = [new Vector3Dd()];
         if (this.alternateEvaluationRef !== null && this.alternateEvaluationRef.tryEvaluatePoint(parameter, result)) {
             return result[0]!;
@@ -822,7 +825,7 @@ export class NurbsCurve extends BoundedCurve {
     }
 
     /** Raised if the continuity of the curve is not C1. */
-    public override evaluateUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative {
+    public evaluateUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative {
         const result = new DifferentiableCurve.ValuesUpToFirstDerivative();
         if (
             this.alternateEvaluationRef !== null &&
@@ -834,7 +837,7 @@ export class NurbsCurve extends BoundedCurve {
     }
 
     /** Raised if the continuity of the curve is not C2. */
-    public override evaluateUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative {
+    public evaluateUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative {
         const result = new DifferentiableCurve.ValuesUpToSecondDerivative();
         if (
             this.alternateEvaluationRef !== null &&
@@ -846,7 +849,7 @@ export class NurbsCurve extends BoundedCurve {
     }
 
     /** Raised if the continuity of the curve is not C3. */
-    public override evaluateUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative {
+    public evaluateUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative {
         const result = new DifferentiableCurve.ValuesUpToThirdDerivative();
         if (
             this.alternateEvaluationRef !== null &&
@@ -881,7 +884,7 @@ export class NurbsCurve extends BoundedCurve {
      * curve. Of course the evaluations are different outside
      * this parametric domain.
      */
-    public override evaluateDerivative(parameter: number, derivativeOrder: number): Vector3Dd {
+    public evaluateDerivative(parameter: number, derivativeOrder: number): Vector3Dd {
         if (derivativeOrder < 1) {
             throw new IllegalArgumentException("The order of the derivative is not positive");
         }
@@ -987,7 +990,7 @@ export class NurbsCurve extends BoundedCurve {
      * pole of the curve if the multiplicity of the last knot
      * is lower than Degree.
      */
-    public override getEndPoint(): Vector3Dd {
+    public getEndPoint(): Vector3Dd {
         if (this.getMultiplicities().getValue(this.getNumberOfKnots()) === this.getDegree() + 1) {
             return this.getPoles().getValue(this.getNumberOfPoles());
         }
@@ -1013,7 +1016,7 @@ export class NurbsCurve extends BoundedCurve {
      * BSpline curve. This is a knot value.
      * The first parameter is the one of the start point of the BSpline curve.
      */
-    public override getFirstParameter(): number {
+    public getFirstParameter(): number {
         return this.data.getBasis().getFirstParameter();
     }
 
@@ -1083,7 +1086,7 @@ export class NurbsCurve extends BoundedCurve {
      * Computes the parametric value of the end point of the curve.
      * It is a knot value.
      */
-    public override getLastParameter(): number {
+    public getLastParameter(): number {
         return this.data.getBasis().getLastParameter();
     }
 
@@ -1164,7 +1167,7 @@ export class NurbsCurve extends BoundedCurve {
      * This point is different from the first pole of the curve if the
      * multiplicity of the first knot is lower than Degree.
      */
-    public override getStartPoint(): Vector3Dd {
+    public getStartPoint(): Vector3Dd {
         if (this.getMultiplicities().getValue(1) === this.getDegree() + 1) {
             return this.getPoles().getValue(1);
         }
@@ -1232,6 +1235,92 @@ export class NurbsCurve extends BoundedCurve {
     /// OWN (return): new object; the caller deletes it. It has the same alternate evaluation, which it does not own.
     public copy(): NurbsCurve {
         return new NurbsCurve(this);
+    }
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    public override copyGeometry(): Geometry {
+        return this.copy();
+    }
+
+    /**
+     * The box of the poles. It contains the curve in the interval of its parameter, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    public override getBounds(result: GeometryBounds): void {
+        const minMax = this.getMinMax();
+        result.setFinite(
+            new Vector3Dd(minMax[0]!, minMax[1]!, minMax[2]!),
+            new Vector3Dd(minMax[3]!, minMax[4]!, minMax[5]!),
+        );
+    }
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    public override getMinMax(): number[] {
+        const poles = this.getPoles();
+        let minimum = poles.getValue(poles.getLower());
+        let maximum = minimum;
+        for (let index = poles.getLower() + 1; index <= poles.getUpper(); index++) {
+            const pole = poles.getValue(index);
+            minimum = new Vector3Dd(
+                Math.min(minimum.x(), pole.x()),
+                Math.min(minimum.y(), pole.y()),
+                Math.min(minimum.z(), pole.z()),
+            );
+            maximum = new Vector3Dd(
+                Math.max(maximum.x(), pole.x()),
+                Math.max(maximum.y(), pole.y()),
+                Math.max(maximum.z(), pole.z()),
+            );
+        }
+        return [minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()];
+    }
+
+    /** There is no intersection of a ray with a NURBS curve yet: always false. */
+    public override doIntersectionFirstHit(_inRay: GeometryRay, _outHitRef: GeometryRayHit): boolean {
+        return false;
+    }
+
+    /**
+     * Returns the period of this curve.
+     * Exceptions NoSuchElementException if this curve is not periodic.
+     */
+    public getPeriod(): number {
+        if (!this.isPeriodic()) {
+            throw new NoSuchElementException("DifferentiableCurve.getPeriod");
+        }
+
+        return this.getLastParameter() - this.getFirstParameter();
+    }
+
+    /** Returns in P the point of parameter U. */
+    public computePoint(parameter: number): Vector3Dd {
+        return this.evaluatePoint(parameter);
+    }
+
+    /** Returns the point P of parameter U and the first derivative V1. */
+    public computeUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative {
+        return this.evaluateUpToFirstDerivative(parameter);
+    }
+
+    /** Returns the point P of parameter U, the first and second derivatives V1 and V2. */
+    public computeUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative {
+        return this.evaluateUpToSecondDerivative(parameter);
+    }
+
+    /** Returns the point P of parameter U, the first, the second and the third derivative. */
+    public computeUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative {
+        return this.evaluateUpToThirdDerivative(parameter);
+    }
+
+    /** The returned vector gives the value of the derivative for the order of derivation N. */
+    public computeDerivative(parameter: number, derivativeOrder: number): Vector3Dd {
+        return this.evaluateDerivative(parameter, derivativeOrder);
+    }
+
+    /** Computes the point of parameter U on <me>. */
+    public getValue(parameter: number): Vector3Dd {
+        return this.evaluatePoint(parameter);
     }
 
     /** Compare two Bspline curve on identity; */

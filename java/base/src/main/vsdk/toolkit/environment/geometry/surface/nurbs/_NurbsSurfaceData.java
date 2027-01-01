@@ -1,5 +1,8 @@
 package vsdk.toolkit.environment.geometry.surface.nurbs;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 import vsdk.toolkit.common.dataStructures.RangedArray;
 import vsdk.toolkit.common.dataStructures.RangedArray2D;
 import vsdk.toolkit.common.dataStructures.RangedArray2DOfDoubles;
@@ -23,8 +26,10 @@ import vsdk.toolkit.mathCore.numericalAnalysis.bspline.UnitWeights;
  *
  * The arrays start at 1. Where a method works in one of the two directions, `inUDirection` chooses it.
  */
-public class _NurbsSurfaceData
+public class _NurbsSurfaceData implements Serializable
 {
+    @Serial private static final long serialVersionUID = 20270101L;
+
     private BSplineBasis uBasis;
     private BSplineBasis vBasis;
     private final RangedArray2D<Vector3Dd> poles;

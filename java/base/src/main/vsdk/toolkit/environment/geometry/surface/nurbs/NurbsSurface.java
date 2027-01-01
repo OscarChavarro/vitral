@@ -1,5 +1,7 @@
 package vsdk.toolkit.environment.geometry.surface.nurbs;
 
+import java.io.Serial;
+
 import vsdk.toolkit.common.dataStructures.RangedArray;
 import vsdk.toolkit.common.dataStructures.RangedArray2D;
 import vsdk.toolkit.common.dataStructures.RangedArray2DOfDoubles;
@@ -8,8 +10,12 @@ import vsdk.toolkit.common.dataStructures.RangedArrayOfInts;
 import vsdk.toolkit.environment.geometry.curve.nurbs.InvalidNurbsSegmentException;
 import vsdk.toolkit.environment.geometry.curve.nurbs.NurbsCurve;
 import vsdk.toolkit.environment.geometry.curve.nurbs.NurbsTolerances;
+import vsdk.toolkit.environment.geometry.element.GeometryBounds;
+import vsdk.toolkit.environment.geometry.element.Ray;
+import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.surface.nurbs._NurbsSurfaceEvaluation.KnotRectangle;
 import vsdk.toolkit.environment.geometry.surface.nurbs._NurbsSurfaceModification.Interval;
+import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.numericalAnalysis.bspline.BSplineBasis;
@@ -130,10 +136,13 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-public class NurbsSurface extends BoundedSurface
+public class NurbsSurface extends Geometry implements BoundedSurface
 {
+    @SuppressWarnings("FieldNameHidesFieldInSuperclass")
+    @Serial private static final long serialVersionUID = 20270101L;
+
     private _NurbsSurfaceData data;
-    private AlternateSurfaceEvaluation alternateEvaluationRef = null; // not owned
+    private transient AlternateSurfaceEvaluation alternateEvaluationRef = null; // not owned, and not serialized
     private double uResolution = 0.0; // see _NurbsSurfaceEvaluation.computeResolution
     private double vResolution = 0.0;
     private boolean resolutionKnown = false;
@@ -1855,6 +1864,52 @@ public class NurbsSurface extends BoundedSurface
     public NurbsSurface copy()
     {
         return new NurbsSurface(this);
+    }
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    @Override
+    public Geometry copyGeometry()
+    {
+        return copy();
+    }
+
+    /**
+     * The box of the poles. It contains the surface in the intervals of its parameters, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    @Override
+    public void getBounds(GeometryBounds result)
+    {
+        double[] minMax = getMinMax();
+        result.setFinite(new Vector3Dd(minMax[0], minMax[1], minMax[2]),
+            new Vector3Dd(minMax[3], minMax[4], minMax[5]));
+    }
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    @Override
+    public double[] getMinMax()
+    {
+        RangedArray2D<Vector3Dd> poles = getPoles();
+        Vector3Dd minimum = poles.getValue(poles.getLowerRow(), poles.getLowerCol());
+        Vector3Dd maximum = minimum;
+        for (int row = poles.getLowerRow(); row <= poles.getUpperRow(); row++) {
+            for (int column = poles.getLowerCol(); column <= poles.getUpperCol(); column++) {
+                Vector3Dd pole = poles.getValue(row, column);
+                minimum = new Vector3Dd(Math.min(minimum.x(), pole.x()), Math.min(minimum.y(), pole.y()),
+                    Math.min(minimum.z(), pole.z()));
+                maximum = new Vector3Dd(Math.max(maximum.x(), pole.x()), Math.max(maximum.y(), pole.y()),
+                    Math.max(maximum.z(), pole.z()));
+            }
+        }
+        return new double[] {minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()};
+    }
+
+    /** There is no intersection of a ray with a NURBS surface yet: always false. */
+    @Override
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
+    {
+        return false;
     }
 
     /** Without validation; for copy(). */

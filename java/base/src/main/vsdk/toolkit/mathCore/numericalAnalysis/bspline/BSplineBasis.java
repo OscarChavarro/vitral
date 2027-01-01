@@ -1,5 +1,7 @@
 package vsdk.toolkit.mathCore.numericalAnalysis.bspline;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.NoSuchElementException;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfDoubles;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfInts;
@@ -18,8 +20,10 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * distribution, and the continuity at the knots. All the arrays start at 1, except the flat knots when they are the
  * knots.
  */
-public class BSplineBasis
+public class BSplineBasis implements Serializable
 {
+    @Serial private static final long serialVersionUID = 20270101L;
+
     private RangedArrayOfDoubles knots = new RangedArrayOfDoubles();
     private RangedArrayOfInts multiplicities = new RangedArrayOfInts();
     private RangedArrayOfDoubles flatKnots = new RangedArrayOfDoubles();

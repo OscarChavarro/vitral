@@ -15,11 +15,20 @@
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveModification.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.h"
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
+
+const Class NurbsCurve::CLASS = { "NurbsCurve", &Geometry::CLASS };
+
+const Class*
+NurbsCurve::getClass() const
+{
+    return &CLASS;
+}
 
 NurbsCurve::NurbsCurve(const RangedArray<Vector3Dd>& poles, const RangedArray<double>& knots,
     const RangedArray<int>& multiplicities, const int degree, const BOOLEAN periodic)
@@ -43,7 +52,9 @@ NurbsCurve::NurbsCurve(const _NurbsCurveData& data)
 {}
 
 NurbsCurve::NurbsCurve(const NurbsCurve& other)
-    : data(other.data),
+    : BoundedCurve(other),
+      Geometry(other),
+      data(other.data),
       alternateEvaluationRef(other.alternateEvaluationRef),
       resolution(0.0),
       resolutionKnown(FALSE)
@@ -53,6 +64,53 @@ NurbsCurve*
 NurbsCurve::copy() const
 {
     return new NurbsCurve(*this);
+}
+
+/// OWN (return): new object; the caller deletes it.
+Geometry*
+NurbsCurve::copyGeometry() const
+{
+    return copy();
+}
+
+double*
+NurbsCurve::getMinMax() const
+{
+    const RangedArray<Vector3Dd>& poles = getPoles();
+    Vector3Dd minimum = poles.getValue(poles.getLower());
+    Vector3Dd maximum = minimum;
+    for (int index = poles.getLower() + 1; index <= poles.getUpper(); index++) {
+        const Vector3Dd& pole = poles.getValue(index);
+        minimum = Vector3Dd(Math::min(minimum.x(), pole.x()), Math::min(minimum.y(), pole.y()),
+            Math::min(minimum.z(), pole.z()));
+        maximum = Vector3Dd(Math::max(maximum.x(), pole.x()), Math::max(maximum.y(), pole.y()),
+            Math::max(maximum.z(), pole.z()));
+    }
+
+    /// OWN: returned to the caller.
+    double* minMax = new double[6];
+    minMax[0] = minimum.x();
+    minMax[1] = minimum.y();
+    minMax[2] = minimum.z();
+    minMax[3] = maximum.x();
+    minMax[4] = maximum.y();
+    minMax[5] = maximum.z();
+    return minMax;
+}
+
+void
+NurbsCurve::getBounds(GeometryBounds& result) const
+{
+    /// OWN: deleted here.
+    double* minMax = getMinMax();
+    result.setFinite(Vector3Dd(minMax[0], minMax[1], minMax[2]), Vector3Dd(minMax[3], minMax[4], minMax[5]));
+    delete[] minMax;
+}
+
+BOOLEAN
+NurbsCurve::doIntersectionFirstHit(const Ray&, RayHit*) const
+{
+    return FALSE;
 }
 
 void

@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/common/dataStructures/RangedArray2D.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/InvalidNurbsSegmentException.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.h"
+#include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/AlternateSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.h"
@@ -25,6 +26,14 @@
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.h"
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
+
+const Class NurbsSurface::CLASS = { "NurbsSurface", &Geometry::CLASS };
+
+const Class*
+NurbsSurface::getClass() const
+{
+    return &CLASS;
+}
 
 /** Interval of a parameter, with a tolerance that is not lower than the precision of its ends. */
 static _NurbsSurfaceModification::Interval
@@ -79,7 +88,9 @@ NurbsSurface::NurbsSurface(const RangedArray2D<Vector3Dd>& poles, const RangedAr
 {}
 
 NurbsSurface::NurbsSurface(const NurbsSurface& other)
-    : data(other.data),
+    : BoundedSurface(other),
+      Geometry(other),
+      data(other.data),
       alternateEvaluationRef(other.alternateEvaluationRef),
       uResolution(0.0),
       vResolution(0.0),
@@ -90,6 +101,55 @@ NurbsSurface*
 NurbsSurface::copy() const
 {
     return new NurbsSurface(*this);
+}
+
+/// OWN (return): new object; the caller deletes it.
+Geometry*
+NurbsSurface::copyGeometry() const
+{
+    return copy();
+}
+
+double*
+NurbsSurface::getMinMax() const
+{
+    const RangedArray2D<Vector3Dd>& poles = getPoles();
+    Vector3Dd minimum = poles.getValue(poles.getLowerRow(), poles.getLowerCol());
+    Vector3Dd maximum = minimum;
+    for (int row = poles.getLowerRow(); row <= poles.getUpperRow(); row++) {
+        for (int column = poles.getLowerCol(); column <= poles.getUpperCol(); column++) {
+            const Vector3Dd& pole = poles.getValue(row, column);
+            minimum = Vector3Dd(Math::min(minimum.x(), pole.x()), Math::min(minimum.y(), pole.y()),
+                Math::min(minimum.z(), pole.z()));
+            maximum = Vector3Dd(Math::max(maximum.x(), pole.x()), Math::max(maximum.y(), pole.y()),
+                Math::max(maximum.z(), pole.z()));
+        }
+    }
+
+    /// OWN: returned to the caller.
+    double* minMax = new double[6];
+    minMax[0] = minimum.x();
+    minMax[1] = minimum.y();
+    minMax[2] = minimum.z();
+    minMax[3] = maximum.x();
+    minMax[4] = maximum.y();
+    minMax[5] = maximum.z();
+    return minMax;
+}
+
+void
+NurbsSurface::getBounds(GeometryBounds& result) const
+{
+    /// OWN: deleted here.
+    double* minMax = getMinMax();
+    result.setFinite(Vector3Dd(minMax[0], minMax[1], minMax[2]), Vector3Dd(minMax[3], minMax[4], minMax[5]));
+    delete[] minMax;
+}
+
+BOOLEAN
+NurbsSurface::doIntersectionFirstHit(const Ray&, RayHit*) const
+{
+    return FALSE;
 }
 
 void

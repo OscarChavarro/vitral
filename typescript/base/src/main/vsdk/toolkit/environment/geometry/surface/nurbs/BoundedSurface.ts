@@ -1,4 +1,4 @@
-import { DifferentiableSurface } from "./DifferentiableSurface.js";
+import type { DifferentiableSurface } from "./DifferentiableSurface.js";
 
 /**
  * The root class for bounded surfaces in 3D space. A
@@ -18,4 +18,4 @@ import { DifferentiableSurface } from "./DifferentiableSurface.js";
  * described by the DifferentiableSurface class.
  * NurbsSurface is the concrete class.
  */
-export abstract class BoundedSurface extends DifferentiableSurface {}
+export type BoundedSurface = DifferentiableSurface;

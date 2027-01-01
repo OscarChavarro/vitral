@@ -1114,7 +1114,8 @@ The orchestrator runs the full gate and produces the closing audit:
 - [ ] Style registry audit (section 14) mechanically checked where
       possible: guards, one-class-per-file, naming, include order, no STL,
       no globals, duplicate-class audit.
-- [ ] Package dependency graph acyclic, downward, documented.
+- [ ] Package dependency graph acyclic, downward, documented, and simplified as
+      section 16 tells.
 - [ ] Vitral consumed externally at a pinned version; local duplicates
       deleted; promoted packages listed with their Vitral locations.
 - [ ] README, `doc/`, references, licence, migration log complete;
@@ -1251,6 +1252,185 @@ A phase that grows beyond twice its brief estimate is split by the
 orchestrator; a stage whose counters stall is re-inventoried. The plan is a
 control loop over counters, not a script: stages give order, counters give
 phases, the gate gives truth.
+
+## 16. Last step: simplifying the architecture with the DAG tool
+
+This step makes the whole system understandable from its *structure graph*:
+the drawing of the DAG tool (dependencyGraphAnalyzer) with one node for each
+group of modules and one arrow for each dependency that is left after the
+transitive reduction. It comes after Stage 8 and before the final audit of
+section 13, and it is repeated when the program has grown. Section 9.1 splits
+classes; this step moves whole classes between packages, and splits only the
+ones that tie two subjects together. It never changes behaviour.
+
+The idea is that the packages of a well-divided system match its uses. A small
+program that only shows a thing should need complete packages and no others. If
+it needs a third of a package, that package holds more than one subject.
+
+### 16.1 Create the project and the first groups
+
+1. **Register the project** in the catalog of its language
+   (`etc/projects/cppProjects.json` for C++), with its identifier, its name,
+   its folder of groups and its input folders: the sources of each library and
+   application of the project, those of the tools of section 16.2, and the
+   ones of Vitral that it uses. The rules for groups are in the `AGENTS.md` of
+   the DAG tool.
+2. **Write one group per package**, in `etc/<project>/NNN_name.txt`. The number
+   is the height of the layer, and a relation from a lower number to a higher
+   one is a red line. Give each library or application its own range (100s,
+   300s, 400s...), and leave gaps. Generate these files with a script of the
+   project (`scripts/updateGroups.py`), because packages will move many times.
+3. **Collapse what is not studied.** The system headers go in a few low
+   groups, the `java::` layer in one, and all of Vitral in a single one. The
+   drawing has to show the program, not its foundations.
+4. **Start clean.** No orphans, no duplicates, no stale members, no cycles and
+   no red lines (`analyze_grouping` of its MCP server tells them). Record the
+   baseline of section 16.6.
+
+### 16.2 Ask the user for small tools that show the basic layers
+
+Flooding needs a good starting point, and the main program is the worst one:
+it reaches everything. The best one is a small program that does a single
+thing with the lower layers. **Ask the user to create, or to choose, some of
+these tools under `testsuite/`** (see section 3.4: this is the only question
+of this step, and the work that does not depend on it goes on meanwhile). The
+user knows which parts of the system are worth seeing alone. Propose concrete
+ones, from the domain of the program:
+
+- a viewer of the static world, without the actors that move in it;
+- a viewer of a single model, or of a single screen of the interface;
+- a program without graphics that runs the simulation or the solver;
+- a converter or a dump that only reads the formats.
+
+Each tool is a real program: it is built with the rest, has a `README.md`, and
+uses the libraries as they are, without copies of their code. It does not
+include the application. Writing it already shows defects: what it has to
+build but never uses is a coupling to cut. If the user does not want new
+tools, use the unit tests of a package or an existing example as the seed, and
+say so in the ledger.
+
+### 16.3 Remove the unnecessary `#include` lines
+
+An `#include` that is not needed is a false arrow, so this goes before any
+decision about packages:
+
+1. Remove the ones whose class is not named in the file, and the ones of the
+   `.cpp` that its own `.h` already has.
+2. Move to the `.cpp` the ones that the `.h` does not need.
+3. Build. Each file that fails was living on what another one included: give
+   it its own direct `#include`. Do not put the former one back.
+4. Repeat until a pass removes nothing. Then build with every compiler, tests
+   and tools included.
+
+The number of relations can *grow* a little here, because hidden dependencies
+become visible. That is a more truthful graph, not a worse one. Do not replace
+an `#include` with a forward declaration: it hides the relation, and section
+14 forbids it.
+
+### 16.4 Flood, and split by what got wet
+
+1. **Flood** the dependencies from the nodes of a tool: the set of all the
+   modules that it reaches. The DAG tool shows it on the graph; a script that
+   reads the `#include` lines gives the same set, and can be repeated.
+2. **For each package, count the flooded classes over the total.** There are
+   three cases:
+   - *All of them*: the package is a unit for this use. Leave it.
+   - *None*: it is foreign to this use, as it should be.
+   - *Some*: the border of the flood crosses the package. It is a candidate.
+3. **Look at each candidate in both directions:**
+   - Why are the dry classes here? If they share a subject (the cars, in a
+     package that paints the track), they are a package or a sub-package of
+     their own.
+   - Why did the wet ones get wet? Follow the chain of relations back to the
+     tool. If a viewer of a city needs the cars, there is a class in the chain
+     that knows both subjects. It is a **bridge**.
+4. **Cut the bridges before moving anything.** They are usually few, and a few
+   kinds:
+   - a method that only one subject needs, in a class of another: it moves to
+     a class of its subject;
+   - a type used for a value that any caller could give: receive the value;
+   - a general class in the package of its first user: it moves down;
+   - a class that coordinates all the subjects: take out the part that serves
+     only the basic one, and let the large class own it and use it.
+5. **Then move the classes** to packages with the name of their subject. Use
+   the same names in each layer (`environment/<subject>`, `io/<subject>`,
+   `render/<subject>`), so that a subject can be followed through them.
+
+The flood proposes and the meaning decides. A package is not "what the viewer
+needs": it has a subject that can be said without naming the tool. Otherwise
+the next tool will divide it again.
+
+### 16.5 Repeat from other points of view
+
+One flood shows one border. Repeat section 16.4 with each of these, and keep
+the changes that are good for several of them:
+
+- **Other seeds**: another tool, the simulation without graphics, the readers
+  of the formats, each screen of the interface.
+- **Flood backwards**: who depends on this package? Two disjoint sets of users
+  mean two packages.
+- **Weak arrows**: the ones between packages that exist for a single relation
+  of a single class. One class in the wrong place can cause several of them.
+- **Merging**: splitting alone makes the graph larger. Join the packages of
+  one or two classes with the neighbour of the same subject, and the ones that
+  are always used together.
+
+**Simulate before touching the code.** A script that holds the graph, and
+applies a text file of moves, merges and cuts, gives the measures of section
+16.6 in seconds. It can also try every possible move and list the best ones.
+Most of those lists are nonsense for a reader (they would put a mirror among
+the hash functions): choose only the ones that have a meaning. Discard the
+plans that create a cycle.
+
+When a plan is chosen, apply it with a script: move the files with their
+tests, rewrite the `#include` lines, update the CMake lists and generate the
+groups again. Commit the moves apart from the changes of classes, each one
+with its gate (section 6). A move alone must leave the output identical.
+
+### 16.6 Measures and end
+
+Write in the ledger, before and after each round:
+
+| Measure | What it tells | Direction |
+|---|---|---|
+| Arrows of the structure graph, after the transitive reduction | What a reader sees | Down |
+| Arrows for each group | The same, when the number of groups changes | Down |
+| Dependencies between packages, without the reduction | The true coupling | Down |
+| Classes flooded from each tool | What a simple use needs | Down |
+| Cover: flooded classes over all those of the packages that they touch | How well the packages match the uses | Up, towards 100% |
+| Cycles, red lines, orphans | Correctness of the layers | Always 0 |
+
+These measures pull against each other: more packages raise the cover, and
+also the number of arrows. Do not optimise a single one. Report the ones that
+got worse together with the ones that improved, and never join unrelated
+packages only to lower a number.
+
+Stop when a round from a new point of view proposes no change that has a
+meaning. The step is finished when:
+
+- the flood of each tool covers complete packages, or the exceptions have
+  their reason written in `decisions.md`;
+- each package has a subject that can be said in one sentence, and the
+  architecture document of the project has that table;
+- there are no cycles, red lines or orphans, and the groups are updated;
+- the full gate is green, with the same output as before the step.
+
+Example: the port of Need for Speed Underground 2, about 1580 classes, with
+`CityExplorer`, a tool that only shows the city. 374 classes changed of package.
+
+| Measure | Before | After |
+|---|---:|---:|
+| Packages | 164 | 141 |
+| Dependencies between packages | 1108 | 971 |
+| Arrows of the structure graph | 338 | 268 |
+| Classes flooded from `CityExplorer` | 293 | 197 |
+| Cover of that flood | 74% | 80% |
+| Cover of the flood of the physics | 72% | 84% |
+
+Removing includes alone did not lower the number of arrows: it showed
+dependencies that other headers were hiding. Splitting by the flood raised the
+cover, and also the arrows (349); only the next round, joining small packages
+that were always used together, lowered them. Both rounds are needed.
 
 ## Appendix A. State of the example projects
 

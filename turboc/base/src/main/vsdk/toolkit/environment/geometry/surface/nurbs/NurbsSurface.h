@@ -7,6 +7,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray2D.h"
+#include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/AlternateSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/BoundedSurface.h"
@@ -16,7 +17,10 @@
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
 
+class GeometryBounds;
 class NurbsCurve;
+class Ray;
+class RayHit;
 
 /**
  * Describes a BSpline surface.
@@ -131,9 +135,13 @@ class NurbsCurve;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-class NurbsSurface : public BoundedSurface {
+class NurbsSurface : public BoundedSurface, public Geometry {
 
 public:
+    static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
+    virtual const Class* getClass() const;
+
     /**
      * Creates a non-rational b-spline surface (weights
      * default value is 1.).
@@ -1272,6 +1280,24 @@ public:
     /** Creates a new object which is a copy of this BSpline surface. */
     /// OWN (return): new object; the caller deletes it. It has the same alternate evaluation, which it does not own.
     NurbsSurface* copy() const;
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    virtual Geometry* copyGeometry() const;
+
+    /**
+     * The box of the poles. It contains the surface in the intervals of its parameters, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    virtual void getBounds(GeometryBounds& result) const;
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    /// OWN (return): new array; the caller deletes it.
+    virtual double* getMinMax() const;
+
+    /** There is no intersection of a ray with a NURBS surface yet: always false. */
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
 
 private:
     _NurbsSurfaceData data;

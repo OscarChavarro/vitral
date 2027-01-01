@@ -5,6 +5,7 @@
 #define __NURBS_CURVE__
 
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
+#include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/AlternateCurveEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/BoundedCurve.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.h"
@@ -13,6 +14,10 @@
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
+
+class GeometryBounds;
+class Ray;
+class RayHit;
 
 /**
  * Definition of the B_spline curve.
@@ -102,7 +107,7 @@
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-class NurbsCurve : public BoundedCurve {
+class NurbsCurve : public BoundedCurve, public Geometry {
 
 public:
     /**
@@ -797,6 +802,25 @@ public:
     /** Creates a new object which is a copy of this BSpline curve. */
     /// OWN (return): new object; the caller deletes it. It has the same alternate evaluation, which it does not own.
     NurbsCurve* copy() const;
+
+    /** The same as copy. */
+    /// OWN (return): new object; the caller deletes it.
+    virtual Geometry* copyGeometry() const override;
+
+    /**
+     * The box of the poles. It contains the curve in the interval of its parameter, because the weights are
+     * positive; it is not the smallest one. It does not consider the alternate evaluation.
+     */
+    virtual void getBounds(GeometryBounds& result) const override;
+
+    /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
+    /// OWN (return): new array; the caller deletes it.
+    virtual double* getMinMax() const override;
+
+    using Geometry::doIntersectionFirstHit;
+    /** There is no intersection of a ray with a NURBS curve yet: always false. */
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual bool doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const override;
 
     /** Compare two Bspline curve on identity; */
     bool isEqual(NurbsCurve* other, const double tolerance) const;

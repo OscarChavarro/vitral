@@ -1,9 +1,8 @@
-import { NoSuchElementException } from "../../../../../../java/util/NoSuchElementException.js";
 import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOrder.js";
 
 /**
- * The abstract class DifferentiableCurve describes the
+ * The interface DifferentiableCurve describes the
  * common behavior of curves in 3D space that can be derived.
  * The main characteristic of these curves is that they
  * are parameterized. The DifferentiableCurve class shows:
@@ -26,7 +25,7 @@ import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOr
  * construction of curves with null length or curves which
  * self-intersect.
  */
-export abstract class DifferentiableCurve {
+export interface DifferentiableCurve {
     /**
      * Changes the direction of parametrization of <me>.
      * The "getFirstParameter" and the "getLastParameter" are not changed
@@ -35,7 +34,7 @@ export abstract class DifferentiableCurve {
      * getEndPoint of the reversed curve and the getEndPoint of the initial
      * curve becomes the StartPoint of the reversed curve.
      */
-    public abstract reverse(): void;
+    reverse(): void;
 
     /**
      * Returns the parameter on the reversed curve for
@@ -47,7 +46,7 @@ export abstract class DifferentiableCurve {
      *
      * me->getValue(U)
      */
-    public abstract getReversedParameter(parameter: number): number;
+    getReversedParameter(parameter: number): number;
 
     /**
      * Returns the value of the first parameter.
@@ -55,7 +54,7 @@ export abstract class DifferentiableCurve {
      * It can be RealFirst
      * if the curve is infinite
      */
-    public abstract getFirstParameter(): number;
+    getFirstParameter(): number;
 
     /**
      * Returns the value of the last parameter.
@@ -63,7 +62,7 @@ export abstract class DifferentiableCurve {
      * It can be RealLast
      * if the curve is infinite
      */
-    public abstract getLastParameter(): number;
+    getLastParameter(): number;
 
     /**
      * Returns true if the curve is closed.
@@ -75,7 +74,7 @@ export abstract class DifferentiableCurve {
      * from the linear algebra package which is a fixed criterion independent of the
      * application.
      */
-    public abstract isClosed(): boolean;
+    isClosed(): boolean;
 
     /**
      * Is the parametrization of the curve periodic ?
@@ -94,19 +93,13 @@ export abstract class DifferentiableCurve {
      * and you have to turn (explicitly) the curve into a periodic
      * curve if you want the curve to be periodic.
      */
-    public abstract isPeriodic(): boolean;
+    isPeriodic(): boolean;
 
     /**
      * Returns the period of this curve.
      * Exceptions NoSuchElementException if this curve is not periodic.
      */
-    public getPeriod(): number {
-        if (!this.isPeriodic()) {
-            throw new NoSuchElementException("DifferentiableCurve.getPeriod");
-        }
-
-        return this.getLastParameter() - this.getFirstParameter();
-    }
+    getPeriod(): number;
 
     /**
      * It is the global continuity of the curve
@@ -118,73 +111,61 @@ export abstract class DifferentiableCurve {
      * G2 : curvature continuity all along the Curve,
      * CN : the order of continuity is infinite.
      */
-    public abstract getContinuity(): ContinuityOrder;
+    getContinuity(): ContinuityOrder;
 
     /**
      * Returns true if the degree of continuity of this curve is at least N.
      * Exceptions - IllegalArgumentException if N is less than 0.
      */
-    public abstract hasContinuityOrder(order: number): boolean;
+    hasContinuityOrder(order: number): boolean;
 
     /**
      * Computes the point of parameter U.
      * Raises an exception on failure (e.g. getOffsetCurve at singular point).
      */
-    public abstract evaluatePoint(parameter: number): Vector3Dd;
+    evaluatePoint(parameter: number): Vector3Dd;
 
     /**
      * Computes the point and first derivative at parameter U.
      * Raises an exception if the curve continuity is not C1.
      */
-    public abstract evaluateUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative;
+    evaluateUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative;
 
     /**
      * Computes the point and first two derivatives at parameter U.
      * Raises an exception if the curve continuity is not C2.
      */
-    public abstract evaluateUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative;
+    evaluateUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative;
 
     /**
      * Computes the point and first three derivatives at parameter U.
      * Raises an exception if the curve continuity is not C3.
      */
-    public abstract evaluateUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative;
+    evaluateUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative;
 
     /**
      * Computes the Nth derivative at parameter U.
      * Raises an exception if the curve continuity is not CN, or N < 1.
      */
-    public abstract evaluateDerivative(parameter: number, derivativeOrder: number): Vector3Dd;
+    evaluateDerivative(parameter: number, derivativeOrder: number): Vector3Dd;
 
     /** Returns in P the point of parameter U. */
-    public computePoint(parameter: number): Vector3Dd {
-        return this.evaluatePoint(parameter);
-    }
+    computePoint(parameter: number): Vector3Dd;
 
     /** Returns the point P of parameter U and the first derivative V1. */
-    public computeUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative {
-        return this.evaluateUpToFirstDerivative(parameter);
-    }
+    computeUpToFirstDerivative(parameter: number): DifferentiableCurve.ValuesUpToFirstDerivative;
 
     /** Returns the point P of parameter U, the first and second derivatives V1 and V2. */
-    public computeUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative {
-        return this.evaluateUpToSecondDerivative(parameter);
-    }
+    computeUpToSecondDerivative(parameter: number): DifferentiableCurve.ValuesUpToSecondDerivative;
 
     /** Returns the point P of parameter U, the first, the second and the third derivative. */
-    public computeUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative {
-        return this.evaluateUpToThirdDerivative(parameter);
-    }
+    computeUpToThirdDerivative(parameter: number): DifferentiableCurve.ValuesUpToThirdDerivative;
 
     /** The returned vector gives the value of the derivative for the order of derivation N. */
-    public computeDerivative(parameter: number, derivativeOrder: number): Vector3Dd {
-        return this.evaluateDerivative(parameter, derivativeOrder);
-    }
+    computeDerivative(parameter: number, derivativeOrder: number): Vector3Dd;
 
     /** Computes the point of parameter U on <me>. */
-    public getValue(parameter: number): Vector3Dd {
-        return this.evaluatePoint(parameter);
-    }
+    getValue(parameter: number): Vector3Dd;
 }
 
 export namespace DifferentiableCurve {
