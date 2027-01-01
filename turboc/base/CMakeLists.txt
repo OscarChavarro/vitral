@@ -144,6 +144,21 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolver.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolver.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/RationalDerivatives.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineBasis.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineBasisRecurrence.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveDeformation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveDegreeElevation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveKnotModification.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveParametricTolerance.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceDeformation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceKnotModification.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceParametricTolerance.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/UnitWeights.cpp
     src/main/jackson/databind/JsonNode.cpp
     src/main/jackson/databind/ObjectMapper.cpp
     src/main/jackson/databind/ObjectWriter.cpp
@@ -324,6 +339,12 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveEvaluation.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveModification.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/HalfSpace.cpp
@@ -340,6 +361,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshGroupVoxelization.cpp
@@ -843,6 +869,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/widget/variable/WidgetStringVariable.cpp
     src/main/vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.cpp
     src/main/vsdk/toolkit/mathCore/numerics/FloatingInterval.cpp
+    src/main/vsdk/toolkit/mathCore/numerics/PeriodicParameter.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossing.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingQuery.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayCrossingSink.cpp

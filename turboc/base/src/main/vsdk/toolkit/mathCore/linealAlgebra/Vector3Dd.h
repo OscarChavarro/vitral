@@ -150,6 +150,19 @@ public:
         return withZ(value);
     }
 
+    /**
+    Angle between both vectors, in radians and in [0, PI]. It comes from the
+    arc cosine near the right angle and from the arc sine elsewhere, because
+    each one loses precision where the other keeps it. NaN when a vector has
+    no length
+    */
+    inline double angle(const Vector3Dd& other) const
+    {
+        const Vector3Dd a = normalizedFast();
+        const Vector3Dd b = other.normalizedFast();
+        return angleOfUnitVectors(a.dotProduct(b), a.crossProduct(b).length());
+    }
+
     /// OWN (return): new array; the caller releases it with `delete[]`.
     float* exportToFloatArrayVector() const;
     double obtainSphericalThetaAngle() const;
@@ -179,6 +192,14 @@ public:
 
 private:
     static inline double absolute(double a) { return a < 0.0 ? -a : a; }
+
+    static inline double angleOfUnitVectors(double cosine, double sine)
+    {
+        if ( cosine > -0.70710678118655 && cosine < 0.70710678118655 ) {
+            return acos(cosine);
+        }
+        return cosine < 0.0 ? M_PI - asin(sine) : asin(sine);
+    }
 };
 
 /** Equality of the elements of ArrayList (see vsdkEquals in Objects.h) */
