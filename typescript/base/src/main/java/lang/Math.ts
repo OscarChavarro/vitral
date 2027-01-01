@@ -517,6 +517,16 @@ export class Math {
             // The exact product of finite factors is finite.
             return c;
         }
+        if (a === 0 || b === 0) {
+            return a * b + c;
+        }
+        if (
+            Math.isInsideOfFastFmaRange(a, 2 ** -400, 2 ** 400) &&
+            Math.isInsideOfFastFmaRange(b, 2 ** -400, 2 ** 400) &&
+            (c === 0 || Math.isInsideOfFastFmaRange(c, 2 ** -800, 2 ** 1000))
+        ) {
+            return Math.fmaWithoutUnderflow(a, b, c);
+        }
         const x = Math.decompose(a);
         const y = Math.decompose(b);
         const z = Math.decompose(c);
@@ -540,6 +550,59 @@ export class Math {
             return productIsNegativeZero && z.negative ? -0 : 0;
         }
         return sum < 0n ? Math.roundToDouble(true, -sum, exponent) : Math.roundToDouble(false, sum, exponent);
+    }
+
+    private static isInsideOfFastFmaRange(value: number, minimum: number, maximum: number): boolean {
+        const magnitude = value < 0 ? -value : value;
+        return magnitude >= minimum && magnitude <= maximum;
+    }
+
+    /**
+    `fma` of values whose product, sum and rounding errors neither overflow nor
+    underflow. The product and the sums are exact pairs of doubles; the two low
+    parts are added with a rounding to odd, that makes the last sum round as the
+    exact value does (S. Boldo and G. Melquiond, "Emulation of FMA and
+    correctly rounded sums: proved algorithms using rounding to odd", 2008).
+    */
+    private static fmaWithoutUnderflow(a: number, b: number, c: number): number {
+        // Product as productHigh + productLow (Dekker), with the factors split in halves of 26 bits
+        const aScaled = 134217729 * a;
+        const aHigh = aScaled - (aScaled - a);
+        const aLow = a - aHigh;
+        const bScaled = 134217729 * b;
+        const bHigh = bScaled - (bScaled - b);
+        const bLow = b - bHigh;
+        const productHigh = a * b;
+        const productLow = aLow * bLow - (productHigh - aHigh * bHigh - aLow * bHigh - aHigh * bLow);
+
+        // c + productLow as innerHigh + innerLow, and productHigh + innerHigh as sumHigh + sumLow (Knuth)
+        const innerHigh = c + productLow;
+        const innerPart = innerHigh - c;
+        const innerLow = c - (innerHigh - innerPart) + (productLow - innerPart);
+        const sumHigh = productHigh + innerHigh;
+        const sumPart = sumHigh - productHigh;
+        const sumLow = productHigh - (sumHigh - sumPart) + (innerHigh - sumPart);
+
+        const low = innerLow + sumLow;
+        const lowPart = low - innerLow;
+        const lowError = innerLow - (low - lowPart) + (sumLow - lowPart);
+        if (lowError === 0) {
+            return sumHigh + low;
+        }
+        conversionFloat[0] = low;
+        const lowBits = conversionWords[lowWord]!;
+        if ((lowBits & 1) === 0) {
+            // The neighbour of an even value at the side of the error is odd
+            if (lowError > 0 === low > 0) {
+                conversionWords[lowWord] = lowBits + 1;
+            } else {
+                conversionWords[lowWord] = lowBits - 1;
+                if (lowBits === 0) {
+                    conversionWords[highWord] = conversionWords[highWord]! - 1;
+                }
+            }
+        }
+        return sumHigh + conversionFloat[0]!;
     }
 
     /** Exact `value = (-1)^negative * significand * 2^exponent` of a finite double. */

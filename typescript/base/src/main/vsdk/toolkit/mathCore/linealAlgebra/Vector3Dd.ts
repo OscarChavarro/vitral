@@ -65,6 +65,28 @@ export class Vector3Dd extends FundamentalEntity {
         const vTemp = Math.sqrt(this.xv * this.xv + this.yv * this.yv + this.zv * this.zv);
         return new Vector3Dd(this.xv / vTemp, this.yv / vTemp, this.zv / vTemp);
     }
+
+    /**
+    Angle between both vectors, in radians and in [0, PI]. It comes from the
+    arc cosine near the right angle and from the arc sine elsewhere, because
+    each one loses precision where the other keeps it. NaN when a vector has
+    no length
+    @param other - the other vector
+    @returns the angle
+    */
+    public angle(other: Vector3Dd): number {
+        const a = this.normalizedFast();
+        const b = other.normalizedFast();
+        return Vector3Dd.angleOfUnitVectors(a.dotProduct(b), a.crossProduct(b).length());
+    }
+
+    private static angleOfUnitVectors(cosine: number, sine: number): number {
+        if (cosine > -0.70710678118655 && cosine < 0.70710678118655) {
+            return Math.acos(cosine);
+        }
+        return cosine < 0.0 ? Math.PI - Math.asin(sine) : Math.asin(sine);
+    }
+
     public length(): number {
         return Math.sqrt(this.dotProduct(this));
     }

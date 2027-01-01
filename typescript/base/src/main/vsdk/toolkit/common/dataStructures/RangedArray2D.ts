@@ -1,0 +1,564 @@
+import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
+import { IndexOutOfBoundsException } from "../../../../java/lang/IndexOutOfBoundsException.js";
+import { RangedArray } from "./RangedArray.js";
+
+/**
+ * The class RangedArray2D represents bi-dimensional arrays of objects
+ * of fixed size known at run time.
+ * The ranges of indices are user defined.
+ *
+ * The elements are in one array, row by row, which is the one of the superclass.
+ *
+ * Warning: Programs clients of such class must be independent
+ * of the range of the first element. Then, a for
+ * loop must be written like this
+ * ```
+ * for (let i = a.getLowerRow(); i <= a.getUpperRow(); i++)
+ *     for (let j = a.getLowerCol(); j <= a.getUpperCol(); j++)
+ * ```
+ *
+ * Zero-based construction mode:
+ * `new RangedArray2D(nbRows, nbCols)` creates a zero-based array
+ * (getLowerRow() and getLowerCol() are 0). In this mode at()/setAt() are
+ * the preferred access path -- they address elements directly without any offset subtraction.
+ * `new RangedArray2D(data, nbRows, nbCols)` is a view of existing
+ * row-major storage and does NOT own the memory.
+ */
+export class RangedArray2D<T> extends RangedArray<T> {
+    private lowerRow = 1;
+    private numberOfRows = 0;
+    private lowerCol = 1;
+    private numberOfColumns = 0;
+
+    /**
+     * Empty constructor; should be used with caution.
+     * @see resize
+     * @see move
+     */
+    public constructor();
+    /** Construct with bounds. */
+    public constructor(rowLower: number, rowUpper: number, colLower: number, colUpper: number);
+    /** Copy constructor: the new array has its own storage, also if the other one is a view. */
+    public constructor(other: RangedArray2D<T>);
+    /**
+     * Takes the storage of a one-dimensional array, which becomes empty, as the one of a two-dimensional array.
+     * @param other source array; its size must match the requested dimensions
+     * @param rowLower lower row bound
+     * @param rowUpper upper row bound
+     * @param colLower lower column bound
+     * @param colUpper upper column bound
+     */
+    public constructor(other: RangedArray<T>, rowLower: number, rowUpper: number, colLower: number, colUpper: number);
+    /**
+     * Takes the storage of a one-dimensional array, which becomes empty, as the one of a zero-based two-dimensional
+     * array.
+     * @param other source array; its size must equal nbRows * nbCols
+     * @param nbRows number of rows
+     * @param nbCols number of columns
+     */
+    public constructor(other: RangedArray<T>, nbRows: number, nbCols: number);
+    /** View of the row-major storage of the caller, which starts at the element `dataOffset`. */
+    /// BORROW: `dataRef`: shared with the caller while this array uses it.
+    public constructor(
+        dataRef: T[],
+        dataOffset: number,
+        rowLower: number,
+        rowUpper: number,
+        colLower: number,
+        colUpper: number,
+    );
+    /**
+     * Zero-based constructor: creates nbRows x nbCols elements with lower bounds 0.
+     * Use at()/setAt() for optimal access (no offset subtraction).
+     */
+    public constructor(nbRows: number, nbCols: number);
+    /**
+     * Zero-based view of existing row-major storage.
+     * Use at()/setAt() for optimal access (no offset subtraction).
+     */
+    /// BORROW: `dataRef`: shared with the caller while this array uses it.
+    public constructor(dataRef: T[], nbRows: number, nbCols: number);
+    public constructor(
+        first?: number | T[] | RangedArray<T>,
+        second?: number,
+        third?: number,
+        fourth?: number,
+        fifth?: number,
+        sixth?: number,
+    ) {
+        super();
+        if (first === undefined) {
+            return;
+        }
+        if (typeof first === "number") {
+            if (third === undefined || fourth === undefined) {
+                super.move(new RangedArray<T>(first * second!));
+                this.setDimensions(0, first, 0, second!);
+                return;
+            }
+            super.move(
+                new RangedArray<T>(
+                    RangedArray2D.getBeginPosition(first, second!, third, fourth),
+                    RangedArray2D.getLastPosition(first, second!, third, fourth),
+                ),
+            );
+            this.setBounds(first, second!, third, fourth);
+        } else if (!(first instanceof RangedArray)) {
+            if (fourth === undefined || fifth === undefined || sixth === undefined) {
+                super.move(new RangedArray<T>(first, second! * third!));
+                this.setDimensions(0, second!, 0, third!);
+                return;
+            }
+            super.move(
+                new RangedArray<T>(
+                    first,
+                    second!,
+                    RangedArray2D.getBeginPosition(third!, fourth, fifth, sixth),
+                    RangedArray2D.getLastPosition(third!, fourth, fifth, sixth),
+                ),
+            );
+            this.setBounds(third!, fourth, fifth, sixth);
+        } else if (second === undefined || third === undefined) {
+            this.assign(first as RangedArray2D<T>);
+        } else if (fourth === undefined || fifth === undefined) {
+            this.moveArray(first, second * third);
+            this.setDimensions(0, second, 0, third);
+            this.updateLowerBound(0);
+        } else {
+            this.moveArray(
+                first,
+                RangedArray2D.getRangeSize(second, third) * RangedArray2D.getRangeSize(fourth, fifth),
+            );
+            this.setBounds(second, third, fourth, fifth);
+            this.updateLowerBound(RangedArray2D.getBeginPosition(second, third, fourth, fifth));
+        }
+    }
+
+    /** @return an array whose elements are equal to the value */
+    public static override filled<T>(lower: number, upper: number, value: T): RangedArray<T>;
+    public static override filled<T>(
+        rowLower: number,
+        rowUpper: number,
+        colLower: number,
+        colUpper: number,
+        value: T,
+    ): RangedArray2D<T>;
+    public static override filled<T>(
+        rowLower: number,
+        rowUpper: number,
+        third: number | T,
+        colUpper?: number,
+        value?: T,
+    ): RangedArray<T> {
+        if (colUpper === undefined) {
+            return RangedArray.filled<T>(rowLower, rowUpper, third as T);
+        }
+        const array = new RangedArray2D<T>(rowLower, rowUpper, third as number, colUpper);
+        array.init(value as T);
+        return array;
+    }
+
+    private moveArray(other: RangedArray<T>, expectedSize: number): void {
+        if (RangedArray.CHECKED && other.size() !== expectedSize) {
+            throw new IllegalArgumentException("RangedArray2D: array size does not match dimensions");
+        }
+        super.move(other);
+    }
+
+    private setDimensions(newLowerRow: number, newSizeRow: number, newLowerCol: number, newSizeCol: number): void {
+        this.lowerRow = newLowerRow;
+        this.numberOfRows = newSizeRow;
+        this.lowerCol = newLowerCol;
+        this.numberOfColumns = newSizeCol;
+    }
+
+    private setBounds(rowLower: number, rowUpper: number, colLower: number, colUpper: number): void {
+        this.setDimensions(
+            rowLower,
+            RangedArray2D.getRangeSize(rowLower, rowUpper),
+            colLower,
+            RangedArray2D.getRangeSize(colLower, colUpper),
+        );
+    }
+
+    private offsetOfCell(row: number, col: number, message: string): number {
+        const rowOffset = row - this.lowerRow;
+        const colOffset = col - this.lowerCol;
+        if (
+            RangedArray.CHECKED &&
+            (rowOffset < 0 || colOffset < 0 || rowOffset >= this.numberOfRows || colOffset >= this.numberOfColumns)
+        ) {
+            throw new IndexOutOfBoundsException(message);
+        }
+        return rowOffset * this.numberOfColumns + colOffset;
+    }
+
+    private static getUpperForSize(lower: number, size: number): number {
+        return lower + size - 1;
+    }
+
+    public static getBeginPosition(rowLower: number, _rowUpper: number, colLower: number, colUpper: number): number {
+        return rowLower * RangedArray2D.getRangeSize(colLower, colUpper) + colLower;
+    }
+
+    public static getLastPosition(rowLower: number, rowUpper: number, colLower: number, colUpper: number): number {
+        return RangedArray2D.getUpperForSize(
+            RangedArray2D.getBeginPosition(rowLower, rowUpper, colLower, colUpper),
+            RangedArray2D.getRangeSize(rowLower, rowUpper) * RangedArray2D.getRangeSize(colLower, colUpper),
+        );
+    }
+
+    /** Position in getData() of the element of an index, or of a row and a column. */
+    public override getPosition(index: number): number;
+    public override getPosition(row: number, col: number): number;
+    public override getPosition(row: number, col?: number): number {
+        if (col === undefined) {
+            return super.getPosition(row);
+        }
+        return super.getPosition(this.getLower()) + this.offsetOfCell(row, col, "RangedArray2D.getPosition");
+    }
+
+    /** Returns number of rows */
+    public getNumberOfRows(): number {
+        return this.numberOfRows;
+    }
+
+    /** Returns number of rows */
+    public getRowSize(): number {
+        return this.getNumberOfRows();
+    }
+
+    /** Returns number of columns */
+    public getNumberOfColumns(): number {
+        return this.numberOfColumns;
+    }
+
+    /** Returns number of columns */
+    public getColSize(): number {
+        return this.getNumberOfColumns();
+    }
+
+    /** Returns length of the row, i.e. number of columns */
+    public getRowLength(): number {
+        return this.getNumberOfColumns();
+    }
+
+    /** Returns length of the column, i.e. number of rows */
+    public getColLength(): number {
+        return this.getNumberOfRows();
+    }
+
+    /** Return this array as the one-dimensional array of its row-major storage. */
+    public getArray1(): RangedArray<T> {
+        return this;
+    }
+
+    public getLowerRow(): number {
+        return this.lowerRow;
+    }
+
+    public getUpperRow(): number {
+        return RangedArray2D.getUpperForSize(this.lowerRow, this.numberOfRows);
+    }
+
+    public getLowerCol(): number {
+        return this.lowerCol;
+    }
+
+    public getUpperCol(): number {
+        return RangedArray2D.getUpperForSize(this.lowerCol, this.numberOfColumns);
+    }
+
+    /** Updates lower row */
+    public updateLowerRow(value: number): void {
+        this.lowerRow = value;
+    }
+
+    /** Updates lower column */
+    public updateLowerCol(value: number): void {
+        this.lowerCol = value;
+    }
+
+    /** Updates upper row */
+    public updateUpperRow(value: number): void {
+        this.lowerRow = value - this.numberOfRows + 1;
+    }
+
+    /** Updates upper column */
+    public updateUpperCol(value: number): void {
+        this.lowerCol = value - this.numberOfColumns + 1;
+    }
+
+    /**
+     * Replaces this array by a copy of other array.
+     * Row and column bounds are copied from other.
+     */
+    public override assign(other: RangedArray2D<T>): this {
+        if (other === this) {
+            return this;
+        }
+        super.assign(other);
+        this.setDimensions(other.lowerRow, other.numberOfRows, other.lowerCol, other.numberOfColumns);
+        return this;
+    }
+
+    /**
+     * Copies values from other array without changing this array bounds.
+     * This array should be pre-allocated and have the same dimensions as other;
+     * otherwise, when `CHECKED`, IllegalArgumentException is thrown.
+     */
+    public override copyValues(other: RangedArray2D<T>): this {
+        if (other === this) {
+            return this;
+        }
+        if (
+            RangedArray.CHECKED &&
+            (this.numberOfRows !== other.numberOfRows || this.numberOfColumns !== other.numberOfColumns)
+        ) {
+            throw new IllegalArgumentException("RangedArray2D.copyValues");
+        }
+        super.copyValues(other);
+        return this;
+    }
+
+    /**
+     * Takes the storage and the bounds of other array, which becomes empty.
+     */
+    public override move(other: RangedArray2D<T>): this {
+        if (other === this) {
+            return this;
+        }
+        super.move(other);
+        this.setDimensions(other.lowerRow, other.numberOfRows, other.lowerCol, other.numberOfColumns);
+        other.setDimensions(1, 0, 1, 0);
+        return this;
+    }
+
+    public override getValue(index: number): T;
+    public override getValue(row: number, col: number): T;
+    public override getValue(row: number, col?: number): T {
+        if (col === undefined) {
+            return super.getValue(row);
+        }
+        return super.at(this.offsetOfCell(row, col, "RangedArray2D.getValue"));
+    }
+
+    public override setValue(index: number, value: T): void;
+    public override setValue(row: number, col: number, value: T): void;
+    public override setValue(row: number, second: number | T, value?: T): void {
+        if (value === undefined) {
+            super.setValue(row, second as T);
+            return;
+        }
+        super.setAt(this.offsetOfCell(row, second as number, "RangedArray2D.setValue"), value);
+    }
+
+    /** 0-based access to the row-major storage. */
+    public override at(index: number): T;
+    /**
+     * 0-based access independent of getLowerRow()/getLowerCol().
+     * @param row 0-based row index in [0, getNumberOfRows()-1]
+     * @param col 0-based column index in [0, getNumberOfColumns()-1]
+     */
+    public override at(row: number, col: number): T;
+    public override at(row: number, col?: number): T {
+        if (col === undefined) {
+            return super.at(row);
+        }
+        this.checkCell(row, col, "RangedArray2D.at");
+        return super.at(row * this.numberOfColumns + col);
+    }
+
+    /** 0-based change of the row-major storage. */
+    public override setAt(index: number, value: T): void;
+    /**
+     * 0-based change independent of getLowerRow()/getLowerCol().
+     * @param row 0-based row index in [0, getNumberOfRows()-1]
+     * @param col 0-based column index in [0, getNumberOfColumns()-1]
+     */
+    public override setAt(row: number, col: number, value: T): void;
+    public override setAt(row: number, second: number | T, value?: T): void {
+        if (value === undefined) {
+            super.setAt(row, second as T);
+            return;
+        }
+        this.checkCell(row, second as number, "RangedArray2D.setAt");
+        super.setAt(row * this.numberOfColumns + (second as number), value);
+    }
+
+    private checkCell(row: number, col: number, message: string): void {
+        if (RangedArray.CHECKED && (row < 0 || col < 0 || row >= this.numberOfRows || col >= this.numberOfColumns)) {
+            throw new IndexOutOfBoundsException(message);
+        }
+    }
+
+    /** Resizes the row-major storage. */
+    public override resize(size: number, toCopyData: boolean): void;
+    /**
+     * Resizes to nbRows x nbCols, keeping lower bounds unchanged.
+     * No re-allocation is done if dimensions are unchanged.
+     * @param nbRows new number of rows
+     * @param nbCols new number of columns
+     * @param toCopyData flag to copy existing data into new array
+     */
+    public override resize(nbRows: number, nbCols: number, toCopyData: boolean): void;
+    /**
+     * Resizes the array to specified bounds.
+     * When toCopyData is false, the array is re-allocated without preserving data.
+     * When toCopyData is true, copies elements in linear (row-major) order.
+     * No re-allocation is done if dimensions are unchanged.
+     * @param rowLower new lower Row of array
+     * @param rowUpper new upper Row of array
+     * @param colLower new lower Column of array
+     * @param colUpper new upper Column of array
+     * @param toCopyData flag to copy existing data into new array
+     */
+    public override resize(
+        rowLower: number,
+        rowUpper: number,
+        colLower: number,
+        colUpper: number,
+        toCopyData: boolean,
+    ): void;
+    public override resize(
+        first: number,
+        second: number | boolean,
+        third?: number | boolean,
+        colUpper?: number,
+        toCopyData?: boolean,
+    ): void {
+        if (typeof second === "boolean") {
+            super.resize(first, second);
+        } else if (typeof third === "boolean") {
+            if (this.resizeToEmpty(first, second)) {
+                return;
+            }
+            this.resize(
+                this.lowerRow,
+                RangedArray2D.getUpperForSize(this.lowerRow, first),
+                this.lowerCol,
+                RangedArray2D.getUpperForSize(this.lowerCol, second),
+                third,
+            );
+        } else if (!toCopyData) {
+            this.resizeNoData(first, second, third!, colUpper!);
+        } else {
+            this.resizeWithData(false, first, second, third!, colUpper!);
+        }
+    }
+
+    /**
+     * Resizes preserving 2D layout, keeping lower bounds unchanged.
+     * No re-allocation is done if dimensions are unchanged.
+     * @param nbRows new number of rows
+     * @param nbCols new number of columns
+     * @param toCopyData flag to copy existing data into new array
+     */
+    public resizeWithTrim(nbRows: number, nbCols: number, toCopyData: boolean): void;
+    /**
+     * Resizes the array preserving 2D element layout.
+     * When toCopyData is false, the array is re-allocated without preserving data.
+     * When toCopyData is true, copies min(oldNbRows,newNbRows) x min(oldNbCols,newNbCols)
+     * elements from the top-left corner of the old array to the top-left corner of the new,
+     * preserving relative (row, col) offsets from lower bounds. Trimming or growing as needed.
+     * No re-allocation is done if dimensions are unchanged.
+     * @param rowLower new lower Row of array
+     * @param rowUpper new upper Row of array
+     * @param colLower new lower Column of array
+     * @param colUpper new upper Column of array
+     * @param toCopyData flag to copy existing data into new array
+     */
+    public resizeWithTrim(
+        rowLower: number,
+        rowUpper: number,
+        colLower: number,
+        colUpper: number,
+        toCopyData: boolean,
+    ): void;
+    public resizeWithTrim(
+        first: number,
+        second: number,
+        third: number | boolean,
+        colUpper?: number,
+        toCopyData?: boolean,
+    ): void {
+        if (typeof third === "boolean") {
+            if (this.resizeToEmpty(first, second)) {
+                return;
+            }
+            this.resizeWithTrim(
+                this.lowerRow,
+                RangedArray2D.getUpperForSize(this.lowerRow, first),
+                this.lowerCol,
+                RangedArray2D.getUpperForSize(this.lowerCol, second),
+                third,
+            );
+        } else if (!toCopyData) {
+            this.resizeNoData(first, second, third, colUpper!);
+        } else {
+            this.resizeWithData(true, first, second, third, colUpper!);
+        }
+    }
+
+    /** Removes the elements if one of the dimensions is 0; otherwise it does nothing and returns false. */
+    private resizeToEmpty(nbRows: number, nbCols: number): boolean {
+        if (nbRows !== 0 && nbCols !== 0) {
+            return false;
+        }
+        super.resize(0, false);
+        this.numberOfRows = nbRows;
+        this.numberOfColumns = nbCols;
+        return true;
+    }
+
+    private resizeNoData(rowLower: number, rowUpper: number, colLower: number, colUpper: number): void {
+        if (RangedArray.CHECKED && (rowUpper < rowLower || colUpper < colLower)) {
+            throw new IllegalArgumentException("RangedArray2D.resize");
+        }
+        super.resize(
+            RangedArray2D.getBeginPosition(rowLower, rowUpper, colLower, colUpper),
+            RangedArray2D.getLastPosition(rowLower, rowUpper, colLower, colUpper),
+            false,
+        );
+        this.setBounds(rowLower, rowUpper, colLower, colUpper);
+    }
+
+    /**
+     * @param preserve2D if true, copies the common sub-matrix preserving
+     *   2D element positions (row, col); if false, copies elements in linear order.
+     */
+    private resizeWithData(
+        preserve2D: boolean,
+        rowLower: number,
+        rowUpper: number,
+        colLower: number,
+        colUpper: number,
+    ): void {
+        if (RangedArray.CHECKED && (rowUpper < rowLower || colUpper < colLower)) {
+            throw new IllegalArgumentException("RangedArray2D.resize");
+        }
+        const newNbRows = RangedArray2D.getRangeSize(rowLower, rowUpper);
+        const newNbCols = RangedArray2D.getRangeSize(colLower, colUpper);
+        if (this.numberOfRows === newNbRows && this.numberOfColumns === newNbCols) {
+            this.updateLowerBound(RangedArray2D.getBeginPosition(rowLower, rowUpper, colLower, colUpper));
+            this.lowerRow = rowLower;
+            this.lowerCol = colLower;
+            return;
+        }
+        if (this.numberOfRows === 0 || this.numberOfColumns === 0) {
+            this.resizeNoData(rowLower, rowUpper, colLower, colUpper);
+            return;
+        }
+        const nbRowsToCopy = Math.min(this.numberOfRows, newNbRows);
+        const nbColsToCopy = Math.min(this.numberOfColumns, newNbCols);
+        const oldStride = preserve2D ? this.numberOfColumns : nbColsToCopy;
+
+        const replacement = new RangedArray2D<T>(rowLower, rowUpper, colLower, colUpper);
+        for (let row = 0; row < nbRowsToCopy; ++row) {
+            for (let col = 0; col < nbColsToCopy; ++col) {
+                replacement.setAt(row, col, this.at(row * oldStride + col));
+            }
+        }
+        this.move(replacement);
+    }
+}
