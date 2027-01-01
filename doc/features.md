@@ -14,6 +14,7 @@ layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
 | Scenes, cameras, lights, materials, solid textures | ✅ | ✅ | ✅ | ✅ |
 | Boundary representation solids: Euler operators, booleans, slicing | ✅ | ✅ | ✅ | ✅ |
 | Constructive solids, quadrics, polynomials, blobs, height fields, voxels | ✅ | ✅ | ✅ | ✅ |
+| NURBS curves and surfaces: evaluation with derivatives, knots, degree, segments | ✅ | ✅ | ✅ | ✅ |
 | Polygon triangulation and clipping | ✅ | ✅ | ✅ | ✅ |
 | Bounding volume hierarchies (binned SAH) | ✅ | ✅ | ✅ | ✅ |
 | Binary space partitions of convex cells (`spatialIndex/bsp`) | ✅ | ✅ | ✅ | ✅ |

@@ -260,6 +260,21 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/CubicSolver.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolver.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolver.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/RationalDerivatives.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineBasis.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveDeformation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveDegreeElevation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveKnotModification.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveParametricTolerance.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceAlgorithms.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceDeformation.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceKnotModification.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineSurfaceParametricTolerance.cpp
+    src/main/vsdk/toolkit/mathCore/numericalAnalysis/bspline/UnitWeights.cpp
+    src/main/vsdk/toolkit/mathCore/numerics/PeriodicParameter.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRule.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRule.cpp
     src/main/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRule.cpp
@@ -460,6 +475,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/curve/Curve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveEvaluation.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveModification.cpp
     src/main/vsdk/toolkit/environment/geometry/point/PointCloud.cpp
     src/main/vsdk/toolkit/environment/geometry/Geometry.cpp
     src/main/vsdk/toolkit/environment/geometry/RayQueryWorkspace.cpp
@@ -480,6 +500,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/ExtrusionSurface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/Voxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshGroupVoxelization.cpp
@@ -1537,6 +1562,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/PolylineSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveDataTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveEvaluationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveModificationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/point/PointCloudTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/PolygonTopologicalMergerTest.cpp
@@ -1652,6 +1680,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshSurfaceDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleStripMeshTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceChangeTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceDataTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceEvaluationTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceModificationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2DTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/PolygonMeshTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/QuadMeshTest.cpp
@@ -1922,6 +1954,11 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialSolverTest.cpp
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuadraticSolverTest.cpp
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/QuarticSolverTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/polynomial/PolynomialEvaluationTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineBasisTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveEvaluationTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveInsertKnotsTest.cpp
+    src/test/vsdk/toolkit/mathCore/numericalAnalysis/bspline/UnitWeightsTest.cpp
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/BoxCubatureRuleTest.cpp
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/CubatureRuleTest.cpp
     src/test/vsdk/toolkit/mathCore/numericalAnalysis/cubatureRules/QuadrilateralCubatureRuleTest.cpp

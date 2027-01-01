@@ -70,7 +70,21 @@ public:
     resulting w unless w is within VSDK::EPSILON of zero
     */
     Vector3Df multiply(const Vector3Df& e) const;
-    Vector4Df multiply(const Vector4Df& e) const;
+
+    /// Defined here so that loops over many vertices can have it inlined
+    inline Vector4Df multiply(const Vector4Df& e) const {
+        const float ex = e.x();
+        const float ey = e.y();
+        const float ez = e.z();
+        const float ew = e.w();
+        return Vector4Df(
+            m_[0][0] * ex + m_[0][1] * ey + m_[0][2] * ez + m_[0][3] * ew,
+            m_[1][0] * ex + m_[1][1] * ey + m_[1][2] * ez + m_[1][3] * ew,
+            m_[2][0] * ex + m_[2][1] * ey + m_[2][2] * ez + m_[2][3] * ew,
+            m_[3][0] * ex + m_[3][1] * ey + m_[3][2] * ez + m_[3][3] * ew
+        );
+    }
+
     Matrix4x4f multiply(const Matrix4x4f& second) const;
     float determinant() const;
     /// OWN (return): new object; the caller deletes it.
