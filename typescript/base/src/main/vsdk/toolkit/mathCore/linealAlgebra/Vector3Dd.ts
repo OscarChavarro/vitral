@@ -33,6 +33,10 @@ export class Vector3Dd extends FundamentalEntity {
         if (a instanceof Vector3Dd) return new Vector3Dd(this.xv * a.xv, this.yv * a.yv, this.zv * a.zv);
         return new Vector3Dd(a * this.xv, a * this.yv, a * this.zv);
     }
+    /** As cpp `Vector3Dd::divide`. */
+    public divide(a: number): Vector3Dd {
+        return new Vector3Dd(this.xv / a, this.yv / a, this.zv / a);
+    }
     /** As cpp `Vector3Dd::midpoint`. */
     public midpoint(o: Vector3Dd): Vector3Dd {
         return new Vector3Dd(0.5 * (this.xv + o.xv), 0.5 * (this.yv + o.yv), 0.5 * (this.zv + o.zv));

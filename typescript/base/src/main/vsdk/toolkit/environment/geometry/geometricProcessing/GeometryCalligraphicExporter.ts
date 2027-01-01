@@ -10,6 +10,8 @@ import { SubdividedBezierPatch } from "../surface/SubdividedBezierPatch.js";
 import { TriangleMesh } from "../surface/TriangleMesh.js";
 import type { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { TriangleStripMesh } from "../surface/TriangleStripMesh.js";
+import { NurbsSurface } from "../surface/nurbs/NurbsSurface.js";
+import { NurbsSurfaceGrid } from "../surface/nurbs/NurbsSurfaceGrid.js";
 import { Calligraphic3DBuffer } from "../../../media/calligraphic/Calligraphic3DBuffer.js";
 import { BezierPatchTessellator } from "../../../processing/BezierPatchTessellator.js";
 import { GeometryTriangulator } from "./GeometryTriangulator.js";
@@ -24,7 +26,8 @@ Curves give their own line approximation. Surfaces are first exported to a
 mesh, and the lines are the edges of the mesh, each one once (an edge shared
 by two faces is not repeated). Surfaces sampled on a grid of their
 parameters are exported to meshes of quadrilaterals, so their lines are the
-lines of the grid, without the diagonals of a triangulation.
+lines of the grid, without the diagonals of a triangulation. The ones of a
+NURBS surface are also the lines of its grid (see `NurbsSurfaceGrid`).
 
 An infinite plane has no finite mesh: a finite square of it is exported as a
 hint of its position (see `exportToCalligraphic3DBuffer(InfinitePlane,
@@ -114,6 +117,9 @@ export class GeometryCalligraphicExporter {
             );
             return mesh !== null ? GeometryCalligraphicExporter.exportEdges(mesh) : null;
         }
+        if (geometryRef instanceof NurbsSurface) {
+            return GeometryCalligraphicExporter.exportGridLines(new NurbsSurfaceGrid(geometryRef));
+        }
         if (geometryRef instanceof InfinitePlane) {
             return GeometryCalligraphicExporter.exportToCalligraphic3DBuffer(geometryRef, new Vector3Dd(0, 0, 0));
         }
@@ -143,6 +149,24 @@ export class GeometryCalligraphicExporter {
                 meshRef.getNumTriangles(),
                 3,
             );
+        }
+        return lines;
+    }
+
+    /// OWN (return): new buffer; the caller owns it
+    private static exportGridLines(grid: NurbsSurfaceGrid): Calligraphic3DBuffer {
+        /// OWN: returned to the caller
+        const lines = new Calligraphic3DBuffer();
+
+        for (let i = 0; i < grid.getUCount(); i++) {
+            for (let j = 0; j < grid.getVCount(); j++) {
+                if (i + 1 < grid.getUCount()) {
+                    lines.add3DLine(grid.getPoint(i, j), grid.getPoint(i + 1, j));
+                }
+                if (j + 1 < grid.getVCount()) {
+                    lines.add3DLine(grid.getPoint(i, j), grid.getPoint(i, j + 1));
+                }
+            }
         }
         return lines;
     }

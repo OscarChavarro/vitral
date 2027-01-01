@@ -35,6 +35,11 @@ import {
     encodeSimpleSceneSnapshot,
 } from "vsdk/toolkit/render/raytracing/SimpleSceneSnapshotTransfer.js";
 import type { EntityEvent } from "vsdk/toolkit/common/EntityEvent.js";
+import { NurbsCurve } from "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.js";
+import { NurbsSurface } from "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.js";
+import { NurbsRevolutionSamples } from "../../environment/geometry/NurbsRevolutionSamples.js";
+import { NurbsTestDirection } from "../../environment/geometry/NurbsTestDirection.js";
+import { SampleNurbsCurve } from "../../environment/geometry/SampleNurbsCurve.js";
 
 function body(geometry: Geometry, position: Vector3Dd): SimpleBody {
     const b: SimpleBody = new SimpleBody();
@@ -200,5 +205,33 @@ describe("SimpleSceneSnapshotTransferTest", () => {
         // Action / Assert
         // Notifying the rebuilt body reaches nobody
         expect(() => rebuilt.getSimpleBodies().get(0).update()).not.toThrow();
+    });
+
+    it("given NURBS when carried then they evaluate to the same points", () => {
+        // 1. Arrange
+        const scene: SimpleScene = createEditorScene("simple");
+        const first: number = scene.getSimpleBodies().size();
+        const curve: NurbsCurve = new NurbsCurve(
+            new SampleNurbsCurve(new NurbsTestDirection(2, [0, 1, 3], [3, 1, 3], false), true),
+        );
+        const surfaces: NurbsSurface[] = [NurbsRevolutionSamples.createSphere(1), NurbsRevolutionSamples.createWaves()];
+        for (const geometry of [curve, ...surfaces]) {
+            scene.addBody(body(geometry, new Vector3Dd(0, 0, 0)));
+        }
+
+        // Action
+        const bodies = decodeSimpleSceneSnapshot(
+            structuredClone(encodeSimpleSceneSnapshot(scene.exportToSimpleSceneSnapshot(8, 8))),
+        ).getSimpleBodies();
+
+        // Assert
+        const carriedCurve = bodies.get(first).getGeometry() as NurbsCurve;
+        expect(carriedCurve).toBeInstanceOf(NurbsCurve);
+        expect(carriedCurve.evaluatePoint(0.7).distance(curve.evaluatePoint(0.7))).toBe(0);
+        surfaces.forEach((surface: NurbsSurface, index: number) => {
+            const carried = bodies.get(first + 1 + index).getGeometry() as NurbsSurface;
+            expect(carried).toBeInstanceOf(NurbsSurface);
+            expect(carried.evaluatePoint(0.7, 0.4).distance(surface.evaluatePoint(0.7, 0.4))).toBe(0);
+        });
     });
 });

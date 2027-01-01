@@ -13,14 +13,17 @@ import type { BSplineBasis } from "../../../../mathCore/numericalAnalysis/bsplin
 import { BSplineCurveAlgorithms } from "../../../../mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.js";
 import type { BSplineKnotDistribution } from "../../../../mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.js";
 import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOrder.js";
-import { Geometry, type GeometryRay, type GeometryRayHit } from "../../Geometry.js";
+import type { Geometry, GeometryRay, GeometryRayHit } from "../../Geometry.js";
 import type { GeometryBounds } from "../../element/GeometryBounds.js";
 import { InvalidNurbsSegmentException } from "../../curve/nurbs/InvalidNurbsSegmentException.js";
 import { NurbsCurve } from "../../curve/nurbs/NurbsCurve.js";
 import { NurbsTolerances } from "../../curve/nurbs/NurbsTolerances.js";
+import type { PolyhedralBoundedSolid } from "../../volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+import { Surface } from "../Surface.js";
 import type { AlternateSurfaceEvaluation } from "./AlternateSurfaceEvaluation.js";
 import type { BoundedSurface } from "./BoundedSurface.js";
 import { DifferentiableSurface } from "./DifferentiableSurface.js";
+import { NurbsSurfaceGrid } from "./NurbsSurfaceGrid.js";
 import { _NurbsSurfaceData } from "./_NurbsSurfaceData.js";
 import { _NurbsSurfaceEvaluation } from "./_NurbsSurfaceEvaluation.js";
 import { _NurbsSurfaceModification } from "./_NurbsSurfaceModification.js";
@@ -138,7 +141,7 @@ import { _NurbsSurfaceModification } from "./_NurbsSurfaceModification.js";
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-export class NurbsSurface extends Geometry implements BoundedSurface {
+export class NurbsSurface extends Surface implements BoundedSurface {
     private data: _NurbsSurfaceData;
     private alternateEvaluationRef: AlternateSurfaceEvaluation | null = null; // not owned
     private uResolution = 0.0; // see _NurbsSurfaceEvaluation.computeResolution
@@ -2078,6 +2081,28 @@ export class NurbsSurface extends Geometry implements BoundedSurface {
             }
         }
         return [minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()];
+    }
+
+    /**
+     * The boundary representation of the surface, with the deflections of NurbsSurfaceGrid: a solid if the surface has
+     * no border, and otherwise a lamina of two sheets, or null when it can not be built. See
+     * NurbsSurfaceGrid.createPolyhedralBoundedSolid.
+     */
+    public exportToPolyhedralBoundedSolid(): PolyhedralBoundedSolid | null;
+
+    /**
+     * The same, with the largest angle that the normal turns between two lines, in radians, and the largest distance to
+     * the surface, as a fraction of the diagonal of its box.
+     */
+    public exportToPolyhedralBoundedSolid(
+        angularDeflection: number,
+        relativeDeflection: number,
+    ): PolyhedralBoundedSolid | null;
+    public exportToPolyhedralBoundedSolid(
+        angularDeflection?: number,
+        relativeDeflection?: number,
+    ): PolyhedralBoundedSolid | null {
+        return new NurbsSurfaceGrid(this, angularDeflection, relativeDeflection).createPolyhedralBoundedSolid();
     }
 
     /** There is no intersection of a ray with a NURBS surface yet: always false. */

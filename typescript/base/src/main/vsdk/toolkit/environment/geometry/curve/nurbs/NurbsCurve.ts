@@ -1,6 +1,7 @@
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { IndexOutOfBoundsException } from "../../../../../../java/lang/IndexOutOfBoundsException.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
+import { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import { NoSuchElementException } from "../../../../../../java/util/NoSuchElementException.js";
 import type { RangedArray } from "../../../../common/dataStructures/RangedArray.js";
 import { RangedArrayOfDoubles } from "../../../../common/dataStructures/RangedArrayOfDoubles.js";
@@ -10,10 +11,13 @@ import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { BSplineCurveAlgorithms } from "../../../../mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.js";
 import type { BSplineKnotDistribution } from "../../../../mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.js";
 import type { ContinuityOrder } from "../../../../mathCore/numerics/ContinuityOrder.js";
-import { Geometry, type GeometryRay, type GeometryRayHit } from "../../Geometry.js";
+import { Calligraphic3DBuffer } from "../../../../media/calligraphic/Calligraphic3DBuffer.js";
+import type { Geometry } from "../../Geometry.js";
 import type { GeometryBounds } from "../../element/GeometryBounds.js";
+import { Curve } from "../Curve.js";
 import type { AlternateCurveEvaluation } from "./AlternateCurveEvaluation.js";
 import type { BoundedCurve } from "./BoundedCurve.js";
+import { CurveSampler } from "./CurveSampler.js";
 import { DifferentiableCurve } from "./DifferentiableCurve.js";
 import { NurbsTolerances } from "./NurbsTolerances.js";
 import { _NurbsCurveData } from "./_NurbsCurveData.js";
@@ -108,7 +112,12 @@ import { _NurbsCurveModification } from "./_NurbsCurveModification.js";
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-export class NurbsCurve extends Geometry implements BoundedCurve {
+export class NurbsCurve extends Curve implements BoundedCurve {
+    /** Largest angle that the tangent turns between two exported points, in radians: 10 degrees */
+    public static readonly EXPORT_ANGULAR_DEFLECTION = 0.17453292519943295;
+    /** Largest distance from the curve to the exported segments, as a fraction of the diagonal of its box */
+    public static readonly EXPORT_RELATIVE_DEFLECTION = 0.002;
+
     private data: _NurbsCurveData;
     private alternateEvaluationRef: AlternateCurveEvaluation | null = null; // not owned
     private resolution = 0.0; // see _NurbsCurveEvaluation.computeResolution
@@ -1276,9 +1285,32 @@ export class NurbsCurve extends Geometry implements BoundedCurve {
         return [minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()];
     }
 
-    /** There is no intersection of a ray with a NURBS curve yet: always false. */
-    public override doIntersectionFirstHit(_inRay: GeometryRay, _outHitRef: GeometryRayHit): boolean {
-        return false;
+    /**
+     * The curve as segments, longer where it is straighter. See CurveSampler.
+     */
+    public override exportToCalligraphic3DBuffer(): Calligraphic3DBuffer {
+        const corners = new ArrayList<number>();
+        const knots = this.getKnots();
+        for (let index = knots.getLower(); index <= knots.getUpper(); index++) {
+            if (this.getMultiplicity(index) >= this.getDegree()) {
+                corners.add(this.getKnot(index));
+            }
+        }
+        const minMax = this.getMinMax();
+        const size = new Vector3Dd(minMax[3]! - minMax[0]!, minMax[4]! - minMax[1]!, minMax[5]! - minMax[2]!).length();
+
+        const sampler = new CurveSampler(
+            this,
+            NurbsCurve.EXPORT_ANGULAR_DEFLECTION,
+            NurbsCurve.EXPORT_RELATIVE_DEFLECTION * size,
+        );
+        sampler.divide(this.getFirstParameter(), this.getLastParameter(), corners);
+        const points = sampler.getPoints();
+        const lines = new Calligraphic3DBuffer();
+        for (let index = 0; index + 1 < points.size(); index++) {
+            lines.add3DLine(points.get(index), points.get(index + 1));
+        }
+        return lines;
     }
 
     /**

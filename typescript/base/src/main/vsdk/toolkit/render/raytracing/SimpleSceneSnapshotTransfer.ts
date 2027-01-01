@@ -15,6 +15,16 @@ import { SimpleBackground } from "../../environment/background/SimpleBackground.
 import { Camera } from "../../environment/camera/Camera.js";
 import { CameraSnapshot } from "../../environment/camera/CameraSnapshot.js";
 import { ParametricCurve } from "../../environment/geometry/curve/ParametricCurve.js";
+import { NurbsCurve } from "../../environment/geometry/curve/nurbs/NurbsCurve.js";
+import { _NurbsCurveData } from "../../environment/geometry/curve/nurbs/_NurbsCurveData.js";
+import { NurbsSurface } from "../../environment/geometry/surface/nurbs/NurbsSurface.js";
+import { _NurbsSurfaceData } from "../../environment/geometry/surface/nurbs/_NurbsSurfaceData.js";
+import { BSplineBasis } from "../../mathCore/numericalAnalysis/bspline/BSplineBasis.js";
+import { RangedArray } from "../../common/dataStructures/RangedArray.js";
+import { RangedArray2D } from "../../common/dataStructures/RangedArray2D.js";
+import { RangedArray2DOfDoubles } from "../../common/dataStructures/RangedArray2DOfDoubles.js";
+import { RangedArrayOfDoubles } from "../../common/dataStructures/RangedArrayOfDoubles.js";
+import { RangedArrayOfInts } from "../../common/dataStructures/RangedArrayOfInts.js";
 import { Triangle } from "../../environment/geometry/element/Triangle.js";
 import { Vertex } from "../../environment/geometry/element/Vertex.js";
 import { FunctionalExplicitSurface } from "../../environment/geometry/surface/FunctionalExplicitSurface.js";
@@ -202,6 +212,16 @@ function sceneTransfer(): ObjectGraphTransfer {
             _AlgebraicExpressionUnaryOperatorNode,
             AlgebraicExpression,
             Quaterniond,
+            NurbsCurve,
+            _NurbsCurveData,
+            NurbsSurface,
+            _NurbsSurfaceData,
+            BSplineBasis,
+            RangedArray,
+            RangedArray2D,
+            RangedArray2DOfDoubles,
+            RangedArrayOfDoubles,
+            RangedArrayOfInts,
         ];
         // Not model data: the listeners (GUI objects), the editor control
         // specifications (rebuilt empty on first use), the ray intersector,

@@ -57,6 +57,7 @@ import { CsgBody } from "../../../environment/scene/csg/CsgBody.js";
 import { CsgBodyEvaluator } from "../../../environment/scene/csg/CsgBodyEvaluator.js";
 import { CsgOperation } from "../../../environment/scene/csg/CsgOperation.js";
 import { _CScanf } from "../_CScanf.js";
+import { ReaderMitNurbsBlock } from "./ReaderMitNurbsBlock.js";
 import { ReaderMitQuadGroup } from "./ReaderMitQuadGroup.js";
 import { ReaderMitTriangleGroup } from "./ReaderMitTriangleGroup.js";
 import { ImagePersistence } from "../../image/ImagePersistence.js";
@@ -429,6 +430,7 @@ export class ReaderMitScene extends FilePersistenceElement {
             patchPoints.push([]);
             for (let j = 0; j < 4; j++) patchPoints[i]!.push(new Vector3Dd());
         }
+        const nurbsBlock = new ReaderMitNurbsBlock();
         // Pending placement of the next primitive or outermost csg block.
         /// OWN: released at the end of this function
         const pending = new _PendingPlacement();
@@ -453,6 +455,8 @@ export class ReaderMitScene extends FilePersistenceElement {
                 fail("ReaderMitScene: blob blocks only hold component lines");
             if (inPatch && cmd !== "control" && cmd !== "end")
                 fail("ReaderMitScene: patch blocks only hold control lines");
+            if (nurbsBlock.isOpen() && !ReaderMitNurbsBlock.isCommand(cmd) && cmd !== "end")
+                fail("ReaderMitScene: nurbs blocks only hold knots and control lines");
             if (inTriangles && cmd !== "v" && cmd !== "f" && cmd !== "surface" && cmd !== "end")
                 fail("ReaderMitScene: triangles blocks only hold v, f and surface lines");
             if (inQuads && cmd !== "v" && cmd !== "q" && cmd !== "surface" && cmd !== "end")
@@ -608,6 +612,22 @@ export class ReaderMitScene extends FilePersistenceElement {
                 body.setGeometry(
                     new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps, patchFlatness, patchPoints),
                 );
+                body.setMaterial(new SimpleMaterial(currentMaterial));
+                this.attach(body, pending, csgBody, csgNodes, outSceneRef);
+            } else if (cmd === "nurbs") {
+                if (csgBody !== null) fail("ReaderMitScene: nurbs are not solids and cannot be csg operands");
+                if (!nurbsBlock.begin(javaLine))
+                    fail("ReaderMitScene: nurbs requires curve and a degree, or surface and two degrees");
+            } else if (nurbsBlock.isOpen() && cmd !== "end") {
+                if (!nurbsBlock.addLine(cmd, javaLine))
+                    fail("ReaderMitScene: invalid knots or control point of a nurbs");
+            } else if (cmd === "end" && nurbsBlock.isOpen()) {
+                /// OWN: handed to `SceneSolid.setGeometry`
+                const nurbs = nurbsBlock.end();
+                if (nurbs === null) fail("ReaderMitScene: the knots, degrees and control points do not make a nurbs");
+                /// OWN: released at the end of this function
+                const body = new SimpleBody();
+                body.setGeometry(nurbs);
                 body.setMaterial(new SimpleMaterial(currentMaterial));
                 this.attach(body, pending, csgBody, csgNodes, outSceneRef);
             } else if (cmd === "heightfield") {
@@ -1213,6 +1233,7 @@ export class ReaderMitScene extends FilePersistenceElement {
         if (polynomial !== null) fail("ReaderMitScene: unterminated poly block");
         if (blob !== null) fail("ReaderMitScene: unterminated blob block");
         if (inPatch) fail("ReaderMitScene: unterminated patch block");
+        if (nurbsBlock.isOpen()) fail("ReaderMitScene: unterminated nurbs block");
         if (pending.isHasPlacement()) fail("ReaderMitScene: transform must be followed by a primitive");
         if (csgBody !== null) fail("ReaderMitScene: unterminated csg block");
         if (inTriangles || inQuads) {

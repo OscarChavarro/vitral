@@ -9,6 +9,8 @@ import { InfinitePlane } from "../environment/geometry/surface/InfinitePlane.js"
 import { ParametricBiCubicPatch } from "../environment/geometry/surface/ParametricBiCubicPatch.js";
 import { QuadMesh } from "../environment/geometry/surface/QuadMesh.js";
 import { SubdividedBezierPatch } from "../environment/geometry/surface/SubdividedBezierPatch.js";
+import { NurbsSurface } from "../environment/geometry/surface/nurbs/NurbsSurface.js";
+import { NurbsSurfaceGrid } from "../environment/geometry/surface/nurbs/NurbsSurfaceGrid.js";
 import { TriangleMesh } from "../environment/geometry/surface/TriangleMesh.js";
 import { TriangleStripMesh } from "../environment/geometry/surface/TriangleStripMesh.js";
 import { Arrow } from "../environment/geometry/volume/Arrow.js";
@@ -34,6 +36,25 @@ type TriangleArrays = TriangleArrayBuilder.TriangleArrays;
 /** Java's `"" + double`: the text of `Double.toString`. */
 function d(value: number): string {
     return Double.toString(value);
+}
+
+/// The bits of a number, as two integers
+const hashedNumber = new Float64Array(1);
+const hashedWords = new Uint32Array(hashedNumber.buffer);
+
+/**
+Mixes the bits of a number in the two halves of a hash (as FNV-1a, with one
+half of the number at a time). Two products of 32 bits replace the one of 64
+bits of cpp, that a `number` can not hold.
+*/
+function mixHash(hash: Uint32Array, value: number): void {
+    hashedNumber[0] = value + 0.0; // The negative zero is the positive one
+    for (const word of hashedWords) {
+        hash[0] = Math.imul(hash[0]! ^ word, 16777619);
+        hash[0] = hash[0]! ^ (hash[0]! >>> 15);
+        hash[1] = Math.imul(hash[1]! ^ word, 2246822519);
+        hash[1] = hash[1]! ^ (hash[1]! >>> 13);
+    }
 }
 
 /**
@@ -122,6 +143,9 @@ export class GeometryTessellator {
         if (geometryRef instanceof SubdividedBezierPatch) {
             return G.subdividedBezierPatchMeshKey(geometryRef);
         }
+        if (geometryRef instanceof NurbsSurface) {
+            return G.nurbsSurfaceMeshKey(geometryRef);
+        }
         if (geometryRef instanceof InfinitePlane) {
             return G.infinitePlaneMeshKey(geometryRef);
         }
@@ -185,6 +209,9 @@ export class GeometryTessellator {
         }
         if (geometryRef instanceof SubdividedBezierPatch) {
             return G.tessellateSubdividedBezierPatch(geometryRef, withTangentFrames);
+        }
+        if (geometryRef instanceof NurbsSurface) {
+            return G.tessellateNurbsSurface(geometryRef, withTangentFrames);
         }
         if (geometryRef instanceof InfinitePlane) {
             return G.tessellateInfinitePlane(geometryRef, withTangentFrames);
@@ -1179,6 +1206,91 @@ export class GeometryTessellator {
             return fallback.normalized();
         }
         return normal;
+    }
+
+    /**
+    The key has the knots, poles and weights of the surface, so an edited
+    surface has another one.
+    */
+    /// BORROW: `surfaceRef`: valid during the call
+    public static nurbsSurfaceMeshKey(surfaceRef: NurbsSurface): string {
+        const hash = new Uint32Array([2166136261, 3421674724]);
+
+        for (const knots of [surfaceRef.getUKnotSequence(), surfaceRef.getVKnotSequence()]) {
+            for (let i = knots.getLower(); i <= knots.getUpper(); i++) {
+                mixHash(hash, knots.getValue(i));
+            }
+        }
+        for (let i = 1; i <= surfaceRef.getNumberOfUPoles(); i++) {
+            for (let j = 1; j <= surfaceRef.getNumberOfVPoles(); j++) {
+                const pole = surfaceRef.getPole(i, j);
+                mixHash(hash, pole.x());
+                mixHash(hash, pole.y());
+                mixHash(hash, pole.z());
+                mixHash(hash, surfaceRef.getWeight(i, j));
+            }
+        }
+        return (
+            "nurbssurface/" +
+            identityHashCode(surfaceRef) +
+            "/" +
+            surfaceRef.getUDegree() +
+            "/" +
+            surfaceRef.getVDegree() +
+            "/" +
+            hash[0]!.toString(16).padStart(8, "0") +
+            hash[1]!.toString(16).padStart(8, "0")
+        );
+    }
+
+    /**
+    @return the cells of the grid of the surface (see `NurbsSurfaceGrid`),
+    with its normals, visible from both sides
+    */
+    /// BORROW: `surfaceRef`: valid during the call
+    /// OWN (return): new object; the caller owns it
+    public static tessellateNurbsSurface(surfaceRef: NurbsSurface, withTangentFrames: boolean): TriangleArrays {
+        const grid = new NurbsSurfaceGrid(surfaceRef);
+        const uLast = grid.getUCount() - 1;
+        const vLast = grid.getVCount() - 1;
+        const uFirst = grid.getUParameter(0);
+        const vFirst = grid.getVParameter(0);
+        const uLength = grid.getUParameter(uLast) - uFirst;
+        const vLength = grid.getVParameter(vLast) - vFirst;
+        const builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(surfaceRef.getMinMax()),
+            withTangentFrames,
+        );
+
+        builder.setDoubleSided(true);
+        for (let i = 0; i < uLast; i++) {
+            const u0 = (grid.getUParameter(i) - uFirst) / uLength;
+            const u1 = (grid.getUParameter(i + 1) - uFirst) / uLength;
+
+            for (let j = 0; j < vLast; j++) {
+                const v0 = (grid.getVParameter(j) - vFirst) / vLength;
+                const v1 = (grid.getVParameter(j + 1) - vFirst) / vLength;
+                builder.addQuad(
+                    grid.getPoint(i, j),
+                    grid.getNormal(i, j),
+                    u0,
+                    v0,
+                    grid.getPoint(i + 1, j),
+                    grid.getNormal(i + 1, j),
+                    u1,
+                    v0,
+                    grid.getPoint(i + 1, j + 1),
+                    grid.getNormal(i + 1, j + 1),
+                    u1,
+                    v1,
+                    grid.getPoint(i, j + 1),
+                    grid.getNormal(i, j + 1),
+                    u0,
+                    v1,
+                );
+            }
+        }
+        return builder.buildArrays();
     }
 
     /// BORROW: `patchRef`: valid during the call

@@ -83,6 +83,7 @@ export { WebGLGeometryRenderer } from "./vsdk/toolkit/render/webgl/WebGLGeometry
 export { WebGLFunctionalExplicitSurfaceRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLFunctionalExplicitSurfaceRenderer.js";
 export { WebGLParametricBiCubicPatchRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLParametricBiCubicPatchRenderer.js";
 export { WebGLInfinitePlaneRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLInfinitePlaneRenderer.js";
+export { WebGLNurbsCurveRenderer } from "./vsdk/toolkit/render/webgl/curve/WebGLNurbsCurveRenderer.js";
 export { WebGLParametricCurveRenderer } from "./vsdk/toolkit/render/webgl/curve/WebGLParametricCurveRenderer.js";
 export { WebGLQuadMeshRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLQuadMeshRenderer.js";
 export { WebGLSubdividedBezierPatchRenderer } from "./vsdk/toolkit/render/webgl/surface/WebGLSubdividedBezierPatchRenderer.js";

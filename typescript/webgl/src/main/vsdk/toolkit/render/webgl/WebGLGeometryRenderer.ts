@@ -1,6 +1,7 @@
 import {
     InfinitePlane,
     Logger,
+    NurbsCurve,
     ParametricCurve,
     PlanarHalfSpace,
     PolyhedralBoundedSolid,
@@ -17,6 +18,7 @@ import {
     type RGBImageUncompressed,
     type SimpleMaterial,
 } from "@vitral/base";
+import { WebGLNurbsCurveRenderer } from "./curve/WebGLNurbsCurveRenderer.js";
 import { WebGLParametricCurveRenderer } from "./curve/WebGLParametricCurveRenderer.js";
 import { WebGLInfinitePlaneRenderer } from "./surface/WebGLInfinitePlaneRenderer.js";
 import { WebGLTriangleMeshGroupRenderer } from "./surface/WebGLTriangleMeshGroupRenderer.js";
@@ -37,8 +39,8 @@ subpackages). Most of them are tessellated once into a mesh by
 drawn by `WebGLMeshRenderer`, so every geometry honors every bit
 of the `RendererConfiguration` in the same way (surfaces, wires, points,
 normals, bounding volume, texture, bump map and shading). A `Sphere` keeps
-its own mesh cache, a `ParametricCurve` is drawn as lines, a
-`TriangleMeshGroup` member by member, a `PlanarHalfSpace` by its boundary
+its own mesh cache, a `ParametricCurve` and a `NurbsCurve` are drawn as lines,
+a `TriangleMeshGroup` member by member, a `PlanarHalfSpace` by its boundary
 plane, and a `PolyhedralBoundedSolid` by its own renderer, which is also the
 last resort for the other volumes (see `WebGLVolumeRenderer`).
 
@@ -65,6 +67,7 @@ export class WebGLGeometryRenderer {
         return (
             geometry instanceof Sphere ||
             geometry instanceof ParametricCurve ||
+            geometry instanceof NurbsCurve ||
             geometry instanceof TriangleMeshGroup ||
             geometry instanceof PlanarHalfSpace ||
             geometry instanceof PolyhedralBoundedSolid ||
@@ -119,6 +122,10 @@ export class WebGLGeometryRenderer {
         }
         if (geometry instanceof ParametricCurve) {
             await WebGLParametricCurveRenderer.draw(gl, geometry, camera, quality, localTransform);
+            return;
+        }
+        if (geometry instanceof NurbsCurve) {
+            await WebGLNurbsCurveRenderer.draw(gl, geometry, camera, quality, localTransform);
             return;
         }
         if (geometry instanceof TriangleMeshGroup) {

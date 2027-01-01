@@ -429,6 +429,7 @@ export { Curve } from "./vsdk/toolkit/environment/geometry/curve/Curve.js";
 export { ParametricCurve } from "./vsdk/toolkit/environment/geometry/curve/ParametricCurve.js";
 export { AlternateCurveEvaluation } from "./vsdk/toolkit/environment/geometry/curve/nurbs/AlternateCurveEvaluation.js";
 export { BoundedCurve } from "./vsdk/toolkit/environment/geometry/curve/nurbs/BoundedCurve.js";
+export { CurveSampler } from "./vsdk/toolkit/environment/geometry/curve/nurbs/CurveSampler.js";
 export { DifferentiableCurve } from "./vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.js";
 export { InvalidNurbsSegmentException } from "./vsdk/toolkit/environment/geometry/curve/nurbs/InvalidNurbsSegmentException.js";
 export { NurbsCurve } from "./vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.js";
@@ -469,6 +470,8 @@ export { AlternateSurfaceEvaluation } from "./vsdk/toolkit/environment/geometry/
 export { BoundedSurface } from "./vsdk/toolkit/environment/geometry/surface/nurbs/BoundedSurface.js";
 export { DifferentiableSurface } from "./vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.js";
 export { NurbsSurface } from "./vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.js";
+export { NurbsSurfaceGrid } from "./vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.js";
+export { SurfaceGridSampler } from "./vsdk/toolkit/environment/geometry/surface/nurbs/SurfaceGridSampler.js";
 export { HalfSpace } from "./vsdk/toolkit/environment/geometry/surface/HalfSpace.js";
 export { InfinitePlane } from "./vsdk/toolkit/environment/geometry/surface/InfinitePlane.js";
 export { ParametricBiCubicPatch } from "./vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.js";
@@ -937,6 +940,7 @@ export { ImagePersistenceRgbe } from "./vsdk/toolkit/io/image/ImagePersistenceRg
 export { ReaderObj } from "./vsdk/toolkit/io/geometry/obj/ReaderObj.js";
 export { _CScanf } from "./vsdk/toolkit/io/geometry/_CScanf.js";
 export { ReaderAltimetry } from "./vsdk/toolkit/io/geometry/ReaderAltimetry.js";
+export { ReaderMitNurbsBlock } from "./vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlock.js";
 export { ReaderMitQuadGroup } from "./vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.js";
 export { ReaderMitTriangleGroup } from "./vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.js";
 export type { ObjResourceProvider } from "./vsdk/toolkit/io/geometry/obj/ObjResourceProvider.js";
