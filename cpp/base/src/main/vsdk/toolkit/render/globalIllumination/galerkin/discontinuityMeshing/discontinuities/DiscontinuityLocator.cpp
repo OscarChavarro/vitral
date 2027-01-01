@@ -3,7 +3,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityLocator.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjection.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.h"
 
 double
 DiscontinuityLocator::planeDistance(const Vector3Dd &normal, double constant, const Vector3Dd &point) {
@@ -47,7 +48,7 @@ DiscontinuityLocator::isTooThin(const java::ArrayList<Vector2Dd> &polygon) {
     for ( long i = 0; i < n; i++ ) {
         perimeter += polygon.get((i + 1) % n).subtract(polygon.get(i)).length();
     }
-    return PlanarClipping::doubleSignedArea(polygon) < MINIMUM_PIECE_WIDTH * perimeter;
+    return PlanarPolygonClipper::doubleSignedArea(polygon) < MINIMUM_PIECE_WIDTH * perimeter;
 }
 
 /**
@@ -65,11 +66,11 @@ DiscontinuityLocator::addSegment(
 {
     Vector2Dd start = a;
     Vector2Dd end = b;
-    if ( !PlanarClipping::clipSegmentToConvex(receiverRef->getOutline(), &start, &end, 0.0) ) {
+    if ( !PlanarPolygonClipper::clipSegmentToConvex(receiverRef->getOutline(), &start, &end, 0.0) ) {
         return;
     }
     if ( end.subtract(start).length() <= tolerance
-      || PlanarClipping::liesOnConvexBoundary(receiverRef->getOutline(), start, end, tolerance) ) {
+      || PlanarPolygonClipper::liesOnConvexBoundary(receiverRef->getOutline(), start, end, tolerance) ) {
         return;
     }
     segmentsRef->add(model.withEnds(start, end));
@@ -299,7 +300,7 @@ DiscontinuityLocator::insideShaft(
 }
 
 /**
-The polygon cleaned for the clipper (see PlanarClipping::sanitizePolygon),
+The polygon cleaned for the clipper (see PlanarPolygonClipper::sanitizePolygon),
 taking it; null when nothing is left
 */
 Polygon2D *
@@ -309,9 +310,9 @@ DiscontinuityLocator::sanitized(Polygon2D *polygon) {
     }
     /// OWN: deleted in this function, returned to the caller.
     Polygon2D *clean = new Polygon2D();
-    PlanarClipping::sanitizePolygon(*polygon, CLIPPER_MERGE_DISTANCE, MINIMUM_PIECE_WIDTH, clean);
+    PlanarPolygonClipper::sanitizePolygon(*polygon, CLIPPER_MERGE_DISTANCE, MINIMUM_PIECE_WIDTH, clean);
     delete polygon;
-    if ( !PlanarClipping::hasArea(*clean) ) {
+    if ( !PlanarPolygonClipper::hasArea(*clean) ) {
         delete clean;
         return nullptr;
     }
@@ -375,8 +376,9 @@ DiscontinuityLocator::occluderPiece(
     java::ArrayList<Vector3Dd> clipped;
     java::ArrayList<Vector3Dd> between;
     patchPolygon(occluderRef, &polygon);
-    CentralProjection::clipByPlane(polygon, normal, constant, 0.0, &clipped);
-    CentralProjection::clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance, &between);
+    ReentrantPolygonClipper::clipByPlane(polygon, normal, constant, 0.0, &clipped);
+    ReentrantPolygonClipper::clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance,
+        &between);
     if ( between.size() < 3 ) {
         return false;
     }
@@ -384,8 +386,8 @@ DiscontinuityLocator::occluderPiece(
     for ( long i = 0; i < between.size(); i++ ) {
         projected.add(frame.toPlane(CentralProjection::project(vertex, between.get(i), normal, constant)));
     }
-    PlanarClipping::makeCounterClockwise(&projected);
-    PlanarClipping::clipToConvex(projected, receiverRef->getOutline(), pieceRef);
+    PlanarPolygonClipper::makeCounterClockwise(&projected);
+    PlanarPolygonClipper::clipToConvex(projected, receiverRef->getOutline(), pieceRef);
     return pieceRef->size() >= 3;
 }
 
@@ -413,10 +415,10 @@ DiscontinuityLocator::shadowFromVertex(
         }
         /// OWN: deleted in this function.
         Polygon2D *piece = new Polygon2D();
-        PlanarClipping::setPolygon(onReceiver, piece);
+        PlanarPolygonClipper::setPolygon(onReceiver, piece);
         shadow = unionInto(shadow, sanitized(piece), clipperRef, abandonedRef);
     }
-    if ( shadow != nullptr && !PlanarClipping::hasArea(*shadow) ) {
+    if ( shadow != nullptr && !PlanarPolygonClipper::hasArea(*shadow) ) {
         delete shadow;
         shadow = nullptr;
     }
@@ -462,15 +464,15 @@ DiscontinuityLocator::penumbraOuterBound(
                 }
             }
         }
-        PlanarClipping::convexHull(points, &hull);
+        PlanarPolygonClipper::convexHull(points, &hull);
         if ( hull.size() < 3 ) {
             continue;
         }
-        PlanarClipping::clipToConvex(hull, receiverRef->getOutline(), &onReceiver);
+        PlanarPolygonClipper::clipToConvex(hull, receiverRef->getOutline(), &onReceiver);
         if ( onReceiver.size() >= 3 ) {
             /// OWN: deleted in this function.
             Polygon2D *region = new Polygon2D();
-            PlanarClipping::setPolygon(onReceiver, region);
+            PlanarPolygonClipper::setPolygon(onReceiver, region);
             bound = unionInto(bound, sanitized(region), clipperRef, abandonedRef);
         }
     }
@@ -497,7 +499,7 @@ DiscontinuityLocator::addEdgeSegments(
         }
         for ( long i = 0; i < n; i++ ) {
             pieces.clear();
-            PlanarClipping::clipSegmentToClosedPolygon(
+            PlanarPolygonClipper::clipSegmentToClosedPolygon(
                 penumbra,
                 Vector2Dd(loop.get(i).getX(), loop.get(i).getY()),
                 Vector2Dd(loop.get((i + 1) % n).getX(), loop.get((i + 1) % n).getY()),
@@ -619,8 +621,8 @@ DiscontinuityLocator::locateSource(
     /// OWN: deleted in this function, handed to `umbra`.
     Polygon2D *umbra = new Polygon2D();
     if ( !abandoned && !someVertexSeesAll && shadows.size() > 0 ) {
-        PlanarClipping::copyPolygon(*shadows.get(0), umbra);
-        for ( long k = 1; k < shadows.size() && PlanarClipping::hasArea(*umbra) && !abandoned; k++ ) {
+        PlanarPolygonClipper::copyPolygon(*shadows.get(0), umbra);
+        for ( long k = 1; k < shadows.size() && PlanarPolygonClipper::hasArea(*umbra) && !abandoned; k++ ) {
             /// OWN: deleted in this function.
             Polygon2D *inner = new Polygon2D();
             /// OWN: deleted in this function.
@@ -663,7 +665,7 @@ DiscontinuityLocator::locateSource(
 
     /// OWN: deleted in this function, handed to `penumbra`.
     Polygon2D *penumbra = new Polygon2D();
-    if ( PlanarClipping::hasArea(*umbra) ) {
+    if ( PlanarPolygonClipper::hasArea(*umbra) ) {
         /// OWN: deleted in this function.
         Polygon2D *inner = new Polygon2D();
         /// OWN: deleted in this function.
@@ -674,11 +676,11 @@ DiscontinuityLocator::locateSource(
         /// OWN: deleted in this function.
         Polygon2D *clean = sanitized(outer);
         if ( clean != nullptr ) {
-            PlanarClipping::copyPolygon(*clean, penumbra);
+            PlanarPolygonClipper::copyPolygon(*clean, penumbra);
             delete clean;
         }
     } else {
-        PlanarClipping::copyPolygon(*all, penumbra);
+        PlanarPolygonClipper::copyPolygon(*all, penumbra);
     }
     delete all;
     if ( abandoned ) {
@@ -728,11 +730,11 @@ DiscontinuityLocator::locateSource(
                 Vector2Dd a = frame.toPlane(CentralProjection::project(sourceRef->getVertex(i), w, normal, constant));
                 Vector2Dd b = frame.toPlane(
                     CentralProjection::project(sourceRef->getVertex(sourceRef->nextInLoop(i)), w, normal, constant));
-                if ( !PlanarClipping::clipSegmentToConvex(receiverRef->getOutline(), &a, &b, 0.0) ) {
+                if ( !PlanarPolygonClipper::clipSegmentToConvex(receiverRef->getOutline(), &a, &b, 0.0) ) {
                     continue;
                 }
                 pieces.clear();
-                PlanarClipping::clipSegmentToClosedPolygon(*penumbra, a, b, tolerance, &pieces);
+                PlanarPolygonClipper::clipSegmentToClosedPolygon(*penumbra, a, b, tolerance, &pieces);
                 for ( long k = 0; k + 1 < pieces.size(); k += 2 ) {
                     segmentsRef->add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
                 }
@@ -772,7 +774,7 @@ DiscontinuityLocator::finish(
             b = t;
         }
         if ( b.subtract(a).length() <= tolerance
-          || PlanarClipping::liesOnConvexBoundary(receiverRef->getOutline(), a, b, tolerance) ) {
+          || PlanarPolygonClipper::liesOnConvexBoundary(receiverRef->getOutline(), a, b, tolerance) ) {
             continue;
         }
         kept.add(s.withEnds(a, b));

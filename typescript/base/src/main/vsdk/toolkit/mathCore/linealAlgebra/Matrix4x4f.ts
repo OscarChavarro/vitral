@@ -10,6 +10,7 @@ import { Vector3Df } from "./Vector3Df.js";
 import { Vector4Df } from "./Vector4Df.js";
 import { Vector3Dd } from "./Vector3Dd.js";
 import { Quaterniond } from "./Quaterniond.js";
+import { Quaternionf } from "./Quaternionf.js";
 const f = Math.fround;
 /**
 Single precision 4x4 matrix: the sixteen values are floats and every
@@ -35,6 +36,39 @@ export class Matrix4x4f extends FundamentalEntity {
     }
     public static identityMatrix(): Matrix4x4f {
         return new Matrix4x4f();
+    }
+    /**
+    The rigid transformation that turns by a quaternion of length 1 and then
+    moves to the translation. It is the same as importFromQuaternion followed
+    by withTranslation, in one step and without leaving float
+    */
+    public static fromQuaternion(q: Quaternionf, translation: Vector3Df): Matrix4x4f {
+        if (q === null) throw new NullPointerException("Quaternion cannot be null");
+        if (translation === null) throw new NullPointerException("Translation vector cannot be null");
+        const direction = q.direction();
+        const dx = direction.x();
+        const dy = direction.y();
+        const dz = direction.z();
+        const w = q.magnitude();
+        const x2 = f(dx + dx);
+        const y2 = f(dy + dy);
+        const z2 = f(dz + dz);
+        const xx = f(dx * x2);
+        const xy = f(dx * y2);
+        const xz = f(dx * z2);
+        const yy = f(dy * y2);
+        const yz = f(dy * z2);
+        const zz = f(dz * z2);
+        const sx = f(w * x2);
+        const sy = f(w * y2);
+        const sz = f(w * z2);
+
+        return new Matrix4x4f([
+            [f(1 - f(yy + zz)), f(xy - sz), f(xz + sy), translation.x()],
+            [f(xy + sz), f(1 - f(xx + zz)), f(yz - sx), translation.y()],
+            [f(xz - sy), f(yz + sx), f(1 - f(xx + yy)), translation.z()],
+            [0, 0, 0, 1],
+        ]);
     }
     public identity(): Matrix4x4f {
         return new Matrix4x4f();
@@ -361,29 +395,7 @@ export class Matrix4x4f extends FundamentalEntity {
         return new Quaterniond(new Vector3Dd(qx, qy, qz), qw);
     }
     public importFromQuaternion(a: Quaterniond): Matrix4x4f {
-        const dx = f(a.direction().x());
-        const dy = f(a.direction().y());
-        const dz = f(a.direction().z());
-        const w = f(a.magnitude());
-        const x2 = f(dx + dx);
-        const y2 = f(dy + dy);
-        const z2 = f(dz + dz);
-        const xx = f(dx * x2);
-        const xy = f(dx * y2);
-        const xz = f(dx * z2);
-        const yy = f(dy * y2);
-        const yz = f(dy * z2);
-        const zz = f(dz * z2);
-        const sx = f(w * x2);
-        const sy = f(w * y2);
-        const sz = f(w * z2);
-
-        return new Matrix4x4f([
-            [f(1 - f(yy + zz)), f(xy - sz), f(xz + sy), 0],
-            [f(xy + sz), f(1 - f(xx + zz)), f(yz - sx), 0],
-            [f(xz - sy), f(yz + sx), f(1 - f(xx + yy)), 0],
-            [0, 0, 0, 1],
-        ]);
+        return Matrix4x4f.fromQuaternion(new Quaternionf(a), new Vector3Df(0, 0, 0));
     }
     public obtainEulerYawAngle(): number {
         const pitch = this.obtainEulerPitchAngle();

@@ -2,7 +2,7 @@ package vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.dis
 
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 
 /**
 The umbra and the penumbra of one source polygon on one patch, in the frame
@@ -59,13 +59,13 @@ public final class ShadowRegions {
         if ( !classified ) {
             return Visibility.PARTIAL;
         }
-        final int inUmbra = PlanarClipping.classifyPoint(umbra, point, tolerance);
+        final int inUmbra = PlanarPolygonClipper.classifyPoint(umbra, point, tolerance);
         if ( inUmbra > 0 ) {
             return Visibility.OCCLUDED;
         }
         if ( inUmbra == 0 ) {
             return Visibility.PARTIAL;
         }
-        return PlanarClipping.classifyPoint(penumbra, point, tolerance) < 0 ? Visibility.VISIBLE : Visibility.PARTIAL;
+        return PlanarPolygonClipper.classifyPoint(penumbra, point, tolerance) < 0 ? Visibility.VISIBLE : Visibility.PARTIAL;
     }
 }

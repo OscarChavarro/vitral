@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.homogeneousPolygonClipper.HomogeneousPolygonClipper;
 
 /**
 Turns a set of segments into the triangles of lines of a given width in
@@ -11,7 +12,7 @@ pixels, for the presentations that can not draw wide lines (the core
 profiles of OpenGL and WebGL accept only lines of one pixel).
 
 Each segment is clipped in homogeneous coordinates (see
-`HomogeneousClipper`), divided by w and widened in the image plane: it
+`HomogeneousPolygonClipper`), divided by w and widened in the image plane: it
 becomes a rectangle of two triangles, perpendicular to its direction in
 pixels, whose vertices are given in normalized device coordinates (the depth
 of each end is kept, so the depth test still applies to the line).
@@ -48,7 +49,7 @@ public class ThickLineTessellator
                 inPositions[i], inPositions[i + 1], inPositions[i + 2], 1.0));
             Vector4Dd clip1 = modelViewProjection.multiply(new Vector4Dd(
                 inPositions[i + 3], inPositions[i + 4], inPositions[i + 5], 1.0));
-            Vector4Dd[] clipped = HomogeneousClipper.clipSegment(clip0, clip1);
+            Vector4Dd[] clipped = HomogeneousPolygonClipper.clipSegment(clip0, clip1);
             if ( clipped == null ) {
                 continue;
             }

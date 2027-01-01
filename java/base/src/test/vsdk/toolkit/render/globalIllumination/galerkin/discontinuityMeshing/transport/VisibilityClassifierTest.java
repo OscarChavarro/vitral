@@ -9,7 +9,7 @@ import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuitySegment;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.ShadowRegions;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.TriangleElement;
 
@@ -27,7 +27,7 @@ class VisibilityClassifierTest {
         corners.add(mesh.getFrame().toPlane(new Vector3Dd(x1, y0, 0)));
         corners.add(mesh.getFrame().toPlane(new Vector3Dd(x1, y1, 0)));
         corners.add(mesh.getFrame().toPlane(new Vector3Dd(x0, y1, 0)));
-        PlanarClipping.setPolygon(corners, result);
+        PlanarPolygonClipper.setPolygon(corners, result);
         return result;
     }
 

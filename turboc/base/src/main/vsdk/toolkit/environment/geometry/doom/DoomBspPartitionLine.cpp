@@ -1,9 +1,9 @@
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspPartitionLine.h"
 
 #include "java/lang/Math.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/HomogeneousHalfSpace.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/HomogeneousHalfSpace.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.h"
 
 DoomBspPartitionLine *DoomBspPartitionLine::clip(const DoomBspNode &node, const Bounds2Di &window)
 {
@@ -35,7 +35,7 @@ DoomBspPartitionLine *DoomBspPartitionLine::clip(const DoomBspNode &node, const 
     sides[1] = HomogeneousHalfSpace(1.0, 0.0, 0.0, (double)-maximum.x());
     sides[2] = HomogeneousHalfSpace(0.0, -1.0, 0.0, (double)minimum.y());
     sides[3] = HomogeneousHalfSpace(0.0, 1.0, 0.0, (double)-maximum.y());
-    const ScreenPolygon clipped = ConvexWindowClipper::clipToHalfSpaces(ScreenPolygon(2, mask, ends), sides, 4);
+    const ScreenPolygon clipped = ConvexWindowPolygonClipper::clipToHalfSpaces(ScreenPolygon(2, mask, ends), sides, 4);
     if (clipped.getNumberOfVertices() == 0)
     {
         return NULL;

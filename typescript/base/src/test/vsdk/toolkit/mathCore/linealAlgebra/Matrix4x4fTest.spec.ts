@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import { VSDKFatalException } from "vsdk/toolkit/common/VSDKFatalException.js";
 import { Matrix4x4d } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.js";
 import { Matrix4x4f } from "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4f.js";
+import { Quaterniond } from "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.js";
+import { Quaternionf } from "vsdk/toolkit/mathCore/linealAlgebra/Quaternionf.js";
+import { Vector3Dd } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.js";
 import { Vector3Df } from "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.js";
 import { Vector4Df } from "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.js";
 import { expectNear } from "../../GTestAssertions.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
+import { NullPointerException } from "java/lang/NullPointerException.js";
 
 const f = Math.fround;
 
@@ -270,5 +274,68 @@ describe("Matrix4x4fTest", () => {
 
         // Action / Assert
         expect(() => flat.invert()).toThrow(VSDKFatalException);
+    });
+
+    /// This quaternion takes x to y, y to z and z to x
+    it("given_quaternionAndTranslation_when_converted_then_itHasTheAxesOfTheTurnAndTheTranslation", () => {
+        // 1. Arrange
+        const turn = new Quaternionf(new Vector3Df(0.5, 0.5, 0.5), 0.5);
+
+        // Action
+        const matrix = Matrix4x4f.fromQuaternion(turn, new Vector3Df(5.0, -2.0, 1.5));
+
+        // Assert
+        expect(matrix.toArrayCopy()).toEqual([
+            [0, 0, 1, 5],
+            [1, 0, 0, -2],
+            [0, 1, 0, 1.5],
+            [0, 0, 0, 1],
+        ]);
+    });
+
+    it.each([
+        new Quaternionf(new Vector3Df(0.0, 0.0, 0.0), 1.0),
+        Quaternionf.axisRotation(0.7, new Vector3Df(1.0, 0.0, 0.0)),
+        Quaternionf.axisRotation(-2.1, new Vector3Df(1.0, -2.0, 3.0)),
+        Quaternionf.eulerAnglesRotation(3.0, -0.4, 1.2),
+    ])("given_unitQuaternions_when_converted_then_pointsTurnAndThenMove %#", (turn) => {
+        // 1. Arrange
+        const translation = new Vector3Df(10.0, -20.0, 0.25);
+        const point = new Vector3Df(1.0, 2.0, -3.0);
+
+        // Action
+        const moved = Matrix4x4f.fromQuaternion(turn, translation).multiply(point);
+
+        // Assert
+        expect(moved.epsilonEquals(turn.rotate(point).add(translation), 1.0e-5)).toBe(true);
+    });
+
+    /// The second quaternion does not have length 1
+    it.each([new Quaterniond(new Vector3Dd(0.1, -0.7, 0.5), 0.5), new Quaterniond(new Vector3Dd(1.0, 2.0, 3.0), 4.0)])(
+        "given_quaternionAndTranslation_when_converted_then_itIsTheSameAsInTwoSteps %#",
+        (quaternion) => {
+            // 1. Arrange
+            const translation = new Vector3Df(0.1, 0.2, 0.3);
+
+            // Action
+            const inOneStep = Matrix4x4f.fromQuaternion(new Quaternionf(quaternion), translation);
+            const inTwoSteps = new Matrix4x4f().importFromQuaternion(quaternion).withTranslation(translation);
+
+            // Assert
+            expect(inOneStep.equals(inTwoSteps)).toBe(true);
+            expect(inOneStep.extractTranslation().equals(translation)).toBe(true);
+        },
+    );
+
+    it("given_nullQuaternionOrTranslation_when_converted_then_itIsRejected", () => {
+        // 1. Arrange
+        const turn = new Quaternionf(new Vector3Df(0.0, 0.0, 0.0), 1.0);
+        const translation = new Vector3Df(1.0, 2.0, 3.0);
+
+        // Action / Assert
+        expect(() => Matrix4x4f.fromQuaternion(null as unknown as Quaternionf, translation)).toThrow(
+            NullPointerException,
+        );
+        expect(() => Matrix4x4f.fromQuaternion(turn, null as unknown as Vector3Df)).toThrow(NullPointerException);
     });
 });

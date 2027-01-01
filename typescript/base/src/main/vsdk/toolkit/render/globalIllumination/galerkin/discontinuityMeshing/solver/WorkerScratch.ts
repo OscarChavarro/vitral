@@ -1,4 +1,4 @@
-import { WeilerAthertonPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
+import { WeilerAthertonPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import type { GalerkinVisibilityWorkspace } from "../../shaftCulling/GalerkinVisibilityWorkspace.js";
 import type { TriangleElement } from "../hierarchy/TriangleElement.js";

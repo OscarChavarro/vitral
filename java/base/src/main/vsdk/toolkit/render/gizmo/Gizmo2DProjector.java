@@ -9,14 +9,14 @@ import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.render.HomogeneousClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.homogeneousPolygonClipper.HomogeneousPolygonClipper;
 
 /**
 Geometric stage of the 2D gizmo pipeline [FOLE1992].6: takes the world space
 primitives the 3D painters of the gizmos build (triangle strips, fans,
 segments, see `GizmoPrimitiveSink`), transforms them with the projection
 matrix of a camera, clips them in homogeneous coordinates (see
-`HomogeneousClipper`) and maps the result to the pixels of the viewport of
+`HomogeneousPolygonClipper`) and maps the result to the pixels of the viewport of
 the camera, adding them to a `Gizmo2DDrawList`.
 
 Pixels have the origin at the upper left corner of the viewport and grow
@@ -80,7 +80,7 @@ public class Gizmo2DProjector implements GizmoPrimitiveSink
         for ( Vector3Dd v : vertices ) {
             polygon.add(projection.multiply(new Vector4Dd(v)));
         }
-        polygon = HomogeneousClipper.clipPolygon(polygon);
+        polygon = HomogeneousPolygonClipper.clipPolygon(polygon);
         if ( polygon.isEmpty() ) {
             return;
         }
@@ -163,7 +163,7 @@ public class Gizmo2DProjector implements GizmoPrimitiveSink
     public void addSegment(Vector3Dd p0, Vector3Dd p1, ColorRgb color,
                            double lineWidth, double depthBias)
     {
-        Vector4Dd[] clipped = HomogeneousClipper.clipSegment(
+        Vector4Dd[] clipped = HomogeneousPolygonClipper.clipSegment(
             projection.multiply(new Vector4Dd(p0)),
             projection.multiply(new Vector4Dd(p1)));
         if ( clipped == null ) {

@@ -1,7 +1,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h"
 
 const double LocalMesh::SIDE_OFFSET = 1.0e-3;
@@ -39,7 +39,7 @@ LocalMesh::LocalMesh(const PatchMesh *inMeshRef, const PolygonTriangulator &tria
     triangleCorners()
 {
     Polygon2D polygon;
-    PlanarClipping::setPolygon(meshRef->getOutline(), &polygon);
+    PlanarPolygonClipper::setPolygon(meshRef->getOutline(), &polygon);
     TriangulationConstraints constraints;
     const DiscontinuityTable &table = meshRef->getDiscontinuities();
     int i;

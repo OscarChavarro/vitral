@@ -1,5 +1,5 @@
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/reconstruction/LocalMesh.h"
 
@@ -42,7 +42,7 @@ PatchMesh::PatchMesh(
         p[i] = frame.toPlane(face.getPosition(i));
         outline.add(p[i]);
     }
-    PlanarClipping::makeCounterClockwise(&outline);
+    PlanarPolygonClipper::makeCounterClockwise(&outline);
     for ( i = 0; i < n && i < 4; i++ ) {
         for ( int j = i + 1; j < n && j < 4; j++ ) {
             const double d = p[j].subtract(p[i]).length();

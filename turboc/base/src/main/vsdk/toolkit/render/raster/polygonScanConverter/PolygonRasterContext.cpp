@@ -16,14 +16,14 @@ The polygon rasterizer integrates the clipping and scan conversion routines of
 to an algorithm by Frank Crow at NYIT and his clipper to an implementation of
 [SUTH1974b] by Ed Catmull and Alvy Ray Smith. These two implementations are
 identified in [HECK1990].85; no separate publication is specified there. The
-half-space clipping is in convexPolygonClipper/ConvexWindowClipper, the box
-clipping in PolygonBoxClipper and the scan conversion in PolygonScanConverter,
+half-space clipping is in convexPolygonClipper/ConvexWindowPolygonClipper, the box
+clipping in BoxPolygonClipper and the scan conversion in PolygonScanConverter,
 while this context prepares their projected input.
 */
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.h"
 
 PolygonRasterContext::PolygonRasterContext(int inWidth, int inHeight, BOOLEAN depthTesting):
@@ -77,10 +77,10 @@ PolygonRasterContext::projectPolygon(int numberOfVertices, const Vector3Dd *vert
         ScreenPolygon::attributeBit(PolygonVertex::SZ) |
         ScreenPolygon::attributeBit(PolygonVertex::SW);
     // Clip homogeneous coordinates before perspective division, as in
-    // [SUTH1974b], p. 33; the plane tests are in PolygonBoxClipper and the
-    // edge cases in ConvexWindowClipper.
+    // [SUTH1974b], p. 33; the plane tests are in BoxPolygonClipper and the
+    // edge cases in ConvexWindowPolygonClipper.
     const PolygonClipOutcome outcome =
-        PolygonBoxClipper::clipToBox(ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
+        BoxPolygonClipper::clipToBox(ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
     if ( outcome.getResult() == POLY_CLIP_OUT ) {
         return ScreenPolygon();
     }

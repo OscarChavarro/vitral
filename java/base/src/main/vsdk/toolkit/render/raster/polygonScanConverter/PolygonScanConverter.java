@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.raster.polygonScanConverter;
 
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.PolygonVertex;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ScreenPolygon;
 
 /**
 Point-sampled scan conversion of convex polygons after [HECK1990], writing one

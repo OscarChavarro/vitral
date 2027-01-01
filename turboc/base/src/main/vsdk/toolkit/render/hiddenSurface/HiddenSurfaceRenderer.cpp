@@ -33,6 +33,12 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
+
+/// Planes z >= -w and z <= w, as `HomogeneousPolygonClipper` takes them
+static const double NEAR_PLANE[4] = {0.0, 0.0, 1.0, 1.0};
+static const double FAR_PLANE[4] = {0.0, 0.0, -1.0, 1.0};
 
 // C++ port note: the private constants of the Java class are constants of
 // this file (Turbo C++ 3.0 has no static member initializers)
@@ -1369,8 +1375,8 @@ HiddenSurfaceRenderer::projectRegion(
         for ( i = 0; i < contour.size(); i++ ) {
             clipLoop.add(projection.multiply(Vector4Dd(contour.get(i))));
         }
-        clipLoop = clipAgainstPlane(clipLoop, 1.0);
-        clipLoop = clipAgainstPlane(clipLoop, -1.0);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, NEAR_PLANE);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, FAR_PLANE);
         if ( clipLoop.size() < 3 ) {
             continue;
         }
@@ -1954,21 +1960,10 @@ HiddenSurfaceRenderer::clipByHalfPlane(Polygon2D* polygonRef, double a,
     for ( k = 0; k < polygonRef->getLoops().size(); k++ ) {
         /// BORROW: element of a list; valid in this function; never deleted here.
         _Polygon2DContour* loopRef = polygonRef->getLoops().get(k);
+        const ArrayList<Vector2Dd> part = PlanarPolygonClipper::clipToHalfPlane(loopRef->getVertices(), a, b, c);
         ArrayList<_WeilerAthertonTuple> clipped;
-        long int n = loopRef->getVertices().size();
-        for ( i = 0; i < n; i++ ) {
-            const Vertex2D& p = loopRef->getVertices().get(i);
-            const Vertex2D& q = loopRef->getVertices().get((i + 1) % n);
-            double fp = a * p.getX() + b * p.getY() + c;
-            double fq = a * q.getX() + b * q.getY() + c;
-            if ( fp >= 0.0 ) {
-                clipped.add(_WeilerAthertonTuple::of(p.getX(), p.getY()));
-            }
-            if ( (fp >= 0.0) != (fq >= 0.0) ) {
-                double t = fp / (fp - fq);
-                clipped.add(_WeilerAthertonTuple::of(p.getX() + t * (q.getX() - p.getX()),
-                                                     p.getY() + t * (q.getY() - p.getY())));
-            }
+        for ( i = 0; i < part.size(); i++ ) {
+            clipped.add(_WeilerAthertonTuple::of(part.get(i).x(), part.get(i).y()));
         }
         if ( clipped.size() >= 3 ) {
             addLoop(result, clipped);
@@ -2332,8 +2327,8 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* faceRef,
                 complete = FALSE;
             }
         }
-        clipLoop = clipAgainstPlane(clipLoop, 1.0);
-        clipLoop = clipAgainstPlane(clipLoop, -1.0);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, NEAR_PLANE);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, FAR_PLANE);
         if ( clipLoop.size() < 3 ) {
             complete = FALSE;
             continue;
@@ -2416,34 +2411,6 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* faceRef,
     sourceRef->setWorldPlane(worldPlaneRef);
     sourceRef->setComplete(complete);
     return sourceRef;
-}
-
-/**
-Sutherland-Hodgman clip of a loop in homogeneous coordinates against the
-near (side = 1: z >= -w) or far (side = -1: z <= w) plane.
-*/
-ArrayList<Vector4Dd>
-HiddenSurfaceRenderer::clipAgainstPlane(const ArrayList<Vector4Dd>& loop,
-                                        double side)
-{
-    ArrayList<Vector4Dd> result;
-    long int n = loop.size();
-    long int i;
-
-    for ( i = 0; i < n; i++ ) {
-        const Vector4Dd& p = loop.get(i);
-        const Vector4Dd& q = loop.get((i + 1) % n);
-        double dp = side * p.z() + p.w();
-        double dq = side * q.z() + q.w();
-        if ( dp >= 0.0 ) {
-            result.add(p);
-        }
-        if ( (dp >= 0.0) != (dq >= 0.0) ) {
-            double t = dp / (dp - dq);
-            result.add(p.multiply(1.0 - t).add(q.multiply(t)));
-        }
-    }
-    return result;
 }
 
 /**

@@ -24,8 +24,6 @@ class DoomBspLeafPolygons
 
     void cutNode(const DoomMap &map, int child, const java::ArrayList<Vector2Dd> &region);
     void cutLeaf(const DoomMap &map, int leafIndex, const java::ArrayList<Vector2Dd> &region);
-    static java::ArrayList<Vector2Dd> cut(const java::ArrayList<Vector2Dd> &polygon, const Vector2Dd &origin,
-                                          const Vector2Dd &direction);
     static java::ArrayList<Vector2Dd> boxPolygon(const Bounds2Di &box);
 
   public:

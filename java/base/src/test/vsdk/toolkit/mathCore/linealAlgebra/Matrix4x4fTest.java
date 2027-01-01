@@ -607,4 +607,81 @@ class Matrix4x4fTest
         assertThat(first.hashCode()).isNotEqualTo(new Matrix4x4f().hashCode());
         assertThat(first.hashCode()).isNotEqualTo(second.withVal(3, 3, 7.0f).hashCode());
     }
+
+    /// This quaternion takes x to y, y to z and z to x
+    @Test
+    void given_quaternionAndTranslation_when_converted_then_itHasTheAxesOfTheTurnAndTheTranslation()
+    {
+        // 1. Arrange
+        final Quaternionf turn = new Quaternionf(new Vector3Df(0.5f, 0.5f, 0.5f), 0.5f);
+
+        // Action
+        final Matrix4x4f matrix = Matrix4x4f.fromQuaternion(turn, new Vector3Df(5.0f, -2.0f, 1.5f));
+
+        // Assert
+        assertThat(matrix.toArrayCopy()).isDeepEqualTo(new float[][] {
+            {0.0f, 0.0f, 1.0f, 5.0f},
+            {1.0f, 0.0f, 0.0f, -2.0f},
+            {0.0f, 1.0f, 0.0f, 1.5f},
+            {0.0f, 0.0f, 0.0f, 1.0f}
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("unitQuaternions")
+    void given_unitQuaternions_when_converted_then_pointsTurnAndThenMove(Quaternionf turn)
+    {
+        // 1. Arrange
+        final Vector3Df translation = new Vector3Df(10.0f, -20.0f, 0.25f);
+        final Vector3Df point = new Vector3Df(1.0f, 2.0f, -3.0f);
+
+        // Action
+        final Vector3Df moved = Matrix4x4f.fromQuaternion(turn, translation).multiply(point);
+
+        // Assert
+        assertThat(moved.epsilonEquals(turn.rotate(point).add(translation), 1.0e-5f)).isTrue();
+    }
+
+    private static Stream<Quaternionf> unitQuaternions()
+    {
+        return Stream.of(
+            new Quaternionf(new Vector3Df(0.0f, 0.0f, 0.0f), 1.0f),
+            Quaternionf.axisRotation(0.7f, new Vector3Df(1.0f, 0.0f, 0.0f)),
+            Quaternionf.axisRotation(-2.1f, new Vector3Df(1.0f, -2.0f, 3.0f)),
+            Quaternionf.eulerAnglesRotation(3.0f, -0.4f, 1.2f)
+        );
+    }
+
+    /// The second quaternion does not have length 1
+    @ParameterizedTest
+    @CsvSource({"0.1, -0.7, 0.5, 0.5", "1, 2, 3, 4"})
+    void given_quaternionAndTranslation_when_converted_then_itIsTheSameAsInTwoSteps(
+        double x, double y, double z, double magnitude)
+    {
+        // 1. Arrange
+        final Quaterniond quaternion = new Quaterniond(new Vector3Dd(x, y, z), magnitude);
+        final Vector3Df translation = new Vector3Df(0.1f, 0.2f, 0.3f);
+
+        // Action
+        final Matrix4x4f inOneStep = Matrix4x4f.fromQuaternion(new Quaternionf(quaternion), translation);
+        final Matrix4x4f inTwoSteps = new Matrix4x4f().importFromQuaternion(quaternion).withTranslation(translation);
+
+        // Assert
+        assertThat(inOneStep).isEqualTo(inTwoSteps);
+        assertThat(inOneStep.extractTranslation()).isEqualTo(translation);
+    }
+
+    @Test
+    void given_nullQuaternionOrTranslation_when_converted_then_itIsRejected()
+    {
+        // 1. Arrange
+        final Quaternionf turn = new Quaternionf(new Vector3Df(0.0f, 0.0f, 0.0f), 1.0f);
+        final Vector3Df translation = new Vector3Df(1.0f, 2.0f, 3.0f);
+
+        // Action / Assert
+        assertThatThrownBy(() -> Matrix4x4f.fromQuaternion(null, translation))
+            .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Matrix4x4f.fromQuaternion(turn, null))
+            .isInstanceOf(NullPointerException.class);
+    }
 }

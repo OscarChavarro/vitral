@@ -2,7 +2,7 @@ package vsdk.toolkit.render.raster.polygonScanConverter;
 
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ScreenPolygon;
 
 /**
 A single payload per sample. Depth, when enabled, belongs to this pass.

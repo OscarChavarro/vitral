@@ -4,6 +4,7 @@ import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { Vector2Di } from "../../../mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "./DoomBspNode.js";
 import type { DoomMap } from "./DoomMap.js";
+import { PlanarPolygonClipper } from "../geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 
 /**
 The floor of each leaf of a map, as a convex polygon in map units: the
@@ -85,8 +86,16 @@ export class DoomBspLeafPolygons {
         const origin = new Vector2Dd(node.getPartitionOrigin().x(), node.getPartitionOrigin().y());
         const direction = new Vector2Dd(node.getPartitionDirection().x(), node.getPartitionDirection().y());
         // The right side (0) is where the cross product of the direction and the point is negative
-        this.cutNode(map, node.getRightChild(), DoomBspLeafPolygons.cut(region, origin, direction));
-        this.cutNode(map, node.getLeftChild(), DoomBspLeafPolygons.cut(region, origin, direction.multiply(-1.0)));
+        this.cutNode(
+            map,
+            node.getRightChild(),
+            PlanarPolygonClipper.clipToRightSide(region, origin, direction, DoomBspLeafPolygons.ON_LINE),
+        );
+        this.cutNode(
+            map,
+            node.getLeftChild(),
+            PlanarPolygonClipper.clipToRightSide(region, origin, direction.multiply(-1.0), DoomBspLeafPolygons.ON_LINE),
+        );
     }
 
     private cutLeaf(map: DoomMap, leafIndex: number, region: ArrayList<Vector2Dd>): void {
@@ -104,40 +113,14 @@ export class DoomBspLeafPolygons {
             const start = map.getVertices().get(seg.getStartVertex());
             const end = map.getVertices().get(seg.getEndVertex());
             const origin = new Vector2Dd(start.x(), start.y());
-            polygon = DoomBspLeafPolygons.cut(polygon, origin, new Vector2Dd(end.x(), end.y()).subtract(origin));
+            polygon = PlanarPolygonClipper.clipToRightSide(
+                polygon,
+                origin,
+                new Vector2Dd(end.x(), end.y()).subtract(origin),
+                DoomBspLeafPolygons.ON_LINE,
+            );
         }
         this.polygons.set(leafIndex, polygon.size() >= 3 ? polygon : new ArrayList<Vector2Dd>());
-    }
-
-    /**
-    The part of the polygon on the right side of the line (Sutherland-Hodgman)
-    */
-    private static cut(polygon: ArrayList<Vector2Dd>, origin: Vector2Dd, direction: Vector2Dd): ArrayList<Vector2Dd> {
-        const result = new ArrayList<Vector2Dd>();
-        const length = direction.length();
-        if (length === 0.0 || polygon.size() < 3) {
-            return new ArrayList<Vector2Dd>(polygon);
-        }
-        // The signed distance of each vertex to the line: positive on the left side
-        const distances = new ArrayList<number>();
-        for (let i = 0; i < polygon.size(); i++) {
-            const relative = polygon.get(i).subtract(origin);
-            const distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
-            distances.add(Math.abs(distance) < DoomBspLeafPolygons.ON_LINE ? 0.0 : distance);
-        }
-        for (let i = 0; i < polygon.size(); i++) {
-            const next = (i + 1) % polygon.size();
-            const here = distances.get(i);
-            const there = distances.get(next);
-            if (here <= 0.0) {
-                result.add(polygon.get(i));
-            }
-            if ((here < 0.0 && there > 0.0) || (here > 0.0 && there < 0.0)) {
-                const t = here / (here - there);
-                result.add(polygon.get(i).add(polygon.get(next).subtract(polygon.get(i)).multiply(t)));
-            }
-        }
-        return result.size() >= 3 ? result : new ArrayList<Vector2Dd>();
     }
 
     private static boxPolygon(box: Bounds2Di): ArrayList<Vector2Dd> {

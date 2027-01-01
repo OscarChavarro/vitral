@@ -3,8 +3,8 @@
 #include <cmath>
 
 #include "java/lang/Double.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/HomogeneousHalfSpace.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/HomogeneousHalfSpace.h"
 
 constexpr unsigned long DoomBspPartitionLine::MASK;
 
@@ -35,7 +35,7 @@ DoomBspPartitionLine *DoomBspPartitionLine::clip(const DoomBspNode &node, const 
         HomogeneousHalfSpace(0.0, -1.0, 0.0, minimum.y()),
         HomogeneousHalfSpace(0.0, 1.0, 0.0, -maximum.y())
     };
-    const ScreenPolygon clipped = ConvexWindowClipper::clipToHalfSpaces(ScreenPolygon(2, MASK, ends), sides, 4);
+    const ScreenPolygon clipped = ConvexWindowPolygonClipper::clipToHalfSpaces(ScreenPolygon(2, MASK, ends), sides, 4);
     if ( clipped.getNumberOfVertices() == 0 ) {
         return nullptr;
     }

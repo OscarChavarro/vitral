@@ -5,6 +5,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.homogeneousPolygonClipper.HomogeneousPolygonClipper;
 
 /**
 Projects 3D segments to the 2D normalized device coordinates of a camera, as
@@ -18,7 +19,7 @@ Clipping in homogeneous space (instead of the canonical perspective volume of
 `WireframeRenderer`) works the same for perspective and orthogonal cameras,
 and is the same scheme used by `HiddenLineRenderer` to project its lines, so
 wireframes and hidden line drawings of a view match (see
-`HomogeneousClipper`).
+`HomogeneousPolygonClipper`).
 */
 public class ClipSpaceLineProjector
 {
@@ -45,7 +46,7 @@ public class ClipSpaceLineProjector
     /// BORROW: `outRef`: valid during the call.
     public boolean addSegment(Calligraphic2DBuffer outRef, Vector3Dd p0, Vector3Dd p1)
     {
-        Vector4Dd[] clipped = HomogeneousClipper.clipSegment(
+        Vector4Dd[] clipped = HomogeneousPolygonClipper.clipSegment(
             projection.multiply(new Vector4Dd(p0)),
             projection.multiply(new Vector4Dd(p1)));
         if ( clipped == null ) {
@@ -84,7 +85,7 @@ public class ClipSpaceLineProjector
     {
         Vector4Dd clip = projection.multiply(new Vector4Dd(p));
 
-        if ( !HomogeneousClipper.contains(clip) ) {
+        if ( !HomogeneousPolygonClipper.contains(clip) ) {
             return false;
         }
         Vector4Dd ndc = clip.dividedByW();

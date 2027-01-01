@@ -5,7 +5,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuitySegment;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.linking.TriangleLink;
 
 /**
@@ -243,15 +243,15 @@ public final class TriangleElement {
         for ( int i = 0; i < 3; i++ ) {
             outline.add(planeVertex[i]);
         }
-        PlanarClipping.makeCounterClockwise(outline);
+        PlanarPolygonClipper.makeCounterClockwise(outline);
         segments.clear();
         for ( int i = 0; i < candidates.size(); i++ ) {
             final Vector2Dd a = new Vector2Dd(candidates.get(i).getStart());
             final Vector2Dd b = new Vector2Dd(candidates.get(i).getEnd());
-            if ( !PlanarClipping.clipSegmentToConvex(outline, a, b, 0.0) ) {
+            if ( !PlanarPolygonClipper.clipSegmentToConvex(outline, a, b, 0.0) ) {
                 continue;
             }
-            if ( b.subtract(a).length() <= tolerance || PlanarClipping.liesOnConvexBoundary(outline, a, b, tolerance) ) {
+            if ( b.subtract(a).length() <= tolerance || PlanarPolygonClipper.liesOnConvexBoundary(outline, a, b, tolerance) ) {
                 continue;
             }
             segments.add(candidates.get(i).withEnds(a, b));

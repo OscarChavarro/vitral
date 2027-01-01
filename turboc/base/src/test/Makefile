@@ -135,7 +135,7 @@ TESTS = \
     vsdk/toolkit/environment/camera/CameraTest \
     vsdk/toolkit/environment/geometry/curve/ParametricCurveTest \
     vsdk/toolkit/environment/geometry/curve/PolylineSetTest \
-    vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/VoxelizationTest \
@@ -401,7 +401,7 @@ TESTS = \
     vsdk/toolkit/render/dithering/DitheringTest \
     vsdk/toolkit/render/ClipSpaceLineProjectorTest \
     vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest \
-    vsdk/toolkit/render/HomogeneousClipperTest \
+    vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipperTest \
     vsdk/toolkit/render/LabelImageCacheTest \
     vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainterTest \
     vsdk/toolkit/render/MeshNormalLinesTest \

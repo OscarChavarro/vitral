@@ -11,7 +11,7 @@ pixels, for the presentations that can not draw wide lines (the core
 profiles of OpenGL and WebGL accept only lines of one pixel).
 
 Each segment is clipped in homogeneous coordinates (see
-`HomogeneousClipper`), divided by w and widened in the image plane: it
+`HomogeneousPolygonClipper`), divided by w and widened in the image plane: it
 becomes a rectangle of two triangles, perpendicular to its direction in
 pixels, whose vertices are given in normalized device coordinates (the depth
 of each end is kept, so the depth test still applies to the line).

@@ -881,7 +881,7 @@ discontinuities, geometry, hierarchy, linking, reconstruction, solver and
 transport classes), the same classes, phases and order of work, so its
 segments, elements and images are the cpp port's at any number of cpp
 threads. It brings in the Weiler-Atherton clipper
-(`geometricProcessing/genericPolygonClipper`) and the polygon triangulators
+(`geometricProcessing/polygonClippers/genericPolygonClipper`) and the polygon triangulators
 (`geometricProcessing/polygonTriangulation`). Accepted deviations from the
 cpp port:
 

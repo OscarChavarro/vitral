@@ -36,8 +36,8 @@ the later ones, since they stop the double writing of C++.
 2. `GalerkinElement.fromFaceIndex` and `ParallelJacobiSolver.stopIfOutOfMemory`
    throw a fatal exception (the second one after its workers have stopped).
    rpkCpp decides the exit status: tell its maintainer before changing it.
-3. `PolygonBoxClipper` (C++ and Turbo C++), `ScreenPolygon` and
-   `ConvexWindowClipper` (Turbo C++) throw as Java does.
+3. `BoxPolygonClipper` (C++ and Turbo C++), `ScreenPolygon` and
+   `ConvexWindowPolygonClipper` (Turbo C++) throw as Java does.
 4. `VulkanError::checkResult` and `XmWidgetSupport::requireMotifShell` throw
    `VSDKFatalException`.
 5. `ImagePersistence` of an `InputStream`: throw `ImageNotRecognizedException`
@@ -52,11 +52,9 @@ Done when `exit` is only in `java/lang/System` and in the child process of
 1. Remove the `friend` declarations of `cpp/vulkan14` and `cpp/opengl4`
    (`git grep -nE '^\s*friend ' -- cpp`): public accessors, or a constructor
    that sets the whole state.
-2. Give the Java sources of `genericPolygonClipper` the package of their
-   folder, with their imports in `java/` and in the projects that use it.
-3. Delete the commented-out solver of `Torus.java`, and the note about it in
+2. Delete the commented-out solver of `Torus.java`, and the note about it in
    `Torus.ts`.
-4. Add `-Wall -Wextra` to the CMake build of `cpp/` for GCC and Clang, and fix
+3. Add `-Wall -Wextra` to the CMake build of `cpp/` for GCC and Clang, and fix
    what it reports, `base/` first. No `-Werror` until stage I.
 
 ### Stage C. Simpler hidden surface renderer

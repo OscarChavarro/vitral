@@ -27,6 +27,12 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
+
+/// Planes z >= -w and z <= w, as `HomogeneousPolygonClipper` takes them
+static const double NEAR_PLANE[4] = {0.0, 0.0, 1.0, 1.0};
+static const double FAR_PLANE[4] = {0.0, 0.0, -1.0, 1.0};
 
 constexpr double HiddenSurfaceRenderer::SCALE;
 constexpr double HiddenSurfaceRenderer::DEPTH_EPSILON;
@@ -941,8 +947,8 @@ HiddenSurfaceRenderer::projectRegion(
         for ( long i = 0; i < contour.size(); i++ ) {
             clipLoop.add(projection.multiply(Vector4Dd(contour.get(i))));
         }
-        clipLoop = clipAgainstPlane(clipLoop, 1.0);
-        clipLoop = clipAgainstPlane(clipLoop, -1.0);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, NEAR_PLANE);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, FAR_PLANE);
         if ( clipLoop.size() < 3 ) {
             continue;
         }
@@ -1479,21 +1485,11 @@ HiddenSurfaceRenderer::clipByHalfPlane(Polygon2D* polygonRef, double a,
     for ( long l = 0; l < polygonRef->getLoops().size(); l++ ) {
         /// BORROW: element of a list; valid in this function; never deleted here.
         _Polygon2DContour* loopRef = polygonRef->getLoops().get(l);
+        const java::ArrayList<Vector2Dd> part =
+            PlanarPolygonClipper::clipToHalfPlane(loopRef->getVertices(), a, b, c);
         java::ArrayList<Vector3Dd> clipped;
-        long n = loopRef->getVertices().size();
-        for ( long i = 0; i < n; i++ ) {
-            const Vertex2D& p = loopRef->getVertices().get(i);
-            const Vertex2D& q = loopRef->getVertices().get((i + 1) % n);
-            double fp = a * p.getX() + b * p.getY() + c;
-            double fq = a * q.getX() + b * q.getY() + c;
-            if ( fp >= 0.0 ) {
-                clipped.add(Vector3Dd(p.getX(), p.getY(), 0.0));
-            }
-            if ( (fp >= 0.0) != (fq >= 0.0) ) {
-                double t = fp / (fp - fq);
-                clipped.add(Vector3Dd(p.getX() + t * (q.getX() - p.getX()),
-                                      p.getY() + t * (q.getY() - p.getY()), 0.0));
-            }
+        for ( long i = 0; i < part.size(); i++ ) {
+            clipped.add(Vector3Dd(part.get(i).x(), part.get(i).y(), 0.0));
         }
         if ( clipped.size() >= 3 ) {
             addLoop(result, clipped);
@@ -1805,8 +1801,8 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* faceRef,
                 complete = false;
             }
         }
-        clipLoop = clipAgainstPlane(clipLoop, 1.0);
-        clipLoop = clipAgainstPlane(clipLoop, -1.0);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, NEAR_PLANE);
+        clipLoop = HomogeneousPolygonClipper::clipPolygonByPlane(clipLoop, FAR_PLANE);
         if ( clipLoop.size() < 3 ) {
             complete = false;
             continue;
@@ -1894,34 +1890,6 @@ HiddenSurfaceRenderer::buildInputPolygon(_PolyhedralBoundedSolidFace* faceRef,
     sourceRef->setWorldPlane(worldPlane);
     sourceRef->setComplete(complete);
     return sourceRef;
-}
-
-/**
-Sutherland-Hodgman clip of a loop in homogeneous coordinates against the
-near (side = 1: z >= -w) or far (side = -1: z <= w) plane.
-*/
-java::ArrayList<Vector4Dd>
-HiddenSurfaceRenderer::clipAgainstPlane(const java::ArrayList<Vector4Dd>& loop,
-                                        double side)
-{
-    java::ArrayList<Vector4Dd> result;
-    long n = loop.size();
-    long i;
-
-    for ( i = 0; i < n; i++ ) {
-        const Vector4Dd& p = loop.get(i);
-        const Vector4Dd& q = loop.get((i + 1) % n);
-        double dp = side * p.z() + p.w();
-        double dq = side * q.z() + q.w();
-        if ( dp >= 0.0 ) {
-            result.add(p);
-        }
-        if ( (dp >= 0.0) != (dq >= 0.0) ) {
-            double t = dp / (dp - dq);
-            result.add(p.multiply(1.0 - t).add(q.multiply(t)));
-        }
-    }
-    return result;
 }
 
 /**

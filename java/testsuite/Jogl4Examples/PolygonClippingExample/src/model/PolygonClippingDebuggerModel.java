@@ -12,7 +12,7 @@ import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.gui.camera.CameraController;
 import vsdk.toolkit.gui.camera.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DWA;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._Polygon2DWA;
 import vsdk.toolkit.environment.light.PointLight;
 
 public class PolygonClippingDebuggerModel

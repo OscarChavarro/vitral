@@ -44,6 +44,41 @@ public final class Matrix4x4f extends FundamentalEntity
     /// BORROW: `valuesRef`: valid during the call.
     public static Matrix4x4f copyOf(float[][] valuesRef) { return new Matrix4x4f(valuesRef); }
     public static Matrix4x4f identityMatrix() { return new Matrix4x4f(); }
+
+    /**
+    The rigid transformation that turns by a quaternion of length 1 and then
+    moves to the translation. It is the same as importFromQuaternion followed
+    by withTranslation, in one step and without leaving float
+    */
+    public static Matrix4x4f fromQuaternion(Quaternionf q, Vector3Df translation) {
+        Objects.requireNonNull(q, "Quaternion cannot be null");
+        Objects.requireNonNull(translation, "Translation vector cannot be null");
+        final Vector3Df direction = q.direction();
+        final float dx = direction.x();
+        final float dy = direction.y();
+        final float dz = direction.z();
+        final float w = q.magnitude();
+        final float x2 = dx + dx;
+        final float y2 = dy + dy;
+        final float z2 = dz + dz;
+        final float xx = dx * x2;
+        final float xy = dx * y2;
+        final float xz = dx * z2;
+        final float yy = dy * y2;
+        final float yz = dy * z2;
+        final float zz = dz * z2;
+        final float sx = w * x2;
+        final float sy = w * y2;
+        final float sz = w * z2;
+
+        return new Matrix4x4f(new float[][] {
+            {1 - (yy + zz), xy - sz, xz + sy, translation.x()},
+            {xy + sz, 1 - (xx + zz), yz - sx, translation.y()},
+            {xz - sy, yz + sx, 1 - (xx + yy), translation.z()},
+            {0.0f, 0.0f, 0.0f, 1.0f}
+        }, false);
+    }
+
     public Matrix4x4f identity() { return identityMatrix(); }
 
     public float get(int row, int column) { validatePosition(row, column); return m[row][column]; }
@@ -370,29 +405,7 @@ public final class Matrix4x4f extends FundamentalEntity
     }
 
     public Matrix4x4f importFromQuaternion(Quaterniond a) {
-        final float dx = (float) a.direction().x();
-        final float dy = (float) a.direction().y();
-        final float dz = (float) a.direction().z();
-        final float w = (float) a.magnitude();
-        final float x2 = dx + dx;
-        final float y2 = dy + dy;
-        final float z2 = dz + dz;
-        final float xx = dx * x2;
-        final float xy = dx * y2;
-        final float xz = dx * z2;
-        final float yy = dy * y2;
-        final float yz = dy * z2;
-        final float zz = dz * z2;
-        final float sx = w * x2;
-        final float sy = w * y2;
-        final float sz = w * z2;
-
-        return new Matrix4x4f(new float[][] {
-            {1 - (yy + zz), xy - sz, xz + sy, 0.0f},
-            {xy + sz, 1 - (xx + zz), yz - sx, 0.0f},
-            {xz - sy, yz + sx, 1 - (xx + yy), 0.0f},
-            {0.0f, 0.0f, 0.0f, 1.0f}
-        }, false);
+        return fromQuaternion(new Quaternionf(a), new Vector3Df(0.0f, 0.0f, 0.0f));
     }
 
     public float obtainEulerYawAngle() {

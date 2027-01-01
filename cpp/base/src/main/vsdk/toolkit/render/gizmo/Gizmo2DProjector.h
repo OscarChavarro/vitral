@@ -16,7 +16,7 @@ Geometric stage of the 2D gizmo pipeline [FOLE1992].6: takes the world space
 primitives the 3D painters of the gizmos build (triangle strips, fans,
 segments, see `GizmoPrimitiveSink`), transforms them with the projection
 matrix of a camera, clips them in homogeneous coordinates (see
-`HomogeneousClipper`) and maps the result to the pixels of the viewport of
+`HomogeneousPolygonClipper`) and maps the result to the pixels of the viewport of
 the camera, adding them to a `Gizmo2DDrawList`.
 
 Pixels have the origin at the upper left corner of the viewport and grow

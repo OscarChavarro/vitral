@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
-#include "vsdk/toolkit/render/HomogeneousClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DProjector.h"
 
 Gizmo2DProjector::Gizmo2DProjector(const Camera* cameraRef,
@@ -44,7 +44,7 @@ void Gizmo2DProjector::addPolygon(const ArrayList<Vector3Dd>& vertices,
     for ( i = 0; i < vertices.size(); i++ ) {
         polygon.add(projection.multiply(Vector4Dd(vertices.get(i))));
     }
-    polygon = HomogeneousClipper::clipPolygon(polygon);
+    polygon = HomogeneousPolygonClipper::clipPolygon(polygon);
     if ( polygon.size() < 3 ) {
         return;
     }
@@ -129,7 +129,7 @@ void Gizmo2DProjector::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
     Vector4Dd start;
     Vector4Dd end;
 
-    if ( !HomogeneousClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
+    if ( !HomogeneousPolygonClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
              projection.multiply(Vector4Dd(p1)), start, end) ) {
         return;
     }

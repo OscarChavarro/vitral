@@ -4,8 +4,12 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.PolygonVertex;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.BoxPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonBox;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonClipOutcome;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonClipResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
@@ -233,7 +237,7 @@ class PolygonScanConverterTest
 
                 // Action
                 PolygonClipOutcome outcome =
-                    PolygonBoxClipper.clipToBox(new ScreenPolygon(4, mask, vertices), box);
+                    BoxPolygonClipper.clipToBox(new ScreenPolygon(4, mask, vertices), box);
 
                 // Assert
                 if ( step == 0 ) {

@@ -5,7 +5,7 @@ import { TriangulationConstraints } from "../../../../../environment/geometry/ge
 import { Polygon2D } from "../../../../../environment/geometry/surface/polygon/Polygon2D.js";
 import type { GalerkinVisibilityQuery } from "../../shaftCulling/GalerkinVisibilityQuery.js";
 import { DiscontinuitySegment } from "../discontinuities/DiscontinuitySegment.js";
-import { PlanarClipping } from "../geometry/PlanarClipping.js";
+import { PlanarPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 import type { PatchMesh } from "../hierarchy/PatchMesh.js";
 import type { TriangleElement } from "../hierarchy/TriangleElement.js";
 import type { WorkerScratch } from "../solver/WorkerScratch.js";
@@ -88,7 +88,7 @@ export class LocalMesh {
         /// BORROW: attribute `meshRef`; valid in this function
         const meshRef = this.meshRef;
         const polygon = new Polygon2D();
-        PlanarClipping.setPolygon(meshRef.getOutline(), polygon);
+        PlanarPolygonClipper.setPolygon(meshRef.getOutline(), polygon);
         const constraints = new TriangulationConstraints();
         const table = meshRef.getDiscontinuities();
         for (let i = 0; i < table.getNumberOfSegments(); i++) {

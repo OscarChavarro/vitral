@@ -1,5 +1,5 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 
 ShadowRegions::ShadowRegions():
     classified(false),
@@ -40,12 +40,12 @@ ShadowRegions::classify(const Vector2Dd &point, double tolerance) const {
     if ( !classified ) {
         return PARTIAL;
     }
-    const int inUmbra = PlanarClipping::classifyPoint(*umbra, point, tolerance);
+    const int inUmbra = PlanarPolygonClipper::classifyPoint(*umbra, point, tolerance);
     if ( inUmbra > 0 ) {
         return OCCLUDED;
     }
     if ( inUmbra == 0 ) {
         return PARTIAL;
     }
-    return PlanarClipping::classifyPoint(*penumbra, point, tolerance) < 0 ? VISIBLE : PARTIAL;
+    return PlanarPolygonClipper::classifyPoint(*penumbra, point, tolerance) < 0 ? VISIBLE : PARTIAL;
 }

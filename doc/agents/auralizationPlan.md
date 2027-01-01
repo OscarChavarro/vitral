@@ -1,31 +1,28 @@
-# Auralization Plan — Beam Tracing Acoustics for Vitral (version 3, corrected)
+# Auralization Plan — Beam Tracing Acoustics for Vitral
 
 Implementation plan for an agent working in the C++ port of Vitral
 (https://github.com/OscarChavarro/vitral). It assimilates Funkhouser et al.
 1998, "A Beam Tracing Approach to Acoustic Modeling for Interactive Virtual
 Environments" [FUNK1998], as the first stage of a larger auralization
-subsystem. Version 2 adds the medium-term vision fixed by the steering
-committee on 2026-12-30: variable reproduction setups (one loudspeaker,
-headphones, two free loudspeakers located with AprilTag markers, 5.1, 7.1,
+subsystem. The medium-term vision fixed by the steering committee is:
+variable reproduction setups (one loudspeaker, headphones, two free loudspeakers located with AprilTag markers, 5.1, 7.1,
 and laboratory arrays of e.g. 256 loudspeakers on synchronized network
 nodes), a modeled head in the physical space, and professional use cases
 (concert hall and opera design, large-event sound engineering, audio device
 manufacturers validating products against physically correct simulation).
 
-**State (verified 2026-12-31, public `main` at `7b40988`).** The geometry track
-is still being refined and is not to be executed until the committee lifts that
-hold; the criterion and owner for lifting it are recorded in section 0.1. The
-audio track is in progress, in one computer. Section 0.1 has the order of the
-work, the status of each part, and what it waits for. Version 3 corrects
-version 2 against the tree as built: work already done is marked done and is
-not re-executed, and corrections that version 2 lost while growing (bounded
-domain, reachability semantics, reciprocity scope, per-stage capabilities,
-acceptance only over what a phase builds) are restored. Defaults introduced by
-this correction that the committee has not yet ratified are marked
+**State (verified at `fd683135b`).** The subdivision that [FUNK1998] needs has its
+base: the package `spatialIndex/bsp` divides space, makes the convex cell of each
+leaf and keeps lists of objects and relations between leaves. The links between
+cells, the builder for polygons and the beams do not exist. The geometry track is
+on hold until the committee lifts it (section 0.1); the audio track is in progress,
+in one computer. Section 0.1 has the order of the work, the status of each part,
+and what it waits for. Defaults that the committee has not ratified are marked
 **(proposed default)** where they appear; everything else in section 0 stands.
 
 | Ready | Where |
 |---|---|
+| Convex-cell BSP: tree, polyhedron of each cell, lists of objects by leaf, use as a `SpatialIndex`, sets and matrices of leaves | `environment/geometry/spatialIndex/bsp`, in Java, C++, Turbo C++ and TypeScript (section 5.6) |
 | Capture, times in nanoseconds and choice of device; adapter of ALSA and simulated system | C++ `base` ([audio.md](../audio.md#recording-and-times-in-nanoseconds-c)) |
 | Audio agent for one computer: playback at a given time, impulse responses, measurement of latency | `cpp/testsuite/Tools/DistributedAudioAgent`, with its [report](../../cpp/testsuite/Tools/DistributedAudioAgent/doc/latencyReport.md) |
 | Tool with the two worlds (section 3.5): loudspeakers and microphones of the real one, sources and named sets of microphones of the virtual one, sounds given to them, player in the browser | `typescript/testsuite/Tools/DistributedAudioSetup` (section 10.9) |
@@ -128,10 +125,11 @@ implemented in this plan's execution.
 
 The work goes in small steps. Two tracks advance independently.
 
-| Part | Status at `7b40988` | Next step |
+| Part | Status | Next step |
 |---|---|---|
-| BSP decoupling in Quake, move to Vitral (steps 2-3) | Done, four ports | Links from an existing tree (phase 2c1) |
-| Links, solid cells, validator, general builder, reachability | Not started | Phases 2c1-2c3, in that order |
+| BSP decoupling in Quake, move to Vitral (steps 2-3) | Done, four ports | None |
+| Convex cells and sections, objects in the leaves, BSP as `SpatialIndex` | Done, four ports, with the clip of convex polygons in its own class (section 5.5) | None |
+| Links, solid cells, validator, general builder, reachability | Not started; the design of the links is checked (section 5.5) | Phases 2c1-2c3, in that order |
 | Beam tracing, paths, binaural synthesis | Not started; geometry hold in force | Phase 1 contracts when the hold lifts |
 | Audio device control in `base` (capture, timestamps, device choice, ALSA, simulated system) | Done for ALSA; Core Audio playback only, unheard on a Mac | Core Audio capture/times; float pipeline decision (section 10.8) |
 | Distributed audio agent | One computer: timed playback, impulse responses, latency measurement | Protocol versioning and tool connection (P1/P6) |
@@ -165,9 +163,9 @@ this ledger.
 3. **Move** the reusable part to Vitral. Done: it is the package
    `environment/geometry/spatialIndex/bsp`, and Quake uses it from there. How to
    use it is in section 5.6.
-4. **Extend** it in Vitral with what [FUNK1998] needs and Quake does not have:
-   links between cells, solid cells, a builder for general polygons, acoustic
-   reachability.
+4. **Extend** it in Vitral with what [FUNK1998] needs and Quake does not have.
+   The cells are done. Links between cells, an identity for each solid cell, a
+   builder for general polygons and acoustic reachability are to be done.
 5. **Implement** the beam tracing of [FUNK1998] over it (sections 4 to 8).
 
 Section 5.5 details steps 2 to 4.
@@ -179,7 +177,7 @@ the scheme, the programs, what is missing in Vitral and the order of the
 experiments. It starts with one computer. Its measurements are later the data of calibration
 (section 3.3) and of validation (section 9.5).
 
-## 1. Starting state (verified 2026-12-31 at `7b40988`, re-verify in phase 0)
+## 1. Starting state (verified at `fd683135b`, re-verify in phase 0)
 
 Public `main` already declares the subsystem in the README
 architecture: component **D: Auralization**, today containing only FM
@@ -210,9 +208,12 @@ Already present and reusable:
   the convex-cell kernel `environment/geometry/spatialIndex/bsp` exists in the
   four ports: `BinarySpacePartitionTree` (planes, nodes, leaves, boxes,
   parents, several roots; point location and box sides),
-  `BinarySpacePartitionElement`, `BinarySpacePartitionLeafSet` and
-  `BinarySpacePartitionLeafMatrix`. It has no links between cells, no cell
-  polyhedron materialization, no builder and no validator yet (section 5.5).
+  `BinarySpacePartitionCell` (the polyhedron of a node or of a leaf, and the
+  section of a plane in it), `BinarySpacePartitionLeafObjects` and
+  `BinarySpacePartitionSpatialIndex` (objects in the leaves, and rays over
+  them), `BinarySpacePartitionLeafSet` and `BinarySpacePartitionLeafMatrix`.
+  Its only builder is for boxes, with planes across the axes. It has no links
+  between cells, no builder for polygons and no validator (section 5.5).
 - Audio device control in `base`: `SoundSystem` enumerates outputs and inputs
   and creates devices by id; `SoundDevice` and `SoundCaptureDevice` report
   format, timestamps in nanoseconds, underruns and lost frames;
@@ -267,7 +268,7 @@ paths are `cpp/base/src/main/vsdk/toolkit/...` unless stated otherwise.
 |---|---|---|
 | Toolkit, model | `environment/acoustics` | `AcousticMaterial`, `AcousticSource`, `AcousticReceiver`, `AcousticListener` (head + two ear receivers), `DirectivityPattern`, `FrequencyResponse`, `AcousticPose`, band set definition |
 | Toolkit, prepared data | `environment/acoustics` | `PreparedAcousticScene`: flat indexed tables of acoustic faces, materials, sources, receivers; derivation from a visual scene (section 4) |
-| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location, the matrix of bits and the lists of objects of the leaves exist; builder, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
+| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location, the matrix of bits and the lists of objects of the leaves exist; builder for polygons, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
 | Toolkit, query contract | `render/auralization` | `AcousticPath`, `ImpulseResponse`, `Auralizer` contract with declared capabilities, `AuralizationConfiguration` |
 | Framework | `vsdk/framework/auralizers/beamTracing` (C++ module beside `base`) | [FUNK1998] implementation: beam tree, path generation, binaural impulse response |
 | Media | `media/sound` | Convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
@@ -693,8 +694,9 @@ knows no paths.
 
 The links of five maps (`start`, `e1m1`, `e1m2`, `e1m3`, `e1m5`) can be rebuilt
 from their planes and nodes alone: the polygon of each node plane is cut by its
-branch and then by both subtrees. The measurements were made with a throwaway
-script; the tests of the kernel must reproduce them.
+branch and then by both subtrees. A temporary program over the public interface of
+the package gives these same counts of leaves, portals and wall links; the tests of
+the kernel must reproduce them.
 
 | Map | Leaves | Portals | Wall links | Average PVS row |
 |---|---|---|---|---|
@@ -706,7 +708,11 @@ script; the tests of the kernel must reproduce them.
 
 - **The links are complete.** The area of the wall links, plus both sides of
   the portals between different contents, equals the area of the faces of the
-  world in the file.
+  world in the file. Also cell by cell: the links of each cell, solid ones
+  included, cover its walls, except the ones on the domain box, and the volumes of
+  the cells add up to that box.
+- **They are cheap.** The cells and links of one map take less than 0.1 s, with
+  11,000 to 13,500 links, the ones between two solid cells included.
 - **They agree with the PVS.** The two leaves of every portal between equal
   contents see each other, and no leaf sees another one that is not connected
   through such portals. No portal between different contents is in the PVS.
@@ -777,7 +783,7 @@ fails with a named reason; it never produces a quietly wrong subdivision.
 ### 5.3 Tables
 
 Planes, BSP nodes (plane, children), cells (bounds, link range, payload
-index), links (vertex range, plane, cell pair, payload index), vertices.
+index), links (vertex range, node, cell pair, payload index), vertices.
 Payloads are indices into consumer tables (Quake leaf contents, acoustic
 link material/event), so the kernel tables are identical in shape for both
 consumers. The tree has the first three; the links and the vertices are tables
@@ -835,23 +841,111 @@ rules are in section 5.6. What each side has is:
 The rows of the PVS that Quake reads equal the ones of the file bit by bit, in all
 its maps, and its golden output did not change.
 
+**Is the package ready for the links and beams of [FUNK1998]?** Yes as a base: the
+tree, the cells and the use as a `SpatialIndex` do not change, and what is missing
+is added beside them. A temporary program made the links and traced beams with the
+public interface alone:
+
+| Check | Result |
+|---|---|
+| Room of six walls: cells, links | 7 and 18, as in table 1 of [FUNK1998] |
+| Room: beams with 0, 1, 2 and 4 reflections | 1, 7, 37 and 473, as in its table 2 |
+| Room: paths with up to 4 reflections, 300 random pairs of source and receiver | The number and the lengths of the method of images, in all of them |
+| Wall between two rooms, with its own cell | One path if the beam goes through walls, none if not |
+| Five maps of Quake | The counts, areas and agreement with the PVS of section 5.1; no direct beam reaches a leaf outside the PVS |
+
+It did not check a scene of loose polygons, as there is no builder for them, nor a
+polygon that covers only part of the boundary between two cells.
+
+| What [FUNK1998] needs | State | Where it goes |
+|---|---|---|
+| Convex cells, point location | Done | `BinarySpacePartitionCell`, `findLeaf` |
+| Polygon of a plane inside a cell | Done | `getSection` |
+| Clip of polygons | Done | `ReentrantPolygonClipper::clipToHalfSpace`, for the links and the beams (see "The polygon clipper" below) |
+| Links between cells | To be done | A class beside the tree: for each link its polygon, its node and its two leaves; for each leaf, its links |
+| An identity for each solid cell | The tree allows it | The reader or the builder adds a leaf for each solid branch. The tree with one shared leaf, as the one of Quake, stays as it is |
+| Opaque or transparent, material, by side | To be done | Tables of the program, by the index of the link |
+| Builder for polygons | To be done | A class beside `_BinarySpacePartitionBuilder`, which is only for boxes |
+| Beams, beam tree, beams of each cell | To be done | The auralizer: they depend on the source, and are not part of the package |
+
+#### The polygon clipper
+
+**`ReentrantPolygonClipper` is the clipper of the links, the builder and the beams.**
+It is the algorithm of [SUTH1974b], in
+`geometricProcessing/polygonClippers/convexPolygonClipper`. What it cuts and what it
+gives are convex polygons in space, in `double`, without a limit of corners, and it
+is the one that `BinarySpacePartitionCell` uses, so the links and the cells agree.
+
+| Step | Operation | Clipper |
+|---|---|---|
+| Section of a node plane in its cell | The square of the plane by each wall | `getSection`, which uses `ReentrantPolygonClipper` |
+| 2c1: links | The section goes down both subtrees: two calls at each node, with the plane and with its opposite | `ReentrantPolygonClipper::clipToHalfSpace` |
+| 2c3: a face that crosses a plane of the tree | The same two calls | `ReentrantPolygonClipper::clipToHalfSpace` |
+| 2c3: a link that a face covers in part | For each edge of the convex face, the plane that contains it and the normal of the link: the outer part is a transparent link, and the inner part goes on to the next edge. The last inner part is the opaque link | `ReentrantPolygonClipper::clipToHalfSpace` |
+| Beams, `R0`, `Rk` | The link by each side plane of the beam; the corners that remain and the apex make the new beam | `ReentrantPolygonClipper::clipToHalfSpace`, with the tolerance of the beams |
+| Simplification: coplanar faces with the same material | Union in the coordinates of the plane | `WeilerAthertonPolygonClipper::unionPolygons`. The result can be concave or have holes, so it is divided into convex faces before the builder |
+| Tests of 2c3: covered area | Intersection, by a different algorithm | `WeilerAthertonPolygonClipper::clipPolygons` |
+
+`WeilerAthertonPolygonClipper` does not divide the links, because a link has to be
+convex. A temporary program covered in part about 20,000 random convex links of up
+to 6 m with random convex faces:
+
+| | `ReentrantPolygonClipper`, by the edges of the face | `WeilerAthertonPolygonClipper` |
+|---|---|---|
+| Transparent part | Always convex pieces | Not convex in 77% of the cases; with a hole in 26% |
+| Pieces of a link | 5 on average, 9 at most | They need another division |
+| Tolerance | A length, chosen by the caller | A fraction of the diagonal of both operands, chosen by the caller; here the default one, 0.0001 |
+| Largest error of area | 1e-14 m² with a tolerance of 0.000001; 0.002 m² with 0.001 | 0.0015 m² |
+| Time of a case | 6 µs | 39 µs |
+
+If the last inner part is empty, the face does not cover the link: the cuts are
+discarded and the link stays whole. Otherwise each face would divide links that it
+does not touch, and each piece multiplies the beams. A concave face is divided into
+convex ones first.
+
+The others are not for this: `ConvexWindowPolygonClipper` and `BoxPolygonClipper` are
+for the screen, with 10 corners at most; `HomogeneousPolygonClipper` clips to the view
+volume, without tolerance; `PlanarPolygonClipper` works in 2D, with the needs of its
+callers; and `ReentrantPolygonClipper::clipByPlane` has no tolerance, so it leaves
+polygons without area.
+
+Rules for these additions:
+
+- **Nothing of what exists changes its interface or its results.** The game of Quake
+  uses the tree, the elements, the sets and the matrices, and neither the cells nor
+  the index.
+- **The link names its node**, and not only its plane, because several nodes can
+  have the same plane. The wall of a cell has the index of the plane alone.
+- **Tolerance.** It is a length, and the clip discards polygons thinner than it, so a
+  narrow beam can disappear: in the room in meters, with 0.001, 33 beams of 141,900 were
+  lost with four reflections, and with 0.000001 none. No path was lost. The
+  tolerance of the beams is a parameter apart from the one of the cells, and what is
+  discarded is counted.
+- **The beam planes are unit planes through the apex**, and are not planes of the tree.
+
 **Step 3: extend, in Vitral, in three gated sub-steps.** Quake does not need
 any of them to run, and does not pay for them.
 
-- **2c1, links from an existing tree.** Derive cell links from planes and
-  nodes alone (the algorithm of section 5.1), with the validator of section
-  5.2. Gate: the five-map evidence of section 5.1 reproduced as tests, not as
-  a throwaway script — link counts, area closure against the faces of the
-  file, portal/PVS agreement, and the corpus maps' provenance and authorized
+- **2c1, links from an existing tree.** For each node, the section of its plane in its cell
+  goes down the front subtree, and each piece goes down the back subtree; each
+  final piece is a link between two leaves. With the validator of section
+  5.2. For a map, the adapter makes another tree with a leaf for each solid
+  branch, since a link needs the identity of both sides. Gate: the five-map
+  evidence of section 5.1 as tests — link counts, area closure against the faces
+  of the file, portal/PVS agreement, and the corpus maps' provenance and authorized
   scope recorded; maps outside the agent's scope are reported blocked by
-  scope, with the gate honestly unpassed.
-- **2c2, solid and exterior identity.** Each solid cell keeps its identity and
-  its two sides; exterior is a classification over convex cells inside the
+  scope, with the gate honestly unpassed. The room and the wall of the table above
+  are tests of the kernel.
+- **2c2, solid and exterior identity.** The validator rejects a shared leaf in a
+  tree for links; exterior is a classification over convex cells inside the
   bounded domain (section 5.2). Gate: transmission through a wall and a
   non-convex exterior case in the corpus.
 - **2c3, builder for general polygons.** Recursive splitting of acoustic faces
-  (section 5.2) plus `R0`. Gate: corpus subdivisions and invariants, builder
-  policy recorded in the artifact.
+  (section 5.2) plus `R0`. The link between two cells is divided where a polygon
+  covers only part of it, by the planes of the edges of the polygon ("The polygon
+  clipper"), so that each link is entirely opaque or transparent.
+  Gate: corpus subdivisions and invariants, builder policy recorded in the
+  artifact.
 
 **Acoustic simplification gate, before beam tracing on real maps.** The
 beam-node counts of section 5.1 (about 100,000 nodes at two reflections,
@@ -990,7 +1084,7 @@ for ( int i = 0; i < cell.getWallCount(); i++ ) {
   each cell costs one plane, and not all the ones of its branch. The largest maps
   of the pack of Quake take less than 0.1 s.
 - `getSection(plane)` is the part of a plane inside a cell: the first step to find
-  the links of a node (section 5.1).
+  the links of a node (section 5.5).
 
 **Lists of objects.** `BinarySpacePartitionSpatialIndex` receives a box for each object
 (six numbers, in the order of their indices), and the program gives the exact test
@@ -1027,6 +1121,10 @@ With the 42,398 faces of the 21 maps of Quake as objects, and 63,000 rays from i
 
 The planes of a map follow its walls, but its cells are large and have many faces:
 it is good to have no second structure, not to have the fastest rays.
+
+The box of a bounded object has to be finite. An object with an infinite coordinate
+goes in the list of the unbounded ones: the builder for boxes does not check it, and
+its result is not defined.
 
 **Planes.** They are the `InfinitePlane` of Vitral, with the coefficients as they
 were given.
@@ -1071,7 +1169,7 @@ around it (sections 5.2 to 5.4):
   convex cell and has no single parent: acoustic code must not treat it as
   one.
 - The links between cells are tables beside the tree, whose rows have the index of
-  the plane (`getPlaneIndexOf`) and of the two leaves.
+  the node, which gives the plane (`getPlaneIndexOf`), and of the two leaves.
 - The matrices of reach are each one a `BinarySpacePartitionLeafMatrix`. A PVS of a
   game is not one of them.
 - The packing for a GPU and the persistence read the tables with the counts and the
@@ -1200,7 +1298,8 @@ lowered bar.
   center of Stage 1. It does not depend on phase 1. Kernel-package extensions
   follow the parity rule of decision 10.
 - **Phase 3 — Beam tree (serial).** Beam representation as apex plus
-  half-spaces; clipping against links, mirroring at reflecting links,
+  half-spaces; clipping of the links with `ReentrantPolygonClipper`
+  (section 5.5), mirroring at reflecting links,
   transmission through transparent/transmissive links; termination by
   order, length and attenuation; per-source tree with cell back-pointers.
   Gate: node counts and beam geometry against hand-computed small scenes;
@@ -1686,9 +1785,9 @@ and a player heard in the browser ([README](../../typescript/testsuite/Tools/Dis
   of microphones. A head is a set of two, its ears.
 
 In both, things are placed, moved and turned with gizmos, and a sound is dropped onto a
-loudspeaker or a source. The virtual world has no walls yet: they are its next step, and wait for the BSP of Quake
-(section 0.1); a sound is played
-as it is, there is no mapping, the tool does not talk to the agents, and nothing
+loudspeaker or a source. The virtual world has no walls yet. They are its next step:
+a box written by hand waits for nothing, and a level of Quake waits for the links
+(section 5.5). A sound is played as it is, there is no mapping, the tool does not talk to the agents, and nothing
 is saved. These are its views; of them, only a part of "Room" and of "Virtual world" exists:
 
 | View | Content |
@@ -1873,7 +1972,7 @@ Its samples have 16 bits, as `SoundSource.fill` gives `short`.
 | Capability | C++ Linux | C++ macOS | C++ Windows | Other ports |
 |---|---|---|---|---|
 | Stage 1 serial/parallel beam tracing, offline WAV | Required | Required | Only where the C++ port is verified to build; today unverified on Windows | Not in Stage 1; declared absent |
-| BSP kernel package `spatialIndex/bsp` | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript; absent in Rust (Java layer only) |
+| BSP kernel package `spatialIndex/bsp`: tree, cells, objects, `SpatialIndex` | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript; absent in Rust (Java layer only) |
 | Links, builder, reachability (2c1-2c3, `Rk`) | Required | Required | As above | Parity per decision 10 |
 | Quake adapter on common kernel | Required, PVS gate | Where Quake builds | Where Quake builds | — |
 | Vulkan path generation/synthesis | Where Vulkan 1.4 device exists; named rejection otherwise | MoltenVK where available; named rejection otherwise | Where device exists | — |

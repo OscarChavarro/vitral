@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.SourcePolygon;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.SourcePolygonBuilder;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
@@ -126,7 +126,7 @@ class DiscontinuityLocatorTest {
         expectTrue(classify(scene, 0.5, 0.5) == ShadowRegions.Visibility.PARTIAL);
         expectTrue(classify(scene, 1.35, 1.35) == ShadowRegions.Visibility.PARTIAL);
         expectTrue(classify(scene, 1.45, 0.5) == ShadowRegions.Visibility.VISIBLE);
-        expectFalse(PlanarClipping.hasArea(scene.getMeshes().get(0).getDiscontinuities().getRegions(0).getUmbra()));
+        expectFalse(PlanarPolygonClipper.hasArea(scene.getMeshes().get(0).getDiscontinuities().getRegions(0).getUmbra()));
     }
 
     @Test

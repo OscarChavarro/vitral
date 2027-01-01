@@ -16,8 +16,8 @@ The polygon rasterizer integrates the clipping and scan conversion routines of
 to an algorithm by Frank Crow at NYIT and his clipper to an implementation of
 [SUTH1974b] by Ed Catmull and Alvy Ray Smith. These two implementations are
 identified in [HECK1990].85; no separate publication is specified there. The
-half-space clipping is in convexPolygonClipper/ConvexWindowClipper, the box
-clipping in PolygonBoxClipper and the scan conversion in PolygonScanConverter,
+half-space clipping is in convexPolygonClipper/ConvexWindowPolygonClipper, the box
+clipping in BoxPolygonClipper and the scan conversion in PolygonScanConverter,
 while this context prepares their projected input.
 */
 
@@ -28,8 +28,12 @@ import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.PolygonVertex;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.BoxPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonBox;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonClipOutcome;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.boxPolygonClipper.PolygonClipResult;
 
 /** Projection, viewport and optional depth plane shared by typed raster targets. */
 public class PolygonRasterContext {
@@ -96,10 +100,10 @@ public class PolygonRasterContext {
             ScreenPolygon.attributeBit(PolygonVertex.SZ) |
             ScreenPolygon.attributeBit(PolygonVertex.SW);
         // Clip homogeneous coordinates before perspective division, as in
-        // [SUTH1974b], p. 33; the plane tests are in PolygonBoxClipper and the
-        // edge cases in ConvexWindowClipper.
+        // [SUTH1974b], p. 33; the plane tests are in BoxPolygonClipper and the
+        // edge cases in ConvexWindowPolygonClipper.
         final PolygonClipOutcome outcome =
-            PolygonBoxClipper.clipToBox(new ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
+            BoxPolygonClipper.clipToBox(new ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
         if ( outcome.getResult() == PolygonClipResult.POLY_CLIP_OUT ) {
             return new ScreenPolygon();
         }

@@ -3,10 +3,10 @@ package vsdk.toolkit.environment.geometry.doom;
 import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ConvexWindowClipper;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.HomogeneousHalfSpace;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.PolygonVertex;
-import vsdk.toolkit.environment.geometry.geometricProcessing.convexPolygonClipper.ScreenPolygon;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ConvexWindowPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.HomogeneousHalfSpace;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.PolygonVertex;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ScreenPolygon;
 
 /**
 The part of the partition line of a node of the BSP (`DoomBspNode`) that is
@@ -16,7 +16,7 @@ of its map (`DoomMap.calculateVertexBounds`): the line through
 is drawn only inside the window.
 
 `clip` takes a segment of the line longer than the window, as a polygon of two
-vertices that goes and comes back, and clips it with ConvexWindowClipper
+vertices that goes and comes back, and clips it with ConvexWindowPolygonClipper
 against the four half planes of the window, in homogeneous coordinates
 (x, y, 0, 1). The ends of the part are the first and the last vertex of the
 result along the direction, so `start` to `end` keeps the direction of the
@@ -80,7 +80,7 @@ public class DoomBspPartitionLine
             new HomogeneousHalfSpace(0.0, 1.0, 0.0, -maximum.y())
         };
         final ScreenPolygon clipped =
-            ConvexWindowClipper.clipToHalfSpaces(new ScreenPolygon(2, MASK, ends), sides, sides.length);
+            ConvexWindowPolygonClipper.clipToHalfSpaces(new ScreenPolygon(2, MASK, ends), sides, sides.length);
         if ( clipped.getNumberOfVertices() == 0 ) {
             return null;
         }

@@ -22,7 +22,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector4Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper.WeilerAthertonPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper.WeilerAthertonPolygonClipper;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
@@ -34,6 +34,9 @@ import vsdk.toolkit.environment.light.DirectionalLight;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.render.RenderingElement;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.homogeneousPolygonClipper.HomogeneousPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 
 /**
 An area of the x-y plane of the viewing space (a polygon with holes, maybe
@@ -544,6 +547,10 @@ shadows.
 */
 public class HiddenSurfaceRenderer extends RenderingElement
 {
+    /// Planes z >= -w and z <= w, as `HomogeneousPolygonClipper` takes them
+    private static final double[] NEAR_PLANE = {0.0, 0.0, 1.0, 1.0};
+    private static final double[] FAR_PLANE = {0.0, 0.0, -1.0, 1.0};
+
     /// Units of the viewing space for each unit of the normalized device
     /// coordinates: the tolerances of the 2D clipper are absolute (1e-4), so
     /// with this scale they are around 1e-5 pixels of a usual view
@@ -1297,8 +1304,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
             for ( Vector3Dd p : contour ) {
                 clipLoop.add(projection.multiply(new Vector4Dd(p)));
             }
-            clipLoop = clipAgainstPlane(clipLoop, 1.0);
-            clipLoop = clipAgainstPlane(clipLoop, -1.0);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, NEAR_PLANE);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, FAR_PLANE);
             if ( clipLoop.size() < 3 ) {
                 continue;
             }
@@ -1809,20 +1816,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
         /// BORROW: element of a list; valid in this method.
         for ( _Polygon2DContour loopRef : polygonRef.getLoops() ) {
             List<double[]> clipped = new ArrayList<double[]>();
-            int n = loopRef.getVertices().size();
-            for ( int i = 0; i < n; i++ ) {
-                Vertex2D p = loopRef.getVertices().get(i);
-                Vertex2D q = loopRef.getVertices().get((i + 1) % n);
-                double fp = a * p.getX() + b * p.getY() + c;
-                double fq = a * q.getX() + b * q.getY() + c;
-                if ( fp >= 0.0 ) {
-                    clipped.add(new double[] {p.getX(), p.getY()});
-                }
-                if ( (fp >= 0.0) != (fq >= 0.0) ) {
-                    double t = fp / (fp - fq);
-                    clipped.add(new double[] {p.getX() + t * (q.getX() - p.getX()),
-                                              p.getY() + t * (q.getY() - p.getY())});
-                }
+            for ( Vector2Dd point : PlanarPolygonClipper.clipToHalfPlane(loopRef.getVertices(), a, b, c) ) {
+                clipped.add(new double[] {point.x(), point.y()});
             }
             if ( clipped.size() >= 3 ) {
                 addLoop(result, clipped);
@@ -2123,8 +2118,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
                     complete = false;
                 }
             }
-            clipLoop = clipAgainstPlane(clipLoop, 1.0);
-            clipLoop = clipAgainstPlane(clipLoop, -1.0);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, NEAR_PLANE);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, FAR_PLANE);
             if ( clipLoop.size() < 3 ) {
                 complete = false;
                 continue;
@@ -2208,33 +2203,6 @@ public class HiddenSurfaceRenderer extends RenderingElement
         sourceRef.setWorldPlane(worldPlane);
         sourceRef.setComplete(complete);
         return sourceRef;
-    }
-
-    /**
-    Sutherland-Hodgman clip of a loop in homogeneous coordinates against the
-    near (side = 1: z >= -w) or far (side = -1: z <= w) plane.
-    */
-    private static List<Vector4Dd> clipAgainstPlane(List<Vector4Dd> loop,
-                                                    double side)
-    {
-        List<Vector4Dd> result = new ArrayList<Vector4Dd>();
-        int n = loop.size();
-        int i;
-
-        for ( i = 0; i < n; i++ ) {
-            Vector4Dd p = loop.get(i);
-            Vector4Dd q = loop.get((i + 1) % n);
-            double dp = side * p.z() + p.w();
-            double dq = side * q.z() + q.w();
-            if ( dp >= 0.0 ) {
-                result.add(p);
-            }
-            if ( (dp >= 0.0) != (dq >= 0.0) ) {
-                double t = dp / (dp - dq);
-                result.add(p.multiply(1.0 - t).add(q.multiply(t)));
-            }
-        }
-        return result;
     }
 
     /**

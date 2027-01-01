@@ -1,6 +1,6 @@
 import type { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { Polygon2D } from "../../../../../environment/geometry/surface/polygon/Polygon2D.js";
-import { PlanarClipping } from "../geometry/PlanarClipping.js";
+import { PlanarPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 
 /**
 The umbra and the penumbra of one source polygon on one patch, in the frame
@@ -43,14 +43,14 @@ export class ShadowRegions {
         if (!this.classified) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        const inUmbra = PlanarClipping.classifyPoint(this.umbra!, point, tolerance);
+        const inUmbra = PlanarPolygonClipper.classifyPoint(this.umbra!, point, tolerance);
         if (inUmbra > 0) {
             return ShadowRegions.Visibility.OCCLUDED;
         }
         if (inUmbra === 0) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        return PlanarClipping.classifyPoint(this.penumbra!, point, tolerance) < 0
+        return PlanarPolygonClipper.classifyPoint(this.penumbra!, point, tolerance) < 0
             ? ShadowRegions.Visibility.VISIBLE
             : ShadowRegions.Visibility.PARTIAL;
     }

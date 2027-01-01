@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
 import static vsdk.toolkit.GTestAssertions.expectEq;
@@ -85,7 +85,7 @@ class DiscontinuityTableTest {
         expectTrue(regions.classify(new Vector2Dd(0.5, 1.5), 1.0e-9) == ShadowRegions.Visibility.PARTIAL);
         expectTrue(regions.classify(new Vector2Dd(3.0, 1.5), 1.0e-9) == ShadowRegions.Visibility.PARTIAL);
         expectTrue(regions.classify(new Vector2Dd(3.5, 1.5), 1.0e-9) == ShadowRegions.Visibility.VISIBLE);
-        expectTrue(PlanarClipping.hasArea(regions.getUmbra()) && PlanarClipping.hasArea(regions.getPenumbra()));
+        expectTrue(PlanarPolygonClipper.hasArea(regions.getUmbra()) && PlanarPolygonClipper.hasArea(regions.getPenumbra()));
         expectFalse(unclassified.isClassified());
         expectTrue(unclassified.classify(new Vector2Dd(3.5, 1.5), 1.0e-9) == ShadowRegions.Visibility.PARTIAL);
     }

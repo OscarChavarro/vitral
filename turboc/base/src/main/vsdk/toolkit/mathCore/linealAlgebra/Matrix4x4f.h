@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Quaterniond.h"
+#include "vsdk/toolkit/mathCore/linealAlgebra/Quaternionf.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Df.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Df.h"
 
@@ -28,6 +29,13 @@ public:
     /// BORROW: `valuesRef`: valid during the call; never deleted here.
     static Matrix4x4f copyOf(const float valuesRef[4][4]) { return Matrix4x4f(valuesRef); }
     static Matrix4x4f identityMatrix() { return Matrix4x4f(); }
+
+    /**
+    The rigid transformation that turns by a quaternion of length 1 and then
+    moves to the translation. It is the same as importFromQuaternion followed
+    by withTranslation, in one step and without leaving float
+    */
+    static Matrix4x4f fromQuaternion(const Quaternionf& q, const Vector3Df& translation);
 
     Matrix4x4f identity() const { return identityMatrix(); }
     float get(int row, int col) const { return m_[row][col]; }

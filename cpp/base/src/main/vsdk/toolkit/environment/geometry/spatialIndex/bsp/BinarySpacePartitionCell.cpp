@@ -1,5 +1,6 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.h"
 
 constexpr int BinarySpacePartitionCell::NO_PLANE;
@@ -107,7 +108,8 @@ BinarySpacePartitionCell::cut(const Vector3Dd &normal, double distance, int plan
     BinarySpacePartitionCell part(tolerance);
     for ( long i = 0; i < walls.size(); i++ ) {
         const _BinarySpacePartitionWall &wall = walls.get(i);
-        const java::ArrayList<Vector3Dd> polygon = clip(wall.getPolygon(), normal, distance);
+        const java::ArrayList<Vector3Dd> polygon = ReentrantPolygonClipper::clipToHalfSpace(wall.getPolygon(),
+            normal, distance, tolerance);
         if ( !polygon.isEmpty() ) {
             part.walls.add(_BinarySpacePartitionWall(wall.getNormal(), wall.getDistance(), wall.getPlaneIndex(),
                 polygon));
@@ -160,58 +162,10 @@ BinarySpacePartitionCell::getSection(const Vector3Dd &normal, double distance) c
     polygon.add(middle.add(across).add(up));
     polygon.add(middle.subtract(across).add(up));
     for ( long i = 0; i < walls.size() && !polygon.isEmpty(); i++ ) {
-        polygon = clip(polygon, walls.get(i).getNormal(), walls.get(i).getDistance());
+        polygon = ReentrantPolygonClipper::clipToHalfSpace(polygon, walls.get(i).getNormal(),
+            walls.get(i).getDistance(), tolerance);
     }
     return polygon;
-}
-
-/**
-The part of a convex polygon where `normal . p <= distance`, without corners if
-it is too thin
-*/
-java::ArrayList<Vector3Dd>
-BinarySpacePartitionCell::clip(const java::ArrayList<Vector3Dd> &polygon, const Vector3Dd &normal,
-    double distance) const
-{
-    java::ArrayList<Vector3Dd> kept(polygon.size() + 1);
-    for ( long i = 0; i < polygon.size(); i++ ) {
-        const Vector3Dd &corner = polygon.get(i);
-        const Vector3Dd &next = polygon.get((i + 1) % polygon.size());
-        const double height = corner.dotProduct(normal) - distance;
-        const double nextHeight = next.dotProduct(normal) - distance;
-        const bool isInside = height <= tolerance;
-        if ( isInside ) {
-            kept.add(corner);
-        }
-        // An edge that ends on the plane has its corner already
-        if ( isInside != (nextHeight <= tolerance) && java::Math::min(height, nextHeight) < -tolerance ) {
-            kept.add(corner.add(next.subtract(corner).multiply(height/(height - nextHeight))));
-        }
-    }
-    java::ArrayList<Vector3Dd> corners(kept.size());
-    for ( long i = 0; i < kept.size(); i++ ) {
-        if ( kept.get(i).distance(kept.get((i + 1) % kept.size())) > tolerance ) {
-            corners.add(kept.get(i));
-        }
-    }
-    if ( corners.size() < 3 || isThin(corners) ) {
-        corners.clear();
-    }
-    return corners;
-}
-
-bool
-BinarySpacePartitionCell::isThin(const java::ArrayList<Vector3Dd> &polygon) const
-{
-    Vector3Dd doubleArea;
-    double longest = 0;
-    for ( long i = 0; i < polygon.size(); i++ ) {
-        const Vector3Dd corner = polygon.get(i).subtract(polygon.get(0));
-        const Vector3Dd next = polygon.get((i + 1) % polygon.size()).subtract(polygon.get(0));
-        doubleArea = doubleArea.add(corner.crossProduct(next));
-        longest = java::Math::max(longest, corner.distance(next));
-    }
-    return doubleArea.length() <= 2*tolerance*longest;
 }
 
 AxisAlignedBoundingBox

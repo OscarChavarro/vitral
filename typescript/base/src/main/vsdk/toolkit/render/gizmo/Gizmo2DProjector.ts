@@ -4,7 +4,7 @@ import type { Matrix4x4d } from "../../mathCore/linealAlgebra/Matrix4x4d.js";
 import type { Vector3Dd } from "../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../../environment/camera/Camera.js";
-import { HomogeneousClipper } from "../HomogeneousClipper.js";
+import { HomogeneousPolygonClipper } from "../../environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
 import type { Gizmo2DDrawList } from "./Gizmo2DDrawList.js";
 import type { GizmoPrimitiveSink } from "./GizmoPrimitiveSink.js";
 
@@ -15,7 +15,7 @@ Geometric stage of the 2D gizmo pipeline [FOLE1992].6: takes the world space
 primitives the 3D painters of the gizmos build (triangle strips, fans,
 segments, see `GizmoPrimitiveSink`), transforms them with the projection
 matrix of a camera, clips them in homogeneous coordinates (see
-`HomogeneousClipper`) and maps the result to the pixels of the viewport of
+`HomogeneousPolygonClipper`) and maps the result to the pixels of the viewport of
 the camera, adding them to a `Gizmo2DDrawList`.
 
 Pixels have the origin at the upper left corner of the viewport and grow
@@ -80,7 +80,7 @@ export class Gizmo2DProjector implements GizmoPrimitiveSink {
         for (const v of vertices) {
             polygon.push(this.projection.multiply(new Vector4Dd(v)));
         }
-        polygon = HomogeneousClipper.clipPolygon(polygon);
+        polygon = HomogeneousPolygonClipper.clipPolygon(polygon);
         if (polygon.length === 0) {
             return;
         }
@@ -149,7 +149,7 @@ export class Gizmo2DProjector implements GizmoPrimitiveSink {
     @param depthBias added to its depth (negative is towards the viewer)
     */
     public addSegment(p0: Vector3Dd, p1: Vector3Dd, color: ColorRgb, lineWidth: number, depthBias: number): void {
-        const clipped = HomogeneousClipper.clipSegment(
+        const clipped = HomogeneousPolygonClipper.clipSegment(
             this.projection.multiply(new Vector4Dd(p0)),
             this.projection.multiply(new Vector4Dd(p1)),
         );

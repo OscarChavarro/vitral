@@ -9,11 +9,11 @@ import java.util.List;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper.WeilerAthertonPolygonClipper;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._DoubleLinkedListNode;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DContourWA;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DWA;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._VertexNode2D;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper.WeilerAthertonPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._DoubleLinkedListNode;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._Polygon2DContourWA;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._Polygon2DWA;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._VertexNode2D;
 
 public class PolygonClippingModelingTools
 {

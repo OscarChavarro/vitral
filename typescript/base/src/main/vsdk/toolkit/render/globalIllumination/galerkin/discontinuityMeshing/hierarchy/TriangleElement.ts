@@ -2,7 +2,7 @@ import { ColorRgb } from "../../../../../common/color/ColorRgb.js";
 import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import type { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { DiscontinuitySegment } from "../discontinuities/DiscontinuitySegment.js";
-import { PlanarClipping } from "../geometry/PlanarClipping.js";
+import { PlanarPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 import type { TriangleLink } from "../linking/TriangleLink.js";
 import type { PatchMesh } from "./PatchMesh.js";
 
@@ -244,15 +244,18 @@ export class TriangleElement {
         for (let i = 0; i < 3; i++) {
             outline.push(this.planeVertex[i]!);
         }
-        PlanarClipping.makeCounterClockwise(outline);
+        PlanarPolygonClipper.makeCounterClockwise(outline);
         this.segments.length = 0;
         for (let i = 0; i < candidates.length; i++) {
             const a = new Vector2Dd(candidates[i]!.getStart());
             const b = new Vector2Dd(candidates[i]!.getEnd());
-            if (!PlanarClipping.clipSegmentToConvex(outline, a, b, 0.0)) {
+            if (!PlanarPolygonClipper.clipSegmentToConvex(outline, a, b, 0.0)) {
                 continue;
             }
-            if (b.subtract(a).length() <= tolerance || PlanarClipping.liesOnConvexBoundary(outline, a, b, tolerance)) {
+            if (
+                b.subtract(a).length() <= tolerance ||
+                PlanarPolygonClipper.liesOnConvexBoundary(outline, a, b, tolerance)
+            ) {
                 continue;
             }
             this.segments.push(candidates[i]!.withEnds(a, b));

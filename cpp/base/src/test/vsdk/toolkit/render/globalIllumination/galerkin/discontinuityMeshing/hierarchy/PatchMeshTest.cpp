@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinTestScene.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/clustering/ClusterNode.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrame.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleSplitter.h"
@@ -42,7 +42,7 @@ TEST(PatchMeshTest, aTriangleHasOneRootThatEmitsItsEmittanceOverPi) {
     EXPECT_EQ(9, mesh.getMaterialId());
     EXPECT_EQ(2, mesh.getIndex());
     EXPECT_EQ(3, mesh.getOutline().size());
-    EXPECT_NEAR(12.0, PlanarClipping::doubleSignedArea(mesh.getOutline()), 1.0e-9);
+    EXPECT_NEAR(12.0, PlanarPolygonClipper::doubleSignedArea(mesh.getOutline()), 1.0e-9);
     EXPECT_EQ(3, mesh.getFace().getNumberOfVertices());
 }
 

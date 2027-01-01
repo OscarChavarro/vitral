@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityTable.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/OccluderIndex.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygon.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
@@ -130,7 +130,7 @@ TEST(DiscontinuityLocatorTest, aSmallOccluderHasNoUmbra) {
     EXPECT_TRUE(classify(&scene, 0.5, 0.5) == ShadowRegions::Visibility::PARTIAL);
     EXPECT_TRUE(classify(&scene, 1.35, 1.35) == ShadowRegions::Visibility::PARTIAL);
     EXPECT_TRUE(classify(&scene, 1.45, 0.5) == ShadowRegions::Visibility::VISIBLE);
-    EXPECT_FALSE(PlanarClipping::hasArea(*scene.getMeshes().get(0)->getDiscontinuities().getRegions(0)->getUmbra()));
+    EXPECT_FALSE(PlanarPolygonClipper::hasArea(*scene.getMeshes().get(0)->getDiscontinuities().getRegions(0)->getUmbra()));
 }
 
 TEST(DiscontinuityLocatorTest, twoOccludersMakeOneRegion) {

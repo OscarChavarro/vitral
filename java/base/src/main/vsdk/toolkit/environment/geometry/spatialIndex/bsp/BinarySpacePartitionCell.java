@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ReentrantPolygonClipper;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 
 /**
@@ -137,7 +138,8 @@ public final class BinarySpacePartitionCell {
         final BinarySpacePartitionCell part = new BinarySpacePartitionCell(tolerance);
         for ( int i = 0; i < walls.size(); i++ ) {
             final _BinarySpacePartitionWall wall = walls.get(i);
-            final ArrayList<Vector3Dd> polygon = clip(wall.getPolygon(), normal, distance);
+            final ArrayList<Vector3Dd> polygon = ReentrantPolygonClipper.clipToHalfSpace(wall.getPolygon(),
+                normal, distance, tolerance);
             if ( !polygon.isEmpty() ) {
                 part.walls.add(new _BinarySpacePartitionWall(wall.getNormal(), wall.getDistance(),
                     wall.getPlaneIndex(), polygon));
@@ -192,55 +194,10 @@ public final class BinarySpacePartitionCell {
         polygon.add(middle.add(across).add(up));
         polygon.add(middle.subtract(across).add(up));
         for ( int i = 0; i < walls.size() && !polygon.isEmpty(); i++ ) {
-            polygon = clip(polygon, walls.get(i).getNormal(), walls.get(i).getDistance());
+            polygon = ReentrantPolygonClipper.clipToHalfSpace(polygon, walls.get(i).getNormal(),
+                walls.get(i).getDistance(), tolerance);
         }
         return polygon;
-    }
-
-    /**
-    The part of a convex polygon where `normal . p <= distance`, without corners if
-    it is too thin
-    */
-    private ArrayList<Vector3Dd> clip(ArrayList<Vector3Dd> polygon, Vector3Dd normal, double distance)
-    {
-        final ArrayList<Vector3Dd> kept = new ArrayList<>(polygon.size() + 1);
-        for ( int i = 0; i < polygon.size(); i++ ) {
-            final Vector3Dd corner = polygon.get(i);
-            final Vector3Dd next = polygon.get((i + 1) % polygon.size());
-            final double height = corner.dotProduct(normal) - distance;
-            final double nextHeight = next.dotProduct(normal) - distance;
-            final boolean isInside = height <= tolerance;
-            if ( isInside ) {
-                kept.add(corner);
-            }
-            // An edge that ends on the plane has its corner already
-            if ( isInside != (nextHeight <= tolerance) && Math.min(height, nextHeight) < -tolerance ) {
-                kept.add(corner.add(next.subtract(corner).multiply(height/(height - nextHeight))));
-            }
-        }
-        final ArrayList<Vector3Dd> corners = new ArrayList<>(kept.size());
-        for ( int i = 0; i < kept.size(); i++ ) {
-            if ( kept.get(i).distance(kept.get((i + 1) % kept.size())) > tolerance ) {
-                corners.add(kept.get(i));
-            }
-        }
-        if ( corners.size() < 3 || isThin(corners) ) {
-            corners.clear();
-        }
-        return corners;
-    }
-
-    private boolean isThin(ArrayList<Vector3Dd> polygon)
-    {
-        Vector3Dd doubleArea = new Vector3Dd();
-        double longest = 0;
-        for ( int i = 0; i < polygon.size(); i++ ) {
-            final Vector3Dd corner = polygon.get(i).subtract(polygon.get(0));
-            final Vector3Dd next = polygon.get((i + 1) % polygon.size()).subtract(polygon.get(0));
-            doubleArea = doubleArea.add(corner.crossProduct(next));
-            longest = Math.max(longest, corner.distance(next));
-        }
-        return doubleArea.length() <= 2*tolerance*longest;
     }
 
     public boolean isEmpty()

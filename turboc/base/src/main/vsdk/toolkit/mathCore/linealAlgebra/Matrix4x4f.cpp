@@ -381,10 +381,16 @@ Quaterniond Matrix4x4f::exportToQuaternion() const
 
 Matrix4x4f Matrix4x4f::importFromQuaternion(const Quaterniond& a) const
 {
-    const float dx = (float)a.direction().x();
-    const float dy = (float)a.direction().y();
-    const float dz = (float)a.direction().z();
-    const float w = (float)a.magnitude();
+    return fromQuaternion(Quaternionf(a), Vector3Df(0.0f, 0.0f, 0.0f));
+}
+
+Matrix4x4f Matrix4x4f::fromQuaternion(const Quaternionf& q, const Vector3Df& translation)
+{
+    const Vector3Df direction = q.direction();
+    const float dx = direction.x();
+    const float dy = direction.y();
+    const float dz = direction.z();
+    const float w = q.magnitude();
     const float x2 = dx + dx;
     const float y2 = dy + dy;
     const float z2 = dz + dz;
@@ -399,9 +405,9 @@ Matrix4x4f Matrix4x4f::importFromQuaternion(const Quaterniond& a) const
     const float sz = w * z2;
 
     const float values[4][4] = {
-        {1 - (yy + zz), xy - sz, xz + sy, 0.0f},
-        {xy + sz, 1 - (xx + zz), yz - sx, 0.0f},
-        {xz - sy, yz + sx, 1 - (xx + yy), 0.0f},
+        {1 - (yy + zz), xy - sz, xz + sy, translation.x()},
+        {xy + sz, 1 - (xx + zz), yz - sx, translation.y()},
+        {xz - sy, yz + sx, 1 - (xx + yy), translation.z()},
         {0.0f, 0.0f, 0.0f, 1.0f}
     };
     return Matrix4x4f(values);

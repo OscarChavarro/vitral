@@ -10,7 +10,7 @@ import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinVisibilityQuery;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuitySegment;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuityTable;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.TriangleElement;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.solver.WorkerScratch;
@@ -90,7 +90,7 @@ public final class LocalMesh {
         triangleCorners = new ArrayList<>();
 
         final Polygon2D polygon = new Polygon2D();
-        PlanarClipping.setPolygon(meshRef.getOutline(), polygon);
+        PlanarPolygonClipper.setPolygon(meshRef.getOutline(), polygon);
         final TriangulationConstraints constraints = new TriangulationConstraints();
         final DiscontinuityTable table = meshRef.getDiscontinuities();
         for ( int i = 0; i < table.getNumberOfSegments(); i++ ) {

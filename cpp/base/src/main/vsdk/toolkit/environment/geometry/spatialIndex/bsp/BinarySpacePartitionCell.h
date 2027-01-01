@@ -31,9 +31,6 @@ class BinarySpacePartitionCell final {
     bool goesOver(const Vector3Dd &normal, double distance) const;
     BinarySpacePartitionCell cut(const Vector3Dd &normal, double distance, int planeIndex) const;
     java::ArrayList<Vector3Dd> getSection(const Vector3Dd &normal, double distance) const;
-    java::ArrayList<Vector3Dd> clip(const java::ArrayList<Vector3Dd> &polygon, const Vector3Dd &normal,
-        double distance) const;
-    bool isThin(const java::ArrayList<Vector3Dd> &polygon) const;
 
   public:
     /** @throws IllegalArgumentException if the tolerance is not positive, as the next one */

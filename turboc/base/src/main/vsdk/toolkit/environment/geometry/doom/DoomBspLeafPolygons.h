@@ -24,8 +24,6 @@ class DoomBspLeafPolygons
 
     void cutNode(const DoomMap &map, long child, const ArrayList<Vector2Dd> &region);
     void cutLeaf(const DoomMap &map, long leafIndex, const ArrayList<Vector2Dd> &region);
-    static ArrayList<Vector2Dd> cut(const ArrayList<Vector2Dd> &polygon, const Vector2Dd &origin,
-                                          const Vector2Dd &direction);
     static ArrayList<Vector2Dd> boxPolygon(const Bounds2Di &box);
 
   public:

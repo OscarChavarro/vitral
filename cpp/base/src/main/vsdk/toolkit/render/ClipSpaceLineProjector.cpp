@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
-#include "vsdk/toolkit/render/HomogeneousClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.h"
 
 ClipSpaceLineProjector::ClipSpaceLineProjector(const Camera* cameraRef)
     : projection(cameraRef->calculateProjectionMatrix())
@@ -15,7 +15,7 @@ bool ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* outRef,
     Vector4Dd clipped0;
     Vector4Dd clipped1;
 
-    if ( !HomogeneousClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
+    if ( !HomogeneousPolygonClipper::clipSegment(projection.multiply(Vector4Dd(p0)),
              projection.multiply(Vector4Dd(p1)), clipped0, clipped1) ) {
         return false;
     }
@@ -37,7 +37,7 @@ bool ClipSpaceLineProjector::addPoint(Calligraphic2DBuffer* outRef,
 {
     Vector4Dd clip = projection.multiply(Vector4Dd(p));
 
-    if ( !HomogeneousClipper::contains(clip) ) {
+    if ( !HomogeneousPolygonClipper::contains(clip) ) {
         return false;
     }
     Vector4Dd ndc = clip.dividedByW();

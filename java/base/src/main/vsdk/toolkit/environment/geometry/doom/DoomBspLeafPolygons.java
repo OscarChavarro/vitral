@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 
 /**
 The floor of each leaf of a map, as a convex polygon in map units: the
@@ -84,8 +85,10 @@ public class DoomBspLeafPolygons
         final Vector2Dd direction = new Vector2Dd(node.getPartitionDirection().x(),
             node.getPartitionDirection().y());
         // The right side (0) is where the cross product of the direction and the point is negative
-        cutNode(map, node.getRightChild(), cut(region, origin, direction));
-        cutNode(map, node.getLeftChild(), cut(region, origin, direction.multiply(-1.0)));
+        cutNode(map, node.getRightChild(),
+            PlanarPolygonClipper.clipToRightSide(region, origin, direction, ON_LINE));
+        cutNode(map, node.getLeftChild(),
+            PlanarPolygonClipper.clipToRightSide(region, origin, direction.multiply(-1.0), ON_LINE));
     }
 
     private void cutLeaf(DoomMap map, int leafIndex, ArrayList<Vector2Dd> region)
@@ -104,42 +107,11 @@ public class DoomBspLeafPolygons
             final Vector2Di start = map.getVertices().get(seg.getStartVertex());
             final Vector2Di end = map.getVertices().get(seg.getEndVertex());
             final Vector2Dd origin = new Vector2Dd(start.x(), start.y());
-            polygon = cut(polygon, origin, new Vector2Dd(end.x(), end.y()).subtract(origin));
+            polygon = PlanarPolygonClipper.clipToRightSide(polygon, origin,
+                new Vector2Dd(end.x(), end.y()).subtract(origin), ON_LINE);
         }
         polygons.set(leafIndex, polygon.size() >= 3 ? new ArrayList<Vector2Dd>(polygon) :
             new ArrayList<Vector2Dd>());
-    }
-
-    /**
-    The part of the polygon on the right side of the line (Sutherland-Hodgman)
-    */
-    private static ArrayList<Vector2Dd> cut(ArrayList<Vector2Dd> polygon, Vector2Dd origin, Vector2Dd direction)
-    {
-        ArrayList<Vector2Dd> result = new ArrayList<Vector2Dd>();
-        final double length = direction.length();
-        if ( length == 0.0 || polygon.size() < 3 ) {
-            return polygon;
-        }
-        // The signed distance of each vertex to the line: positive on the left side
-        ArrayList<Double> distances = new ArrayList<Double>();
-        for ( int i = 0; i < polygon.size(); i++ ) {
-            final Vector2Dd relative = polygon.get(i).subtract(origin);
-            final double distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
-            distances.add(Math.abs(distance) < ON_LINE ? 0.0 : distance);
-        }
-        for ( int i = 0; i < polygon.size(); i++ ) {
-            final int next = (i + 1) % polygon.size();
-            final double here = distances.get(i);
-            final double there = distances.get(next);
-            if ( here <= 0.0 ) {
-                result.add(polygon.get(i));
-            }
-            if ( (here < 0.0 && there > 0.0) || (here > 0.0 && there < 0.0) ) {
-                final double t = here / (here - there);
-                result.add(polygon.get(i).add(polygon.get(next).subtract(polygon.get(i)).multiply(t)));
-            }
-        }
-        return result.size() >= 3 ? result : new ArrayList<Vector2Dd>();
     }
 
     private static ArrayList<Vector2Dd> boxPolygon(Bounds2Di box)

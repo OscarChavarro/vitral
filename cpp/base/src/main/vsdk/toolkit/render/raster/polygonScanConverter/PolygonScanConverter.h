@@ -1,7 +1,7 @@
 #ifndef __POLYGON_SCAN_CONVERTER__
 #define __POLYGON_SCAN_CONVERTER__
 
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/RasterRectangle2D.h"
 
 using RasterDepthValue = unsigned long;

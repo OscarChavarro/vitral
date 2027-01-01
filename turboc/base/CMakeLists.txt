@@ -345,7 +345,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/TriangleMeshGroupVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/FunctionalExplicitSurfaceVoxelization.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporter.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.cpp
@@ -406,9 +407,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_SegmentTableBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoid.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoidQueryNode.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_Polygon2DWA.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/PolygonTopologicalMerger.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Volume.cpp
@@ -448,7 +449,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/framebuffer/FramebufferGizmo2DDrawListRenderer.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DDrawList.cpp
     src/main/vsdk/toolkit/render/gizmo/Gizmo2DProjector.cpp
-    src/main/vsdk/toolkit/render/HomogeneousClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.cpp
     src/main/vsdk/toolkit/render/ThickLineTessellator.cpp
     src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp
     src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp
@@ -504,7 +505,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/dithering/Dithering.cpp
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
     src/main/vsdk/toolkit/render/raster/VgaTextScreenDump.cpp
-    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.cpp
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonScanConverter.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
@@ -549,7 +550,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjection.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrame.cpp
-    src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygon.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.cpp

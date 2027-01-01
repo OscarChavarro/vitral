@@ -19,7 +19,7 @@ import { Vector4Dd } from "../../mathCore/linealAlgebra/Vector4Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { Geometry } from "../../environment/geometry/Geometry.js";
 import type { Vertex2D } from "../../environment/geometry/element/Vertex2D.js";
-import { WeilerAthertonPolygonClipper } from "../../environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
+import { WeilerAthertonPolygonClipper } from "../../environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
 import { InfinitePlane } from "../../environment/geometry/surface/InfinitePlane.js";
 import { Polygon2D } from "../../environment/geometry/surface/polygon/Polygon2D.js";
 import { _Polygon2DContour } from "../../environment/geometry/surface/polygon/_Polygon2DContour.js";
@@ -31,6 +31,8 @@ import { DirectionalLight } from "../../environment/light/DirectionalLight.js";
 import type { Light } from "../../environment/light/Light.js";
 import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { RenderingElement } from "../RenderingElement.js";
+import { HomogeneousPolygonClipper } from "../../environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
+import { PlanarPolygonClipper } from "../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 
 /**
 An area of the x-y plane of the viewing space (a polygon with holes, maybe
@@ -522,6 +524,10 @@ the package-private static helpers are public. Java's public nested class
 `VisiblePolygon` is a member of the `HiddenSurfaceRenderer` namespace below.
 */
 export class HiddenSurfaceRenderer extends RenderingElement {
+    /// Planes z >= -w and z <= w, as `HomogeneousPolygonClipper` takes them
+    private static readonly NEAR_PLANE: readonly number[] = [0.0, 0.0, 1.0, 1.0];
+    private static readonly FAR_PLANE: readonly number[] = [0.0, 0.0, -1.0, 1.0];
+
     /// Units of the viewing space for each unit of the normalized device
     /// coordinates: the tolerances of the 2D clipper are absolute (1e-4), so
     /// with this scale they are around 1e-5 pixels of a usual view
@@ -1274,13 +1280,13 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         polygon.getLoops().length = 0;
 
         for (const contour of region) {
-            let clipLoop = new ArrayList<Vector4Dd>();
+            let clipLoop: Vector4Dd[] = [];
             for (const p of contour) {
-                clipLoop.add(projection.multiply(new Vector4Dd(p)));
+                clipLoop.push(projection.multiply(new Vector4Dd(p)));
             }
-            clipLoop = HiddenSurfaceRenderer.clipAgainstPlane(clipLoop, 1.0);
-            clipLoop = HiddenSurfaceRenderer.clipAgainstPlane(clipLoop, -1.0);
-            if (clipLoop.size() < 3) {
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, HiddenSurfaceRenderer.NEAR_PLANE);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, HiddenSurfaceRenderer.FAR_PLANE);
+            if (clipLoop.length < 3) {
                 continue;
             }
             const loop = new ArrayList<number[]>();
@@ -1799,19 +1805,8 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         /// BORROW: element of `polygonRef.getLoops()`; valid in this function
         for (const loopRef of polygonRef.getLoops()) {
             const clipped = new ArrayList<number[]>();
-            const n: number = loopRef.getVertices().length;
-            for (let i = 0; i < n; i++) {
-                const p: Vertex2D = loopRef.getVertices()[i]!;
-                const q: Vertex2D = loopRef.getVertices()[(i + 1) % n]!;
-                const fp: number = a * p.getX() + b * p.getY() + c;
-                const fq: number = a * q.getX() + b * q.getY() + c;
-                if (fp >= 0.0) {
-                    clipped.add([p.getX(), p.getY()]);
-                }
-                if (fp >= 0.0 !== fq >= 0.0) {
-                    const t: number = fp / (fp - fq);
-                    clipped.add([p.getX() + t * (q.getX() - p.getX()), p.getY() + t * (q.getY() - p.getY())]);
-                }
+            for (const point of PlanarPolygonClipper.clipToHalfPlane(loopRef.getVertices(), a, b, c)) {
+                clipped.add([point.x(), point.y()]);
             }
             if (clipped.size() >= 3) {
                 HiddenSurfaceRenderer.addLoop(result, clipped);
@@ -2109,7 +2104,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         for (let i = 0; i < faceRef.getBoundariesList().size(); i++) {
             /// BORROW: result of `CircularArrayList.get`; valid in this function
             const loopRef: _PolyhedralBoundedSolidLoop | null = faceRef.getBoundariesList().get(i) ?? null;
-            let clipLoop = new ArrayList<Vector4Dd>();
+            let clipLoop: Vector4Dd[] = [];
             if (loopRef === null || loopRef.getBoundaryStartHalfEdge() === null) {
                 continue;
             }
@@ -2122,7 +2117,7 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                 if (heRef === null || heRef.getStartingVertex() === null) {
                     break;
                 }
-                clipLoop.add(
+                clipLoop.push(
                     projection.multiply(new Vector4Dd(transform.multiply(heRef.getStartingVertex().getPosition()))),
                 );
                 heRef = heRef.next();
@@ -2133,9 +2128,9 @@ export class HiddenSurfaceRenderer extends RenderingElement {
                     complete = false;
                 }
             }
-            clipLoop = HiddenSurfaceRenderer.clipAgainstPlane(clipLoop, 1.0);
-            clipLoop = HiddenSurfaceRenderer.clipAgainstPlane(clipLoop, -1.0);
-            if (clipLoop.size() < 3) {
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, HiddenSurfaceRenderer.NEAR_PLANE);
+            clipLoop = HomogeneousPolygonClipper.clipPolygonByPlane(clipLoop, HiddenSurfaceRenderer.FAR_PLANE);
+            if (clipLoop.length < 3) {
                 complete = false;
                 continue;
             }
@@ -2226,31 +2221,6 @@ export class HiddenSurfaceRenderer extends RenderingElement {
         sourceRef.setWorldPlane(worldPlane);
         sourceRef.setComplete(complete);
         return sourceRef;
-    }
-
-    /**
-    Sutherland-Hodgman clip of a loop in homogeneous coordinates against the
-    near (side = 1: z >= -w) or far (side = -1: z <= w) plane.
-    */
-    private static clipAgainstPlane(loop: ArrayList<Vector4Dd>, side: number): ArrayList<Vector4Dd> {
-        const result = new ArrayList<Vector4Dd>();
-        const n: number = loop.size();
-        let i: number;
-
-        for (i = 0; i < n; i++) {
-            const p: Vector4Dd = loop.get(i);
-            const q: Vector4Dd = loop.get((i + 1) % n);
-            const dp: number = side * p.z() + p.w();
-            const dq: number = side * q.z() + q.w();
-            if (dp >= 0.0) {
-                result.add(p);
-            }
-            if (dp >= 0.0 !== dq >= 0.0) {
-                const t: number = dp / (dp - dq);
-                result.add(p.multiply(1.0 - t).add(q.multiply(t)));
-            }
-        }
-        return result;
     }
 
     /**

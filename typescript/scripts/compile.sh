@@ -30,13 +30,13 @@ npm init --yes >/dev/null
 npm_config_cache="${TMPDIR:-/tmp}/vitral-npm-cache" npm install --ignore-scripts --no-audit --no-fund "$base_archive" "$fs_archive" "$webgl_archive" >/dev/null
 # Compile and run against the tarballs, independently of workspace resolution.
 cat > index.mts <<'EOF'
-import { ByteBuffer, ConvexWindowClipper, Matrix4x4f, WeilerAthertonPolygonClipper } from "@vitral/base";
+import { ByteBuffer, ConvexWindowPolygonClipper, Matrix4x4f, WeilerAthertonPolygonClipper } from "@vitral/base";
 import { ReaderPly } from "@vitral/base/vsdk/toolkit/io/geometry/ply/ReaderPly";
 import { File, NodeWorkerExecutor } from "@vitral/fs";
 import { WebReaderPly } from "@vitral/webgl";
 
 void [
-  ByteBuffer.allocate(4), new Matrix4x4f(), ConvexWindowClipper, WeilerAthertonPolygonClipper,
+  ByteBuffer.allocate(4), new Matrix4x4f(), ConvexWindowPolygonClipper, WeilerAthertonPolygonClipper,
   ReaderPly, new File("."), NodeWorkerExecutor, WebReaderPly,
 ];
 EOF

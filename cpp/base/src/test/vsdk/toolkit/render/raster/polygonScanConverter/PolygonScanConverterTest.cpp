@@ -4,7 +4,7 @@
 
 #include "vsdk/toolkit/mathCore/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.h"
 #include "vsdk/toolkit/render/raster/polygonScanConverter/PolygonVisibilityBuffer.txx"
 
 /*
@@ -223,7 +223,7 @@ TEST(PolygonScanConverterTest, given_quadAgainstBox_when_clipped_then_itIsInside
                 ScreenPolygon::attributeBit(PolygonVertex::SW);
 
             // Action
-            const PolygonClipOutcome outcome = PolygonBoxClipper::clipToBox(ScreenPolygon(4, mask, vertices), box);
+            const PolygonClipOutcome outcome = BoxPolygonClipper::clipToBox(ScreenPolygon(4, mask, vertices), box);
 
             // Assert
             if ( step == 0 ) {

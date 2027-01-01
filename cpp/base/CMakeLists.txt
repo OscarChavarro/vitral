@@ -517,10 +517,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_SegmentTableBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoid.cpp
     src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_TriangulationTrapezoidQueryNode.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
-    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_Polygon2DWA.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/PolygonTopologicalMerger.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/Volume.cpp
@@ -593,7 +594,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/SpherePolyhedralCache.cpp
     src/main/vsdk/toolkit/render/ClipSpaceLineProjector.cpp
     src/main/vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.cpp
-    src/main/vsdk/toolkit/render/HomogeneousClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.cpp
     src/main/vsdk/toolkit/render/LabelImageCache.cpp
     src/main/vsdk/toolkit/render/LabelImageComposer.cpp
     src/main/vsdk/toolkit/render/SelectionCorners.cpp
@@ -620,7 +621,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/raster/Rasterizer2D.cpp
     src/main/vsdk/toolkit/render/hiddenLine/WireframeRenderer.cpp
     src/main/vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRenderer.cpp
-    src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.cpp
     src/main/vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.cpp
     src/main/vsdk/toolkit/render/PolyhedralBoundedSolidDebugger.cpp
     src/main/vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.cpp
@@ -706,7 +707,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjection.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrame.cpp
-    src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.cpp
+    src/main/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygon.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilder.cpp
     src/main/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.cpp
@@ -1537,10 +1538,10 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/PolylineSetTest.cpp
     src/test/vsdk/toolkit/environment/geometry/point/PointCloudTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMergerTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_CircularDoubleLinkedListTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWATest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipperTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/PolygonTopologicalMergerTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_CircularDoubleLinkedListTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_Polygon2DWATest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_ConstructTest.cpp
@@ -1548,7 +1549,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/VoxelizationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporterTest.cpp
     src/test/vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulatorTest.cpp
-    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipperTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipperTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipperTest.cpp
     src/test/vsdk/toolkit/environment/geometry/GeometryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/GeometryWorkspaceTestWorker.cpp
     src/test/vsdk/toolkit/environment/light/LightTest.cpp
@@ -1943,7 +1945,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/hiddenLine/WireframeRendererTest.cpp
     src/test/vsdk/toolkit/render/ClipSpaceLineProjectorTest.cpp
     src/test/vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest.cpp
-    src/test/vsdk/toolkit/render/HomogeneousClipperTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipperTest.cpp
     src/test/vsdk/toolkit/render/LabelImageCacheTest.cpp
     src/test/vsdk/toolkit/render/LabelImageComposerTest.cpp
     src/test/vsdk/toolkit/render/SpherePolyhedralCacheTest.cpp
@@ -2036,7 +2038,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
     src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
     src/test/vsdk/toolkit/render/illumination/ConstantAmbientProviderTest.cpp
-    src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClippingTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipperTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/CentralProjectionTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PatchFrameTest.cpp
     src/test/vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/SourcePolygonBuilderTest.cpp

@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/GalerkinTestScene.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuitySegment.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/transport/VisibilityClassifier.h"
@@ -25,7 +25,7 @@ squareOn(const PatchMesh *mesh, double x0, double y0, double x1, double y1) {
     corners.add(mesh->getFrame().toPlane(Vector3Dd(x1, y0, 0)));
     corners.add(mesh->getFrame().toPlane(Vector3Dd(x1, y1, 0)));
     corners.add(mesh->getFrame().toPlane(Vector3Dd(x0, y1, 0)));
-    PlanarClipping::setPolygon(corners, result);
+    PlanarPolygonClipper::setPolygon(corners, result);
     return result;
 }
 

@@ -1,15 +1,16 @@
 import { Vector2Dd } from "../../../../../mathCore/linealAlgebra/Vector2Dd.js";
 import { Vector3Dd } from "../../../../../mathCore/linealAlgebra/Vector3Dd.js";
-import type { WeilerAthertonPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
+import type { WeilerAthertonPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
 import { Polygon2D } from "../../../../../environment/geometry/surface/polygon/Polygon2D.js";
 import { CentralProjection } from "../geometry/CentralProjection.js";
-import { PlanarClipping } from "../geometry/PlanarClipping.js";
+import { PlanarPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 import type { SourcePolygon } from "../geometry/SourcePolygon.js";
 import type { PatchMesh } from "../hierarchy/PatchMesh.js";
 import { DiscontinuitySegment } from "./DiscontinuitySegment.js";
 import { DiscontinuityTable } from "./DiscontinuityTable.js";
 import type { OccluderIndex } from "./OccluderIndex.js";
 import { ShadowRegions } from "./ShadowRegions.js";
+import { ReentrantPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.js";
 
 /**
 The discontinuity location of one receiver patch, before the solve:
@@ -110,7 +111,7 @@ export class DiscontinuityLocator {
         for (let i = 0; i < n; i++) {
             perimeter += polygon[(i + 1) % n]!.subtract(polygon[i]!).length();
         }
-        return PlanarClipping.doubleSignedArea(polygon) < DiscontinuityLocator.MINIMUM_PIECE_WIDTH * perimeter;
+        return PlanarPolygonClipper.doubleSignedArea(polygon) < DiscontinuityLocator.MINIMUM_PIECE_WIDTH * perimeter;
     }
 
     /**
@@ -128,12 +129,12 @@ export class DiscontinuityLocator {
     ): void {
         const start = new Vector2Dd(a);
         const end = new Vector2Dd(b);
-        if (!PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), start, end, 0.0)) {
+        if (!PlanarPolygonClipper.clipSegmentToConvex(receiverRef.getOutline(), start, end, 0.0)) {
             return;
         }
         if (
             end.subtract(start).length() <= tolerance ||
-            PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), start, end, tolerance)
+            PlanarPolygonClipper.liesOnConvexBoundary(receiverRef.getOutline(), start, end, tolerance)
         ) {
             return;
         }
@@ -384,7 +385,7 @@ export class DiscontinuityLocator {
     }
 
     /**
-    The polygon cleaned for the clipper (see PlanarClipping.sanitizePolygon);
+    The polygon cleaned for the clipper (see PlanarPolygonClipper.sanitizePolygon);
     null when nothing is left
     */
     /// OWN: `polygon`: ownership passes to the callee
@@ -395,13 +396,13 @@ export class DiscontinuityLocator {
         }
         /// OWN: returned to the caller
         const clean = new Polygon2D();
-        PlanarClipping.sanitizePolygon(
+        PlanarPolygonClipper.sanitizePolygon(
             polygon,
             DiscontinuityLocator.CLIPPER_MERGE_DISTANCE,
             DiscontinuityLocator.MINIMUM_PIECE_WIDTH,
             clean,
         );
-        if (!PlanarClipping.hasArea(clean)) {
+        if (!PlanarPolygonClipper.hasArea(clean)) {
             return null;
         }
         return clean;
@@ -464,8 +465,14 @@ export class DiscontinuityLocator {
         const clipped: Vector3Dd[] = [];
         const between: Vector3Dd[] = [];
         DiscontinuityLocator.patchPolygon(occluderRef, polygon);
-        CentralProjection.clipByPlane(polygon, normal, constant, 0.0, clipped);
-        CentralProjection.clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance, between);
+        ReentrantPolygonClipper.clipByPlane(polygon, normal, constant, 0.0, clipped);
+        ReentrantPolygonClipper.clipByPlane(
+            clipped,
+            normal.multiply(-1.0),
+            -constant + vertexDistance,
+            tolerance,
+            between,
+        );
         if (between.length < 3) {
             return false;
         }
@@ -473,8 +480,8 @@ export class DiscontinuityLocator {
         for (let i = 0; i < between.length; i++) {
             projected.push(frame.toPlane(CentralProjection.project(vertex, between[i]!, normal, constant)));
         }
-        PlanarClipping.makeCounterClockwise(projected);
-        PlanarClipping.clipToConvex(projected, receiverRef.getOutline(), pieceRef);
+        PlanarPolygonClipper.makeCounterClockwise(projected);
+        PlanarPolygonClipper.clipToConvex(projected, receiverRef.getOutline(), pieceRef);
         return pieceRef.length >= 3;
     }
 
@@ -505,7 +512,7 @@ export class DiscontinuityLocator {
             }
             /// OWN: handed to `DiscontinuityLocator.sanitized`
             const piece = new Polygon2D();
-            PlanarClipping.setPolygon(onReceiver, piece);
+            PlanarPolygonClipper.setPolygon(onReceiver, piece);
             shadow = DiscontinuityLocator.unionInto(
                 shadow,
                 DiscontinuityLocator.sanitized(piece),
@@ -513,7 +520,7 @@ export class DiscontinuityLocator {
                 abandonedRef,
             );
         }
-        if (shadow !== null && !PlanarClipping.hasArea(shadow)) {
+        if (shadow !== null && !PlanarPolygonClipper.hasArea(shadow)) {
             shadow = null;
         }
         return shadow;
@@ -561,15 +568,15 @@ export class DiscontinuityLocator {
                     }
                 }
             }
-            PlanarClipping.convexHull(points, hull);
+            PlanarPolygonClipper.convexHull(points, hull);
             if (hull.length < 3) {
                 continue;
             }
-            PlanarClipping.clipToConvex(hull, receiverRef.getOutline(), onReceiver);
+            PlanarPolygonClipper.clipToConvex(hull, receiverRef.getOutline(), onReceiver);
             if (onReceiver.length >= 3) {
                 /// OWN: handed to `DiscontinuityLocator.sanitized`
                 const region = new Polygon2D();
-                PlanarClipping.setPolygon(onReceiver, region);
+                PlanarPolygonClipper.setPolygon(onReceiver, region);
                 bound = DiscontinuityLocator.unionInto(
                     bound,
                     DiscontinuityLocator.sanitized(region),
@@ -601,7 +608,7 @@ export class DiscontinuityLocator {
             }
             for (let i = 0; i < n; i++) {
                 pieces.length = 0;
-                PlanarClipping.clipSegmentToClosedPolygon(
+                PlanarPolygonClipper.clipSegmentToClosedPolygon(
                     penumbra,
                     new Vector2Dd(loop[i]!.getX(), loop[i]!.getY()),
                     new Vector2Dd(loop[(i + 1) % n]!.getX(), loop[(i + 1) % n]!.getY()),
@@ -754,8 +761,8 @@ export class DiscontinuityLocator {
         /// OWN: handed to the new `ShadowRegions`
         let umbra = new Polygon2D();
         if (!abandoned[0] && !someVertexSeesAll && shadows.length > 0) {
-            PlanarClipping.copyPolygon(shadows[0]!, umbra);
-            for (let k = 1; k < shadows.length && PlanarClipping.hasArea(umbra) && !abandoned[0]; k++) {
+            PlanarPolygonClipper.copyPolygon(shadows[0]!, umbra);
+            for (let k = 1; k < shadows.length && PlanarPolygonClipper.hasArea(umbra) && !abandoned[0]; k++) {
                 /// OWN: handed to `DiscontinuityLocator.sanitized`
                 const inner = new Polygon2D();
                 /// OWN: released at the end of this function
@@ -793,7 +800,7 @@ export class DiscontinuityLocator {
         /// OWN: handed to the new `ShadowRegions`
         const penumbra = new Polygon2D();
         let penumbraAbandoned = false;
-        if (PlanarClipping.hasArea(umbra)) {
+        if (PlanarPolygonClipper.hasArea(umbra)) {
             /// OWN: released at the end of this function
             const inner = new Polygon2D();
             /// OWN: handed to `DiscontinuityLocator.sanitized`
@@ -803,10 +810,10 @@ export class DiscontinuityLocator {
             /// OWN: released at the end of this function
             const clean = DiscontinuityLocator.sanitized(outer);
             if (clean !== null) {
-                PlanarClipping.copyPolygon(clean, penumbra);
+                PlanarPolygonClipper.copyPolygon(clean, penumbra);
             }
         } else {
-            PlanarClipping.copyPolygon(all, penumbra);
+            PlanarPolygonClipper.copyPolygon(all, penumbra);
         }
         if (penumbraAbandoned) {
             receiverRef
@@ -869,11 +876,11 @@ export class DiscontinuityLocator {
                     const b = frame.toPlane(
                         CentralProjection.project(sourceRef.getVertex(sourceRef.nextInLoop(i)), w, normal, constant),
                     );
-                    if (!PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), a, b, 0.0)) {
+                    if (!PlanarPolygonClipper.clipSegmentToConvex(receiverRef.getOutline(), a, b, 0.0)) {
                         continue;
                     }
                     pieces.length = 0;
-                    PlanarClipping.clipSegmentToClosedPolygon(penumbra, a, b, tolerance, pieces);
+                    PlanarPolygonClipper.clipSegmentToClosedPolygon(penumbra, a, b, tolerance, pieces);
                     for (let k = 0; k + 1 < pieces.length; k += 2) {
                         segmentsRef.push(model.withEnds(pieces[k]!, pieces[k + 1]!));
                     }
@@ -914,7 +921,7 @@ export class DiscontinuityLocator {
             }
             if (
                 b.subtract(a).length() <= tolerance ||
-                PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), a, b, tolerance)
+                PlanarPolygonClipper.liesOnConvexBoundary(receiverRef.getOutline(), a, b, tolerance)
             ) {
                 continue;
             }

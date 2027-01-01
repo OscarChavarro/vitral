@@ -1,6 +1,6 @@
 import { Double } from "../../../../../java/lang/Double.js";
-import { PolygonVertex } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.js";
-import { ScreenPolygon } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.js";
+import { PolygonVertex } from "../../../environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/PolygonVertex.js";
+import { ScreenPolygon } from "../../../environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.js";
 import { RasterRectangle2D } from "./RasterRectangle2D.js";
 
 /**

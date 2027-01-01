@@ -6,7 +6,7 @@ import type { ClusterNode } from "../clustering/ClusterNode.js";
 import type { DiscontinuitySegment } from "../discontinuities/DiscontinuitySegment.js";
 import { DiscontinuityTable } from "../discontinuities/DiscontinuityTable.js";
 import { PatchFrame } from "../geometry/PatchFrame.js";
-import { PlanarClipping } from "../geometry/PlanarClipping.js";
+import { PlanarPolygonClipper } from "../../../../../environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 import type { LocalMesh } from "../reconstruction/LocalMesh.js";
 import { TriangleElement } from "./TriangleElement.js";
 
@@ -89,7 +89,7 @@ export class PatchMesh {
             p.push(this.frame.toPlane(this.face.getPosition(i)));
             this.outline.push(p[i]!);
         }
-        PlanarClipping.makeCounterClockwise(this.outline);
+        PlanarPolygonClipper.makeCounterClockwise(this.outline);
         let size = 0.0;
         for (let i = 0; i < n && i < 4; i++) {
             for (let j = i + 1; j < n && j < 4; j++) {

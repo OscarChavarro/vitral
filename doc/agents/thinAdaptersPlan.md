@@ -48,7 +48,7 @@ and no renderer for each gizmo.
 | Subject | In `base` |
 |---|---|
 | Gizmos | `render/gizmo`: `TranslateGizmo3DPainter`, `RotateGizmo3DPainter`, `ScaleGizmo3DPainter`, `ReferenceFrameGizmo3DPainter`, `InfinitePlaneGizmo3DPainter`, `CameraControlGizmo3DPainter`, `LightGizmo3DPainter`, and the 2D painters, which reuse them and add only their labels |
-| Clipping and wide lines | `render`: `HomogeneousClipper`, used by `ThickLineTessellator`, `ClipSpaceLineProjector` and `Gizmo2DProjector` |
+| Clipping and wide lines | `geometricProcessing/polygonClippers/homogeneousPolygonClipper`: `HomogeneousPolygonClipper`, used in `render` by `ThickLineTessellator`, `ClipSpaceLineProjector` and `Gizmo2DProjector` |
 | Labels | `render`: `LabelImageProvider` and `LabelImageCache` (images drawn as textures, and the measurer of the painters); `LabelImageComposer` (coverage of the glyphs to RGBA) |
 | Viewports | `render/viewport/ViewportDecorationPainter`: border, reference grid and title |
 | Widgets | `render/feedback/ProgressMonitorPainter`, `render/visualAnalytics/PercentageWheelWidgetPainter` (the adapters draw its texts with their own fonts) |

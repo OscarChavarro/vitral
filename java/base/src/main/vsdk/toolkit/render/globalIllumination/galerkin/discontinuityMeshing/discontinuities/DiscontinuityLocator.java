@@ -6,13 +6,14 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.PlanarFace;
 import vsdk.toolkit.environment.geometry.element.Vertex2D;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper.WeilerAthertonPolygonClipper;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper.WeilerAthertonPolygonClipper;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.CentralProjection;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PatchFrame;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.SourcePolygon;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hierarchy.PatchMesh;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.convexPolygonClipper.ReentrantPolygonClipper;
 
 /**
 The discontinuity location of one receiver patch, before the solve:
@@ -101,7 +102,7 @@ public final class DiscontinuityLocator {
         for ( int i = 0; i < n; i++ ) {
             perimeter += polygon.get((i + 1) % n).subtract(polygon.get(i)).length();
         }
-        return PlanarClipping.doubleSignedArea(polygon) < MINIMUM_PIECE_WIDTH * perimeter;
+        return PlanarPolygonClipper.doubleSignedArea(polygon) < MINIMUM_PIECE_WIDTH * perimeter;
     }
 
     /**
@@ -118,11 +119,11 @@ public final class DiscontinuityLocator {
         ArrayList<DiscontinuitySegment> segmentsRef) {
         final Vector2Dd start = new Vector2Dd(a);
         final Vector2Dd end = new Vector2Dd(b);
-        if ( !PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), start, end, 0.0) ) {
+        if ( !PlanarPolygonClipper.clipSegmentToConvex(receiverRef.getOutline(), start, end, 0.0) ) {
             return;
         }
         if ( end.subtract(start).length() <= tolerance
-          || PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), start, end, tolerance) ) {
+          || PlanarPolygonClipper.liesOnConvexBoundary(receiverRef.getOutline(), start, end, tolerance) ) {
             return;
         }
         segmentsRef.add(model.withEnds(start, end));
@@ -351,7 +352,7 @@ public final class DiscontinuityLocator {
     }
 
     /**
-    The polygon cleaned for the clipper (see PlanarClipping.sanitizePolygon);
+    The polygon cleaned for the clipper (see PlanarPolygonClipper.sanitizePolygon);
     null when nothing is left
     */
     /// OWN: `polygon`: released by the callee.
@@ -362,8 +363,8 @@ public final class DiscontinuityLocator {
         }
         /// OWN: used only in this method, returned to the caller.
         final Polygon2D clean = new Polygon2D();
-        PlanarClipping.sanitizePolygon(polygon, CLIPPER_MERGE_DISTANCE, MINIMUM_PIECE_WIDTH, clean);
-        if ( !PlanarClipping.hasArea(clean) ) {
+        PlanarPolygonClipper.sanitizePolygon(polygon, CLIPPER_MERGE_DISTANCE, MINIMUM_PIECE_WIDTH, clean);
+        if ( !PlanarPolygonClipper.hasArea(clean) ) {
             return null;
         }
         return clean;
@@ -424,8 +425,9 @@ public final class DiscontinuityLocator {
         final ArrayList<Vector3Dd> clipped = new ArrayList<>();
         final ArrayList<Vector3Dd> between = new ArrayList<>();
         patchPolygon(occluderRef, polygon);
-        CentralProjection.clipByPlane(polygon, normal, constant, 0.0, clipped);
-        CentralProjection.clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance, between);
+        ReentrantPolygonClipper.clipByPlane(polygon, normal, constant, 0.0, clipped);
+        ReentrantPolygonClipper.clipByPlane(clipped, normal.multiply(-1.0), -constant + vertexDistance, tolerance,
+            between);
         if ( between.size() < 3 ) {
             return false;
         }
@@ -433,8 +435,8 @@ public final class DiscontinuityLocator {
         for ( int i = 0; i < between.size(); i++ ) {
             projected.add(frame.toPlane(CentralProjection.project(vertex, between.get(i), normal, constant)));
         }
-        PlanarClipping.makeCounterClockwise(projected);
-        PlanarClipping.clipToConvex(projected, receiverRef.getOutline(), pieceRef);
+        PlanarPolygonClipper.makeCounterClockwise(projected);
+        PlanarPolygonClipper.clipToConvex(projected, receiverRef.getOutline(), pieceRef);
         return pieceRef.size() >= 3;
     }
 
@@ -462,10 +464,10 @@ public final class DiscontinuityLocator {
             }
             /// OWN: used only in this method; released at its end.
             final Polygon2D piece = new Polygon2D();
-            PlanarClipping.setPolygon(onReceiver, piece);
+            PlanarPolygonClipper.setPolygon(onReceiver, piece);
             shadow = unionInto(shadow, sanitized(piece), clipperRef, abandonedRef);
         }
-        if ( shadow != null && !PlanarClipping.hasArea(shadow) ) {
+        if ( shadow != null && !PlanarPolygonClipper.hasArea(shadow) ) {
             shadow = null;
         }
         return shadow;
@@ -508,15 +510,15 @@ public final class DiscontinuityLocator {
                     points.addAll(piece);
                 }
             }
-            PlanarClipping.convexHull(points, hull);
+            PlanarPolygonClipper.convexHull(points, hull);
             if ( hull.size() < 3 ) {
                 continue;
             }
-            PlanarClipping.clipToConvex(hull, receiverRef.getOutline(), onReceiver);
+            PlanarPolygonClipper.clipToConvex(hull, receiverRef.getOutline(), onReceiver);
             if ( onReceiver.size() >= 3 ) {
                 /// OWN: used only in this method; released at its end.
                 final Polygon2D region = new Polygon2D();
-                PlanarClipping.setPolygon(onReceiver, region);
+                PlanarPolygonClipper.setPolygon(onReceiver, region);
                 bound = unionInto(bound, sanitized(region), clipperRef, abandonedRef);
             }
         }
@@ -542,7 +544,7 @@ public final class DiscontinuityLocator {
             }
             for ( int i = 0; i < n; i++ ) {
                 pieces.clear();
-                PlanarClipping.clipSegmentToClosedPolygon(
+                PlanarPolygonClipper.clipSegmentToClosedPolygon(
                     penumbra,
                     new Vector2Dd(loop.get(i).getX(), loop.get(i).getY()),
                     new Vector2Dd(loop.get((i + 1) % n).getX(), loop.get((i + 1) % n).getY()),
@@ -665,8 +667,8 @@ public final class DiscontinuityLocator {
         /// OWN: used only in this method, handed to `umbra`.
         Polygon2D umbra = new Polygon2D();
         if ( !abandoned[0] && !someVertexSeesAll && shadows.size() > 0 ) {
-            PlanarClipping.copyPolygon(shadows.get(0), umbra);
-            for ( int k = 1; k < shadows.size() && PlanarClipping.hasArea(umbra) && !abandoned[0]; k++ ) {
+            PlanarPolygonClipper.copyPolygon(shadows.get(0), umbra);
+            for ( int k = 1; k < shadows.size() && PlanarPolygonClipper.hasArea(umbra) && !abandoned[0]; k++ ) {
                 /// OWN: used only in this method; released at its end.
                 final Polygon2D inner = new Polygon2D();
                 /// OWN: used only in this method; released at its end.
@@ -698,7 +700,7 @@ public final class DiscontinuityLocator {
 
         /// OWN: used only in this method, handed to `penumbra`.
         final Polygon2D penumbra = new Polygon2D();
-        if ( PlanarClipping.hasArea(umbra) ) {
+        if ( PlanarPolygonClipper.hasArea(umbra) ) {
             /// OWN: used only in this method; released at its end.
             final Polygon2D inner = new Polygon2D();
             /// OWN: used only in this method; released at its end.
@@ -708,11 +710,11 @@ public final class DiscontinuityLocator {
             /// OWN: used only in this method; released at its end.
             final Polygon2D clean = sanitized(outer);
             if ( clean != null ) {
-                PlanarClipping.copyPolygon(clean, penumbra);
+                PlanarPolygonClipper.copyPolygon(clean, penumbra);
             }
         }
         else {
-            PlanarClipping.copyPolygon(all, penumbra);
+            PlanarPolygonClipper.copyPolygon(all, penumbra);
         }
         if ( abandoned[0] ) {
             receiverRef.getDiscontinuities().setUnclassified(
@@ -755,11 +757,11 @@ public final class DiscontinuityLocator {
                     final Vector2Dd a = frame.toPlane(CentralProjection.project(sourceRef.getVertex(i), w, normal, constant));
                     final Vector2Dd b = frame.toPlane(
                         CentralProjection.project(sourceRef.getVertex(sourceRef.nextInLoop(i)), w, normal, constant));
-                    if ( !PlanarClipping.clipSegmentToConvex(receiverRef.getOutline(), a, b, 0.0) ) {
+                    if ( !PlanarPolygonClipper.clipSegmentToConvex(receiverRef.getOutline(), a, b, 0.0) ) {
                         continue;
                     }
                     pieces.clear();
-                    PlanarClipping.clipSegmentToClosedPolygon(penumbra, a, b, tolerance, pieces);
+                    PlanarPolygonClipper.clipSegmentToClosedPolygon(penumbra, a, b, tolerance, pieces);
                     for ( int k = 0; k + 1 < pieces.size(); k += 2 ) {
                         segmentsRef.add(model.withEnds(pieces.get(k), pieces.get(k + 1)));
                     }
@@ -797,7 +799,7 @@ public final class DiscontinuityLocator {
                 b = t;
             }
             if ( b.subtract(a).length() <= tolerance
-              || PlanarClipping.liesOnConvexBoundary(receiverRef.getOutline(), a, b, tolerance) ) {
+              || PlanarPolygonClipper.liesOnConvexBoundary(receiverRef.getOutline(), a, b, tolerance) ) {
                 continue;
             }
             kept.add(s.withEnds(a, b));

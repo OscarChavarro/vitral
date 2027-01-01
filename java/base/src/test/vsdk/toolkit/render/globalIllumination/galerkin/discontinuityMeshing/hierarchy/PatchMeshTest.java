@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 import vsdk.toolkit.render.globalIllumination.galerkin.GalerkinTestScene;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.clustering.ClusterNode;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PatchFrame;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.reconstruction.LocalMesh;
 
 import static vsdk.toolkit.GTestAssertions.expectDoubleEq;
@@ -46,7 +46,7 @@ class PatchMeshTest {
         expectEq(9, mesh.getMaterialId());
         expectEq(2, mesh.getIndex());
         expectEq(3, mesh.getOutline().size());
-        expectNear(12.0, PlanarClipping.doubleSignedArea(mesh.getOutline()), 1.0e-9);
+        expectNear(12.0, PlanarPolygonClipper.doubleSignedArea(mesh.getOutline()), 1.0e-9);
         expectEq(3, mesh.getFace().getNumberOfVertices());
     }
 

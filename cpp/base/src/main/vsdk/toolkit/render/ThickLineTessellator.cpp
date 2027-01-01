@@ -1,7 +1,7 @@
 #include <cmath>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/render/HomogeneousClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.h"
 #include "vsdk/toolkit/render/ThickLineTessellator.h"
 
 namespace {
@@ -29,7 +29,7 @@ ThickLineTessellator::ThickLineTessellator(
             inPositions.get(i + 5), 1.0));
         Vector4Dd clipped0;
         Vector4Dd clipped1;
-        if ( !HomogeneousClipper::clipSegment(clip0, clip1, clipped0,
+        if ( !HomogeneousPolygonClipper::clipSegment(clip0, clip1, clipped0,
                                               clipped1) ) {
             continue;
         }

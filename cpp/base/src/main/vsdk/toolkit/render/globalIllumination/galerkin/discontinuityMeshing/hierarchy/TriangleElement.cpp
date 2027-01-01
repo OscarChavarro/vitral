@@ -1,6 +1,6 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/TriangleElement.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/hierarchy/PatchMesh.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/linking/TriangleLink.h"
@@ -215,15 +215,15 @@ TriangleElement::setSegments(const java::ArrayList<DiscontinuitySegment> &candid
     for ( int i = 0; i < 3; i++ ) {
         outline.add(planeVertex[i]);
     }
-    PlanarClipping::makeCounterClockwise(&outline);
+    PlanarPolygonClipper::makeCounterClockwise(&outline);
     segments.clear();
     for ( long i = 0; i < candidates.size(); i++ ) {
         Vector2Dd a = candidates.get(i).getStart();
         Vector2Dd b = candidates.get(i).getEnd();
-        if ( !PlanarClipping::clipSegmentToConvex(outline, &a, &b, 0.0) ) {
+        if ( !PlanarPolygonClipper::clipSegmentToConvex(outline, &a, &b, 0.0) ) {
             continue;
         }
-        if ( b.subtract(a).length() <= tolerance || PlanarClipping::liesOnConvexBoundary(outline, a, b, tolerance) ) {
+        if ( b.subtract(a).length() <= tolerance || PlanarPolygonClipper::liesOnConvexBoundary(outline, a, b, tolerance) ) {
             continue;
         }
         segments.add(candidates.get(i).withEnds(a, b));

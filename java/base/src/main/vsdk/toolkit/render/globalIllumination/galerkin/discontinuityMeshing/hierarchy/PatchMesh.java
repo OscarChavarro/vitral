@@ -9,7 +9,7 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.clus
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuitySegment;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.discontinuities.DiscontinuityTable;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PatchFrame;
-import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.geometry.PlanarClipping;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.planarPolygonClipper.PlanarPolygonClipper;
 import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.reconstruction.LocalMesh;
 
 /**
@@ -89,7 +89,7 @@ public final class PatchMesh {
             p[i] = frame.toPlane(face.getPosition(i));
             outline.add(p[i]);
         }
-        PlanarClipping.makeCounterClockwise(outline);
+        PlanarPolygonClipper.makeCounterClockwise(outline);
         for ( int i = 0; i < n && i < 4; i++ ) {
             for ( int j = i + 1; j < n && j < 4; j++ ) {
                 final double d = p[j].subtract(p[i]).length();

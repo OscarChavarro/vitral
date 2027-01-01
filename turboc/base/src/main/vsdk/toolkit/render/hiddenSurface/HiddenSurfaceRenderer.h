@@ -11,7 +11,7 @@
 // First: gcc 2.7.2 fails if _DoubleLinkedListNode is defined before it
 // (see WeilerAthertonPolygonClipper.h)
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
 #include "java/util/ArrayList.h"
 #include "java/util/TreeMap.h"
 #include "vsdk/toolkit/common/Entity.h"
@@ -622,8 +622,6 @@ private:
         const Matrix4x4d& transform, Camera* cameraRef,
         const Matrix4x4d& projection, double depthSign,
         _WeilerAthertonArea* windowRef);
-    static ArrayList<Vector4Dd> clipAgainstPlane(
-        const ArrayList<Vector4Dd>& loop, double side);
     /// BORROW: `sourceRef`: valid during the call; never deleted here.
     static BOOLEAN fitDepthPlane(const ArrayList<_WeilerAthertonTuple>& loop,
                                  _WeilerAthertonSourcePolygon* sourceRef);

@@ -1048,7 +1048,7 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `incidentTrianglesRef` | BORROW | list of `Rc<RefCell<T>>`, `Weak` or parameter | list of the caller, may be null; copies of the vertex share it; never deleted here. |
 
-## vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper
+## vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper
 
 ### `WeilerAthertonPolygonClipper` (WeilerAthertonPolygonClipper.h)
 

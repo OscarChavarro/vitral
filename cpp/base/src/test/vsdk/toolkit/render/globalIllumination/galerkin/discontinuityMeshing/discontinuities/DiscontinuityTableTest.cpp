@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuitySegment.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/DiscontinuityTable.h"
 #include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/discontinuities/ShadowRegions.h"
-#include "vsdk/toolkit/render/globalIllumination/galerkin/discontinuityMeshing/geometry/PlanarClipping.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 
 /**
 The discontinuity segments, the shadow regions and the table that keeps them.
@@ -81,7 +81,7 @@ TEST(DiscontinuityTableTest, regionsClassifyPointsAndTheirBoundariesArePartial) 
     EXPECT_TRUE(regions.classify(Vector2Dd(0.5, 1.5), 1.0e-9) == ShadowRegions::Visibility::PARTIAL);
     EXPECT_TRUE(regions.classify(Vector2Dd(3.0, 1.5), 1.0e-9) == ShadowRegions::Visibility::PARTIAL);
     EXPECT_TRUE(regions.classify(Vector2Dd(3.5, 1.5), 1.0e-9) == ShadowRegions::Visibility::VISIBLE);
-    EXPECT_TRUE(PlanarClipping::hasArea(*regions.getUmbra()) && PlanarClipping::hasArea(*regions.getPenumbra()));
+    EXPECT_TRUE(PlanarPolygonClipper::hasArea(*regions.getUmbra()) && PlanarPolygonClipper::hasArea(*regions.getPenumbra()));
     EXPECT_FALSE(unclassified.isClassified());
     EXPECT_TRUE(unclassified.classify(Vector2Dd(3.5, 1.5), 1.0e-9) == ShadowRegions::Visibility::PARTIAL);
 }

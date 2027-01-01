@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector2Dd.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/PolygonVertex.h"
 
 /**
 The part of the partition line of a node of the BSP (`DoomBspNode`) that is
@@ -15,7 +15,7 @@ of its map (`DoomMap::calculateVertexBounds`): the line through
 is drawn only inside the window.
 
 `clip` takes a segment of the line longer than the window, as a polygon of two
-vertices that goes and comes back, and clips it with ConvexWindowClipper
+vertices that goes and comes back, and clips it with ConvexWindowPolygonClipper
 against the four half planes of the window, in homogeneous coordinates
 (x, y, 0, 1). The ends of the part are the first and the last vertex of the
 result along the direction, so `start` to `end` keeps the direction of the

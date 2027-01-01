@@ -17,10 +17,10 @@ import model.PolygonSurfaceTessellationMode;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._DoubleLinkedListNode;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DContourWA;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._Polygon2DWA;
-import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper._VertexNode2D;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._DoubleLinkedListNode;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._Polygon2DContourWA;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._Polygon2DWA;
+import vsdk.toolkit.environment.geometry.geometricProcessing.polygonClippers.genericPolygonClipper._VertexNode2D;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
 import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
 import vsdk.toolkit.environment.material.RendererConfiguration;

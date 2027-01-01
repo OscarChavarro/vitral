@@ -19,7 +19,7 @@ Clipping in homogeneous space (instead of the canonical perspective volume of
 `WireframeRenderer`) works the same for perspective and orthogonal cameras,
 and is the same scheme used by `HiddenLineRenderer` to project its lines, so
 wireframes and hidden line drawings of a view match (see
-`HomogeneousClipper`).
+`HomogeneousPolygonClipper`).
 */
 class ClipSpaceLineProjector {
 private:

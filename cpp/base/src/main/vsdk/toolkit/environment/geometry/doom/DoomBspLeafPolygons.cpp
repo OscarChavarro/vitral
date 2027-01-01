@@ -1,6 +1,5 @@
-#include <cmath>
-
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygons.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.h"
 
 const double DoomBspLeafPolygons::ON_LINE = 0.001;
 
@@ -56,8 +55,10 @@ void DoomBspLeafPolygons::cutNode(const DoomMap &map, int child, const java::Arr
     const Vector2Dd origin(node.getPartitionOrigin().x(), node.getPartitionOrigin().y());
     const Vector2Dd direction(node.getPartitionDirection().x(), node.getPartitionDirection().y());
     // The right side (0) is where the cross product of the direction and the point is negative
-    cutNode(map, node.getRightChild(), cut(region, origin, direction));
-    cutNode(map, node.getLeftChild(), cut(region, origin, direction.multiply(-1.0)));
+    cutNode(map, node.getRightChild(),
+        PlanarPolygonClipper::clipToRightSide(region, origin, direction, ON_LINE));
+    cutNode(map, node.getLeftChild(),
+        PlanarPolygonClipper::clipToRightSide(region, origin, direction.multiply(-1.0), ON_LINE));
 }
 
 void DoomBspLeafPolygons::cutLeaf(const DoomMap &map, int leafIndex, const java::ArrayList<Vector2Dd> &region)
@@ -79,47 +80,10 @@ void DoomBspLeafPolygons::cutLeaf(const DoomMap &map, int leafIndex, const java:
         const Vector2Di &start = map.getVertices().get(seg.getStartVertex());
         const Vector2Di &end = map.getVertices().get(seg.getEndVertex());
         const Vector2Dd origin(start.x(), start.y());
-        polygon = cut(polygon, origin, Vector2Dd(end.x(), end.y()).subtract(origin));
+        polygon = PlanarPolygonClipper::clipToRightSide(polygon, origin,
+            Vector2Dd(end.x(), end.y()).subtract(origin), ON_LINE);
     }
     polygons.set(leafIndex, polygon.size() >= 3 ? polygon : java::ArrayList<Vector2Dd>());
-}
-
-/**
-The part of the polygon on the right side of the line (Sutherland-Hodgman)
-*/
-java::ArrayList<Vector2Dd> DoomBspLeafPolygons::cut(const java::ArrayList<Vector2Dd> &polygon,
-                                                    const Vector2Dd &origin, const Vector2Dd &direction)
-{
-    java::ArrayList<Vector2Dd> result;
-    const double length = direction.length();
-    if (length == 0.0 || polygon.size() < 3)
-    {
-        return polygon;
-    }
-    // The signed distance of each vertex to the line: positive on the left side
-    java::ArrayList<double> distances;
-    for (int i = 0; i < polygon.size(); i++)
-    {
-        const Vector2Dd relative = polygon.get(i).subtract(origin);
-        const double distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
-        distances.add(std::fabs(distance) < ON_LINE ? 0.0 : distance);
-    }
-    for (int i = 0; i < polygon.size(); i++)
-    {
-        const int next = (i + 1) % static_cast<int>(polygon.size());
-        const double here = distances.get(i);
-        const double there = distances.get(next);
-        if (here <= 0.0)
-        {
-            result.add(polygon.get(i));
-        }
-        if ((here < 0.0 && there > 0.0) || (here > 0.0 && there < 0.0))
-        {
-            const double t = here / (here - there);
-            result.add(polygon.get(i).add(polygon.get(next).subtract(polygon.get(i)).multiply(t)));
-        }
-    }
-    return result.size() >= 3 ? result : java::ArrayList<Vector2Dd>();
 }
 
 java::ArrayList<Vector2Dd> DoomBspLeafPolygons::boxPolygon(const Bounds2Di &box)

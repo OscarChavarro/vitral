@@ -1,9 +1,9 @@
 import type { Bounds2Di } from "../../../mathCore/linealAlgebra/Bounds2Di.js";
 import { Vector2Dd } from "../../../mathCore/linealAlgebra/Vector2Dd.js";
-import { ConvexWindowClipper } from "../geometricProcessing/convexPolygonClipper/ConvexWindowClipper.js";
-import { HomogeneousHalfSpace } from "../geometricProcessing/convexPolygonClipper/HomogeneousHalfSpace.js";
-import { PolygonVertex } from "../geometricProcessing/convexPolygonClipper/PolygonVertex.js";
-import { ScreenPolygon } from "../geometricProcessing/convexPolygonClipper/ScreenPolygon.js";
+import { ConvexWindowPolygonClipper } from "../geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.js";
+import { HomogeneousHalfSpace } from "../geometricProcessing/polygonClippers/convexPolygonClipper/HomogeneousHalfSpace.js";
+import { PolygonVertex } from "../geometricProcessing/polygonClippers/convexPolygonClipper/PolygonVertex.js";
+import { ScreenPolygon } from "../geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.js";
 import type { DoomBspNode } from "./DoomBspNode.js";
 
 /**
@@ -16,7 +16,7 @@ of its map (`DoomMap.calculateVertexBounds`): the line through
 is drawn only inside the window.
 
 `clip` takes a segment of the line longer than the window, as a polygon of two
-vertices that goes and comes back, and clips it with ConvexWindowClipper
+vertices that goes and comes back, and clips it with ConvexWindowPolygonClipper
 against the four half planes of the window, in homogeneous coordinates
 (x, y, 0, 1). The ends of the part are the first and the last vertex of the
 result along the direction, so `start` to `end` keeps the direction of the
@@ -77,7 +77,7 @@ export class DoomBspPartitionLine {
             new HomogeneousHalfSpace(0.0, -1.0, 0.0, minimum.y()),
             new HomogeneousHalfSpace(0.0, 1.0, 0.0, -maximum.y()),
         ];
-        const clipped = ConvexWindowClipper.clipToHalfSpaces(
+        const clipped = ConvexWindowPolygonClipper.clipToHalfSpaces(
             new ScreenPolygon(2, DoomBspPartitionLine.MASK, ends),
             sides,
             sides.length,

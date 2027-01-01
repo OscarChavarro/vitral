@@ -371,17 +371,18 @@ export { LuCpuStrategy, LuDecomposition } from "./vsdk/toolkit/processing/lineal
 export { NaiveCofactorCpuStrategy } from "./vsdk/toolkit/processing/linealAlgebra/NaiveCofactorCpuStrategy.js";
 export { StrategySelector, ComputeStrategy } from "./vsdk/toolkit/processing/linealAlgebra/StrategySelector.js";
 export { LinearAlgebraEngine, DefaultBackend } from "./vsdk/toolkit/processing/linealAlgebra/LinearAlgebraEngine.js";
-export { _CircularDoubleLinkedList } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_CircularDoubleLinkedList.js";
-export { _DoubleLinkedListNode } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_DoubleLinkedListNode.js";
-export { _Polygon2DContourWA } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.js";
-export { _Polygon2DWA } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.js";
-export { _VertexNode2D } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_VertexNode2D.js";
-export { PolygonTopologicalMerger } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.js";
-export { WeilerAthertonPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
-export { ConvexWindowClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ConvexWindowClipper.js";
-export { HomogeneousHalfSpace } from "./vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/HomogeneousHalfSpace.js";
-export { PolygonVertex } from "./vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.js";
-export { ScreenPolygon } from "./vsdk/toolkit/environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.js";
+export { _CircularDoubleLinkedList } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_CircularDoubleLinkedList.js";
+export { _DoubleLinkedListNode } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_DoubleLinkedListNode.js";
+export { _Polygon2DContourWA } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_Polygon2DContourWA.js";
+export { _Polygon2DWA } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_Polygon2DWA.js";
+export { _VertexNode2D } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/_VertexNode2D.js";
+export { PolygonTopologicalMerger } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/PolygonTopologicalMerger.js";
+export { WeilerAthertonPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.js";
+export { ConvexWindowPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ConvexWindowPolygonClipper.js";
+export { ReentrantPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.js";
+export { HomogeneousHalfSpace } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/HomogeneousHalfSpace.js";
+export { PolygonVertex } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/PolygonVertex.js";
+export { ScreenPolygon } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.js";
 export { GeometryTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.js";
 export { GeometryCalligraphicExporter } from "./vsdk/toolkit/environment/geometry/geometricProcessing/GeometryCalligraphicExporter.js";
 export { SurfaceRayIntersection } from "./vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.js";
@@ -669,7 +670,7 @@ export {
 } from "./java/concurrent/WorkerProtocol.js";
 
 export { RenderingElement } from "./vsdk/toolkit/render/RenderingElement.js";
-export { HomogeneousClipper } from "./vsdk/toolkit/render/HomogeneousClipper.js";
+export { HomogeneousPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
 export { ThickLineTessellator } from "./vsdk/toolkit/render/ThickLineTessellator.js";
 export { ClipSpaceLineProjector } from "./vsdk/toolkit/render/ClipSpaceLineProjector.js";
 export { CurvedArrowOverPlaneBuilder } from "./vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.js";
@@ -679,10 +680,10 @@ export { AutoStereogramGenerator } from "./vsdk/toolkit/render/AutoStereogramGen
 export { PolyhedralBoundedSolidDebugger } from "./vsdk/toolkit/render/PolyhedralBoundedSolidDebugger.js";
 export { Rasterizer2D } from "./vsdk/toolkit/render/raster/Rasterizer2D.js";
 export { VgaTextScreenDump } from "./vsdk/toolkit/render/raster/VgaTextScreenDump.js";
-export { PolygonBox } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonBox.js";
-export { PolygonBoxClipper } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonBoxClipper.js";
-export { PolygonClipOutcome } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonClipOutcome.js";
-export { PolygonClipResult } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonClipResult.js";
+export { PolygonBox } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/PolygonBox.js";
+export { BoxPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.js";
+export { PolygonClipOutcome } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/PolygonClipOutcome.js";
+export { PolygonClipResult } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/PolygonClipResult.js";
 export { PolygonRasterContext } from "./vsdk/toolkit/render/raster/polygonScanConverter/PolygonRasterContext.js";
 export {
     PolygonScanConverter,

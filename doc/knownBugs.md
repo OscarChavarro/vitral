@@ -19,8 +19,8 @@ another folder, paths are relative to `<port>/base/src/main/vsdk/toolkit`.
     C++ and Turbo C++.
   - `ParallelJacobiSolver.stopIfOutOfMemory` (memory guard of the
     discontinuity meshing) in Java, C++ and Turbo C++.
-  - `PolygonBoxClipper` with too many vertices, in C++ and Turbo C++;
-    also `ScreenPolygon` and `ConvexWindowClipper` in Turbo C++. Java
+  - `BoxPolygonClipper` with too many vertices, in C++ and Turbo C++;
+    also `ScreenPolygon` and `ConvexWindowPolygonClipper` in Turbo C++. Java
     throws `VSDKFatalException` in these cases.
   - `VulkanError::checkResult` (cpp/vulkan14), when no callback is set, and
     `XmWidgetSupport::requireMotifShell` (cpp/xm and turboc/xm).
@@ -143,10 +143,6 @@ another folder, paths are relative to `<port>/base/src/main/vsdk/toolkit`.
   `VulkanStagingMemorySetID`, `VulkanAllocationID`,
   `VulkanDeviceMemoryAllocator.cpp`, `VulkanDeviceMemoryAllocatorBlockID`)
   and one in `cpp/opengl4` (`OpenGL4DoomSurfaceRenderer`).
-
-- The Java sources of `geometricProcessing/genericPolygonClipper` declare
-  the package `...geometricProcessing.polygonClipper`: the folder and the
-  package have different names. The other ports use the name of the folder.
 
 - "Pure core without external dependencies": `java/base` depends on
   `jackson-databind`.

@@ -14,7 +14,7 @@
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
-#include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipper.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/render/RenderingElement.h"
 
@@ -584,8 +584,6 @@ private:
         const Matrix4x4d& transform, const Camera& camera,
         const Matrix4x4d& projection, double depthSign,
         _WeilerAthertonArea* windowRef);
-    static java::ArrayList<Vector4Dd> clipAgainstPlane(
-        const java::ArrayList<Vector4Dd>& loop, double side);
     /// BORROW: `sourceRef`: valid during the call; never deleted here.
     static bool fitDepthPlane(const java::ArrayList<Vector3Dd>& loop,
                               _WeilerAthertonSourcePolygon* sourceRef);

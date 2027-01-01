@@ -16,8 +16,8 @@ The polygon rasterizer integrates the clipping and scan conversion routines of
 to an algorithm by Frank Crow at NYIT and his clipper to an implementation of
 [SUTH1974b] by Ed Catmull and Alvy Ray Smith. These two implementations are
 identified in [HECK1990].85; no separate publication is specified there. The
-half-space clipping is in convexPolygonClipper/ConvexWindowClipper, the box
-clipping in PolygonBoxClipper and the scan conversion in PolygonScanConverter,
+half-space clipping is in convexPolygonClipper/ConvexWindowPolygonClipper, the box
+clipping in BoxPolygonClipper and the scan conversion in PolygonScanConverter,
 while this context prepares their projected input.
 */
 
@@ -26,11 +26,11 @@ import { Logger } from "../../../common/logging/Logger.js";
 import { Matrix4x4d } from "../../../mathCore/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { Vector4Dd } from "../../../mathCore/linealAlgebra/Vector4Dd.js";
-import { PolygonVertex } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/PolygonVertex.js";
-import { ScreenPolygon } from "../../../environment/geometry/geometricProcessing/convexPolygonClipper/ScreenPolygon.js";
-import { PolygonBox } from "./PolygonBox.js";
-import { PolygonBoxClipper } from "./PolygonBoxClipper.js";
-import { PolygonClipResult } from "./PolygonClipResult.js";
+import { PolygonVertex } from "../../../environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/PolygonVertex.js";
+import { ScreenPolygon } from "../../../environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ScreenPolygon.js";
+import { PolygonBox } from "../../../environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/PolygonBox.js";
+import { BoxPolygonClipper } from "../../../environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/BoxPolygonClipper.js";
+import { PolygonClipResult } from "../../../environment/geometry/geometricProcessing/polygonClippers/boxPolygonClipper/PolygonClipResult.js";
 import { PolygonScanConverter } from "./PolygonScanConverter.js";
 import { RasterRectangle2D } from "./RasterRectangle2D.js";
 
@@ -127,9 +127,9 @@ export class PolygonRasterContext {
             ScreenPolygon.attributeBit(PolygonVertex.SZ) |
             ScreenPolygon.attributeBit(PolygonVertex.SW);
         // Clip homogeneous coordinates before perspective division, as in
-        // [SUTH1974b], p. 33; the plane tests are in PolygonBoxClipper and the
-        // edge cases in ConvexWindowClipper.
-        const outcome = PolygonBoxClipper.clipToBox(new ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
+        // [SUTH1974b], p. 33; the plane tests are in BoxPolygonClipper and the
+        // edge cases in ConvexWindowPolygonClipper.
+        const outcome = BoxPolygonClipper.clipToBox(new ScreenPolygon(numberOfVertices, mask, transformed), clipBox);
         if (outcome.getResult() === PolygonClipResult.POLY_CLIP_OUT) {
             return new ScreenPolygon();
         }

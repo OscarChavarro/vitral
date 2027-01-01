@@ -1,6 +1,6 @@
 import type { Matrix4x4d } from "../mathCore/linealAlgebra/Matrix4x4d.js";
 import { Vector4Dd } from "../mathCore/linealAlgebra/Vector4Dd.js";
-import { HomogeneousClipper } from "./HomogeneousClipper.js";
+import { HomogeneousPolygonClipper } from "../environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
 
 /**
 Port of `vsdk.toolkit.render.ThickLineTessellator`.
@@ -10,7 +10,7 @@ pixels, for the presentations that can not draw wide lines (the core
 profiles of OpenGL and WebGL accept only lines of one pixel).
 
 Each segment is clipped in homogeneous coordinates (see
-`HomogeneousClipper`), divided by w and widened in the image plane: it
+`HomogeneousPolygonClipper`), divided by w and widened in the image plane: it
 becomes a rectangle of two triangles, perpendicular to its direction in
 pixels, whose vertices are given in normalized device coordinates (the depth
 of each end is kept, so the depth test still applies to the line).
@@ -51,7 +51,7 @@ export class ThickLineTessellator {
             const clip1 = modelViewProjection.multiply(
                 new Vector4Dd(inPositions[i + 3]!, inPositions[i + 4]!, inPositions[i + 5]!, 1.0),
             );
-            const clipped = HomogeneousClipper.clipSegment(clip0, clip1);
+            const clipped = HomogeneousPolygonClipper.clipSegment(clip0, clip1);
             if (clipped === null) {
                 continue;
             }

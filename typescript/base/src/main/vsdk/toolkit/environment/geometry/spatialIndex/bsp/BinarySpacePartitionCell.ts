@@ -3,6 +3,7 @@ import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../../java/util/ArrayList.js";
 import { Vector3Dd } from "../../../../mathCore/linealAlgebra/Vector3Dd.js";
 import { AxisAlignedBoundingBox } from "../../boundingVolumeHierarchy/AxisAlignedBoundingBox.js";
+import { ReentrantPolygonClipper } from "../../geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.js";
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { BinarySpacePartitionElement } from "./BinarySpacePartitionElement.js";
 import type { BinarySpacePartitionTree } from "./BinarySpacePartitionTree.js";
@@ -151,7 +152,12 @@ export class BinarySpacePartitionCell {
         const part = new BinarySpacePartitionCell(this.tolerance);
         for (let i = 0; i < this.walls.size(); i++) {
             const wall = this.walls.get(i);
-            const polygon = this.clip(wall.getPolygon(), normal, distance);
+            const polygon = ReentrantPolygonClipper.clipToHalfSpace(
+                wall.getPolygon(),
+                normal,
+                distance,
+                this.tolerance,
+            );
             if (!polygon.isEmpty()) {
                 part.walls.add(
                     new _BinarySpacePartitionWall(wall.getNormal(), wall.getDistance(), wall.getPlaneIndex(), polygon),
@@ -208,53 +214,14 @@ export class BinarySpacePartitionCell {
         polygon.add(middle.add(across).add(up));
         polygon.add(middle.subtract(across).add(up));
         for (let i = 0; i < this.walls.size() && !polygon.isEmpty(); i++) {
-            polygon = this.clip(polygon, this.walls.get(i).getNormal(), this.walls.get(i).getDistance());
+            polygon = ReentrantPolygonClipper.clipToHalfSpace(
+                polygon,
+                this.walls.get(i).getNormal(),
+                this.walls.get(i).getDistance(),
+                this.tolerance,
+            );
         }
         return polygon;
-    }
-
-    /**
-    The part of a convex polygon where `normal . p <= distance`, without corners if
-    it is too thin
-    */
-    private clip(polygon: ArrayList<Vector3Dd>, normal: Vector3Dd, distance: number): ArrayList<Vector3Dd> {
-        const kept = new ArrayList<Vector3Dd>(polygon.size() + 1);
-        for (let i = 0; i < polygon.size(); i++) {
-            const corner = polygon.get(i);
-            const next = polygon.get((i + 1) % polygon.size());
-            const height = corner.dotProduct(normal) - distance;
-            const nextHeight = next.dotProduct(normal) - distance;
-            const isInside = height <= this.tolerance;
-            if (isInside) {
-                kept.add(corner);
-            }
-            // An edge that ends on the plane has its corner already
-            if (isInside !== nextHeight <= this.tolerance && JavaMath.min(height, nextHeight) < -this.tolerance) {
-                kept.add(corner.add(next.subtract(corner).multiply(height / (height - nextHeight))));
-            }
-        }
-        const corners = new ArrayList<Vector3Dd>(kept.size());
-        for (let i = 0; i < kept.size(); i++) {
-            if (kept.get(i).distance(kept.get((i + 1) % kept.size())) > this.tolerance) {
-                corners.add(kept.get(i));
-            }
-        }
-        if (corners.size() < 3 || this.isThin(corners)) {
-            corners.clear();
-        }
-        return corners;
-    }
-
-    private isThin(polygon: ArrayList<Vector3Dd>): boolean {
-        let doubleArea = new Vector3Dd();
-        let longest = 0;
-        for (let i = 0; i < polygon.size(); i++) {
-            const corner = polygon.get(i).subtract(polygon.get(0));
-            const next = polygon.get((i + 1) % polygon.size()).subtract(polygon.get(0));
-            doubleArea = doubleArea.add(corner.crossProduct(next));
-            longest = JavaMath.max(longest, corner.distance(next));
-        }
-        return doubleArea.length() <= 2 * this.tolerance * longest;
     }
 
     public isEmpty(): boolean {

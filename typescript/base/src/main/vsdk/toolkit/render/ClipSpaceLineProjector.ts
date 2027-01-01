@@ -3,7 +3,7 @@ import type { Vector3Dd } from "../mathCore/linealAlgebra/Vector3Dd.js";
 import { Vector4Dd } from "../mathCore/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../environment/camera/Camera.js";
 import type { Calligraphic2DBuffer } from "../media/calligraphic/Calligraphic2DBuffer.js";
-import { HomogeneousClipper } from "./HomogeneousClipper.js";
+import { HomogeneousPolygonClipper } from "../environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
 
 /**
 Port of `vsdk.toolkit.render.ClipSpaceLineProjector`.
@@ -19,7 +19,7 @@ Clipping in homogeneous space (instead of the canonical perspective volume of
 `WireframeRenderer`) works the same for perspective and orthogonal cameras,
 and is the same scheme used by `HiddenLineRenderer` to project its lines, so
 wireframes and hidden line drawings of a view match (see
-`HomogeneousClipper`).
+`HomogeneousPolygonClipper`).
 
 Java's two `addSegment` overloads are one method with an optional
 transformation: `addSegment(out, p0, p1)` and
@@ -53,7 +53,7 @@ export class ClipSpaceLineProjector {
             const transform = a as Matrix4x4d;
             return this.addSegment(outRef, transform.multiply(b), transform.multiply(c));
         }
-        const clipped = HomogeneousClipper.clipSegment(
+        const clipped = HomogeneousPolygonClipper.clipSegment(
             this.projection.multiply(new Vector4Dd(a as Vector3Dd)),
             this.projection.multiply(new Vector4Dd(b)),
         );
@@ -77,7 +77,7 @@ export class ClipSpaceLineProjector {
     public addPoint(outRef: Calligraphic2DBuffer, p: Vector3Dd): boolean {
         const clip = this.projection.multiply(new Vector4Dd(p));
 
-        if (!HomogeneousClipper.contains(clip)) {
+        if (!HomogeneousPolygonClipper.contains(clip)) {
             return false;
         }
         const ndc = clip.dividedByW();
