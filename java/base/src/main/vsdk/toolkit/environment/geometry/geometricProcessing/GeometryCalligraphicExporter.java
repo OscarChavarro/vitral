@@ -14,6 +14,8 @@ import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
+import vsdk.toolkit.environment.geometry.surface.nurbs.NurbsSurface;
+import vsdk.toolkit.environment.geometry.surface.nurbs.NurbsSurfaceGrid;
 import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 import vsdk.toolkit.processing.BezierPatchTessellator;
 
@@ -27,7 +29,8 @@ Curves give their own line approximation. Surfaces are first exported to a
 mesh, and the lines are the edges of the mesh, each one once (an edge shared
 by two faces is not repeated). Surfaces sampled on a grid of their
 parameters are exported to meshes of quadrilaterals, so their lines are the
-lines of the grid, without the diagonals of a triangulation.
+lines of the grid, without the diagonals of a triangulation. The ones of a
+NURBS surface are also the lines of its grid (see `NurbsSurfaceGrid`).
 
 An infinite plane has no finite mesh: a finite square of it is exported as a
 hint of its position (see `exportToCalligraphic3DBuffer(InfinitePlane,
@@ -84,6 +87,10 @@ public class GeometryCalligraphicExporter
             QuadMesh mesh = BezierPatchTessellator.tessellateQuads(patchRef,
                 BEZIER_PATCH_STEPS, BEZIER_PATCH_STEPS);
             return mesh != null ? exportEdges(mesh) : null;
+        }
+        /// BORROW: `surfaceRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof NurbsSurface surfaceRef ) {
+            return exportGridLines(new NurbsSurfaceGrid(surfaceRef));
         }
         /// BORROW: `planeRef`: parameter `geometryRef`; valid in this method.
         if ( geometryRef instanceof InfinitePlane planeRef ) {
@@ -173,6 +180,25 @@ public class GeometryCalligraphicExporter
 
         addEdges(lines, mesh.getVertexPositions(), mesh.getTriangleIndexes(),
             mesh.getNumTriangles(), 3);
+        return lines;
+    }
+
+    /// OWN (return): new object; the caller holds it.
+    private static Calligraphic3DBuffer exportGridLines(NurbsSurfaceGrid grid)
+    {
+        /// OWN: returned to the caller.
+        Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
+
+        for ( int i = 0; i < grid.getUCount(); i++ ) {
+            for ( int j = 0; j < grid.getVCount(); j++ ) {
+                if ( i + 1 < grid.getUCount() ) {
+                    lines.add3DLine(grid.getPoint(i, j), grid.getPoint(i + 1, j));
+                }
+                if ( j + 1 < grid.getVCount() ) {
+                    lines.add3DLine(grid.getPoint(i, j), grid.getPoint(i, j + 1));
+                }
+            }
+        }
         return lines;
     }
 

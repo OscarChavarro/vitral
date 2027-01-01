@@ -13,8 +13,10 @@ import vsdk.toolkit.environment.geometry.curve.nurbs.NurbsTolerances;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
+import vsdk.toolkit.environment.geometry.surface.Surface;
 import vsdk.toolkit.environment.geometry.surface.nurbs._NurbsSurfaceEvaluation.KnotRectangle;
 import vsdk.toolkit.environment.geometry.surface.nurbs._NurbsSurfaceModification.Interval;
+import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
@@ -136,7 +138,7 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-public class NurbsSurface extends Geometry implements BoundedSurface
+public class NurbsSurface extends Surface implements BoundedSurface
 {
     @SuppressWarnings("FieldNameHidesFieldInSuperclass")
     @Serial private static final long serialVersionUID = 20270101L;
@@ -1903,6 +1905,26 @@ public class NurbsSurface extends Geometry implements BoundedSurface
             }
         }
         return new double[] {minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()};
+    }
+
+    /**
+     * The boundary representation of the surface, with the deflections of NurbsSurfaceGrid: a solid if the surface has
+     * no border, and otherwise a lamina of two sheets. See NurbsSurfaceGrid.createPolyhedralBoundedSolid.
+     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
+    public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
+    {
+        return new NurbsSurfaceGrid(this).createPolyhedralBoundedSolid();
+    }
+
+    /**
+     * The same, with the largest angle that the normal turns between two lines, in radians, and the largest distance to
+     * the surface, as a fraction of the diagonal of its box.
+     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
+    public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(double angularDeflection, double relativeDeflection)
+    {
+        return new NurbsSurfaceGrid(this, angularDeflection, relativeDeflection).createPolyhedralBoundedSolid();
     }
 
     /** There is no intersection of a ray with a NURBS surface yet: always false. */

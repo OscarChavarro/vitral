@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 // VSDK classes
+import vsdk.toolkit.common.dataStructures.RangedArrayOfDoubles;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Dd;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.Geometry;
@@ -16,6 +17,8 @@ import vsdk.toolkit.environment.geometry.surface.QuadMesh;
 import vsdk.toolkit.environment.geometry.surface.SubdividedBezierPatch;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
+import vsdk.toolkit.environment.geometry.surface.nurbs.NurbsSurface;
+import vsdk.toolkit.environment.geometry.surface.nurbs.NurbsSurfaceGrid;
 import vsdk.toolkit.environment.geometry.volume.Arrow;
 import vsdk.toolkit.environment.geometry.volume.BlobComponent;
 import vsdk.toolkit.environment.geometry.volume.BlobSolid;
@@ -130,6 +133,10 @@ public final class GeometryTessellator
         if ( geometryRef instanceof SubdividedBezierPatch pRef ) {
             return subdividedBezierPatchMeshKey(pRef);
         }
+        /// BORROW: `nRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof NurbsSurface nRef ) {
+            return nurbsSurfaceMeshKey(nRef);
+        }
         /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
         if ( geometryRef instanceof InfinitePlane pRef ) {
             return infinitePlaneMeshKey(pRef);
@@ -213,6 +220,10 @@ public final class GeometryTessellator
         /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
         if ( geometryRef instanceof SubdividedBezierPatch pRef ) {
             return tessellateSubdividedBezierPatch(pRef, withTangentFrames);
+        }
+        /// BORROW: `nRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof NurbsSurface nRef ) {
+            return tessellateNurbsSurface(nRef, withTangentFrames);
         }
         /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
         if ( geometryRef instanceof InfinitePlane pRef ) {
@@ -1146,6 +1157,87 @@ public final class GeometryTessellator
             return null;
         }
         return tessellateTriangleMesh(mesh, true, withTangentFrames);
+    }
+
+    /**
+    Mixes the bits of a number in a hash (FNV-1a, one number at a time)
+    */
+    private static long mixHash(long hash, double value)
+    {
+        double positiveZero = value + 0.0;
+        long mixed = (hash ^ Double.doubleToRawLongBits(positiveZero)) * 1099511628211L;
+
+        return mixed ^ (mixed >>> 32);
+    }
+
+    /**
+    The key has the knots, poles and weights of the surface, so an edited
+    surface has another one.
+    */
+    /// BORROW: `surfaceRef`: valid during the call.
+    public static String nurbsSurfaceMeshKey(NurbsSurface surfaceRef)
+    {
+        // The offset basis of FNV-1a, 14695981039346656037
+        long hash = 0xcbf29ce484222325L;
+        RangedArrayOfDoubles uKnots = surfaceRef.getUKnotSequence();
+        RangedArrayOfDoubles vKnots = surfaceRef.getVKnotSequence();
+
+        for ( int i = uKnots.getLower(); i <= uKnots.getUpper(); i++ ) {
+            hash = mixHash(hash, uKnots.getValue(i));
+        }
+        for ( int i = vKnots.getLower(); i <= vKnots.getUpper(); i++ ) {
+            hash = mixHash(hash, vKnots.getValue(i));
+        }
+        for ( int i = 1; i <= surfaceRef.getNumberOfUPoles(); i++ ) {
+            for ( int j = 1; j <= surfaceRef.getNumberOfVPoles(); j++ ) {
+                Vector3Dd pole = surfaceRef.getPole(i, j);
+                hash = mixHash(hash, pole.x());
+                hash = mixHash(hash, pole.y());
+                hash = mixHash(hash, pole.z());
+                hash = mixHash(hash, surfaceRef.getWeight(i, j));
+            }
+        }
+        return "nurbssurface/" + System.identityHashCode(surfaceRef) + "/" +
+            surfaceRef.getUDegree() + "/" + surfaceRef.getVDegree() + "/" +
+            String.format("%016x", hash);
+    }
+
+    /**
+    @return the cells of the grid of the surface (see `NurbsSurfaceGrid`),
+    with its normals, visible from both sides
+    */
+    /// BORROW: `surfaceRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static TriangleArrayBuilder.TriangleArrays tessellateNurbsSurface(
+        NurbsSurface surfaceRef, boolean withTangentFrames)
+    {
+        NurbsSurfaceGrid grid = new NurbsSurfaceGrid(surfaceRef);
+        int uLast = grid.getUCount() - 1;
+        int vLast = grid.getVCount() - 1;
+        double uFirst = grid.getUParameter(0);
+        double vFirst = grid.getVParameter(0);
+        double uLength = grid.getUParameter(uLast) - uFirst;
+        double vLength = grid.getVParameter(vLast) - vFirst;
+        TriangleArrayBuilder builder = new TriangleArrayBuilder(
+            TriangleArrayBuilder.characteristicSize(surfaceRef.getMinMax()),
+            withTangentFrames);
+
+        builder.setDoubleSided(true);
+        for ( int i = 0; i < uLast; i++ ) {
+            double u0 = (grid.getUParameter(i) - uFirst) / uLength;
+            double u1 = (grid.getUParameter(i + 1) - uFirst) / uLength;
+
+            for ( int j = 0; j < vLast; j++ ) {
+                double v0 = (grid.getVParameter(j) - vFirst) / vLength;
+                double v1 = (grid.getVParameter(j + 1) - vFirst) / vLength;
+                builder.addQuad(
+                    grid.getPoint(i, j), grid.getNormal(i, j), u0, v0,
+                    grid.getPoint(i + 1, j), grid.getNormal(i + 1, j), u1, v0,
+                    grid.getPoint(i + 1, j + 1), grid.getNormal(i + 1, j + 1), u1, v1,
+                    grid.getPoint(i, j + 1), grid.getNormal(i, j + 1), u0, v1);
+            }
+        }
+        return builder.buildArrays();
     }
 
     /// BORROW: `planeRef`: valid during the call.

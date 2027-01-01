@@ -23,6 +23,7 @@ import vsdk.toolkit.environment.geometry.volume.Box;
 import vsdk.toolkit.environment.geometry.volume.Cone;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
+import vsdk.toolkit.environment.geometry.curve.nurbs.NurbsCurve;
 import vsdk.toolkit.environment.geometry.surface.ParametricBiCubicPatch;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
@@ -35,12 +36,14 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
 import vsdk.toolkit.environment.geometry.surface.QuadMesh;
+import vsdk.toolkit.environment.geometry.surface.nurbs.NurbsSurface;
 import vsdk.toolkit.environment.geometry.volume.VoxelVolume;
 
 import vsdk.toolkit.render.BoundingBoxPainter;
 import vsdk.toolkit.render.GeometryTessellator;
 import vsdk.toolkit.render.gizmo.Gizmo3DDrawList;
 import vsdk.toolkit.render.jogl.gizmo.Jogl2Gizmo3DDrawListRenderer;
+import vsdk.toolkit.render.jogl.curve.Jogl2NurbsCurveRenderer;
 import vsdk.toolkit.render.jogl.curve.Jogl2ParametricCurveRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl2FunctionalExplicitSurfaceRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl2InfinitePlaneRenderer;
@@ -183,6 +186,12 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
         else if ( g instanceof ParametricCurve ) {
             Jogl2ParametricCurveRenderer.draw(gl, (ParametricCurve)g, c, q);
         }
+        else if ( g instanceof NurbsCurve ) {
+            Jogl2NurbsCurveRenderer.draw(gl, (NurbsCurve)g, c, q);
+        }
+        else if ( g instanceof NurbsSurface ) {
+            drawMesh(gl, g, c, q);
+        }
         else if ( g instanceof ParametricBiCubicPatch ) {
             Jogl2ParametricBiCubicPatchRenderer.draw(gl, (ParametricBiCubicPatch)g, c, q);
         }
@@ -247,6 +256,12 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
         else if ( g instanceof ParametricCurve ) {
             Jogl2ParametricCurveRenderer.draw(gl, (ParametricCurve)g, c, q);
         }
+        else if ( g instanceof NurbsCurve ) {
+            Jogl2NurbsCurveRenderer.draw(gl, (NurbsCurve)g, c, q);
+        }
+        else if ( g instanceof NurbsSurface ) {
+            drawMesh(gl, g, c, q);
+        }
         else if ( g instanceof ParametricBiCubicPatch ) {
             Jogl2ParametricBiCubicPatchRenderer.draw(gl, (ParametricBiCubicPatch)g, c, q);
         }
@@ -282,7 +297,8 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
     */
     private static String keyOf(Geometry geometry)
     {
-        if ( geometry instanceof Tube || geometry instanceof Prism ) {
+        if ( geometry instanceof Tube || geometry instanceof Prism ||
+             geometry instanceof NurbsSurface ) {
             return GeometryTessellator.meshKey(geometry);
         }
         return null;
@@ -294,7 +310,8 @@ public class Jogl2GeometryRenderer extends Jogl2Renderer
     */
     private static Jogl2MeshRenderer.Mesh buildMesh(Geometry geometry)
     {
-        if ( geometry instanceof Tube || geometry instanceof Prism ) {
+        if ( geometry instanceof Tube || geometry instanceof Prism ||
+             geometry instanceof NurbsSurface ) {
             return Jogl2MeshBuilder.toMesh(
                 GeometryTessellator.tessellate(geometry, false));
         }

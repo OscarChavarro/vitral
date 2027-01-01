@@ -31,6 +31,7 @@ import vsdk.toolkit.environment.background.CubeMapBackground;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.background.SphereMapBackground;
 import vsdk.toolkit.environment.camera.Camera;
+import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.PolyhedralBoundedSolidModeler;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.SimpleTestGeometryLibrary;
 import vsdk.toolkit.environment.geometry.surface.BezierPatchSubdivision;
@@ -400,6 +401,7 @@ public class ReaderMitScene extends FilePersistenceElement
         int patchPointCount = 0;
         Vector3Dd[][] patchPoints = new Vector3Dd[4][4];
         for ( int i = 0; i < 4; i++ ) for ( int j = 0; j < 4; j++ ) patchPoints[i][j] = new Vector3Dd();
+        ReaderMitNurbsBlock nurbsBlock = new ReaderMitNurbsBlock();
         // Pending placement of the next primitive or outermost csg block.
         PendingPlacement pending = new PendingPlacement();
 
@@ -422,6 +424,8 @@ public class ReaderMitScene extends FilePersistenceElement
                 fail("ReaderMitScene: blob blocks only hold component lines");
             if ( inPatch && !cmd.equals("control") && !cmd.equals("end") )
                 fail("ReaderMitScene: patch blocks only hold control lines");
+            if ( nurbsBlock.isOpen() && !ReaderMitNurbsBlock.isCommand(cmd) && !cmd.equals("end") )
+                fail("ReaderMitScene: nurbs blocks only hold knots and control lines");
             if ( inTriangles && !cmd.equals("v") && !cmd.equals("f") && !cmd.equals("surface") && !cmd.equals("end") )
                 fail("ReaderMitScene: triangles blocks only hold v, f and surface lines");
             if ( inQuads && !cmd.equals("v") && !cmd.equals("q") && !cmd.equals("surface") && !cmd.equals("end") )
@@ -533,6 +537,25 @@ public class ReaderMitScene extends FilePersistenceElement
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps,
                     patchFlatness, patchPoints));
+                body.setMaterial(new SimpleMaterial(currentMaterial));
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
+            }
+            else if ( cmd.equals("nurbs") ) {
+                if ( csgBody != null ) fail("ReaderMitScene: nurbs are not solids and cannot be csg operands");
+                if ( !nurbsBlock.begin(javaLine) )
+                    fail("ReaderMitScene: nurbs requires curve and a degree, or surface and two degrees");
+            }
+            else if ( nurbsBlock.isOpen() && !cmd.equals("end") ) {
+                if ( !nurbsBlock.addLine(cmd, javaLine) )
+                    fail("ReaderMitScene: invalid knots or control point of a nurbs");
+            }
+            else if ( cmd.equals("end") && nurbsBlock.isOpen() ) {
+                /// OWN: handed to `setGeometry`.
+                Geometry nurbs = nurbsBlock.end();
+                if ( nurbs == null ) fail("ReaderMitScene: the knots, degrees and control points do not make a nurbs");
+                /// OWN: handed to `attach`.
+                SimpleBody body = new SimpleBody();
+                body.setGeometry(nurbs);
                 body.setMaterial(new SimpleMaterial(currentMaterial));
                 attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
@@ -1027,6 +1050,7 @@ public class ReaderMitScene extends FilePersistenceElement
         if ( polynomial != null ) fail("ReaderMitScene: unterminated poly block");
         if ( blob != null ) fail("ReaderMitScene: unterminated blob block");
         if ( inPatch ) fail("ReaderMitScene: unterminated patch block");
+        if ( nurbsBlock.isOpen() ) fail("ReaderMitScene: unterminated nurbs block");
         if ( pending.hasPlacement() ) fail("ReaderMitScene: transform must be followed by a primitive");
         if ( csgBody != null ) fail("ReaderMitScene: unterminated csg block");
         if ( inTriangles || inQuads ) {

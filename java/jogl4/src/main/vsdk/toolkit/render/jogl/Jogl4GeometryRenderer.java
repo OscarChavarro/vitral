@@ -15,6 +15,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.curve.ParametricCurve;
+import vsdk.toolkit.environment.geometry.curve.nurbs.NurbsCurve;
 import vsdk.toolkit.environment.geometry.surface.FunctionalExplicitSurface;
 import vsdk.toolkit.environment.geometry.surface.InfinitePlane;
 import vsdk.toolkit.environment.geometry.surface.ParametricBiCubicPatch;
@@ -42,6 +43,7 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.GeometryTessellator;
+import vsdk.toolkit.render.jogl.curve.Jogl4NurbsCurveRenderer;
 import vsdk.toolkit.render.jogl.curve.Jogl4ParametricCurveRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl4FunctionalExplicitSurfaceRenderer;
 import vsdk.toolkit.render.jogl.surface.Jogl4InfinitePlaneRenderer;
@@ -78,7 +80,8 @@ bounding volume, texture, bump map and shading).
 
 Some geometries are drawn by their renderers in their own way: a `Sphere` by
 `Jogl4SphereRenderer`, a `ParametricCurve` (it has no surface) as lines by
-`Jogl4ParametricCurveRenderer`, a `TriangleMeshGroup` mesh by mesh, a
+`Jogl4ParametricCurveRenderer` and a `NurbsCurve` by
+`Jogl4NurbsCurveRenderer`, a `TriangleMeshGroup` mesh by mesh, a
 `PlanarHalfSpace` by its boundary plane, and a `PolyhedralBoundedSolid` by
 `Jogl4PolyhedralBoundedSolidRenderer` (without texture nor normal map). Any
 other volume is drawn, as the last resort, from its boundary representation
@@ -101,6 +104,7 @@ public class Jogl4GeometryRenderer extends Jogl4Renderer {
     {
         return geometry instanceof Sphere ||
             geometry instanceof ParametricCurve ||
+            geometry instanceof NurbsCurve ||
             geometry instanceof TriangleMeshGroup ||
             geometry instanceof PlanarHalfSpace ||
             geometry instanceof PolyhedralBoundedSolid ||
@@ -179,6 +183,10 @@ public class Jogl4GeometryRenderer extends Jogl4Renderer {
         }
         if ( geometry instanceof ParametricCurve curve ) {
             Jogl4ParametricCurveRenderer.draw(gl, curve, camera, quality, localTransform);
+            return;
+        }
+        if ( geometry instanceof NurbsCurve curve ) {
+            Jogl4NurbsCurveRenderer.draw(gl, curve, camera, quality, localTransform);
             return;
         }
         if ( geometry instanceof TriangleMeshGroup group ) {

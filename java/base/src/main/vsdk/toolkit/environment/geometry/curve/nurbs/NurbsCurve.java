@@ -1,10 +1,12 @@
 package vsdk.toolkit.environment.geometry.curve.nurbs;
 
 import java.io.Serial;
+import java.util.ArrayList;
 
 import vsdk.toolkit.common.dataStructures.RangedArray;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfDoubles;
 import vsdk.toolkit.common.dataStructures.RangedArrayOfInts;
+import vsdk.toolkit.environment.geometry.curve.Curve;
 import vsdk.toolkit.environment.geometry.element.GeometryBounds;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
@@ -14,6 +16,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.mathCore.numericalAnalysis.bspline.BSplineCurveAlgorithms;
 import vsdk.toolkit.mathCore.numericalAnalysis.bspline.BSplineKnotDistribution;
 import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
+import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 
 /**
  * Definition of the B_spline curve.
@@ -103,8 +106,13 @@ import vsdk.toolkit.mathCore.numerics.ContinuityOrder;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-public class NurbsCurve extends Geometry implements BoundedCurve
+public class NurbsCurve extends Curve implements BoundedCurve
 {
+    /** Largest angle that the tangent turns between two exported points, in radians: 10 degrees. */
+    public static final double EXPORT_ANGULAR_DEFLECTION = 0.17453292519943295;
+    /** Largest distance from the curve to the exported segments, as a fraction of the diagonal of its box. */
+    public static final double EXPORT_RELATIVE_DEFLECTION = 0.002;
+
     @SuppressWarnings("FieldNameHidesFieldInSuperclass")
     @Serial private static final long serialVersionUID = 20270101L;
 
@@ -1228,6 +1236,30 @@ public class NurbsCurve extends Geometry implements BoundedCurve
                 Math.max(maximum.z(), pole.z()));
         }
         return new double[] {minimum.x(), minimum.y(), minimum.z(), maximum.x(), maximum.y(), maximum.z()};
+    }
+
+    /** The curve as segments, longer where it is straighter. See CurveSampler. */
+    /// OWN (return): new object; the caller holds it.
+    @Override
+    public Calligraphic3DBuffer exportToCalligraphic3DBuffer()
+    {
+        ArrayList<Double> corners = new ArrayList<>();
+        for (int index = getKnots().getLower(); index <= getKnots().getUpper(); index++) {
+            if (getMultiplicity(index) >= getDegree()) {
+                corners.add(getKnot(index));
+            }
+        }
+        double[] minMax = getMinMax();
+        double size = new Vector3Dd(minMax[3] - minMax[0], minMax[4] - minMax[1], minMax[5] - minMax[2]).length();
+
+        CurveSampler sampler = new CurveSampler(this, EXPORT_ANGULAR_DEFLECTION, EXPORT_RELATIVE_DEFLECTION * size);
+        sampler.divide(getFirstParameter(), getLastParameter(), corners);
+        /// OWN: returned to the caller.
+        Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
+        for (int index = 0; index + 1 < sampler.getPoints().size(); index++) {
+            lines.add3DLine(sampler.getPoints().get(index), sampler.getPoints().get(index + 1));
+        }
+        return lines;
     }
 
     /** There is no intersection of a ray with a NURBS curve yet: always false. */
