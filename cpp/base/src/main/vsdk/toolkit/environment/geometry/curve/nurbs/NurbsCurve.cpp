@@ -6,9 +6,11 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/AlternateCurveEvaluation.h"
+#include "vsdk/toolkit/environment/geometry/curve/nurbs/CurveSampler.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.h"
@@ -20,6 +22,10 @@
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineCurveAlgorithms.h"
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
+
+constexpr double NurbsCurve::EXPORT_ANGULAR_DEFLECTION;
+constexpr double NurbsCurve::EXPORT_RELATIVE_DEFLECTION;
 
 NurbsCurve::NurbsCurve(const RangedArray<Vector3Dd>& poles, const RangedArray<double>& knots,
     const RangedArray<int>& multiplicities, const int degree, const bool periodic)
@@ -34,7 +40,8 @@ NurbsCurve::NurbsCurve(const RangedArray<Vector3Dd>& poles, const RangedArray<do
 
 NurbsCurve::NurbsCurve(_NurbsCurveData&& data) : data(static_cast<_NurbsCurveData&&>(data)) {}
 
-NurbsCurve::NurbsCurve(const NurbsCurve& other) : BoundedCurve(other), Geometry(other), data(other.data), alternateEvaluationRef(other.alternateEvaluationRef)
+NurbsCurve::NurbsCurve(const NurbsCurve& other)
+    : BoundedCurve(other), Curve(other), data(other.data), alternateEvaluationRef(other.alternateEvaluationRef)
 {}
 
 NurbsCurve*
@@ -82,6 +89,32 @@ NurbsCurve::getBounds(GeometryBounds& result) const
     double* minMax = getMinMax();
     result.setFinite(Vector3Dd(minMax[0], minMax[1], minMax[2]), Vector3Dd(minMax[3], minMax[4], minMax[5]));
     delete[] minMax;
+}
+
+/// OWN (return): new object; the caller deletes it.
+Calligraphic3DBuffer*
+NurbsCurve::exportToCalligraphic3DBuffer()
+{
+    java::ArrayList<double> corners;
+    for (int i = getKnots().getLower(); i <= getKnots().getUpper(); i++) {
+        if (getMultiplicity(i) >= getDegree()) {
+            corners.add(getKnot(i));
+        }
+    }
+    /// OWN: deleted here.
+    double* minMax = getMinMax();
+    const double size =
+        Vector3Dd(minMax[3] - minMax[0], minMax[4] - minMax[1], minMax[5] - minMax[2]).length();
+    delete[] minMax;
+
+    CurveSampler sampler(*this, EXPORT_ANGULAR_DEFLECTION, EXPORT_RELATIVE_DEFLECTION * size);
+    sampler.divide(getFirstParameter(), getLastParameter(), corners);
+    /// OWN: returned to the caller.
+    Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
+    for (long i = 0; i + 1 < sampler.getPoints().size(); i++) {
+        lines->add3DLine(sampler.getPoints().get(i), sampler.getPoints().get(i + 1));
+    }
+    return lines;
 }
 
 bool

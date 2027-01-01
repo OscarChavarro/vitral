@@ -37,6 +37,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
+#include "vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlock.h"
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
@@ -352,6 +353,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     double patchFlatness = 0;
     int patchPointCount = 0;
     Vector3Dd patchPoints[4][4];
+    ReaderMitNurbsBlock nurbsBlock;
     // Pending placement of the next primitive or outermost csg block.
     bool hasPlacement = false;
     Matrix4x4d placement;
@@ -418,6 +420,8 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
             fail("ReaderMitScene: blob blocks only hold component lines");
         if ( inPatch && !cmd.equals("control") && !cmd.equals("end") )
             fail("ReaderMitScene: patch blocks only hold control lines");
+        if ( nurbsBlock.isOpen() && !ReaderMitNurbsBlock::isCommand(cmd) && !cmd.equals("end") )
+            fail("ReaderMitScene: nurbs blocks only hold knots and control lines");
         if ( inTriangles && !cmd.equals("v") && !cmd.equals("f") && !cmd.equals("surface") && !cmd.equals("end") )
             fail("ReaderMitScene: triangles blocks only hold v, f and surface lines");
         if ( inQuads && !cmd.equals("v") && !cmd.equals("q") && !cmd.equals("surface") && !cmd.equals("end") )
@@ -534,6 +538,24 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
             SimpleBody* body = new SimpleBody();
             body->setGeometry(new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps,
                 patchFlatness, patchPoints));
+            body->setMaterial(new SimpleMaterial(*currentMaterial));
+            attach(body);
+        }
+        else if ( cmd.equals("nurbs") ) {
+            if (csgBody) fail("ReaderMitScene: nurbs are not solids and cannot be csg operands");
+            if (!nurbsBlock.begin(javaLine))
+                fail("ReaderMitScene: nurbs requires curve and a degree, or surface and two degrees");
+        }
+        else if ( nurbsBlock.isOpen() && !cmd.equals("end") ) {
+            if (!nurbsBlock.addLine(cmd, javaLine)) fail("ReaderMitScene: invalid knots or control point of a nurbs");
+        }
+        else if ( cmd.equals("end") && nurbsBlock.isOpen() ) {
+            /// OWN: handed to `geometry`.
+            Geometry* nurbs = nurbsBlock.end();
+            if (nurbs == nullptr) fail("ReaderMitScene: the knots, degrees and control points do not make a nurbs");
+            /// OWN: new body; handed by `attach` to the scene.
+            SimpleBody* body = new SimpleBody();
+            body->setGeometry(nurbs);
             body->setMaterial(new SimpleMaterial(*currentMaterial));
             attach(body);
         }
@@ -1052,6 +1074,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     if (polynomial) fail("ReaderMitScene: unterminated poly block");
     if (blob) fail("ReaderMitScene: unterminated blob block");
     if (inPatch) fail("ReaderMitScene: unterminated patch block");
+    if (nurbsBlock.isOpen()) fail("ReaderMitScene: unterminated nurbs block");
     if (hasPlacement) fail("ReaderMitScene: transform must be followed by a primitive");
     if (voxelsPerAxis > 0) fail("ReaderMitScene: voxels must be followed by a primitive");
     if (csgBody) fail("ReaderMitScene: unterminated csg block");

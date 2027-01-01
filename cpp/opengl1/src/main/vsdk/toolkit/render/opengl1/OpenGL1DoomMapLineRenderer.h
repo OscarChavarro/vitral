@@ -51,7 +51,7 @@ private:
 
 public:
     /**
-    1param provider rasterizer of the numbers of the vertices (not owned)
+    @param provider rasterizer of the numbers of the vertices (not owned)
     */
     explicit OpenGL1DoomMapLineRenderer(LabelImageProvider* provider);
 
@@ -59,11 +59,11 @@ public:
     Draws all the lines of a map, with all its vertices, over the whole
     viewport of a camera.
     PRE: an OpenGL 1 context is current.
-    1param frames the lines to draw
-    1param columns the vertices to draw, with their numbers
-    1param notePosition where a line of the 3D model with a note is, or null
+    @param frames the lines to draw
+    @param columns the vertices to draw, with their numbers
+    @param notePosition where a line of the 3D model with a note is, or null
     for none
-    1param note the text of the note
+    @param note the text of the note
     */
     void drawAll(Camera* camera,
                  const java::ArrayList<DoomMapLineFrame>& frames,
@@ -73,9 +73,9 @@ public:
     /**
     Draws a line alone, larger, with its two vertices.
     PRE: an OpenGL 1 context is current.
-    1param notePosition where a line of the 3D model with a note is, or null
+    @param notePosition where a line of the 3D model with a note is, or null
     for none
-    1param note the text of the note
+    @param note the text of the note
     */
     void drawOne(Camera* camera, const DoomMapLineFrame& frame,
                  const Vector3Dd* notePosition, const java::String& note);

@@ -23,6 +23,7 @@ add_library(vitral_opengl1 SHARED
     src/main/vsdk/toolkit/render/opengl1/OpenGL1Renderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColoredPrimitiveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/curve/OpenGL1NurbsCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/curve/OpenGL1ParametricCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1FunctionalExplicitSurfaceRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/surface/OpenGL1InfinitePlaneRenderer.cpp

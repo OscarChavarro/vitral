@@ -16,6 +16,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h"
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
 #include "vsdk/toolkit/environment/geometry/volume/Arrow.h"
@@ -99,6 +101,10 @@ java::String GeometryTessellator::meshKey(Geometry* geometryRef)
         return subdividedBezierPatchMeshKey(pRef);
     }
     /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( NurbsSurface* nRef = dynamic_cast<NurbsSurface*>(geometryRef) ) {
+        return nurbsSurfaceMeshKey(nRef);
+    }
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
     if ( InfinitePlane* pRef = dynamic_cast<InfinitePlane*>(geometryRef) ) {
         return infinitePlaneMeshKey(pRef);
     }
@@ -175,6 +181,10 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellate(
     if ( SubdividedBezierPatch* pRef =
              dynamic_cast<SubdividedBezierPatch*>(geometryRef) ) {
         return tessellateSubdividedBezierPatch(pRef, withTangentFrames);
+    }
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( NurbsSurface* nRef = dynamic_cast<NurbsSurface*>(geometryRef) ) {
+        return tessellateNurbsSurface(nRef, withTangentFrames);
     }
     /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
     if ( InfinitePlane* pRef = dynamic_cast<InfinitePlane*>(geometryRef) ) {
@@ -1065,6 +1075,85 @@ Vector3Dd GeometryTessellator::validNormal(const Vector3Dd& normal,
         return fallback.normalized();
     }
     return normal;
+}
+
+/**
+Mixes the bits of a number in a hash (FNV-1a, one number at a time)
+*/
+static void mixHash(unsigned long long& hash, double value)
+{
+    unsigned long long bits = 0;
+    const double positiveZero = value + 0.0;
+
+    memcpy(&bits, &positiveZero, sizeof(bits));
+    hash ^= bits;
+    hash *= 1099511628211ULL;
+    hash ^= hash >> 32;
+}
+
+java::String GeometryTessellator::nurbsSurfaceMeshKey(
+    const NurbsSurface* surfaceRef)
+{
+    unsigned long long hash = 14695981039346656037ULL;
+    const RangedArray<double>& uKnots = surfaceRef->getUKnotSequence();
+    const RangedArray<double>& vKnots = surfaceRef->getVKnotSequence();
+
+    for ( int i = uKnots.getLower(); i <= uKnots.getUpper(); i++ ) {
+        mixHash(hash, uKnots(i));
+    }
+    for ( int i = vKnots.getLower(); i <= vKnots.getUpper(); i++ ) {
+        mixHash(hash, vKnots(i));
+    }
+    for ( int i = 1; i <= surfaceRef->getNumberOfUPoles(); i++ ) {
+        for ( int j = 1; j <= surfaceRef->getNumberOfVPoles(); j++ ) {
+            const Vector3Dd& pole = surfaceRef->getPole(i, j);
+            mixHash(hash, pole.x());
+            mixHash(hash, pole.y());
+            mixHash(hash, pole.z());
+            mixHash(hash, surfaceRef->getWeight(i, j));
+        }
+    }
+    char text[32];
+
+    snprintf(text, sizeof(text), "%016llx", hash);
+    return java::String("nurbssurface/") + identityOf(surfaceRef) + "/" +
+        java::String::valueOf(surfaceRef->getUDegree()) + "/" +
+        java::String::valueOf(surfaceRef->getVDegree()) + "/" + text;
+}
+
+TriangleArrayBuilder::TriangleArrays*
+GeometryTessellator::tessellateNurbsSurface(
+    const NurbsSurface* surfaceRef, bool withTangentFrames)
+{
+    const NurbsSurfaceGrid grid(*surfaceRef);
+    const int uLast = grid.getUCount() - 1;
+    const int vLast = grid.getVCount() - 1;
+    const double uFirst = grid.getUParameter(0);
+    const double vFirst = grid.getVParameter(0);
+    const double uLength = grid.getUParameter(uLast) - uFirst;
+    const double vLength = grid.getVParameter(vLast) - vFirst;
+    /// OWN: deleted in this function.
+    double* minmax = surfaceRef->getMinMax();
+    TriangleArrayBuilder builder(
+        TriangleArrayBuilder::characteristicSize(minmax), withTangentFrames);
+    delete[] minmax;
+
+    builder.setDoubleSided(true);
+    for ( int i = 0; i < uLast; i++ ) {
+        const double u0 = (grid.getUParameter(i) - uFirst) / uLength;
+        const double u1 = (grid.getUParameter(i + 1) - uFirst) / uLength;
+
+        for ( int j = 0; j < vLast; j++ ) {
+            const double v0 = (grid.getVParameter(j) - vFirst) / vLength;
+            const double v1 = (grid.getVParameter(j + 1) - vFirst) / vLength;
+            builder.addQuad(
+                grid.getPoint(i, j), grid.getNormal(i, j), u0, v0,
+                grid.getPoint(i + 1, j), grid.getNormal(i + 1, j), u1, v0,
+                grid.getPoint(i + 1, j + 1), grid.getNormal(i + 1, j + 1), u1, v1,
+                grid.getPoint(i, j + 1), grid.getNormal(i, j + 1), u0, v1);
+        }
+    }
+    return newArrays(builder);
 }
 
 java::String GeometryTessellator::subdividedBezierPatchMeshKey(

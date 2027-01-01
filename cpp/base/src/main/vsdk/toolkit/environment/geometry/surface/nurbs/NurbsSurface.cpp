@@ -16,6 +16,7 @@
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/AlternateSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.h"
@@ -76,7 +77,7 @@ NurbsSurface::NurbsSurface(const RangedArray2D<Vector3Dd>& poles, const RangedAr
 {}
 
 NurbsSurface::NurbsSurface(const NurbsSurface& other)
-    : BoundedSurface(other), Geometry(other), data(other.data), alternateEvaluationRef(other.alternateEvaluationRef)
+    : BoundedSurface(other), Surface(other), data(other.data), alternateEvaluationRef(other.alternateEvaluationRef)
 {}
 
 NurbsSurface*
@@ -126,6 +127,20 @@ NurbsSurface::getBounds(GeometryBounds& result) const
     double* minMax = getMinMax();
     result.setFinite(Vector3Dd(minMax[0], minMax[1], minMax[2]), Vector3Dd(minMax[3], minMax[4], minMax[5]));
     delete[] minMax;
+}
+
+/// OWN (return): new solid, null when it can not be built; the caller deletes it.
+PolyhedralBoundedSolid*
+NurbsSurface::exportToPolyhedralBoundedSolid() const
+{
+    return NurbsSurfaceGrid(*this).createPolyhedralBoundedSolid();
+}
+
+/// OWN (return): new solid, null when it can not be built; the caller deletes it.
+PolyhedralBoundedSolid*
+NurbsSurface::exportToPolyhedralBoundedSolid(const double angularDeflection, const double relativeDeflection) const
+{
+    return NurbsSurfaceGrid(*this, angularDeflection, relativeDeflection).createPolyhedralBoundedSolid();
 }
 
 bool

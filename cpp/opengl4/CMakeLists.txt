@@ -22,6 +22,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4Renderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ColoredPrimitiveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl4/curve/OpenGL4NurbsCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/curve/OpenGL4ParametricCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4FunctionalExplicitSurfaceRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/surface/OpenGL4InfinitePlaneRenderer.cpp

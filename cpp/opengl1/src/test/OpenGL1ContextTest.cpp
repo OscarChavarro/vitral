@@ -1,8 +1,19 @@
 #include <memory>
+#include <vector>
 #include <gtest/gtest.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/dataStructures/RangedArray.h"
+#include "vsdk/toolkit/common/dataStructures/RangedArray2D.h"
+#include "vsdk/toolkit/environment/camera/Camera.h"
+#include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.h"
+#include "vsdk/toolkit/environment/light/PointLight.h"
+#include "vsdk/toolkit/environment/material/RendererConfiguration.h"
+#include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1FrameBufferReader.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.h"
@@ -127,5 +138,49 @@ TEST_F(OpenGL1ContextTest, RgbaTextureDrawProducesExpectedPixels)
     OpenGL1RGBAImageUncompressedRenderer::unload(&image);
     OpenGL1ImageRenderer::dispose();
     OpenGL1ImageRenderer::dispose();
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
+TEST_F(OpenGL1ContextTest, given_aNurbsCurveAndASurface_when_drawn_then_theyCoverTheirPixels)
+{
+    // A plane of 2 x 2 in front of the camera, and a line of the same size
+    RangedArray<double> knots(1, 2);
+    RangedArray<int> multiplicities(1, 2);
+    knots(1) = 0; knots(2) = 1;
+    multiplicities(1) = 2; multiplicities(2) = 2;
+    RangedArray2D<Vector3Dd> poles(1, 2, 1, 2);
+    poles.setValue(1, 1, Vector3Dd(0, -1, -1)); poles.setValue(1, 2, Vector3Dd(0, -1, 1));
+    poles.setValue(2, 1, Vector3Dd(0, 1, -1)); poles.setValue(2, 2, Vector3Dd(0, 1, 1));
+    NurbsSurface surface(poles, knots, knots, multiplicities, multiplicities, 1, 1);
+    RangedArray<Vector3Dd> ends(1, 2);
+    ends(1) = Vector3Dd(0, -1, 0); ends(2) = Vector3Dd(0, 1, 0);
+    NurbsCurve curve(ends, knots, multiplicities, 1);
+
+    Camera camera;
+    camera.setPosition(Vector3Dd(-5, 0, 0));
+    camera.setFocusedPositionDirect(Vector3Dd(0, 0, 0));
+    camera.updateViewportResize(32, 32);
+    camera.updateVectors();
+    PointLight light(Vector3Dd(-5, 0, 0), ColorRgb(1, 1, 1));
+    SimpleMaterial material;
+    RendererConfiguration quality;
+    quality.setWireColor(ColorRgb(0, 1, 0));
+    Geometry* geometries[2] = {&surface, &curve};
+
+    for (int i = 0; i < 2; ++i) {
+        ASSERT_TRUE(OpenGL1GeometryRenderer::isSupported(geometries[i]));
+        glViewport(0, 0, 32, 32);
+        glClearColor(1, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        OpenGL1GeometryRenderer::draw(geometries[i], &camera, &light, &material, &quality, nullptr, nullptr, Matrix4x4d());
+        std::vector<unsigned char> pixels(32 * 32 * 4);
+        glReadPixels(0, 0, 32, 32, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        int covered = 0;
+        for (int p = 0; p < 32 * 32; ++p) covered += pixels[4 * p + 1] > 0 ? 1 : 0;
+        if (i == 0) { EXPECT_GT(covered, 32); EXPECT_LT(covered, 32 * 32); }
+        else { EXPECT_GE(covered, 4); EXPECT_LE(covered, 64); }
+        EXPECT_EQ(255, pixels[0]); EXPECT_EQ(0, pixels[1]);
+    }
+    OpenGL1GeometryRenderer::dispose();
     EXPECT_EQ(GL_NO_ERROR, glGetError());
 }

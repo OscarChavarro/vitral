@@ -9,6 +9,7 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
+#include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.h"
 #include "vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
 #include "vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h"
@@ -43,6 +44,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1MeshRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MinMaxRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1SelectionCornersRenderer.h"
+#include "vsdk/toolkit/render/opengl1/curve/OpenGL1NurbsCurveRenderer.h"
 #include "vsdk/toolkit/render/opengl1/curve/OpenGL1ParametricCurveRenderer.h"
 #include "vsdk/toolkit/render/opengl1/surface/OpenGL1InfinitePlaneRenderer.h"
 #include "vsdk/toolkit/render/opengl1/surface/OpenGL1TriangleMeshGroupRenderer.h"
@@ -129,6 +131,7 @@ bool OpenGL1GeometryRenderer::isSupported(Geometry* geometry)
     Volume* volume = dynamic_cast<Volume*>(geometry);
     return dynamic_cast<Sphere*>(geometry) != nullptr ||
         dynamic_cast<ParametricCurve*>(geometry) != nullptr ||
+        dynamic_cast<NurbsCurve*>(geometry) != nullptr ||
         dynamic_cast<TriangleMeshGroup*>(geometry) != nullptr ||
         dynamic_cast<PlanarHalfSpace*>(geometry) != nullptr ||
         dynamic_cast<PolyhedralBoundedSolid*>(geometry) != nullptr ||
@@ -186,6 +189,10 @@ void OpenGL1GeometryRenderer::draw(Geometry* geometry, Camera* camera,
     if ( ParametricCurve* curve = dynamic_cast<ParametricCurve*>(geometry) ) {
         OpenGL1ParametricCurveRenderer::draw(curve, camera, quality,
             localTransform);
+        return;
+    }
+    if ( NurbsCurve* curve = dynamic_cast<NurbsCurve*>(geometry) ) {
+        OpenGL1NurbsCurveRenderer::draw(curve, camera, quality, localTransform);
         return;
     }
     if ( TriangleMeshGroup* group = dynamic_cast<TriangleMeshGroup*>(geometry) ) {

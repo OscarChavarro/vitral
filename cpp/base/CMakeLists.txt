@@ -476,6 +476,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.cpp
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/CurveSampler.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.cpp
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveEvaluation.cpp
@@ -502,6 +503,8 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/SurfaceGridSampler.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.cpp
@@ -809,6 +812,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp
     src/main/vsdk/toolkit/io/geometry/mit/ReaderMitScene.cpp
     src/main/vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.cpp
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlock.cpp
     src/main/vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.cpp
     src/main/vsdk/toolkit/io/geometry/stepCad/reader/StepReader.cpp
     src/main/vsdk/toolkit/io/geometry/stepCad/reader/_StepSolidBuilder.cpp
@@ -1562,6 +1566,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/camera/CameraTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/ParametricCurveTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/PolylineSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/curve/nurbs/CurveSamplerTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveEvaluationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurveGeometryTest.cpp
@@ -1685,6 +1690,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceDataTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceEvaluationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGeometryTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGridTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceModificationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/polygon/Polygon2DTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/PolygonMeshTest.cpp
@@ -1888,6 +1894,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/Freetype2FontReaderTest.cpp
     src/test/vsdk/toolkit/io/geometry/gts/WriterGtsTest.cpp
     src/test/vsdk/toolkit/io/geometry/ReaderAltimetryTest.cpp
+    src/test/vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlockTest.cpp
     src/test/vsdk/toolkit/io/geometry/mit/ReaderMitSceneTest.cpp
     src/test/vsdk/toolkit/io/geometry/obj/ReaderObjTest.cpp
     src/test/vsdk/toolkit/io/geometry/obj/WriterObjTest.cpp

@@ -14,6 +14,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/processing/BezierPatchTessellator.h"
 
@@ -68,6 +70,10 @@ GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(Geometry* geometryRef
         return mesh != nullptr ? exportOwnedEdges(mesh) : nullptr;
     }
     /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+    if ( NurbsSurface* surfaceRef = dynamic_cast<NurbsSurface*>(geometryRef) ) {
+        return exportGridLines(NurbsSurfaceGrid(*surfaceRef));
+    }
+    /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
     if ( InfinitePlane* planeRef = dynamic_cast<InfinitePlane*>(geometryRef) ) {
         return exportToCalligraphic3DBuffer(*planeRef, Vector3Dd(0, 0, 0));
     }
@@ -113,6 +119,25 @@ GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(
     /// OWN: deleted in this function.
     TriangleMesh* mesh = model.exportToTriangleMesh(frame);
     return mesh != nullptr ? exportOwnedEdges(mesh) : nullptr;
+}
+
+Calligraphic3DBuffer*
+GeometryCalligraphicExporter::exportGridLines(const NurbsSurfaceGrid& grid)
+{
+    /// OWN: returned to the caller.
+    Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
+
+    for ( int i = 0; i < grid.getUCount(); i++ ) {
+        for ( int j = 0; j < grid.getVCount(); j++ ) {
+            if ( i + 1 < grid.getUCount() ) {
+                lines->add3DLine(grid.getPoint(i, j), grid.getPoint(i + 1, j));
+            }
+            if ( j + 1 < grid.getVCount() ) {
+                lines->add3DLine(grid.getPoint(i, j), grid.getPoint(i, j + 1));
+            }
+        }
+    }
+    return lines;
 }
 
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportEdges(QuadMesh& mesh)
