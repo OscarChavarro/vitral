@@ -7,8 +7,8 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray2D.h"
-#include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.h"
+#include "vsdk/toolkit/environment/geometry/surface/Surface.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/AlternateSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/BoundedSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.h"
@@ -19,6 +19,7 @@
 
 class GeometryBounds;
 class NurbsCurve;
+class PolyhedralBoundedSolid;
 class Ray;
 class RayHit;
 
@@ -135,7 +136,7 @@ class RayHit;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-class NurbsSurface : public BoundedSurface, public Geometry {
+class NurbsSurface : public BoundedSurface, public Surface {
 
 public:
     static const Class CLASS;
@@ -1294,6 +1295,21 @@ public:
     /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
     /// OWN (return): new array; the caller deletes it.
     virtual double* getMinMax() const;
+
+    /**
+     * The boundary representation of the surface, with the deflections of NurbsSurfaceGrid: a solid if the surface has
+     * no border, and otherwise a lamina of two sheets. See NurbsSurfaceGrid::createPolyhedralBoundedSolid.
+     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
+    PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
+
+    /**
+     * The same, with the largest angle that the normal turns between two lines, in radians, and the largest distance to
+     * the surface, as a fraction of the diagonal of its box.
+     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
+    PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
+        const double angularDeflection, const double relativeDeflection) const;
 
     /** There is no intersection of a ray with a NURBS surface yet: always false. */
     /// BORROW: `outHitRef`: valid during the call; never deleted here.

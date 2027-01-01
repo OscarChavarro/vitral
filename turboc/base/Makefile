@@ -288,6 +288,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/curve/ParametricCurve.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/PolylineSet.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/DifferentiableCurve.cpp \
+    src/main/vsdk/toolkit/environment/geometry/curve/nurbs/CurveSampler.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.cpp \
     src/main/vsdk/toolkit/environment/geometry/curve/nurbs/_NurbsCurveData.cpp \
@@ -311,6 +312,8 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/nurbs/SurfaceGridSampler.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.cpp \
@@ -867,6 +870,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/ReaderAltimetry.cpp \
     src/main/vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.cpp \
     src/main/vsdk/toolkit/io/geometry/mit/ReaderMitTriangleGroup.cpp \
+    src/main/vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlock.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeExporter.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.cpp \
     src/main/vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.cpp \

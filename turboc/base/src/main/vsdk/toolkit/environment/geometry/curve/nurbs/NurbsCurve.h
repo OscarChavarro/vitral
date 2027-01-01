@@ -6,7 +6,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
-#include "vsdk/toolkit/environment/geometry/Geometry.h"
+#include "vsdk/toolkit/environment/geometry/curve/Curve.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/AlternateCurveEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/BoundedCurve.h"
 #include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsTolerances.h"
@@ -16,6 +16,7 @@
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
 
+class Calligraphic3DBuffer;
 class GeometryBounds;
 class Ray;
 class RayHit;
@@ -108,7 +109,7 @@ class RayHit;
  * - [FARInd] Farin, G. "Curves and Surfaces for Computer Aided Geometric Design: A
  *   Practical Guide". Academic Press (the original comment gives no edition).
  */
-class NurbsCurve : public BoundedCurve, public Geometry {
+class NurbsCurve : public BoundedCurve, public Curve {
 
 public:
     static const Class CLASS;
@@ -821,6 +822,17 @@ public:
     /** The values of getBounds: the three coordinates of the minimum, and the ones of the maximum. */
     /// OWN (return): new array; the caller deletes it.
     virtual double* getMinMax() const;
+
+    /// Largest angle that the tangent turns between two exported points, in radians: 10 degrees
+    static const double EXPORT_ANGULAR_DEFLECTION;
+    /// Largest distance from the curve to the exported segments, as a fraction of the diagonal of its box
+    static const double EXPORT_RELATIVE_DEFLECTION;
+
+    /**
+     * The curve as segments, longer where it is straighter. See CurveSampler.
+     */
+    /// OWN (return): new object; the caller deletes it.
+    virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer();
 
     /** There is no intersection of a ray with a NURBS curve yet: always false. */
     /// BORROW: `outHitRef`: valid during the call; never deleted here.

@@ -14,6 +14,7 @@ class Geometry;
 class HeightFieldSolid;
 class ImplicitSolid;
 class InfinitePlane;
+class NurbsSurface;
 class ParametricBiCubicPatch;
 class Prism;
 class QuadMesh;
@@ -309,6 +310,22 @@ public:
     static TriangleArrayBuilder::TriangleArrays*
     tessellateSubdividedBezierPatch(const SubdividedBezierPatch* patchRef,
                                     BOOLEAN withTangentFrames);
+
+    /**
+    The key has the knots, poles and weights of the surface, so an edited
+    surface has another one.
+    */
+    /// BORROW: `surfaceRef`: valid during the call; never deleted here.
+    static String nurbsSurfaceMeshKey(const NurbsSurface* surfaceRef);
+
+    /**
+    @return the cells of the grid of the surface (see `NurbsSurfaceGrid`),
+    with its normals, visible from both sides
+    */
+    /// BORROW: `surfaceRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static TriangleArrayBuilder::TriangleArrays* tessellateNurbsSurface(
+        const NurbsSurface* surfaceRef, BOOLEAN withTangentFrames);
 
     /// BORROW: `planeRef`: valid during the call; never deleted here.
     static String infinitePlaneMeshKey(const InfinitePlane* planeRef);

@@ -37,6 +37,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.h"
 #endif
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
+#include "vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlock.h"
 #include "vsdk/toolkit/io/geometry/mit/ReaderMitQuadGroup.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
@@ -284,6 +285,9 @@ private:
     int& patchPointCount;
     /// BORROW: array of `importEnvironment`; valid while this object lives; never deleted here.
     Vector3Dd (*patchPointsRef)[4];
+    /// BORROW: local variable of `importEnvironment`; valid while this object lives; never deleted
+    /// here.
+    ReaderMitNurbsBlock& nurbsBlock;
     // Body that is in no scene and no csg block yet.
     /// OWN: body in no scene and no csg block yet, or null; deleted in
     /// `MitSceneImportContext::~MitSceneImportContext`.
@@ -315,7 +319,8 @@ public:
         BOOLEAN& inQuadsIn,
         BOOLEAN& inPatchIn, BezierPatchSubdivision::Value& patchSubdivisionIn,
         int& patchUStepsIn, int& patchVStepsIn, double& patchFlatnessIn,
-        int& patchPointCountIn, Vector3Dd (*patchPointsInRef)[4]) :
+        int& patchPointCountIn, Vector3Dd (*patchPointsInRef)[4],
+        ReaderMitNurbsBlock& nurbsBlockIn) :
         file(fileIn), currentMaterial(currentMaterialIn), csgBody(csgBodyIn),
         csgNodes(csgNodesIn), polynomial(polynomialIn), blob(blobIn),
         hasPlacement(hasPlacementIn), placement(placementIn), outSceneRef(outSceneInRef),
@@ -324,7 +329,7 @@ public:
         patchSubdivision(patchSubdivisionIn), patchUSteps(patchUStepsIn),
         patchVSteps(patchVStepsIn), patchFlatness(patchFlatnessIn),
         patchPointCount(patchPointCountIn), patchPointsRef(patchPointsInRef),
-        unplacedBody(NULL)
+        nurbsBlock(nurbsBlockIn), unplacedBody(NULL)
     {
     }
 
@@ -509,6 +514,33 @@ public:
         return TRUE;
     }
 
+    // C++ port note: nurbs block
+    BOOLEAN nurbsCommand(const String& cmd, const String& javaLine)
+    {
+        if ( cmd.equals("nurbs") ) {
+            if (csgBody) fail("ReaderMitScene: nurbs are not solids and cannot be csg operands");
+            if (!nurbsBlock.begin(javaLine))
+                fail("ReaderMitScene: nurbs requires curve and a degree, or surface and two degrees");
+        }
+        else if ( nurbsBlock.isOpen() && !cmd.equals("end") ) {
+            if (!nurbsBlock.addLine(cmd, javaLine)) fail("ReaderMitScene: invalid knots or control point of a nurbs");
+        }
+        else if ( nurbsBlock.isOpen() ) {
+            /// OWN: handed to `geometry`.
+            Geometry* nurbs = nurbsBlock.end();
+            if (nurbs == NULL) fail("ReaderMitScene: the knots, degrees and control points do not make a nurbs");
+            /// OWN: handed to list `simpleBodies`.
+            SimpleBody* body = new SimpleBody();
+            body->setGeometry(nurbs);
+            body->setMaterial(copyMaterial());
+            reader.dressBody(body); attach(body);
+        }
+        else {
+            return FALSE;
+        }
+        return TRUE;
+    }
+
     // C++ port note: heightfield and triangles blocks
     BOOLEAN meshCommand(const String& cmd, const String& javaLine)
     {
@@ -672,10 +704,10 @@ public:
 
     BOOLEAN analyticCommand(const String& cmd, const String& javaLine)
     {
-        // C++ port note: split in three as gcc 2.7.2 also crashes compiling
+        // C++ port note: split in parts as gcc 2.7.2 also crashes compiling
         // it whole; the branches keep the cpp order
-        return shapeCommand(cmd, javaLine) || meshCommand(cmd, javaLine) ||
-            solidCommand(cmd, javaLine);
+        return shapeCommand(cmd, javaLine) || nurbsCommand(cmd, javaLine) ||
+            meshCommand(cmd, javaLine) || solidCommand(cmd, javaLine);
     }
 };
 
@@ -751,6 +783,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     double patchFlatness = 0;
     int patchPointCount = 0;
     Vector3Dd patchPoints[4][4];
+    ReaderMitNurbsBlock nurbsBlock;
     // Pending placement of the next primitive or outermost csg block.
     BOOLEAN hasPlacement = FALSE;
     Matrix4x4d placement;
@@ -759,7 +792,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     MitSceneImportContext context(fileRef, currentMaterial, csgBody, csgNodes,
         polynomial, blob, hasPlacement, placement, outSceneRef, *this, fileNameRef,
         triangleGroup, inTriangles, inQuads, inPatch, patchSubdivision, patchUSteps,
-        patchVSteps, patchFlatness, patchPointCount, patchPoints);
+        patchVSteps, patchFlatness, patchPointCount, patchPoints, nurbsBlock);
 
     char lineBuf[1024];
     while ( fgets(lineBuf, sizeof(lineBuf), fileRef) ) {
@@ -785,6 +818,8 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
             context.fail("ReaderMitScene: blob blocks only hold component lines");
         if ( inPatch && !cmd.equals("control") && !cmd.equals("end") )
             context.fail("ReaderMitScene: patch blocks only hold control lines");
+        if ( nurbsBlock.isOpen() && !ReaderMitNurbsBlock::isCommand(cmd) && !cmd.equals("end") )
+            context.fail("ReaderMitScene: nurbs blocks only hold knots and control lines");
         if ( inTriangles && !cmd.equals("v") && !cmd.equals("f") && !cmd.equals("surface") && !cmd.equals("end") )
             context.fail("ReaderMitScene: triangles blocks only hold v, f and surface lines");
         if ( inQuads && !cmd.equals("v") && !cmd.equals("q") && !cmd.equals("surface") && !cmd.equals("end") )
@@ -1156,6 +1191,7 @@ void ReaderMitScene::importEnvironment(const char* fileNameRef, SimpleScene* out
     if (polynomial) context.fail("ReaderMitScene: unterminated poly block");
     if (blob) context.fail("ReaderMitScene: unterminated blob block");
     if (inPatch) context.fail("ReaderMitScene: unterminated patch block");
+    if (nurbsBlock.isOpen()) context.fail("ReaderMitScene: unterminated nurbs block");
     if (hasPlacement) context.fail("ReaderMitScene: transform must be followed by a primitive");
     if (csgBody) context.fail("ReaderMitScene: unterminated csg block");
     if (inTriangles || inQuads) context.fail("ReaderMitScene: unterminated mesh block");

@@ -34,6 +34,7 @@ set(VITRAL_OPENGL1_SOURCES
     src/main/vsdk/toolkit/render/opengl1/OpenGL1Renderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1ColoredPrimitiveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.cpp
+    src/main/vsdk/toolkit/render/opengl1/curve/OpenGL1NurbsCurveRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/OpenGL1MeshBuilder.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PlanarHalfSpaceRenderer.cpp
     src/main/vsdk/toolkit/render/opengl1/volume/OpenGL1PrismRenderer.cpp

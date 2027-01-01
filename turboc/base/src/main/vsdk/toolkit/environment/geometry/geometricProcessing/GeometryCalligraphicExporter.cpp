@@ -17,6 +17,8 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurface.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.h"
 #include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/processing/BezierPatchTessellator.h"
 
@@ -69,6 +71,10 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
         lines = exportEdges(*mesh);
         delete mesh;
         return lines;
+    }
+    if ( geometryRef->instanceOf(NurbsSurface::CLASS) ) {
+        const NurbsSurfaceGrid grid(*((NurbsSurface*)geometryRef));
+        return exportGridLines(grid);
     }
     if ( geometryRef->instanceOf(InfinitePlane::CLASS) ) {
         return exportToCalligraphic3DBuffer(*((InfinitePlane*)geometryRef),
@@ -128,6 +134,25 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
     /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = exportEdges(*mesh);
     delete mesh;
+    return lines;
+}
+
+Calligraphic3DBuffer*
+GeometryCalligraphicExporter::exportGridLines(const NurbsSurfaceGrid& grid)
+{
+    /// OWN: returned to the caller.
+    Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
+
+    for ( int i = 0; i < grid.getUCount(); i++ ) {
+        for ( int j = 0; j < grid.getVCount(); j++ ) {
+            if ( i + 1 < grid.getUCount() ) {
+                lines->add3DLine(grid.getPoint(i, j), grid.getPoint(i + 1, j));
+            }
+            if ( j + 1 < grid.getVCount() ) {
+                lines->add3DLine(grid.getPoint(i, j), grid.getPoint(i, j + 1));
+            }
+        }
+    }
     return lines;
 }
 

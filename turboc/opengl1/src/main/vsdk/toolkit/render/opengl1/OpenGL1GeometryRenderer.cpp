@@ -12,6 +12,7 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/geometry/curve/ParametricCurve.h"
+#include "vsdk/toolkit/environment/geometry/curve/nurbs/NurbsCurve.h"
 #include "vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.h"
 #include "vsdk/toolkit/environment/geometry/surface/QuadMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/InfinitePlane.h"
@@ -53,6 +54,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1MinMaxRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1SelectionCornersRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1SphereRenderer.h"
+#include "vsdk/toolkit/render/opengl1/curve/OpenGL1NurbsCurveRenderer.h"
 #include "vsdk/toolkit/render/opengl1/volume/OpenGL1PlanarHalfSpaceRenderer.h"
 #include "vsdk/toolkit/render/opengl1/volume/OpenGL1VolumeRenderer.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
@@ -400,6 +402,10 @@ void OpenGL1GeometryRenderer::draw(Geometry* geometry, Camera* camera,
         if(quality->isBoundingVolumeSet())OpenGL1MinMaxRenderer::draw(geometry,camera,local);
         if(quality->isSelectionCornersSet())OpenGL1SelectionCornersRenderer::draw(geometry,camera,local);
         glDepthFunc(GL_LESS);
+        return;
+    }
+    if ( geometry->instanceOf(NurbsCurve::CLASS) ) {
+        OpenGL1NurbsCurveRenderer::draw((NurbsCurve*)geometry, camera, quality, local);
         return;
     }
     Sphere* sphere = (geometry != NULL && geometry->instanceOf(Sphere::CLASS) ? (Sphere*)geometry : NULL);

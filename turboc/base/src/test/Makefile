@@ -135,6 +135,7 @@ TESTS = \
     vsdk/toolkit/environment/camera/CameraTest \
     vsdk/toolkit/environment/geometry/curve/ParametricCurveTest \
     vsdk/toolkit/environment/geometry/curve/PolylineSetTest \
+    vsdk/toolkit/environment/geometry/curve/nurbs/CurveSamplerTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/genericPolygonClipper/WeilerAthertonPolygonClipperTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/earClipping/EarClippingTriangulatorTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/MonotoneDecompositionTriangulatorTest \
@@ -221,6 +222,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/surface/ExtrusionSurfaceTest \
     vsdk/toolkit/environment/geometry/surface/PolygonMeshTest \
     vsdk/toolkit/environment/geometry/surface/TriangleStripMeshTest \
+    vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGridTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest \
@@ -353,6 +355,7 @@ TESTS = \
     vsdk/toolkit/io/gui/DialogPersistenceTest \
     vsdk/toolkit/io/gui/GuiPersistenceTest \
     vsdk/toolkit/io/geometry/mit/ReaderMitSceneTest \
+    vsdk/toolkit/io/geometry/mit/ReaderMitNurbsBlockTest \
     vsdk/toolkit/io/geometry/obj/ReaderObjTest \
     vsdk/toolkit/io/geometry/obj/WriterObjTest \
     vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest \

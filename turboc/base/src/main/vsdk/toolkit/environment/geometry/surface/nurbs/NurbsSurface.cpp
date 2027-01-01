@@ -17,6 +17,7 @@
 #include "vsdk/toolkit/environment/geometry/element/GeometryBounds.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/AlternateSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/DifferentiableSurface.h"
+#include "vsdk/toolkit/environment/geometry/surface/nurbs/NurbsSurfaceGrid.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceData.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceEvaluation.h"
 #include "vsdk/toolkit/environment/geometry/surface/nurbs/_NurbsSurfaceModification.h"
@@ -27,7 +28,7 @@
 #include "vsdk/toolkit/mathCore/numericalAnalysis/bspline/BSplineKnotDistribution.h"
 #include "vsdk/toolkit/mathCore/numerics/ContinuityOrder.h"
 
-const Class NurbsSurface::CLASS = { "NurbsSurface", &Geometry::CLASS };
+const Class NurbsSurface::CLASS = { "NurbsSurface", &Surface::CLASS };
 
 const Class*
 NurbsSurface::getClass() const
@@ -89,7 +90,7 @@ NurbsSurface::NurbsSurface(const RangedArray2D<Vector3Dd>& poles, const RangedAr
 
 NurbsSurface::NurbsSurface(const NurbsSurface& other)
     : BoundedSurface(other),
-      Geometry(other),
+      Surface(other),
       data(other.data),
       alternateEvaluationRef(other.alternateEvaluationRef),
       uResolution(0.0),
@@ -144,6 +145,22 @@ NurbsSurface::getBounds(GeometryBounds& result) const
     double* minMax = getMinMax();
     result.setFinite(Vector3Dd(minMax[0], minMax[1], minMax[2]), Vector3Dd(minMax[3], minMax[4], minMax[5]));
     delete[] minMax;
+}
+
+/// OWN (return): new solid, null when it can not be built; the caller deletes it.
+PolyhedralBoundedSolid*
+NurbsSurface::exportToPolyhedralBoundedSolid() const
+{
+    const NurbsSurfaceGrid grid(*this);
+    return grid.createPolyhedralBoundedSolid();
+}
+
+/// OWN (return): new solid, null when it can not be built; the caller deletes it.
+PolyhedralBoundedSolid*
+NurbsSurface::exportToPolyhedralBoundedSolid(const double angularDeflection, const double relativeDeflection) const
+{
+    const NurbsSurfaceGrid grid(*this, angularDeflection, relativeDeflection);
+    return grid.createPolyhedralBoundedSolid();
 }
 
 BOOLEAN

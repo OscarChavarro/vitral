@@ -9,6 +9,7 @@ class Calligraphic3DBuffer;
 class Geometry;
 class InfinitePlane;
 class Md2Mesh;
+class NurbsSurfaceGrid;
 class QuadMesh;
 class TriangleMesh;
 
@@ -22,7 +23,8 @@ Curves give their own line approximation. Surfaces are first exported to a
 mesh, and the lines are the edges of the mesh, each one once (an edge shared
 by two faces is not repeated). Surfaces sampled on a grid of their
 parameters are exported to meshes of quadrilaterals, so their lines are the
-lines of the grid, without the diagonals of a triangulation.
+lines of the grid, without the diagonals of a triangulation. The ones of a
+NURBS surface are also the lines of its grid (see `NurbsSurfaceGrid`).
 
 An infinite plane has no finite mesh: a finite square of it is exported as a
 hint of its position (see `exportToCalligraphic3DBuffer(InfinitePlane,
@@ -61,6 +63,9 @@ private:
     static void addEdges(Calligraphic3DBuffer* linesRef,
         const ArrayList<double>& positions, const ArrayList<int>& faces,
         int numFaces, int sides);
+
+    /// OWN (return): new buffer; the caller deletes it.
+    static Calligraphic3DBuffer* exportGridLines(const NurbsSurfaceGrid& grid);
 
 public:
     /**
