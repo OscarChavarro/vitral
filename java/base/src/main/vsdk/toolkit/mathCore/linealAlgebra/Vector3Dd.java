@@ -93,6 +93,27 @@ public final class Vector3Dd extends FundamentalEntity
     }
 
     /**
+    Angle between both vectors, in radians and in [0, PI]. It comes from the
+    arc cosine near the right angle and from the arc sine elsewhere, because
+    each one loses precision where the other keeps it. NaN when a vector has
+    no length
+    @param other the other vector
+    @return the angle
+    */
+    public double angle(Vector3Dd other) {
+        final Vector3Dd a = normalizedFast();
+        final Vector3Dd b = other.normalizedFast();
+        return angleOfUnitVectors(a.dotProduct(b), a.crossProduct(b).length());
+    }
+
+    private static double angleOfUnitVectors(double cosine, double sine) {
+        if ( cosine > -0.70710678118655 && cosine < 0.70710678118655 ) {
+            return Math.acos(cosine);
+        }
+        return cosine < 0.0 ? Math.PI - Math.asin(sine) : Math.asin(sine);
+    }
+
+    /**
     @param other the second vector in cross product
     @return Vector3Dd, the result of the operation
     */
