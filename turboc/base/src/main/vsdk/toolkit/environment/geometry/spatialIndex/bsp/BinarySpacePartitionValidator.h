@@ -28,8 +28,6 @@ class BinarySpacePartitionValidator {
     /// BORROW: `lowestRef`, `highestRef`: valid during the call; never deleted here.
     static void findHeights(const BinarySpacePartitionCell &cell, const InfinitePlane &plane, double *lowestRef,
         double *highestRef);
-    static double areaOf(const ArrayList<Vector3Dd> &polygon);
-    static double perimeterOf(const ArrayList<Vector3Dd> &polygon);
     static void checkPoints(const BinarySpacePartitionSubdivision &subdivision,
         const ArrayList<BinarySpacePartitionCell *> &cells, ArrayList<String> &problems);
     static double depthOf(const Vector3Dd &point, const BinarySpacePartitionCell &cell);

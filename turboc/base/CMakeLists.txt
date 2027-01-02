@@ -332,6 +332,11 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSubdivision.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinks.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinkValidator.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_ConvexPolygon.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionReachability.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionPortalWalk.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp

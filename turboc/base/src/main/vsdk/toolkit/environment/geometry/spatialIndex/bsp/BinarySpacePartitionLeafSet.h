@@ -16,6 +16,8 @@ class BinarySpacePartitionLeafSet {
     int leafCount;
     ArrayList<unsigned long> words;
 
+    void checkLeafCount(const BinarySpacePartitionLeafSet &other) const;
+
   public:
     // A set that cannot have any leaf
     BinarySpacePartitionLeafSet(): leafCount(0) {}
@@ -25,6 +27,8 @@ class BinarySpacePartitionLeafSet {
     /** The leaves that can be in the set */
     int getLeafCount() const { return leafCount; }
 
+    /** The leaves that are in the set */
+    int getCount() const;
     /** False also for the leaves that cannot be in the set */
     BOOLEAN contains(int leaf) const {
         return leaf >= 0 && leaf < leafCount && ((words.get(leaf >> 5) >> (leaf & 31)) & 1UL) != 0;
@@ -33,6 +37,13 @@ class BinarySpacePartitionLeafSet {
     void add(int leaf);
     /** @throws IllegalArgumentException if the other set is of another number of leaves */
     void addAll(const BinarySpacePartitionLeafSet &other);
+    /**
+    Leaves only what is also in the other set
+    @throws IllegalArgumentException if the other set is of another number of leaves
+    */
+    void retainAll(const BinarySpacePartitionLeafSet &other);
+    /** @throws IllegalArgumentException if the other set is of another number of leaves */
+    BOOLEAN containsAll(const BinarySpacePartitionLeafSet &other) const;
 };
 
 #endif

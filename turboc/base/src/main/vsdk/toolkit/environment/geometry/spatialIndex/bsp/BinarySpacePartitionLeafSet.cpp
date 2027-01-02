@@ -11,6 +11,16 @@ BinarySpacePartitionLeafSet::BinarySpacePartitionLeafSet(int leafCount): leafCou
     }
 }
 
+int
+BinarySpacePartitionLeafSet::getCount() const
+{
+    int count = 0;
+    for ( int i = 0; i < leafCount; i++ ) {
+        count += contains(i) ? 1 : 0;
+    }
+    return count;
+}
+
 void
 BinarySpacePartitionLeafSet::add(int leaf)
 {
@@ -21,10 +31,37 @@ BinarySpacePartitionLeafSet::add(int leaf)
 void
 BinarySpacePartitionLeafSet::addAll(const BinarySpacePartitionLeafSet &other)
 {
-    if ( other.leafCount != leafCount ) {
-        throw IllegalArgumentException("The sets are of trees with another number of leaves");
-    }
+    checkLeafCount(other);
     for ( long i = 0; i < words.size(); i++ ) {
         words.get(i) |= other.words.get(i);
+    }
+}
+
+void
+BinarySpacePartitionLeafSet::retainAll(const BinarySpacePartitionLeafSet &other)
+{
+    checkLeafCount(other);
+    for ( long i = 0; i < words.size(); i++ ) {
+        words.set(i, words.get(i) & other.words.get(i));
+    }
+}
+
+BOOLEAN
+BinarySpacePartitionLeafSet::containsAll(const BinarySpacePartitionLeafSet &other) const
+{
+    checkLeafCount(other);
+    for ( long i = 0; i < words.size(); i++ ) {
+        if ( (other.words.get(i) & ~words.get(i)) != 0 ) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+void
+BinarySpacePartitionLeafSet::checkLeafCount(const BinarySpacePartitionLeafSet &other) const
+{
+    if ( other.leafCount != leafCount ) {
+        throw IllegalArgumentException("The sets are of trees with another number of leaves");
     }
 }

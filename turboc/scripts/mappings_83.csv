@@ -4460,3 +4460,15 @@ base/src/main/vsdk/toolkit/gui/widget/WidgetCatalogCategory.h,BASE/SRC/MAIN/V/T/
 base/src/main/vsdk/toolkit/gui/widget/WidgetMode.h,BASE/SRC/MAIN/V/T/GUI/WIDGET/WIDGMODE.H,WidgetMode.h,WIDGMODE.H
 base/src/main/vsdk/toolkit/gui/widget/WidgetModePanel.cpp,BASE/SRC/MAIN/V/T/GUI/WIDGET/WIDMODPA.CPP,WidgetModePanel.cpp,WIDMODPA.CPP
 base/src/main/vsdk/toolkit/gui/widget/WidgetModePanel.h,BASE/SRC/MAIN/V/T/GUI/WIDGET/WIDMODPA.H,WidgetModePanel.h,WIDMODPA.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLink.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALI.H,BinarySpacePartitionLink.h,BISPPALI.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinks.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALK.CPP,BinarySpacePartitionLinks.cpp,BISPPALK.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinks.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALK.H,BinarySpacePartitionLinks.h,BISPPALK.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinkValidator.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALV.CPP,BinarySpacePartitionLinkValidator.cpp,BISPPALV.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinkValidator.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPALV.H,BinarySpacePartitionLinkValidator.h,BISPPALV.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_ConvexPolygon.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/CONVPOLY.CPP,_ConvexPolygon.cpp,CONVPOLY.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_ConvexPolygon.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/CONVPOLY.H,_ConvexPolygon.h,CONVPOLY.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionReachability.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPARE.CPP,BinarySpacePartitionReachability.cpp,BISPPARE.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionReachability.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPARE.H,BinarySpacePartitionReachability.h,BISPPARE.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionPortal.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPAPO.H,_BinarySpacePartitionPortal.h,BISPPAPO.H
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionPortalWalk.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPAPW.CPP,_BinarySpacePartitionPortalWalk.cpp,BISPPAPW.CPP
+base/src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionPortalWalk.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SPATINDX/BSP/BISPPAPW.H,_BinarySpacePartitionPortalWalk.h,BISPPAPW.H
