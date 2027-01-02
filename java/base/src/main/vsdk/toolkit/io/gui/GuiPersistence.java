@@ -3,6 +3,7 @@ package vsdk.toolkit.io.gui;
 // Java basic classes
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -14,11 +15,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import vsdk.toolkit.gui.widget.ExceptionWidgetBadName;
 import vsdk.toolkit.gui.widget.Widget;
 import vsdk.toolkit.gui.widget.WidgetButtonGroup;
+import vsdk.toolkit.gui.widget.WidgetCatalog;
+import vsdk.toolkit.gui.widget.WidgetCatalogCategory;
 import vsdk.toolkit.gui.widget.WidgetCommand;
 import vsdk.toolkit.gui.widget.WidgetDialog;
 import vsdk.toolkit.gui.widget.WidgetMenu;
 import vsdk.toolkit.gui.widget.WidgetMenuElement;
 import vsdk.toolkit.gui.widget.WidgetMenuItem;
+import vsdk.toolkit.gui.widget.WidgetModePanel;
 import vsdk.toolkit.gui.widget.variable.WidgetBooleanVariable;
 import vsdk.toolkit.gui.widget.variable.WidgetColorRgbVariable;
 import vsdk.toolkit.gui.widget.variable.WidgetDoubleVariable;
@@ -56,6 +60,8 @@ public class GuiPersistence extends FilePersistenceElement {
         importPopups(root.path("popups"), context);
         importButtonGroups(root.path("buttonGroups"), context);
         importDialogs(root.path("dialogs"), context);
+        importCatalogs(root.path("catalogs"), context);
+        importModePanels(root.path("modePanels"), context);
         importMessages(root.path("messages"), context);
 
         return context;
@@ -76,6 +82,9 @@ public class GuiPersistence extends FilePersistenceElement {
             command.setId(requiredText(commandNode, "id"));
             command.setName(text(commandNode, "name"));
             command.setBrief(text(commandNode, "brief"));
+            command.setIconOutline(text(commandNode, "iconOutline"));
+            command.setShortcut(text(commandNode, "shortcut"));
+            command.setDisabledReason(text(commandNode, "disabledReason"));
 
             /// BORROW: element of `commandNode`; valid in this method.
             JsonNode helpRef = commandNode.get("help");
@@ -364,12 +373,79 @@ public class GuiPersistence extends FilePersistenceElement {
         return dialog;
     }
 
-    private static void addTextArray(JsonNode source, java.util.ArrayList<String> destination) {
+    private static void addTextArray(JsonNode source, ArrayList<String> destination) {
         if (!source.isArray()) {
             return;
         }
         for (JsonNode value : source) {
             destination.add(value.asText());
+        }
+    }
+
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    private static void importCatalogs(JsonNode catalogNodes, Widget contextRef)
+        throws ExceptionWidgetBadName {
+        if (!catalogNodes.isArray()) {
+            return;
+        }
+
+        for (JsonNode catalogNode : catalogNodes) {
+            /// OWN: handed to list `catalogList`.
+            WidgetCatalog catalog = new WidgetCatalog(contextRef);
+            catalog.setName(requiredText(catalogNode, "name"));
+            double pageSize = catalogNode.path("pageSize").asDouble(Double.NaN);
+            if (Double.isFinite(pageSize)) {
+                catalog.setPageSize((int)pageSize);
+            }
+
+            JsonNode categories = catalogNode.path("categories");
+            if (categories.isArray()) {
+                for (JsonNode categoryNode : categories) {
+                    String id = requiredText(categoryNode, "id");
+                    String name = text(categoryNode, "name");
+                    /// OWN: handed to `WidgetCatalog.addCategory`.
+                    WidgetCatalogCategory category = new WidgetCatalogCategory(id, name == null ? id : name);
+                    ArrayList<String> names = new ArrayList<String>();
+                    addTextArray(categoryNode.path("commands"), names);
+                    for (String commandName : names) {
+                        /// BORROW: command of `contextRef`; valid in this method.
+                        WidgetCommand commandRef = contextRef.getCommandByName(commandName);
+                        if (commandRef != null) {
+                            category.addItem(commandRef);
+                        }
+                    }
+                    catalog.addCategory(category);
+                }
+            }
+
+            contextRef.addCatalog(catalog);
+        }
+    }
+
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    private static void importModePanels(JsonNode panelNodes, Widget contextRef)
+        throws ExceptionWidgetBadName {
+        if (!panelNodes.isArray()) {
+            return;
+        }
+
+        for (JsonNode panelNode : panelNodes) {
+            /// OWN: handed to list `modePanelList`.
+            WidgetModePanel panel = new WidgetModePanel(contextRef);
+            panel.setName(requiredText(panelNode, "name"));
+
+            JsonNode modes = panelNode.path("modes");
+            if (modes.isArray()) {
+                for (JsonNode modeNode : modes) {
+                    ArrayList<String> groups = new ArrayList<String>();
+                    addTextArray(modeNode.path("buttonGroups"), groups);
+                    panel.addModeByName(requiredText(modeNode, "command"), groups, text(modeNode, "catalog"));
+                }
+            }
+
+            contextRef.addModePanel(panel);
         }
     }
 

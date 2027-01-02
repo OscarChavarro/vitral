@@ -2,7 +2,9 @@ package vsdk.toolkit.gui.widget;
 
 // Java classes
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 
 // VSDK classes
 import vsdk.toolkit.gui.PresentationElement;
@@ -34,6 +36,10 @@ public class Widget extends PresentationElement {
     /// ARENA: elements of this widget, which live as long as it. They can also be children of
     /// another dialog.
     private ArrayList<WidgetDialog> dialogList;
+    /// ARENA: elements of this widget, which live as long as it.
+    private final ArrayList<WidgetCatalog> catalogList;
+    /// ARENA: elements of this widget, which live as long as it.
+    private final ArrayList<WidgetModePanel> modePanelList;
 
     public ArrayList<WidgetDialog> getDialogList() {
         return dialogList;
@@ -54,6 +60,8 @@ public class Widget extends PresentationElement {
          */
         variableList = new ArrayList<WidgetVariable>();
         dialogList = new ArrayList<WidgetDialog>();
+        catalogList = new ArrayList<WidgetCatalog>();
+        modePanelList = new ArrayList<WidgetModePanel>();
     }
 
     public void addMessage(String id, String message) {
@@ -153,6 +161,38 @@ public class Widget extends PresentationElement {
     /// OWN: `b`: ownership passes to this widget; released with it.
     public void addButtonGroup(WidgetButtonGroup b) {
         buttonGroupList.add(b);
+    }
+
+    public List<WidgetCommand> getCommandList() {
+        return Collections.unmodifiableList(commandList);
+    }
+
+    /// OWN: `catalog`: ownership passes to this widget; released with it.
+    public void addCatalog(WidgetCatalog catalog) {
+        catalogList.add(catalog);
+    }
+
+    /// BORROW (return): catalog of `catalogList`, or null; owned by this widget.
+    public WidgetCatalog getCatalog(String name) {
+        /// BORROW: element of `catalogList`; valid in this method.
+        for (WidgetCatalog catalogRef : catalogList) {
+            if (name.equals(catalogRef.getName())) return catalogRef;
+        }
+        return null;
+    }
+
+    /// OWN: `panel`: ownership passes to this widget; released with it.
+    public void addModePanel(WidgetModePanel panel) {
+        modePanelList.add(panel);
+    }
+
+    /// BORROW (return): panel of `modePanelList`, or null; owned by this widget.
+    public WidgetModePanel getModePanel(String name) {
+        /// BORROW: element of `modePanelList`; valid in this method.
+        for (WidgetModePanel panelRef : modePanelList) {
+            if (name.equals(panelRef.getName())) return panelRef;
+        }
+        return null;
     }
 
     /// OWN: `dialog`: ownership passes to this widget; released with it.

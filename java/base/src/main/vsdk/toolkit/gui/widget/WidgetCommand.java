@@ -24,6 +24,12 @@ public class WidgetCommand extends WidgetElement {
     /// OWN: part of this object; released with it, or in
     /// `WidgetCommand.setSecondaryIconTransparency`.
     private RGBImageUncompressed secondaryIconTransparency;
+    // Outline of a drawn icon, as the data of an SVG path in a square of 24 units
+    private String iconOutline;
+    // Keys that execute it, as "Ctrl+Z"
+    private String shortcut;
+    private boolean active;
+    private String disabledReason;
 
     public WidgetCommand()
     {
@@ -35,6 +41,10 @@ public class WidgetCommand extends WidgetElement {
         iconTransparency = null;
         secondaryIcon = null;
         secondaryIconTransparency = null;
+        iconOutline = null;
+        shortcut = null;
+        active = false;
+        disabledReason = null;
     }
 
     /**
@@ -71,6 +81,57 @@ public class WidgetCommand extends WidgetElement {
     public String getHelp()
     {
         return help;
+    }
+
+    public String getIconOutline()
+    {
+        return iconOutline;
+    }
+
+    public void setIconOutline(String outline)
+    {
+        iconOutline = outline;
+    }
+
+    public String getShortcut()
+    {
+        return shortcut;
+    }
+
+    public void setShortcut(String keys)
+    {
+        shortcut = keys;
+    }
+
+    /**
+    @return whether it is the one in use, as the tool of an editor
+    */
+    public boolean isActive()
+    {
+        return active;
+    }
+
+    public void setActive(boolean flag)
+    {
+        active = flag;
+    }
+
+    public boolean isEnabled()
+    {
+        return disabledReason == null;
+    }
+
+    /**
+    @return why it can not be executed now, or null when it can
+    */
+    public String getDisabledReason()
+    {
+        return disabledReason;
+    }
+
+    public void setDisabledReason(String reason)
+    {
+        disabledReason = reason;
     }
 
     /**
