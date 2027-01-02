@@ -14,7 +14,7 @@ exist too. The page edits them in
 [DistributedAudioSetup](../../typescript/testsuite/Tools/DistributedAudioSetup/README.md): the bar, its five modes, the
 cameras, the views of the red figures, of the materials, of the radiosity and of the cells of the BSP, and the sources
 and microphones (sections 6, 7 and 9). An AI agent edits them by the MCP of the backend (section 10). What
-`base` needed for it is in the four ports. The levels of detail of the furniture are to be done (section 12). Section 2 says what can be reused, and section 13 the decisions of the owner.
+`base` needed for it is in the four ports. Section 12 says what remains, section 2 what it reuses, and section 13 the decisions of the owner.
 
 ## 1. Scope
 
@@ -508,7 +508,7 @@ Options, with `commandLineOptions`: `--environments`
 ### 8.1 Interface
 
 The requests of `/environments`, `/environments/{name}`, `commands`, `checks`, `meshes`, `sounds`, `mgf`, `radiosity`, `files`,
-`jobs`, `catalog` and `events` exist, and their form is in the README of the backend. The others come with their phases.
+`jobs`, `catalog` and `events` exist, and their form is in the README of the backend.
 
 | Request | Answer |
 |---|---|
@@ -625,8 +625,7 @@ material:
   has 6 polygons and 7 cells, the room and six outside. With the walls complete,
   one room has 12 faces. Both inputs are available.
 - **Doors and windows**: an open door has no polygon; a closed one and a window have one.
-- **Furniture**: each piece enters as its box, and can be taken out one by one. The
-  levels of detail of phase 12 will replace the boxes.
+- **Furniture**: each piece enters as its box, and can be taken out one by one.
 - Lights and sources do not enter.
 
 The polygons come from the description and not from reading `scene.mgf`, which has no
@@ -744,30 +743,11 @@ the solid of the building is made before, and takes 0.7 s in Floor:
 
 In Floor an edit takes 2 s until its solid and its mesh are ready; the page draws the outline before.
 
-## 12. Phases
+## 12. What remains
 
-Phases 0 (parity of the ports), 1 (model), 2 (backend), 3 (shell and skin), 4 (interface), 5 (MGF and lights), 6 (radiosity), 7 (furniture), 8 (sound), 9 (MCP), 10 (BSP) and 11 (ports) are done. Each phase ends with its gate. The tests of the backend and of the tool go with their
-phase.
+The plan is finished. The auralization plan uses the environments and their `bsp.json`.
 
-| Phase | Work | Gate |
-|---|---|---|
-| 12. Levels of detail | Research, and a first implementation (below) | A report with measurements; the owner chooses what stays |
-
-The auralization plan can use the environments and their `bsp.json` without waiting for phase 12.
-
-**Phase 12.** The boxes of the furniture are a first answer. The question is how to have,
-from one model, the levels that each use needs: many polygons for the image, few and
-large ones for the sound.
-
-- Candidates: progressive meshes, simplification by planes and volumes, and levels made
-  by hand for each piece of the catalog. Their papers are not in `doc/references` yet.
-- The acoustic criterion is the wavelength: a detail smaller than it does not reflect
-  as a mirror. So a level belongs to a band of frequencies, and not only to a distance.
-- A level has to be a closed solid, with planar faces, for the BSP.
-- Measure for each level: polygons, cells and, when they exist, beams and differences in
-  the paths.
-
-**After this plan**, with the results of the auralization plan, the mode Analyze shows
+With the results of the auralization plan, the mode Analyze shows
 them over the model with the colors of section 5.3 of the paper: input polygons in red,
 sources in white, receivers in purple, boundaries of the cells in gray, beams in
 green, image sources in cyan and paths in yellow, each one with its button; then the
@@ -798,7 +778,7 @@ there are real data: no invented beams.
 | MCP | In the Java backend, and it works without the page |
 | Other ports | What is of `base` is in the four ports |
 | Radiosity | Only when it is asked for |
-| Furniture in the BSP | Boxes at first; levels of detail as the last phase |
+| Furniture in the BSP | Boxes |
 | Publication | Local, with an interface that can grow |
 | Building | Rooms first |
 | Language of the interface | English |

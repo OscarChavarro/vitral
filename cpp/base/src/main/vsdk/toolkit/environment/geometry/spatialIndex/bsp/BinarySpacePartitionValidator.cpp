@@ -3,6 +3,7 @@
 #include "java/util/Random.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/convexPolygonClipper/ReentrantPolygonClipper.h"
 #include "vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/bsp/_ConvexPolygon.h"
 
 // Part of a volume or of an area that the tolerance can hide
 static const double FRACTION = 1.0e-4;
@@ -99,13 +100,13 @@ BinarySpacePartitionValidator::checkPolygons(const BinarySpacePartitionSubdivisi
                 }
                 continue;
             }
-            areas[highest > -lowest ? 0 : 1] += areaOf(part);
-            if ( !subdivision.getPolygonsOf(j).contains(i) && areaOf(part) > tolerance ) {
+            areas[highest > -lowest ? 0 : 1] += _ConvexPolygon::areaOf(part);
+            if ( !subdivision.getPolygonsOf(j).contains(i) && _ConvexPolygon::areaOf(part) > tolerance ) {
                 problems.add(java::String::format("The cell %d does not have the polygon %d", j, i));
             }
         }
-        const double expected = areaOf(polygons.get(i));
-        const double allowed = FRACTION*expected + 4*tolerance*perimeterOf(polygons.get(i));
+        const double expected = _ConvexPolygon::areaOf(polygons.get(i));
+        const double allowed = FRACTION*expected + 4*tolerance*_ConvexPolygon::perimeterOf(polygons.get(i));
         for ( int side = 0; side < 2; side++ ) {
             if ( java::Math::abs(areas[side] - expected) > allowed && uncovered++ < LARGEST_COUNT ) {
                 problems.add(java::String::format("The polygon %d has an area of %.6f, and %.6f in the cells at its %s",
@@ -162,27 +163,6 @@ BinarySpacePartitionValidator::findHeights(const BinarySpacePartitionCell &cell,
             *highestRef = java::Math::max(*highestRef, height);
         }
     }
-}
-
-double
-BinarySpacePartitionValidator::areaOf(const java::ArrayList<Vector3Dd> &polygon)
-{
-    Vector3Dd sum;
-    for ( long i = 2; i < polygon.size(); i++ ) {
-        const Vector3Dd first = polygon.get(i - 1).subtract(polygon.get(0));
-        sum = sum.add(first.crossProduct(polygon.get(i).subtract(polygon.get(0))));
-    }
-    return sum.length()/2;
-}
-
-double
-BinarySpacePartitionValidator::perimeterOf(const java::ArrayList<Vector3Dd> &polygon)
-{
-    double length = 0;
-    for ( long i = 0; i < polygon.size(); i++ ) {
-        length += polygon.get(i).distance(polygon.get((i + 1) % polygon.size()));
-    }
-    return length;
 }
 
 /**

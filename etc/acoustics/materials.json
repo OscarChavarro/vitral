@@ -1,0 +1,16 @@
+{
+  "comment": "One band. Usual values of each kind of material near 1 kHz, to work with; none of them is measured",
+  "materials": [
+    { "name": "plaster", "absorption": [0.04] },
+    { "name": "concrete", "absorption": [0.02] },
+    { "name": "glass", "absorption": [0.03] },
+    { "name": "wood", "absorption": [0.08] },
+    { "name": "board", "absorption": [0.06] },
+    { "name": "plastic", "absorption": [0.05] },
+    { "name": "metal", "absorption": [0.03] },
+    { "name": "carpet", "absorption": [0.37] },
+    { "name": "fabric", "absorption": [0.6] },
+    { "name": "acoustic-tile", "absorption": [0.7] },
+    { "name": "absorber", "absorption": [0.9] }
+  ]
+}

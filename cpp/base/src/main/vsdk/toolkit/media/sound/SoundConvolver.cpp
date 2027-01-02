@@ -47,33 +47,39 @@ void SoundConvolver::addDelayed(const java::ArrayList<float> &samples, double de
     }
 }
 
-PcmSound *SoundConvolver::convolve(const PcmSound &sound, const ImpulseResponse &response, double &peak)
+java::ArrayList<double> SoundConvolver::convolve(const java::ArrayList<float> &samples, int sampleRate,
+                                                 const ImpulseResponse &response)
 {
-    const double framesPerNanosecond = static_cast<double>(sound.getSampleRate()) / NANOSECONDS;
+    const double framesPerNanosecond = static_cast<double>(sampleRate) / NANOSECONDS;
     const long tail =
         static_cast<long>(static_cast<double>(response.getLongestDelay()) * framesPerNanosecond) + HALF_WIDTH + 1;
-    const long frames = sound.getFrameCount() + tail;
+    java::ArrayList<double> mixed;
+    for (long i = 0; i < samples.size() + tail; i++)
+    {
+        mixed.add(0.0);
+    }
+    for (int tap = 0; tap < response.getTapCount(); tap++)
+    {
+        addDelayed(samples, static_cast<double>(response.getDelay(tap)) * framesPerNanosecond, response.getGain(tap),
+                   mixed);
+    }
+    return mixed;
+}
+
+PcmSound *SoundConvolver::convolve(const PcmSound &sound, const ImpulseResponse &response, double &peak)
+{
     const int channels = sound.getChannels();
     java::ArrayList<short> samples;
-    for (long i = 0; i < frames * channels; i++)
-    {
-        samples.add(0);
-    }
     peak = 0.0;
     for (int channel = 0; channel < channels; channel++)
     {
-        const java::ArrayList<float> source = sound.getChannelSamples(channel);
-        java::ArrayList<double> mixed;
-        for (long i = 0; i < frames; i++)
+        const java::ArrayList<double> mixed =
+            convolve(sound.getChannelSamples(channel), sound.getSampleRate(), response);
+        for (long i = channel == 0 ? 0 : mixed.size() * channels; i < mixed.size() * channels; i++)
         {
-            mixed.add(0.0);
+            samples.add(0);
         }
-        for (int tap = 0; tap < response.getTapCount(); tap++)
-        {
-            addDelayed(source, static_cast<double>(response.getDelay(tap)) * framesPerNanosecond,
-                       response.getGain(tap), mixed);
-        }
-        for (long i = 0; i < frames; i++)
+        for (long i = 0; i < mixed.size(); i++)
         {
             const double value = mixed.get(i);
             peak = java::Math::max(peak, java::Math::abs(value));

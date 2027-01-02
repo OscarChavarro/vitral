@@ -11,12 +11,15 @@ nodes), a modeled head in the physical space, and professional use cases
 (concert hall and opera design, large-event sound engineering, audio device
 manufacturers validating products against physically correct simulation).
 
-**State (verified at `fd683135b`).** The subdivision that [FUNK1998] needs has its
-base: the package `spatialIndex/bsp` divides space, makes the convex cell of each
-leaf and keeps lists of objects and relations between leaves. The links between
-cells, the builder for polygons and the beams do not exist. The geometry track is
-on hold until the committee lifts it (section 0.1); the audio track is in progress,
-in one computer. Section 0.1 has the order of the work, the status of each part,
+**State.** The subdivision that [FUNK1998] needs has its base: the package
+`spatialIndex/bsp` divides space by general polygons, makes the convex cell of each
+leaf, links the cells that are neighbors, and keeps lists of objects and relations
+between leaves, with validators of the cells and of the links. It also finds the
+leaves that a straight line can join (`R0`). In C++, `AcousticSpace` has the space
+that the tool of the interiors divided, with what is in each cell: air, wall,
+furniture or outside. The direct sound, without reflections, goes all the way from a
+source to a wave file with what two ears hear, in physical units. The beams do not exist. The two tracks are in progress, the audio one in
+one computer. Section 0.1 has the order of the work, the status of each part,
 and what it waits for. Defaults that the committee has not ratified are marked
 **(proposed default)** where they appear; everything else in section 0 stands.
 
@@ -26,8 +29,15 @@ and what it waits for. Defaults that the committee has not ratified are marked
 | Capture, times in nanoseconds and choice of device; adapter of ALSA and simulated system | C++ `base` ([audio.md](../audio.md#recording-and-times-in-nanoseconds-c)) |
 | Audio agent for one computer: playback at a given time, impulse responses, measurement of latency | `cpp/testsuite/Tools/DistributedAudioAgent`, with its [report](../../cpp/testsuite/Tools/DistributedAudioAgent/doc/latencyReport.md) |
 | Tool with the two worlds (section 3.5): loudspeakers and microphones of the real one, sources and named sets of microphones of the virtual one, sounds given to them, player in the browser | `typescript/testsuite/Tools/DistributedAudioSetup` (section 10.9) |
+| Builder of the BSP for general convex polygons, and its validator | `BinarySpacePartitionPolygonBuilder`, `BinarySpacePartitionSubdivision` and `BinarySpacePartitionValidator`, in the four ports |
+| Links between cells, open or covered by polygons, and their validator | `BinarySpacePartitionLink`, `BinarySpacePartitionLinks` and `BinarySpacePartitionLinkValidator`, in the four ports |
+| Direct reach between cells, `R0` | `BinarySpacePartitionReachability`, in the four ports |
+| Cells of air, wall, furniture and outside, read from `bsp.json`, and their validator | `environment/acoustics` (`AcousticSpace`, `AcousticSpaceValidator`) and `io/acoustics` (`AcousticSpaceReader`), only in C++ |
+| Sources, receivers, heads and materials, and the scene that joins them with the divided space | `environment/acoustics` (`PreparedAcousticScene`) and `io/acoustics` (`AcousticEnvironmentReader`, `AcousticMaterialReader`), only in C++ (section 3.7) |
+| Direct sound, impulse response in pascals and signals of N receivers | `render/auralization`, only in C++; program `cpp/testsuite/OfflineExamples/AuralizationOfflineExample` |
+| Test environments with their acoustic polygons and their cells in `bsp.json`: the models of [FUNK1998] (Box, Rooms, Suite, Maze, Floor), a classroom and an office; sources, microphones and heads saved with them | [architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md](architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md), sections 9 and 11 |
 
-Nothing is auralized yet, and the tool and the agent are not connected.
+No echo is heard yet, and the tool and the agent are not connected.
 
 Read this whole plan before writing code. Section 0 is fixed by the steering
 committee and is not reopened by the executing agent. Stage 2 (section 9) is
@@ -129,24 +139,20 @@ The work goes in small steps. Two tracks advance independently.
 |---|---|---|
 | BSP decoupling in Quake, move to Vitral (steps 2-3) | Done, four ports | None |
 | Convex cells and sections, objects in the leaves, BSP as `SpatialIndex` | Done, four ports, with the clip of convex polygons in its own class (section 5.5) | None |
-| Links, solid cells, validator, general builder, reachability | Not started; the design of the links is checked (section 5.5) | Phases 2c1-2c3, in that order |
-| Beam tracing, paths, binaural synthesis | Not started; geometry hold in force | Phase 1 contracts when the hold lifts |
+| Builder for general polygons, and validator of its cells | Done, four ports | None |
+| Links between cells, divided by the polygons that cover them, and their validator | Done, four ports | The five maps as a test of the Quake program |
+| Direct reach between cells, `R0` | Done, four ports | The five maps as a test of the Quake program |
+| Kinds of cells: air, wall, furniture, outside | Done, C++ | None |
+| Acoustic simplification of a map | Not started | The gate of section 5.5 |
+| Contracts, prepared scene, direct sound and binaural synthesis (phase 1) | Done, C++ | Hash of the scene, when something of it is saved (section 4.3) |
+| Beam tracing and paths with reflections | Not started | Phase 3 |
 | Audio device control in `base` (capture, timestamps, device choice, ALSA, simulated system) | Done for ALSA; Core Audio playback only, unheard on a Mac | Core Audio capture/times; float pipeline decision (section 10.8) |
 | Distributed audio agent | One computer: timed playback, impulse responses, latency measurement | Protocol versioning and tool connection (P1/P6) |
-| Distributed audio setup tool | Two worlds in the browser; not connected to agents; nothing saved | Shared schema and fixtures (section 3.6), then P5/P11 |
-| Auralization itself | Nothing auralized yet | Stage 1 phase 4 |
+| Distributed audio setup tool | Two worlds in the browser; not connected to agents; the virtual one is saved by the backend of the interiors, the real one is not | Shared schema and fixtures (section 3.6), then P5/P11 |
+| Auralization itself | Direct sound only, to a file | Stage 1 phases 3 and 4 |
 
-**Geometry hold.** The geometry track does not execute while this paragraph
-stands. It lifts when the committee records, in this plan, that phases 2c1-2c3
-and the acoustic simplification gate of section 5.5 are specified enough to
-execute unattended; the owner of that decision is the committee, and an agent
-that finds the hold in force reports the geometry phases as blocked by
-decision, never as done and never as skipped.
-
-**Exception to the hold.** The owner lifted it for the builder for general polygons of
-phase 2c3, its validator and its cells, in Java first, as phase 10 of
-[architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md](architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md).
-Links, `R0` and beams remain held. That plan also makes the test environments.
+The worlds of the geometry track are made with the tool of the
+[interiors plan](architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md).
 
 **Audio track exception ledger.** Decision 1 puts Stage 2 after Stage 1. The
 audio track is a recorded exception, bounded as follows. It may build: device
@@ -169,8 +175,8 @@ this ledger.
    `environment/geometry/spatialIndex/bsp`, and Quake uses it from there. How to
    use it is in section 5.6.
 4. **Extend** it in Vitral with what [FUNK1998] needs and Quake does not have.
-   The cells are done. Links between cells, an identity for each solid cell, a
-   builder for general polygons and acoustic reachability are to be done.
+   The cells, the builder for general polygons and the links between cells are done.
+   The direct reach `R0` is there too. The kinds of cells are in `environment/acoustics`; the bounded reach `Rk` is to be done.
 5. **Implement** the beam tracing of [FUNK1998] over it (sections 4 to 8).
 
 Section 5.5 details steps 2 to 4.
@@ -217,8 +223,13 @@ Already present and reusable:
   section of a plane in it), `BinarySpacePartitionLeafObjects` and
   `BinarySpacePartitionSpatialIndex` (objects in the leaves, and rays over
   them), `BinarySpacePartitionLeafSet` and `BinarySpacePartitionLeafMatrix`.
-  Its only builder is for boxes, with planes across the axes. It has no links
-  between cells, no builder for polygons and no validator (section 5.5).
+  It has a builder for boxes, with planes across the axes, and one for general
+  convex polygons, with a validator, and the links between the cells, with
+  another (section 5.5).
+- `java/testsuite/Tools/ArchitecturalInteriorSpaceBackend` and its web page: the tool
+  that makes the virtual worlds. Each environment is a folder with `environment.json`
+  (walls, furniture, materials, sources, microphones, heads); on request the
+  backend derives its acoustic polygons and the cells, in `bsp.json`.
 - Audio device control in `base`: `SoundSystem` enumerates outputs and inputs
   and creates devices by id; `SoundDevice` and `SoundCaptureDevice` report
   format, timestamps in nanoseconds, underruns and lost frames;
@@ -230,7 +241,7 @@ Already present and reusable:
 - `cpp/testsuite/Tools/DistributedAudioAgent`: one-computer agent with timed
   playback, impulse responses and latency measurement, with its report.
   `typescript/testsuite/Tools/DistributedAudioSetup`: two-world tool in the
-  browser. Tool and agent are not connected, and nothing is saved yet.
+  browser. Tool and agent are not connected, and the real world is not saved yet.
 - The Quake implementation that uses Vitral is not declared in the README. It
   is a local repository, `/paradigmas/master/algoritmos_basicos_3d/quake`. Its
   dependencies go Vitral, then hexViewer (the models and the readers of the
@@ -241,7 +252,7 @@ Already present and reusable:
 
 Known gaps and untested parts, to be confirmed in phase 0:
 
-- No links/adjacency over the BSP kernel, no builder for general polygons, no
+- No reachability over the BSP kernel, no
   acoustic material, source, listener or path model in `base`. The tool's
   TypeScript room models are not yet those contracts (section 3.6).
 - `SoundMixer` mixes in stereo and spreads the result over the device
@@ -273,10 +284,10 @@ paths are `cpp/base/src/main/vsdk/toolkit/...` unless stated otherwise.
 |---|---|---|
 | Toolkit, model | `environment/acoustics` | `AcousticMaterial`, `AcousticSource`, `AcousticReceiver`, `AcousticListener` (head + two ear receivers), `DirectivityPattern`, `FrequencyResponse`, `AcousticPose`, band set definition |
 | Toolkit, prepared data | `environment/acoustics` | `PreparedAcousticScene`: flat indexed tables of acoustic faces, materials, sources, receivers; derivation from a visual scene (section 4) |
-| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location, the matrix of bits and the lists of objects of the leaves exist; builder for polygons, links/portals, adjacency and reachability are to be done (section 5). No acoustic or game semantics |
-| Toolkit, query contract | `render/auralization` | `AcousticPath`, `ImpulseResponse`, `Auralizer` contract with declared capabilities, `AuralizationConfiguration` |
+| Toolkit, geometry kernel | `environment/geometry/spatialIndex/bsp` | Convex-cell BSP: the tree, its cells, point location, the matrix of bits, the lists of objects of the leaves, the builder for polygons, the links and the direct reach (section 5). No acoustic or game semantics |
+| Toolkit, query contract | `render/auralization` | `AcousticPath`; `Auralizer`, which finds the paths; `DirectSoundAuralizer`; `AcousticSynthesizer`, from paths to an `ImpulseResponse`; `ReceiverSignals`. The declared capabilities and the configuration are added with the second method |
 | Framework | `vsdk/framework/auralizers/beamTracing` (C++ module beside `base`) | [FUNK1998] implementation: beam tree, path generation, binaural impulse response |
-| Media | `media/sound` | Convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
+| Media | `media/sound` | `ImpulseResponse`, convolution, fractional delay, multichannel mixing, WAV output through existing persistence; Stage 2 decoders |
 | Device | `cpp/vulkan14`, later `cpp/metal` | GPU expression over the same flat tables (section 7) |
 | Application | `cpp/testsuite` offline example | Corpus scenes, golden WAV, reports, visualization of cells/beams/paths |
 | Tools | `typescript/testsuite/Tools/DistributedAudioSetup` and its agent in C++ | Physical environment: loudspeakers, microphones and cameras of a network (section 10.9) |
@@ -568,7 +579,11 @@ nodes that play them share the time `T` and the correction of the clocks (sectio
 ### 3.6 Shared schema between tool, agents and auralizer
 
 The two tracks meet in files and messages, so their format is fixed before
-either side grows its own model. One versioned schema describes an
+either side grows its own model. The base for the virtual world exists: it is
+`environment.json`, with its version, that the backend of the interiors writes and
+the browser reads, and `bsp.json`, with the planes, nodes, leaves and
+acoustic polygons of the same world. The C++ auralizer reads these two files, and
+what is missing is added to them (**proposed default**), not to a second format. One versioned schema describes an
 environment: virtual sources and receiver sets (3.2), physical setup (3.3),
 mapping and world correspondence (3.5), units and frames (3.1), and the
 provenance of every measured quantity. The same schema is read by the
@@ -581,6 +596,31 @@ exists) use the same discipline: sample rate, channel-to-receiver mapping,
 reference pressure, fractional-delay convention and hash of the environment
 they belong to. The tool's room models migrate onto this schema; they do not
 become a second contract.
+
+### 3.7 What exists, and how it is used
+
+```
+bsp.json, materials.json, environment.json --> PreparedAcousticScene
+PreparedAcousticScene --> Auralizer::findPaths(source, receiver) --> AcousticPath
+AcousticPath --> AcousticSynthesizer::makeResponse --> ImpulseResponse
+ImpulseResponse and the samples of a file --> ReceiverSignals --> PcmSound
+```
+
+- A gain of a response is in pascals for a sample of 1 of the sound of the source, which has
+  its pressure at 1 m. `environment.json` does not say how strong a source is: the
+  reader gives 1 Pa to all of them (**proposed default**: a field for it in the file).
+- The ears are cardioid and look to the sides of the head, 8.75 cm from its middle, as the
+  tool of the interiors puts them. The pressure of a sound in front of the head is half of
+  the one of an omnidirectional receiver.
+- `etc/acoustics/materials.json` has one band, with usual values near 1 kHz, which are not
+  measured. They have no effect until there are reflections.
+- A material is the same in both sides of its polygon. A source or a receiver inside
+  something solid, a polygon without its material, and a material that gives back more energy
+  than it receives are refused by name.
+- `DirectSoundAuralizer` tries all the polygons, without the cells. It is the reference for the
+  paths without reflections of the beam tracer.
+- `ReceiverSignals` adds in pascals with double precision. The wave file is made at the
+  end, with the pressure of the full scale that is asked and the count of samples that were cut.
 
 ## 4. Prepared acoustic scene
 
@@ -614,7 +654,13 @@ id), materials per band, sources, receivers. No pointers between rows;
 indices are typed by table. This is the layout the BSP builder, the CPU
 auralizer, the GPU packers and later ports all consume.
 
+The tables that exist are the polygons of the divided space, the material of each one, the
+sources and the sets of receivers. The polygons come from `bsp.json`, already derived by the tool of the
+interiors; the derivation from any Vitral scene does not exist.
+
 ### 4.3 Persistence and invalidation
+
+Nothing of this section exists: the scene is read again each time.
 
 The prepared scene, its BSP and its reachability matrix persist together
 with a hash of geometry, materials, band set and derivation parameters. Any
@@ -814,7 +860,27 @@ Semantics, with quantifiers: both matrices are **existential over endpoints**.
 `R0[A][B]` is true iff there exist points in A and B joined by a beam-feasible
 transparent portal sequence; `Rk[A][B]` likewise under its recorded bounds.
 False therefore proves impossibility under those bounds; true only marks
-potential. An implementation may store a conservative superset (for example
+potential. `BinarySpacePartitionReachability` gives `R0`, and it is such a superset.
+For each link that can be crossed, it goes on through the links after it, and cuts
+each one by the planes that separate the two before it ([TELL1991]). A
+way that leaves nothing of a link is discarded. Measured in C++, in series:
+
+| Space | Cells with air | Links crossed | Time | Pairs reached, of all |
+|---|---|---|---|---|
+| Rooms | 3 | 2 | < 0.1 ms | 9 of 9 |
+| Maze | 78 | 79 | 8 ms | 772 of 6,084 |
+| Floor | 195 | 159 | 28 ms | 2,767 of 38,025 |
+| Suite | 118 | 271 | 0.26 s | 4,830 of 13,924 |
+| Classroom | 137 | 360 | 1.0 s | 10,499 of 18,769 |
+| Five maps of Quake | 932 to 1,148 | 2,390 to 3,116 | 9 to 37 s | 7 % to 10 % |
+
+With random lines through the links of the environments, no pair that a line joins is
+missing, and the pairs that no line proved are less than 0.5 %. In the maps, with the
+links between equal contents, the average row has up to 0.8 leaves fewer than the one
+of the PVS, and at most 22 pairs of a map (0.02 %) are not in the PVS: with a tolerance of 0.1 units
+they are 4 or fewer, so nearly all of them go through openings thinner than that.
+
+An implementation may store a conservative superset (for example
 graph connectivity without beam feasibility) only if it declares itself as
 one, with the extra true entries counted in the report.
 
@@ -859,18 +925,34 @@ public interface alone:
 | Wall between two rooms, with its own cell | One path if the beam goes through walls, none if not |
 | Five maps of Quake | The counts, areas and agreement with the PVS of section 5.1; no direct beam reaches a leaf outside the PVS |
 
-It did not check a scene of loose polygons, as there is no builder for them, nor a
-polygon that covers only part of the boundary between two cells.
+The classes of the package give the same room and the same counts of the five maps,
+and the area of the faces of each map with an error below 0.00001%. For the
+environments of the tool, with each wall as one polygon and with its two
+faces (the validator finds no problem in any of them):
+
+| Environment | Polygons | Cells | Links | Open links | Same four, walls with two faces |
+|---|---|---|---|---|---|
+| Box | 6 | 7 | 18 | 12 | 12, 13, 48, 24 |
+| Rooms | 20 | 17 | 56 | 34 | 26, 23, 101, 48 |
+| Suite | 354 | 288 | 1,410 | 751 | 402, 314, 1,651, 780 |
+| Maze | 494 | 366 | 1,619 | 1,024 | 716, 534, 2,763, 1,386 |
+| Floor | 1,213 | 796 | 3,583 | 2,159 | 1,267, 725, 3,653, 1,813 |
+| Classroom | 368 | 353 | 1,561 | 551 | 381, 372, 1,679, 581 |
+| Office | 65 | 66 | 306 | 145 | 77, 73, 363, 155 |
+
+They take less than 0.03 s each. [FUNK1998] has 12 cells and 43 links in its
+Rooms, 98 and 581 in its Suite: its polygons are not published, so the models are of
+the same kind and not the same.
 
 | What [FUNK1998] needs | State | Where it goes |
 |---|---|---|
 | Convex cells, point location | Done | `BinarySpacePartitionCell`, `findLeaf` |
 | Polygon of a plane inside a cell | Done | `getSection` |
 | Clip of polygons | Done | `ReentrantPolygonClipper::clipToHalfSpace`, for the links and the beams (see "The polygon clipper" below) |
-| Links between cells | To be done | A class beside the tree: for each link its polygon, its node and its two leaves; for each leaf, its links |
-| An identity for each solid cell | The tree allows it | The reader or the builder adds a leaf for each solid branch. The tree with one shared leaf, as the one of Quake, stays as it is |
-| Opaque or transparent, material, by side | To be done | Tables of the program, by the index of the link |
-| Builder for polygons | To be done | A class beside `_BinarySpacePartitionBuilder`, which is only for boxes |
+| Links between cells | Done | `BinarySpacePartitionLinks`, beside the tree: for each link its polygon, its node, its two leaves and the polygons that cover it; for each leaf, its links |
+| An identity for each solid cell | The links refuse a tree without it | The reader or the builder adds a leaf for each solid branch. The tree with one shared leaf, as the one of Quake, stays as it is |
+| Opaque or transparent, material, by side | To be done | Tables of the program, by the index of the link or of its polygons |
+| Builder for polygons | Done | `BinarySpacePartitionPolygonBuilder`. `_BinarySpacePartitionBuilder` is only for boxes |
 | Beams, beam tree, beams of each cell | To be done | The auralizer: they depend on the source, and are not part of the package |
 
 #### The polygon clipper
@@ -931,26 +1013,28 @@ Rules for these additions:
 **Step 3: extend, in Vitral, in three gated sub-steps.** Quake does not need
 any of them to run, and does not pay for them.
 
-- **2c1, links from an existing tree.** For each node, the section of its plane in its cell
-  goes down the front subtree, and each piece goes down the back subtree; each
-  final piece is a link between two leaves. With the validator of section
-  5.2. For a map, the adapter makes another tree with a leaf for each solid
-  branch, since a link needs the identity of both sides. Gate: the five-map
-  evidence of section 5.1 as tests — link counts, area closure against the faces
-  of the file, portal/PVS agreement, and the corpus maps' provenance and authorized
-  scope recorded; maps outside the agent's scope are reported blocked by
-  scope, with the gate honestly unpassed. The room and the wall of the table above
-  are tests of the kernel.
-- **2c2, solid and exterior identity.** The validator rejects a shared leaf in a
-  tree for links; exterior is a classification over convex cells inside the
-  bounded domain (section 5.2). Gate: transmission through a wall and a
-  non-convex exterior case in the corpus.
-- **2c3, builder for general polygons.** Recursive splitting of acoustic faces
-  (section 5.2) plus `R0`. The link between two cells is divided where a polygon
-  covers only part of it, by the planes of the edges of the polygon ("The polygon
-  clipper"), so that each link is entirely opaque or transparent.
-  Gate: corpus subdivisions and invariants, builder policy recorded in the
-  artifact.
+- **2c1, links from an existing tree.** Done (`ofTree`). For each node, the section of
+  its plane in its cell goes down the front subtree, and each piece goes down the back
+  subtree; each final piece is a link between two leaves. A piece that is on
+  the plane of a node below goes only to the side where the space of its branch is, so
+  no link is repeated. For a map, the adapter makes another tree with a leaf for each
+  solid branch, since a link needs the identity of both sides. To be done: the
+  five maps of section 5.1 as a test of the Quake program, which has the files, with
+  the agreement with the PVS.
+- **2c2, solid and exterior identity.** Done. A tree with a shared leaf is refused.
+  `AcousticSpace` (C++) has the kind of each cell, over convex cells inside the
+  bounded domain (section 5.2), as the backend of the interiors gives it in
+  `bsp.json`; `AcousticSpaceValidator` compares the kinds with the polygons: what
+  is open joins equal kinds or is an opening to the outside, what is behind a polygon is
+  solid, and what touches the sides of the domain is outside. Without the outer side
+  of the walls, a cell can have a wall and the outside, so transmission needs a space
+  with whole walls. The tests cross the wall between two rooms, and walk the outside
+  of a building, which is not convex.
+- **2c3, links of general polygons, and `R0`.** Done (`ofSubdivision` and
+  `BinarySpacePartitionReachability`, section 5.4): a link is divided by the edges of each
+  polygon that covers only part of it ("The polygon clipper"), so each one is
+  entirely open or covered by the same polygons. To be done: the builder policy
+  recorded in the artifact, when its persistence exists (section 4.3).
 
 **Acoustic simplification gate, before beam tracing on real maps.** The
 beam-node counts of section 5.1 (about 100,000 nodes at two reflections,
@@ -968,7 +1052,7 @@ hexViewer is the visual check of each step. Its views are in TypeScript, where
 `QuakeMapCell` computes the cell of a leaf, and they keep their code until the
 C++ implementation is complete. `BinarySpacePartitionCell` gives the same walls as
 it in the 44,531 cells of the 21 maps of the shareware pack: all their nodes,
-leaves and solid branches. When the kernel has links, a view of
+leaves and solid branches. A view of
 the links of a cell, and later one of the beams of a source, are its natural
 extensions.
 
@@ -1089,7 +1173,43 @@ for ( int i = 0; i < cell.getWallCount(); i++ ) {
   each cell costs one plane, and not all the ones of its branch. The largest maps
   of the pack of Quake take less than 0.1 s.
 - `getSection(plane)` is the part of a plane inside a cell: the first step to find
-  the links of a node (section 5.5).
+  the links of a node.
+
+**Links.** They are the parts of the boundaries between leaves.
+
+```cpp
+const BinarySpacePartitionLinks links = BinarySpacePartitionLinks::ofSubdivision(subdivision, polygons);
+for ( int i = 0; i < links.getLinksOf(leaf).size(); i++ ) {
+    const BinarySpacePartitionLink &link = links.getLink(links.getLinksOf(leaf).get(i));
+    // link.isOpen(), link.getPolygons(), link.getOtherLeaf(leaf), link.getCorners()
+}
+```
+
+- `ofTree(tree, tolerance)` is for a tree without polygons, as the one of a map: all its
+  links are open, and the program knows by its leaves which ones are walls.
+- The corners are counterclockwise from the front of the plane of the node, where the
+  leaf 0 of the link is. The plane is the one of `getNodeIndex()`.
+- A link that several polygons cover names all of them. A side of a polygon is not in
+  the link: the program compares the normal of the polygon with the one of the node.
+- The sides of the domain are not links, so a polygon on one of them has none, and the
+  validator says it: the domain is larger than the scene.
+- `BinarySpacePartitionLinkValidator` finds the links that are out of their cells, the
+  walls and polygons whose area the links do not complete, and the links covered
+  only in part.
+
+**Direct reach.** The leaves that a straight line can join, through the links that the
+program gives: the open ones, or also the ones that the sound goes through.
+
+```cpp
+java::ArrayList<int> ways;                                               // Indices of links
+const BinarySpacePartitionLeafMatrix reach =
+    BinarySpacePartitionReachability::findReachable(tree, links, ways, tolerance);
+```
+
+- A false is a proof: no line wider than the tolerance joins the two leaves. A true only says
+  that no plane discarded it. The matrix is symmetric, and each leaf reaches itself.
+- The cost grows with the links that are crossed: leave out the ones that do not matter, as
+  the ones outside a building or inside its walls.
 
 **Lists of objects.** `BinarySpacePartitionSpatialIndex` receives a box for each object
 (six numbers, in the order of their indices), and the program gives the exact test
@@ -1112,8 +1232,8 @@ const SpatialQueryResult hit = overTheMap.query(ray, 0, 1e30, SpatialQueryMode::
   one. The list of the leaf is that of its parent.
 - The tree does not change when the objects move: only the lists are made again.
 - The tree made for the boxes has planes across the axes, where the surface area
-  heuristic says. It does not follow the polygons, so it is not the builder of
-  section 5.2.
+  heuristic says. It does not follow the polygons: for that there is
+  `BinarySpacePartitionPolygonBuilder`.
 
 With the 42,398 faces of the 21 maps of Quake as objects, and 63,000 rays from inside:
 
@@ -1164,17 +1284,19 @@ rows of the leaves that were reached. It takes a bit for each pair of leaves: wi
 `n` leaves, `n * n / 8` bytes. A program with a limit of memory checks it before.
 
 **In the auralizer** the package is the subdivision, and what is acoustic is added
-around it (sections 5.2 to 5.4):
+around it (sections 5.2 to 5.4). `AcousticSpaceReader::read` gives an `AcousticSpace`
+from a `bsp.json`: `getKind(cell)`, `isSolid(cell)`, `findCell(point)`, which refuses a point out of
+the domain, `listAirWays()` and `findDirectReach()`.
 
 - The cell of a source and of a receiver is `findLeaf`.
-- A builder over polygons makes the tree through the same `add...`. It gives each
+- `BinarySpacePartitionPolygonBuilder` makes the tree of the polygons. It gives each
   solid cell its own leaf, so that a wall has two sides, and exterior cells
   their own leaves inside the bounded domain; there is no single exterior
   leaf. A leaf shared by several nodes, as Quake's solid leaf 0, is not a
   convex cell and has no single parent: acoustic code must not treat it as
   one.
-- The links between cells are tables beside the tree, whose rows have the index of
-  the node, which gives the plane (`getPlaneIndexOf`), and of the two leaves.
+- The links are beside the tree, and what each one does to the sound is in tables of the
+  auralizer, by its index.
 - The matrices of reach are each one a `BinarySpacePartitionLeafMatrix`. A PVS of a
   game is not one of them.
 - The packing for a GPU and the persistence read the tables with the counts and the
@@ -1189,8 +1311,15 @@ marks of the frame).
 
 ## 6. Corpus, oracles and golden output
 
-Corpus scenes are small, owned by the project and committed under
-`etc/acoustics/` with their materials and source/listener placements:
+The corpus is made with the tool of the interiors, so that each scene can be seen,
+changed and heard in the same place. Its scenes are environments of the tool (Box,
+Rooms, Suite, Maze, Floor, Classroom, Office), with materials, sources and
+receivers inside. The small ones are in the repository, in
+`java/testsuite/Tools/ArchitecturalInteriorSpaceBackend/etc/fixtures`; the tests of the
+auralizer in C++ read their divided spaces, with whole walls, in `etc/acoustics`
+(Box, Rooms and Office), and a test of the backend checks that it still writes those same
+files. There, Box and Rooms also have their environment with sources and a head, and
+`box.direct.wav` is the golden sound of the box without reflections. They cover:
 
 1. **Box**: rectangular room, one source, several listener positions.
    Oracle: analytic image-source solution; the beam-tracing path set must
@@ -1198,9 +1327,9 @@ Corpus scenes are small, owned by the project and committed under
    (event sequence, length, gain), not merely sound similar.
 2. **Two rooms with a door**: transmission through the opening, occlusion
    beside it, listener crossing the doorway.
-3. **Suite / maze**: procedural multi-room layouts in the spirit of the
+3. **Suite, Maze, Floor**: layouts of many rooms in the spirit of the
    paper's test models, scaling cells, links and beam-tree nodes.
-4. **Hall**: a larger architectural scene (concert-hall-like shoebox with
+4. **Classroom and Office**: rooms with furniture, the daily case. **Hall**: a larger architectural scene (concert-hall-like shoebox with
    balcony or equivalent) for performance and report tables; no analytic
    oracle, gated by invariants, reciprocity and frozen golden output.
 5. **Quake corpus maps** for the extraction gate of section 5.5, kept with
@@ -1289,16 +1418,13 @@ lowered bar.
   oracle implementations; add the companion references of [FUNK1998] to the
   bibliography. Deliverable: inventory report with counts and the exact
   extraction seam for section 5.5. No behavior changes.
-- **Phase 1 — Contracts and prepared scene.** Section 3 data model,
-  `PreparedAcousticScene` derivation and tables (section 4), direct-sound
-  path only (no subdivision yet): source→listener with delay, 1/L gain,
-  cardioid ears, fractional-delay impulse response, offline binaural WAV
-  golden on the box scene with reflections disabled. This proves the
-  synthesis chain before propagation exists.
+- **Phase 1 — Contracts and prepared scene.** Done: the data model, the
+  prepared scene, and the direct sound to a binaural wave file (section 3.7), with
+  the tests of section 3.1 on physical units and the golden sound of the box.
 - **Phase 2 — Convex-cell BSP kernel.** 2a, decouple in Quake, and 2b, move to
   Vitral, are done and are not re-executed. 2c extends in three gated
-  sub-steps (section 5.5): 2c1 links from an existing tree with validator,
-  2c2 solid/exterior identity, 2c3 builder for general polygons plus `R0`.
+  sub-steps (section 5.5): 2c1 links from an existing tree with validator, done;
+  2c2 solid/exterior identity, done; 2c3 links of general polygons and `R0`, done.
   Then the acoustic simplification gate of section 5.5. This phase is the
   center of Stage 1. It does not depend on phase 1. Kernel-package extensions
   follow the parity rule of decision 10.
@@ -1977,8 +2103,11 @@ Its samples have 16 bits, as `SoundSource.fill` gives `short`.
 | Capability | C++ Linux | C++ macOS | C++ Windows | Other ports |
 |---|---|---|---|---|
 | Stage 1 serial/parallel beam tracing, offline WAV | Required | Required | Only where the C++ port is verified to build; today unverified on Windows | Not in Stage 1; declared absent |
-| BSP kernel package `spatialIndex/bsp`: tree, cells, objects, `SpatialIndex` | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript; absent in Rust (Java layer only) |
-| Links, builder, reachability (2c1-2c3, `Rk`) | Required | Required | As above | Parity per decision 10 |
+| BSP kernel package `spatialIndex/bsp`: tree, cells, objects, `SpatialIndex`, builder for polygons, links | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript; absent in Rust (Java layer only) |
+| Direct reach `R0` of the kernel package | Present | Present | Present in source; build unverified | Present in Java, Turbo C++, TypeScript |
+| Kinds of cells (`AcousticSpace`) | Present | Present in source | Present in source; build unverified | Not until the C++ port is complete |
+| Direct sound to a binaural wave file | Present | Present in source | Present in source; build unverified | Not until the C++ port is complete |
+| Bounded reach `Rk` | Required | Required | As above | Parity per decision 10 |
 | Quake adapter on common kernel | Required, PVS gate | Where Quake builds | Where Quake builds | — |
 | Vulkan path generation/synthesis | Where Vulkan 1.4 device exists; named rejection otherwise | MoltenVK where available; named rejection otherwise | Where device exists | — |
 | Metal backend | — | Later phase, committee decision | — | — |
@@ -2025,6 +2154,8 @@ Before declaring any phase done, verify in writing:
   Environments", SIGGRAPH 1998.
 - [HECK1984] Heckbert, Hanrahan, "Beam Tracing Polygonal Objects",
   SIGGRAPH 1984.
+- [TELL1991] Teller, Sequin, "Visibility Preprocessing For Interactive
+  Walkthroughs", SIGGRAPH 1991.
 - [TELL1992] Teller, "Visibility Computations in Densely Occluded
   Polyhedral Environments", UC Berkeley dissertation, 1992.
 - [NAYL1993] Naylor, "Constructing Good Partitioning Trees", Graphics

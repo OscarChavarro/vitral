@@ -469,6 +469,24 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSubdivision.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinks.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinkValidator.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_ConvexPolygon.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionReachability.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionPortalWalk.cpp
+    src/main/vsdk/toolkit/environment/acoustics/AcousticSpace.cpp
+    src/main/vsdk/toolkit/environment/acoustics/AcousticSpaceValidator.cpp
+    src/main/vsdk/toolkit/io/acoustics/AcousticSpaceReader.cpp
+    src/main/vsdk/toolkit/environment/acoustics/AcousticMaterial.cpp
+    src/main/vsdk/toolkit/environment/acoustics/AcousticMedium.cpp
+    src/main/vsdk/toolkit/environment/acoustics/AcousticReceiverSet.cpp
+    src/main/vsdk/toolkit/environment/acoustics/PreparedAcousticScene.cpp
+    src/main/vsdk/toolkit/io/acoustics/AcousticEnvironmentReader.cpp
+    src/main/vsdk/toolkit/io/acoustics/AcousticMaterialReader.cpp
+    src/main/vsdk/toolkit/render/auralization/AcousticPath.cpp
+    src/main/vsdk/toolkit/render/auralization/AcousticSynthesizer.cpp
+    src/main/vsdk/toolkit/render/auralization/DirectSoundAuralizer.cpp
+    src/main/vsdk/toolkit/render/auralization/ReceiverSignals.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
@@ -1695,7 +1713,14 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjectsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLinksTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilderTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionReachabilityTest.cpp
+    src/test/vsdk/toolkit/environment/acoustics/AcousticSpaceTest.cpp
+    src/test/vsdk/toolkit/io/acoustics/AcousticSpaceReaderTest.cpp
+    src/test/vsdk/toolkit/io/acoustics/PreparedAcousticSceneReadTest.cpp
+    src/test/vsdk/toolkit/environment/acoustics/AcousticMaterialTest.cpp
+    src/test/vsdk/toolkit/render/auralization/DirectSoundTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndexTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp

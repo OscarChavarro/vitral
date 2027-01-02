@@ -23,6 +23,7 @@ PROGRAMS=(
     "ApplicationCases/Sketchpad/src/tek4014/README.md|../../build/SketchpadTek4014"
     "ApplicationCases/Sketchpad/src/headless/README.md|../../build/SketchpadHeadless"
     "OfflineExamples/AlgebraicExpressionExample/README.md|build/AlgebraicExpressionExample"
+    "OfflineExamples/AuralizationOfflineExample/README.md|build/AuralizationOfflineExample"
     "OfflineExamples/ImageOfflineExample/README.md|build/ImageOfflineExample"
     "OfflineExamples/PolygonTriangulation/README.md|build/triangulatePolygon2D"
     "OfflineExamples/Rasterizer2DExample/README.md|build/Rasterizer2DExample"

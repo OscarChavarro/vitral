@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 398 | value or `Box` |
+| `OWN` | 400 | value or `Box` |
 | `ARENA` | 197 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 591 | see the next table |
+| `BORROW` | 596 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -20,12 +20,12 @@ The script deduces it from the type and from the words of the comment, so it is 
 
 | `BORROW` | Attributes | Expression in Rust |
 |---|---|---|
-| Text: a constant, or characters of the caller | 49 | `&str` |
+| Text: a constant, or characters of the caller | 50 | `&str` |
 | Object that is only read, during a call | 51 | `&T` |
 | Object that can change, during a call | 49 | `&mut T` |
 | Object that the threads of a parallel call change: only one could have `&mut` | 2 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
-| Object that is only read, kept longer than a call | 99 | `&T` or `Rc<T>` |
+| Object that is only read, kept longer than a call | 103 | `&T` or `Rc<T>` |
 | Object that can change, kept longer than a call: `&mut` would block its owner | 219 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
@@ -922,6 +922,20 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `pointer` | OWN | value or `Box` | shared by the counted copies; deleted in `release` by the last one. |
 | `references` | OWN | value or `Box` | counter shared by the copies; deleted in `release` by the last one. |
 
+## vsdk/toolkit/environment/acoustics
+
+### `AcousticSpace` (AcousticSpace.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `subdivision` | OWN | value or `Box` | deleted in `AcousticSpace::~AcousticSpace`. |
+
+### `PreparedAcousticScene` (PreparedAcousticScene.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `space` | OWN | value or `Box` | deleted in `PreparedAcousticScene::~PreparedAcousticScene`. |
+
 ## vsdk/toolkit/environment/background
 
 ### `CubeMapBackground` (CubeMapBackground.h)
@@ -1561,6 +1575,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `boxes` | BORROW | `&T` or `Rc<T>` | boxes of the caller; must outlive this object; never deleted here. |
 | `tree` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | tree of the caller, which this object fills; must outlive it; never deleted here. |
+
+### `_BinarySpacePartitionPortalWalk` (_BinarySpacePartitionPortalWalk.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `portals` | BORROW | `&T` or `Rc<T>` | of the caller; must outlive this object; never deleted here. |
+| `exits` | BORROW | `&T` or `Rc<T>` | of the caller; must outlive this object; never deleted here. |
+| `candidates` | BORROW | `&T` or `Rc<T>` | of the caller; must outlive this object; never deleted here. |
 
 ### `_BinarySpacePartitionRayWalk` (_BinarySpacePartitionRayWalk.h)
 
@@ -2632,6 +2654,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `targetRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | queue of the caller; must outlive this receiver; never deleted here. |
 | `socketRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | socket of the caller, or null; must outlive this receiver, which closes it but never deletes it. |
 
+## vsdk/toolkit/io/acoustics
+
+### `AcousticSpaceReader` (AcousticSpaceReader.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `VERSION` | BORROW | `&str` | string constant; never deleted. |
+
 ## vsdk/toolkit/io/geometry
 
 ### `DecomposeState` (Freetype2FontReader.cpp)
@@ -3651,6 +3681,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `solid` | OWN | value or `Box` | deleted in `Entry::~Entry`. |
+
+## vsdk/toolkit/render/auralization
+
+### `DirectSoundAuralizer` (DirectSoundAuralizer.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `scene` | BORROW | `&T` or `Rc<T>` | scene of the caller; must outlive this object; never deleted here. |
 
 ## vsdk/toolkit/render/dithering
 

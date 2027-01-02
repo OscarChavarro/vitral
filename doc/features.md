@@ -22,6 +22,10 @@ layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
 | Binary space partitions of convex cells (`spatialIndex/bsp`) | ✅ | ✅ | ✅ | ✅ |
 | Binary space partition by the planes of general convex polygons, with its validator | ✅ | ✅ | ✅ | ✅ |
 | Polyhedra of the cells of a binary space partition | ✅ | ✅ | ✅ | ✅ |
+| Links between the cells of a binary space partition, open or covered by polygons, with their validator | ✅ | ✅ | ✅ | ✅ |
+| Cells of a binary space partition that a straight line can join through its links | ✅ | ✅ | ✅ | ✅ |
+| Divided space of an environment for the sound: cells of air, wall, furniture and outside, read from `bsp.json` | — | ✅ | — | — |
+| Direct sound of virtual sources in the ears of a head or in N microphones, in pascals, to a wave file (`AuralizationOfflineExample`) | — | ✅ | — | — |
 | Binary space partition as a `SpatialIndex`, with lists of objects in its leaves | ✅ | ✅ | ✅ | ✅ |
 | Drawing of a binary space partition as a binary tree (`BinaryTreeLayout`, `BinaryTreePainter`) | ✅ | ✅ | ✅ | ✅ |
 | Catalogs, panels of modes and states of the commands in the definitions of GUI (`gui/widget`) | ✅ | ✅ | ✅ | ✅ |

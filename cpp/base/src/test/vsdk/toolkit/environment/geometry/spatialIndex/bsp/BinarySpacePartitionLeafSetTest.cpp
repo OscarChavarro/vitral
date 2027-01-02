@@ -53,3 +53,22 @@ TEST(BinarySpacePartitionLeafSetTest, given_leavesThatDoNotExist_when_theyAreUse
     EXPECT_FALSE(BinarySpacePartitionLeafSet().contains(0));
     EXPECT_THROW(BinarySpacePartitionLeafSet().add(0), java::IndexOutOfBoundsException);
 }
+
+TEST(BinarySpacePartitionLeafSetTest, given_twoSets_when_oneRetainsTheOther_then_itHasTheLeavesInBoth) {
+    BinarySpacePartitionLeafSet set(70);
+    BinarySpacePartitionLeafSet other(70);
+    set.add(0);
+    set.add(31);
+    set.add(69);
+    other.add(31);
+    other.add(69);
+    EXPECT_TRUE(set.containsAll(other));
+    EXPECT_FALSE(other.containsAll(set));
+    EXPECT_EQ(3, set.getCount());
+    set.retainAll(other);
+    EXPECT_EQ(2, set.getCount());
+    EXPECT_FALSE(set.contains(0));
+    EXPECT_TRUE(other.containsAll(set));
+    EXPECT_THROW(set.retainAll(BinarySpacePartitionLeafSet(41)), java::IllegalArgumentException);
+    EXPECT_THROW(set.containsAll(BinarySpacePartitionLeafSet(41)), java::IllegalArgumentException);
+}

@@ -46,6 +46,7 @@ turboc/testsuite/**/*.ppm
 java/testsuite/OfflineExamples/RaytracingOfflineExample/*.ppm
 typescript/testsuite/OfflineExamples/RaytracingOfflineExample/*.ppm
 cpp/testsuite/OfflineExamples/RaytracingOfflineExample/*.png
+cpp/testsuite/OfflineExamples/AuralizationOfflineExample/*.wav
 java/testsuite/OfflineExamples/RaytracingOfflineExample/*.png
 turboc/testsuite/OfflineExamples/RaytracingOfflineExample/*.png
 typescript/testsuite/OfflineExamples/RaytracingOfflineExample/*.png

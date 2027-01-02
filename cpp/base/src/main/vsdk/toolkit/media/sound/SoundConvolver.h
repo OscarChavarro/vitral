@@ -34,6 +34,13 @@ class SoundConvolver
 
   public:
     /**
+    The samples of one channel through the response, without limit of range. The result is longer than the
+    sound by the longest delay and the width of the sinc.
+    */
+    static java::ArrayList<double> convolve(const java::ArrayList<float> &samples, int sampleRate,
+                                            const ImpulseResponse &response);
+
+    /**
     The sound through the response, of 16 bits and with the rate and the
     channels of the sound, owned by the caller. What goes over the range of the
     samples is saturated; `peak` is the largest absolute value before that, from
