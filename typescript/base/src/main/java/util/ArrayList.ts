@@ -3,6 +3,7 @@ import { IllegalStateException } from "../lang/IllegalStateException.js";
 import { IndexOutOfBoundsException } from "../lang/IndexOutOfBoundsException.js";
 import { NullPointerException } from "../lang/NullPointerException.js";
 import { ConcurrentModificationException } from "./ConcurrentModificationException.js";
+import { type List } from "./List.js";
 import { NoSuchElementException } from "./NoSuchElementException.js";
 import { type Comparator } from "./Comparator.js";
 import { type Iterator } from "./Iterator.js";
@@ -123,6 +124,54 @@ export class ArrayList<T> implements Iterable<T> {
         const comparatorRef = cRef ?? new _NaturalOrderComparator<T>();
         TimSort.sort(this.elements, 0, this.elements.length, (left: T, right: T) => comparatorRef.compare(left, right));
         this.modificationCount++;
+    }
+    /**
+    `List.subList(int, int)`: a view of the elements from `fromIndex` to the
+    one before `toIndex`, with the methods of `List`. As in the JDK, the view
+    is not valid after the size of this list changes.
+    */
+    /// BORROW (return): view of this list
+    public subList(fromIndex: number, toIndex: number): List<T> {
+        if (fromIndex < 0) throw new IndexOutOfBoundsException(`fromIndex = ${fromIndex}`);
+        if (toIndex > this.size()) throw new IndexOutOfBoundsException(`toIndex = ${toIndex}`);
+        if (fromIndex > toIndex) throw new IllegalArgumentException(`fromIndex(${fromIndex}) > toIndex(${toIndex})`);
+        const list = this;
+        const length = toIndex - fromIndex;
+        const expectedModificationCount = this.modificationCount;
+        const check = (): void => {
+            if (list.modificationCount !== expectedModificationCount) throw new ConcurrentModificationException();
+        };
+        const requireElementIndex = (index: number): void => {
+            if (!Number.isInteger(index) || index < 0 || index >= length)
+                throw new IndexOutOfBoundsException(`Index ${index} out of bounds for length ${length}`);
+        };
+        const view: List<T> = {
+            size: (): number => {
+                check();
+                return length;
+            },
+            isEmpty: (): boolean => view.size() === 0,
+            contains: (value: T): boolean => {
+                check();
+                for (let i = fromIndex; i < toIndex; i++) if (Objects.equals(list.elements[i] as T, value)) return true;
+                return false;
+            },
+            get: (index: number): T => {
+                requireElementIndex(index);
+                check();
+                return list.elements[fromIndex + index] as T;
+            },
+            set: (index: number, value: T): T => {
+                requireElementIndex(index);
+                check();
+                return list.set(fromIndex + index, value);
+            },
+            *[Symbol.iterator](): IterableIterator<T> {
+                check();
+                for (let i = 0; i < length; i++) yield view.get(i);
+            },
+        };
+        return view;
     }
     public toArray(): T[] {
         return this.elements.slice();
