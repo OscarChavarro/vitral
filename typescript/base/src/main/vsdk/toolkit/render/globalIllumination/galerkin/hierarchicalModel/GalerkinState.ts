@@ -774,6 +774,10 @@ export class GalerkinState {
         return this.basisType;
     }
 
+    public setBasisType(value: GalerkinBasisType): void {
+        this.basisType = value;
+    }
+
     public getClusteringStrategy(): GalerkinClusteringStrategy {
         return this.clusteringStrategy;
     }
@@ -794,6 +798,10 @@ export class GalerkinState {
 
     public getScratchFrameBufferSize(): number {
         return this.scratchFrameBufferSize;
+    }
+
+    public setScratchFrameBufferSize(value: number): void {
+        this.scratchFrameBufferSize = value;
     }
 
     public getLastClock(): number {

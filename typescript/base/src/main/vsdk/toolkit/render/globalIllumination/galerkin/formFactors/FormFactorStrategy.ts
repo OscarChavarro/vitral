@@ -168,6 +168,42 @@ export class FormFactorStrategy {
         }
     }
 
+    /**
+    Computes the radiosity kernel without visibility, for the unit direction from a node of the
+    source to one of the receiver and the distance between them. It is 0 when the nodes do not
+    face each other. Equation [BEKA1996](1), without reflectivity term
+    */
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of the state; released
+    /// with its tree by the solver
+    private static unoccludedKernel(
+        direction: Vector3Dd,
+        distance: number,
+        receiverElementRef: GalerkinElement,
+        sourceElementRef: GalerkinElement,
+    ): number {
+        let cosThetaY: number;
+        if (sourceElementRef.isCluster()) {
+            cosThetaY = 0.25;
+        } else {
+            cosThetaY = direction.dotProduct(sourceElementRef.getFace().getNormal());
+            if (cosThetaY <= 0.0) {
+                return 0.0;
+            }
+        }
+
+        let cosThetaX: number;
+        if (receiverElementRef.isCluster()) {
+            cosThetaX = 0.25;
+        } else {
+            cosThetaX = -direction.dotProduct(receiverElementRef.getFace().getNormal());
+            if (cosThetaX <= 0.0) {
+                return 0.0;
+            }
+        }
+
+        return (cosThetaX * cosThetaY) / (globalThis.Math.PI * distance * distance);
+    }
+
     /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of the state; released
     /// with its tree by the solver
     /// BORROW: `shadowCacheRef`, `visibilityWorkspaceRef`, `shadowGeometryListRef`, `galerkinStateRef`, `workspaceRef`:
@@ -194,27 +230,15 @@ export class FormFactorStrategy {
         }
         ray = ray.withDirection(ray.getDirection().multiplyByInverse(distance, epsilon));
 
-        let cosThetaY: number;
-        if (sourceElementRef.isCluster()) {
-            cosThetaY = 0.25;
-        } else {
-            cosThetaY = ray.getDirection().dotProduct(sourceElementRef.getFace().getNormal());
-            if (cosThetaY <= 0.0) {
-                return 0.0;
-            }
+        const formFactorKernelTerm = FormFactorStrategy.unoccludedKernel(
+            ray.getDirection(),
+            distance,
+            receiverElementRef,
+            sourceElementRef,
+        );
+        if (formFactorKernelTerm <= 0.0) {
+            return 0.0;
         }
-
-        let cosThetaX: number;
-        if (receiverElementRef.isCluster()) {
-            cosThetaX = 0.25;
-        } else {
-            cosThetaX = -ray.getDirection().dotProduct(receiverElementRef.getFace().getNormal());
-            if (cosThetaX <= 0.0) {
-                return 0.0;
-            }
-        }
-
-        const formFactorKernelTerm = (cosThetaX * cosThetaY) / (globalThis.Math.PI * distance * distance);
         const shortenedDistance = distance * (1.0 - epsilon);
 
         let visibilityFactor: number;
@@ -485,7 +509,52 @@ export class FormFactorStrategy {
             linkRef.setDeltaK(maximumKernelValue * sourceElementRef.getArea());
             linkRef.setNumberOfReceiverCubaturePositions(1);
         }
+
+        if (visibilityCount === 0) {
+            let unoccludedKernelValue = 0.0;
+            for (let r = 0; r < receiverCubatureRuleRef.getNumberOfNodes(); r++) {
+                for (let s = 0; s < sourceCubatureRuleRef.getNumberOfNodes(); s++) {
+                    const difference = cachedX[r]!.subtract(cachedY[s]!);
+                    const distance = difference.length();
+                    if (distance >= epsilon) {
+                        unoccludedKernelValue = globalThis.Math.max(
+                            unoccludedKernelValue,
+                            FormFactorStrategy.unoccludedKernel(
+                                difference.multiplyByInverse(distance, epsilon),
+                                distance,
+                                receiverElementRef,
+                                sourceElementRef,
+                            ),
+                        );
+                    }
+                }
+            }
+            FormFactorStrategy.keepHiddenCluster(linkRef, unoccludedKernelValue);
+        }
         formFactorWorkspaceRef.setLastPair(receiverElementRef, sourceElementRef);
+    }
+
+    /**
+    The few rays of a cluster only test some of its points, so all of them may be
+    stopped while a part of what it has inside is seen. Then the link is not
+    forgotten: it carries no light, and its error is all the light that the pair
+    would exchange without occluders. So the oracle divides the clusters of the
+    pairs that matter, until the surfaces decide. Nothing changes in a link that
+    has some visibility, or between two surfaces
+    @param unoccludedKernelValue the maximum kernel of the node pairs, without visibility
+    */
+    /// BORROW: `linkRef`: valid during the call
+    private static keepHiddenCluster(linkRef: Interaction, unoccludedKernelValue: number): void {
+        const hasCluster = linkRef.getReceiverElement().isCluster() || linkRef.getSourceElement().isCluster();
+        if (linkRef.getVisibility() !== 0 || !hasCluster || unoccludedKernelValue <= 0.0) {
+            return;
+        }
+        linkRef
+            .getK()
+            .fill(0.0, 0, linkRef.getNumberOfBasisFunctionsOnReceiver() * linkRef.getNumberOfBasisFunctionsOnSource());
+        linkRef.setNumberOfReceiverCubaturePositions(1);
+        linkRef.setDeltaK(unoccludedKernelValue * linkRef.getSourceElement().getArea());
+        linkRef.setVisibility(1);
     }
 
     /**
