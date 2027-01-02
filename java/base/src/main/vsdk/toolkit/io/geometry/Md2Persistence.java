@@ -28,7 +28,7 @@ bytes each), the texture coordinates (16-bit pixel positions), the triangles
 the frames of the animation and the OpenGL commands, which draw the model
 with triangle strips and fans. A frame has a scale and a translation, a name
 of 16 bytes, and for each vertex its three coordinates and the index of its
-normal in `Md2Mesh.anorms`, one byte each.</p>
+normal in `QuantizedVertexNormals`, one byte each.</p>
 
 <p>The model is read from a `PersistenceElement`, so the same code reads a
 local file, a memory buffer or any other source of bytes. The reader labels

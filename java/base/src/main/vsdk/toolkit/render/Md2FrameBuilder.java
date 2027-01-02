@@ -2,11 +2,13 @@ package vsdk.toolkit.render;
 
 // VSDK classes
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
+import vsdk.toolkit.environment.geometry.surface.QuantizedVertexNormals;
+import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 
 /**
 Builds the triangles of the current pose of an animated `Md2Mesh`, shared by
 every adapter that draws it: the pose interpolates linearly the positions
-and normals (from `Md2Mesh.anorms`) between the current key frame of the
+and normals (from `QuantizedVertexNormals`) between the current key frame of the
 current animation and the next one (the animation loops), at the fraction
 of the frame given by the elapsed time.
 
@@ -192,20 +194,24 @@ public final class Md2FrameBuilder
             this.addedVertexCount = 0;
         }
 
+        private float interpolate(float from, float to)
+        {
+            return from + interpolationFactor * (to - from);
+        }
+
         private void add(int vIndex, float u, float v)
         {
             int vi3 = vIndex * 3;
-            /// BORROW: element of `anorms`; valid in this method.
-            float[] normalRef = Md2Mesh.anorms[normalIdx[vIndex]];
-            /// BORROW: element of `anorms`; valid in this method.
-            float[] normalNRef = Md2Mesh.anorms[nextNormalIdx[vIndex]];
+            final Vector3Dd normal = QuantizedVertexNormals.get(normalIdx[vIndex]);
+            final Vector3Dd nextNormal = QuantizedVertexNormals.get(nextNormalIdx[vIndex]);
 
             for ( int k = 0; k < 3; k++ ) {
                 positions[addedVertexCount * 3 + k] = verts[vi3 + k] +
                     interpolationFactor * (nextVerts[vi3 + k] - verts[vi3 + k]);
-                normals[addedVertexCount * 3 + k] = normalRef[k] +
-                    interpolationFactor * (normalNRef[k] - normalRef[k]);
             }
+            normals[addedVertexCount * 3] = interpolate((float)normal.x(), (float)nextNormal.x());
+            normals[addedVertexCount * 3 + 1] = interpolate((float)normal.y(), (float)nextNormal.y());
+            normals[addedVertexCount * 3 + 2] = interpolate((float)normal.z(), (float)nextNormal.z());
             uvs[addedVertexCount * 2] = u;
             uvs[addedVertexCount * 2 + 1] = 1.0f - v;
             addedVertexCount++;

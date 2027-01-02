@@ -6,6 +6,7 @@ import java.util.List;
 
 import vsdk.toolkit.mathCore.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
+import vsdk.toolkit.environment.geometry.surface.QuantizedVertexNormals;
 import vsdk.toolkit.render.Md2FrameBuilder;
 
 /**
@@ -83,12 +84,10 @@ public final class Md2ViewerSelectionGeometry
 
         private Vector3Dd normal(int vertex)
         {
-            /// BORROW: element of `anorms`; valid in this method.
-            float[] aRef = Md2Mesh.anorms[fromNormals[vertex]];
-            /// BORROW: element of `anorms`; valid in this method.
-            float[] bRef = Md2Mesh.anorms[toNormals[vertex]];
-            return new Vector3Dd(lerp(aRef[0], bRef[0]), lerp(aRef[1], bRef[1]),
-                lerp(aRef[2], bRef[2]));
+            final Vector3Dd a = QuantizedVertexNormals.get(fromNormals[vertex]);
+            final Vector3Dd b = QuantizedVertexNormals.get(toNormals[vertex]);
+            return new Vector3Dd(lerp((float)a.x(), (float)b.x()), lerp((float)a.y(), (float)b.y()),
+                lerp((float)a.z(), (float)b.z()));
         }
     }
 

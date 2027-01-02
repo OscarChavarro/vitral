@@ -3,6 +3,7 @@ package vsdk.toolkit.render;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
+import vsdk.toolkit.environment.geometry.surface.QuantizedVertexNormals;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.offset;
@@ -47,7 +48,7 @@ class Md2FrameBuilderTest
         assertThat(frame.getVertexCount()).isEqualTo(3);
         assertThat(frame.getPositions()[0]).isCloseTo(1.0f, offset((float)EPS));
         assertThat(frame.getPositions()[3]).isCloseTo(2.0f, offset((float)EPS));
-        float expected = (Md2Mesh.anorms[0][2] + Md2Mesh.anorms[2][2]) / 2;
+        float expected = ((float)QuantizedVertexNormals.get(0).z() + (float)QuantizedVertexNormals.get(2).z()) / 2;
         assertThat(frame.getNormals()[2]).isCloseTo(expected, offset((float)EPS));
         // The texture coordinate v is flipped
         assertThat(frame.getUvs()[5]).isCloseTo(0.75f, offset((float)EPS));
