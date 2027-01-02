@@ -1,4 +1,4 @@
-package vsdk.toolkit.render.doom;
+package vsdk.toolkit.render;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +10,7 @@ import vsdk.toolkit.mathCore.linealAlgebra.Bounds2Di;
 import vsdk.toolkit.mathCore.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.environment.geometry.doom.DoomBspTree;
+import vsdk.toolkit.render.doom.DoomBspTreeSource;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,16 +19,16 @@ import static org.assertj.core.api.Assertions.offset;
 /**
 A root (node 0) with two leaves, seen at the scale 1 in a view of 200 x 100 pixels centered on the root.
 */
-class DoomBspTreePainterTest
+class BinaryTreePainterTest
 {
     private static final double EPS = 1.0e-9;
 
-    private static DoomBspTreeLayout layout()
+    private static BinaryTreeLayout layout()
     {
         ArrayList<DoomBspNode> nodes = new ArrayList<DoomBspNode>();
         nodes.add(new DoomBspNode(new Vector2Di(0, 0), new Vector2Di(0, 64), new Bounds2Di(), new Bounds2Di(),
             5 | DoomBspNode.LEAF_FLAG, 6 | DoomBspNode.LEAF_FLAG));
-        return new DoomBspTreeLayout(new DoomBspTree(nodes));
+        return new BinaryTreeLayout(new DoomBspTreeSource(new DoomBspTree(nodes)));
     }
 
     private static List<Gizmo2DDrawList.Primitive> paint(ColorRgb[] selections, double scale)
@@ -39,7 +40,7 @@ class DoomBspTreePainterTest
                                                          double scale)
     {
         Gizmo2DDrawList out = new Gizmo2DDrawList();
-        DoomBspTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
+        BinaryTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
         return out.getPrimitivesInDrawingOrder();
     }
 
@@ -57,7 +58,7 @@ class DoomBspTreePainterTest
         assertThat(primitives.get(7).getText()).isEqualTo("s6");
         assertThat(primitives.get(10).getText()).isEqualTo("s5");
         // The arc to the left leaf starts under the root and ends over the leaf
-        assertThat(primitives.get(0).getY(0)).isCloseTo(50.0 + DoomBspTreeLayout.NODE_HEIGHT / 2.0, offset(EPS));
+        assertThat(primitives.get(0).getY(0)).isCloseTo(50.0 + BinaryTreeLayout.NODE_HEIGHT / 2.0, offset(EPS));
     }
 
     @Test
@@ -73,7 +74,7 @@ class DoomBspTreePainterTest
         final Gizmo2DDrawList.Primitive frame = primitives.get(2);
         assertThat(frame.getColor().getB()).isCloseTo(1.0, offset(EPS));
         assertThat(frame.getX(0)).isCloseTo(
-            100.0 - DoomBspTreeLayout.NODE_WIDTH / 2.0 - DoomBspTreePainter.SELECTION_WIDTH, offset(EPS));
+            100.0 - BinaryTreeLayout.NODE_WIDTH / 2.0 - BinaryTreePainter.SELECTION_WIDTH, offset(EPS));
     }
 
     @Test
@@ -92,7 +93,7 @@ class DoomBspTreePainterTest
         final Gizmo2DDrawList.Primitive frame = primitives.get(5);
         assertThat(frame.getColor().getR()).isCloseTo(1.0, offset(EPS));
         assertThat(frame.getX(1) - frame.getX(0)).isCloseTo(
-            DoomBspTreeLayout.LEAF_WIDTH + 2.0 * DoomBspTreePainter.SELECTION_WIDTH, offset(EPS));
+            BinaryTreeLayout.LEAF_WIDTH + 2.0 * BinaryTreePainter.SELECTION_WIDTH, offset(EPS));
     }
 
     @Test
@@ -100,7 +101,7 @@ class DoomBspTreePainterTest
     {
         // Action
         final List<Gizmo2DDrawList.Primitive> primitives = paint(null, 0.25);
-        final double[] point = DoomBspTreePainter.toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0);
+        final double[] point = BinaryTreePainter.toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0);
 
         // Assert
         assertThat(primitives).hasSize(2 + 3 * 2);

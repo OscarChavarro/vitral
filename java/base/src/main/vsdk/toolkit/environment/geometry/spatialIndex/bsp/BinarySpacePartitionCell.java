@@ -104,11 +104,15 @@ public final class BinarySpacePartitionCell {
     */
     public BinarySpacePartitionCell cut(BinarySpacePartitionTree tree, BinarySpacePartitionElement node, int side)
     {
-        final InfinitePlane plane = tree.getPlaneOf(node);
+        return cut(tree.getPlaneOf(node), tree.getPlaneIndexOf(node), side);
+    }
+
+    /** The same for a plane that is in no node yet, with the index that it has among the planes */
+    BinarySpacePartitionCell cut(InfinitePlane plane, int planeIndex, int side)
+    {
         // The new wall looks to the side that goes away
         final double scale = (side == 0 ? -1 : 1)/lengthOfNormal(plane);
-        return cut(plane.getCoefficients().multiply(scale), -scale*plane.getConstantCoefficient(),
-            tree.getPlaneIndexOf(node));
+        return cut(plane.getCoefficients().multiply(scale), -scale*plane.getConstantCoefficient(), planeIndex);
     }
 
     /**

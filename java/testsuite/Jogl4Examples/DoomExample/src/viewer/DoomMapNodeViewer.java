@@ -16,7 +16,8 @@ import vsdk.toolkit.environment.scene.doom.DoomMapSurfaces;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.viewer.doom.DoomViewerPlanView;
 import vsdk.toolkit.media.doom.DoomMapMedia;
-import vsdk.toolkit.render.doom.DoomBspTreeLayout;
+import vsdk.toolkit.render.BinaryTreeLayout;
+import vsdk.toolkit.render.doom.DoomBspTreeSource;
 import vsdk.toolkit.render.jogl.Jogl4DoomBspNodeRenderer;
 import vsdk.toolkit.render.jogl.doom.Jogl4DoomImageRenderer;
 import vsdk.toolkit.render.jogl.doom.Jogl4DoomSurfaceListRenderer;
@@ -25,7 +26,7 @@ import vsdk.toolkit.render.jogl.doom.Jogl4DoomSurfaceListRenderer;
 Java port of the `DoomMapNodeViewer` of the TypeScript WebGL port.
 
 The nodes of the BSP of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows. It keeps the nodes
-of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`DoomBspTreeLayout`), and the box of the
+of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`BinaryTreeLayout`), and the box of the
 vertices of the map (`DoomMap.calculateVertexBounds`), which is the window of the partition lines.
 
 With one node selected it draws the map itself, in two parts: the sub sectors of the subtree of the node
@@ -53,7 +54,7 @@ public class DoomMapNodeViewer
     private DoomMapMedia media;
     private Jogl4DoomImageRenderer images;
     private DoomBspTree tree;
-    private DoomBspTreeLayout layout;
+    private BinaryTreeLayout layout;
     private Bounds2Di window;
     /// The height of the plane of the figures: the highest ceiling of the map
     private double height;
@@ -94,7 +95,7 @@ public class DoomMapNodeViewer
         media = inMedia;
         images = inImages;
         tree = new DoomBspTree(inMap.getNodes());
-        layout = new DoomBspTreeLayout(tree);
+        layout = new BinaryTreeLayout(new DoomBspTreeSource(tree));
         window = inMap.calculateVertexBounds();
         double highest = 0.0;
         for ( int i = 0; i < inMap.getSectors().size(); i++ ) {

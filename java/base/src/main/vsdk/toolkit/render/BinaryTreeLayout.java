@@ -1,19 +1,19 @@
-package vsdk.toolkit.render.doom;
+package vsdk.toolkit.render;
 
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.color.PastelColors;
-import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
-import vsdk.toolkit.environment.geometry.doom.DoomBspTree;
+import vsdk.toolkit.environment.geometry.spatialIndex.bsp.BinarySpacePartitionElement;
 
 /**
-The drawing of the BSP of a map of the Doom engine (DoomBspTree) as a binary
-tree of boxes, in units of the drawing (a pixel at the scale 1): the box of
-the root is at the origin, and each level of the tree goes LEVEL_HEIGHT down
-(y grows downwards). A box is a node of the BSP or a leaf, which is a sub
-sector that a node has as a child. The left child of a node is drawn at its
-left and the right child at its right.
+The drawing of a binary space partition (BSP) as a binary tree of boxes, in
+units of the drawing (a pixel at the scale 1): the box of the root is at the
+origin, and each level of the tree goes LEVEL_HEIGHT down (y grows downwards).
+A box is a node of the BSP or a leaf. The child of the side 1 of a node is
+drawn at its left and the one of the side 0 at its right (BinaryTreeSource).
+A leaf that several nodes share has a box under each one. A child that does
+not exist, or a node that already has a box, is left out.
 
 The boxes are packed as the tidy trees of Reingold and Tilford: each subtree
 is laid out alone, and the two subtrees of a node are put as near as their
@@ -23,11 +23,11 @@ it, so the levels of the leaves take the least width that keeps the order.
 
 Each box has a color of its own, a pastel hue that goes round the circle by
 the golden angle in the order of the levels (the root first, then its
-children from left to right...), so that two siblings differ. The viewers of
-the map draw the box of the children of a node (its `rightBounds` and its
-`leftBounds`) with the colors of their boxes (getChildColor).
+children from left to right...), so that two siblings differ. A viewer of the
+space can draw the children of a node with the colors of their boxes
+(getChildColor).
 */
-public class DoomBspTreeLayout
+public class BinaryTreeLayout
 {
     public static final double NODE_WIDTH = 44.0;
     public static final double NODE_HEIGHT = 22.0;
@@ -47,20 +47,21 @@ public class DoomBspTreeLayout
     private int[] rightBoxes;
     private int[] leftBoxes;
 
-    public DoomBspTreeLayout(DoomBspTree tree)
+    /// BORROW: `tree`: valid during the call.
+    public BinaryTreeLayout(BinaryTreeSource tree)
     {
         elements = new ArrayList<Integer>();
         leaves = new ArrayList<Boolean>();
         parents = new ArrayList<Integer>();
         depths = new ArrayList<Integer>();
-        boxOfNode = new int[tree.getNumberOfNodes()];
+        boxOfNode = new int[tree.getNodeCount()];
         for ( int i = 0; i < boxOfNode.length; i++ ) {
             boxOfNode[i] = NO_BOX;
         }
         centers = new double[0];
         rightBoxes = new int[0];
         leftBoxes = new int[0];
-        if ( tree.getRoot() == DoomBspTree.NO_NODE ) {
+        if ( !exists(tree, tree.getRoot()) ) {
             return;
         }
         addBoxes(tree);
@@ -75,23 +76,20 @@ public class DoomBspTreeLayout
     /**
     The boxes of the tree in the order of the levels, from the root, the left child of each node before its right one
     */
-    private void addBoxes(DoomBspTree tree)
+    private void addBoxes(BinaryTreeSource tree)
     {
         ArrayList<Integer> rights = new ArrayList<Integer>();
         ArrayList<Integer> lefts = new ArrayList<Integer>();
-        add(tree.getRoot(), false, NO_BOX, 0);
+        add(tree.getRoot(), NO_BOX, 0);
         for ( int box = 0; box < elements.size(); box++ ) {
             rights.add(NO_BOX);
             lefts.add(NO_BOX);
             if ( leaves.get(box) ) {
                 continue;
             }
-            final DoomBspNode node = tree.getNode(elements.get(box));
             for ( int side = 1; side >= 0; side-- ) {
-                final int child = node.getChild(side);
-                final boolean leaf = DoomBspNode.isLeaf(child);
-                final int index = DoomBspNode.indexOf(child);
-                if ( !leaf && (index >= tree.getNumberOfNodes() || boxOfNode[index] != NO_BOX) ) {
+                final BinarySpacePartitionElement child = tree.getChild(elements.get(box), side);
+                if ( !exists(tree, child) || child.isNode() && boxOfNode[child.getIndex()] != NO_BOX ) {
                     continue;
                 }
                 if ( side == 0 ) {
@@ -100,7 +98,7 @@ public class DoomBspTreeLayout
                 else {
                     lefts.set(box, elements.size());
                 }
-                add(index, leaf, box, depths.get(box) + 1);
+                add(child, box, depths.get(box) + 1);
             }
         }
         rightBoxes = new int[elements.size()];
@@ -111,13 +109,18 @@ public class DoomBspTreeLayout
         }
     }
 
-    private void add(int index, boolean leaf, int parent, int depth)
+    private static boolean exists(BinaryTreeSource tree, BinarySpacePartitionElement element)
     {
-        if ( !leaf ) {
-            boxOfNode[index] = elements.size();
+        return element.isLeaf() || element.isNode() && element.getIndex() < tree.getNodeCount();
+    }
+
+    private void add(BinarySpacePartitionElement element, int parent, int depth)
+    {
+        if ( element.isNode() ) {
+            boxOfNode[element.getIndex()] = elements.size();
         }
-        elements.add(index);
-        leaves.add(leaf);
+        elements.add(element.getIndex());
+        leaves.add(element.isLeaf());
         parents.add(parent);
         depths.add(depth);
     }
@@ -186,7 +189,7 @@ public class DoomBspTreeLayout
     }
 
     /**
-    The index of the node, or of the sub sector for a leaf
+    The index of the node or of the leaf, each one among those of its kind
     */
     public int getElement(int box)
     {
@@ -220,7 +223,7 @@ public class DoomBspTreeLayout
     }
 
     /**
-    The box of a leaf (a sub sector), or NO_BOX for a leaf that no node of the drawing names
+    The first box of a leaf, or NO_BOX for a leaf that is not in the drawing
     */
     public int getBoxOfLeaf(int leaf)
     {
@@ -233,7 +236,7 @@ public class DoomBspTreeLayout
     }
 
     /**
-    The box of the right child (side 0) or of the left child (side 1) of a box, or NO_BOX
+    The box of the child at the right (side 0) or at the left (side 1) of a box, or NO_BOX
     */
     public int getChildBox(int box, int side)
     {
@@ -269,11 +272,9 @@ public class DoomBspTreeLayout
     }
 
     /**
-    The color of the box of the right child (side 0) or of the left child (side 1) of a node, or null when the node
+    The color of the box of the child at the right (side 0) or at the left (side 1) of a node, or null when the node
     or its child has no box
     */
-    /// BORROW (return): color of the list `colors` of this layout, or null; valid while the layout
-    /// lives.
     public ColorRgb getChildColor(int node, int side)
     {
         final int box = getBoxOfNode(node);

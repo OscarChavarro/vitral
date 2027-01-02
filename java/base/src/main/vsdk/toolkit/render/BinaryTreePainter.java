@@ -1,14 +1,13 @@
-package vsdk.toolkit.render.doom;
+package vsdk.toolkit.render;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.environment.geometry.doom.DoomBspNode;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
 
 /**
-Presents the BSP of a map of the Doom engine as a binary tree (the drawing of
-DoomBspTreeLayout) in a view of pixels: the arcs from each node to its two
+Presents a binary space partition as a binary tree (the drawing of
+BinaryTreeLayout) in a view of pixels: the arcs from each node to its two
 children as gray lines, and each box filled with its color, framed in dark
-gray, with the index of its node (`12`) or of its sub sector (`s12`) in
+gray, with the index of its node (`12`) or of its leaf (`s12`) in
 black. The boxes of the selected nodes and of the selected leaves have a
 thick frame of the color of their selection.
 
@@ -20,7 +19,7 @@ MINIMUM_FONT_SIZE pixels.
 The backends that draw the list are those of Gizmo2DDrawList
 (`WebGLGizmo2DDrawListRenderer`...).
 */
-public final class DoomBspTreePainter
+public final class BinaryTreePainter
 {
     /// The size of the font of the indexes of the nodes and of the leaves, in units of the drawing
     public static final double NODE_FONT_SIZE = 13.0;
@@ -32,20 +31,20 @@ public final class DoomBspTreePainter
     private static final ColorRgb FRAME_COLOR = new ColorRgb(0.25, 0.27, 0.3);
     private static final ColorRgb TEXT_COLOR = new ColorRgb(0.0, 0.0, 0.0);
 
-    private DoomBspTreePainter()
+    private BinaryTreePainter()
     {
     }
 
     /**
     @param outRef list that receives the drawing, in pixels of the view from its upper left corner
-    @param selectionsRef the color of the selection of each node (by its index among the nodes of the map), or null for a
+    @param selectionsRef the color of the selection of each node (by its index among the nodes), or null for a
     node that is not selected; the array may be shorter than the nodes
-    @param leafSelectionsRef the same for the leaves (by their index among the sub sectors of the map), or null for none
+    @param leafSelectionsRef the same for the leaves (by their index among the leaves), or null for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
     /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call.
-    public static void paintTree(Gizmo2DDrawList outRef, DoomBspTreeLayout layout, ColorRgb[] selectionsRef,
+    public static void paintTree(Gizmo2DDrawList outRef, BinaryTreeLayout layout, ColorRgb[] selectionsRef,
                                  ColorRgb[] leafSelectionsRef, double centerX, double centerY, double scale,
                                  double viewWidth, double viewHeight)
     {
@@ -78,7 +77,7 @@ public final class DoomBspTreePainter
 
     /// BORROW: `selectionsRef`: valid during the call.
     /// BORROW (return): element of `selectionsRef`.
-    private static ColorRgb selectionOf(DoomBspTreeLayout layout, int box, ColorRgb[] selectionsRef)
+    private static ColorRgb selectionOf(BinaryTreeLayout layout, int box, ColorRgb[] selectionsRef)
     {
         if ( selectionsRef == null || layout.getElement(box) >= selectionsRef.length ) {
             return null;
@@ -87,7 +86,7 @@ public final class DoomBspTreePainter
     }
 
     /// BORROW: `outRef`, `selectionRef`: valid during the call.
-    private static void paintBox(Gizmo2DDrawList outRef, DoomBspTreeLayout layout, int box, ColorRgb selectionRef,
+    private static void paintBox(Gizmo2DDrawList outRef, BinaryTreeLayout layout, int box, ColorRgb selectionRef,
                                  View view)
     {
         final double width = layout.getWidth(box) * view.scale;
@@ -104,8 +103,7 @@ public final class DoomBspTreePainter
         final int fontSize = (int)Math.round(
             (layout.isLeaf(box) ? LEAF_FONT_SIZE : NODE_FONT_SIZE) * view.scale);
         if ( fontSize >= MINIMUM_FONT_SIZE ) {
-            final String text = DoomBspNodePainter.getChildName(layout.isLeaf(box) ?
-                layout.getElement(box) | DoomBspNode.LEAF_FLAG : layout.getElement(box));
+            final String text = (layout.isLeaf(box) ? "s" : "") + layout.getElement(box);
             outRef.addOverlayLabel(left + width / 2.0, top + height / 2.0, text, TEXT_COLOR, fontSize,
                 Gizmo2DDrawList.Alignment.CENTER);
         }
