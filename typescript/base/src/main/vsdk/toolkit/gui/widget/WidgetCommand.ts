@@ -22,6 +22,12 @@ export class WidgetCommand extends WidgetElement {
     private secondaryIcon: RGBAImageUncompressed | null;
     /// OWN: part of this object until `WidgetCommand.setSecondaryIconTransparency`
     private secondaryIconTransparency: RGBImageUncompressed | null;
+    // Outline of a drawn icon, as the data of an SVG path in a square of 24 units
+    private iconOutline: string | null;
+    // Keys that execute it, as "Ctrl+Z"
+    private shortcut: string | null;
+    private active: boolean;
+    private disabledReason: string | null;
 
     public constructor() {
         super();
@@ -33,6 +39,10 @@ export class WidgetCommand extends WidgetElement {
         this.iconTransparency = null;
         this.secondaryIcon = null;
         this.secondaryIconTransparency = null;
+        this.iconOutline = null;
+        this.shortcut = null;
+        this.active = false;
+        this.disabledReason = null;
     }
 
     public getId(): string | null {
@@ -59,6 +69,48 @@ export class WidgetCommand extends WidgetElement {
     /// BORROW (return): attribute `iconTransparency`
     public getIconTransparency(): RGBImageUncompressed | null {
         return this.iconTransparency;
+    }
+
+    public getIconOutline(): string | null {
+        return this.iconOutline;
+    }
+
+    public setIconOutline(outline: string | null): void {
+        this.iconOutline = outline;
+    }
+
+    public getShortcut(): string | null {
+        return this.shortcut;
+    }
+
+    public setShortcut(keys: string | null): void {
+        this.shortcut = keys;
+    }
+
+    /**
+    @return whether it is the one in use, as the tool of an editor
+    */
+    public isActive(): boolean {
+        return this.active;
+    }
+
+    public setActive(flag: boolean): void {
+        this.active = flag;
+    }
+
+    public isEnabled(): boolean {
+        return this.disabledReason === null;
+    }
+
+    /**
+    @return why it can not be executed now, or null when it can
+    */
+    public getDisabledReason(): string | null {
+        return this.disabledReason;
+    }
+
+    public setDisabledReason(reason: string | null): void {
+        this.disabledReason = reason;
     }
 
     public applyTransparency(): void {

@@ -2,11 +2,14 @@ import { String as JavaString } from "../../../../java/lang/String.js";
 import { ExceptionWidgetBadName } from "../../gui/widget/ExceptionWidgetBadName.js";
 import { Widget } from "../../gui/widget/Widget.js";
 import { WidgetButtonGroup } from "../../gui/widget/WidgetButtonGroup.js";
+import { WidgetCatalog } from "../../gui/widget/WidgetCatalog.js";
+import { WidgetCatalogCategory } from "../../gui/widget/WidgetCatalogCategory.js";
 import { WidgetCommand } from "../../gui/widget/WidgetCommand.js";
 import { WidgetDialog } from "../../gui/widget/WidgetDialog.js";
 import { WidgetMenu } from "../../gui/widget/WidgetMenu.js";
 import type { WidgetMenuElement } from "../../gui/widget/WidgetMenuElement.js";
 import { WidgetMenuItem } from "../../gui/widget/WidgetMenuItem.js";
+import { WidgetModePanel } from "../../gui/widget/WidgetModePanel.js";
 import { WidgetBooleanVariable } from "../../gui/widget/variable/WidgetBooleanVariable.js";
 import { WidgetColorRgbVariable } from "../../gui/widget/variable/WidgetColorRgbVariable.js";
 import { WidgetDoubleVariable } from "../../gui/widget/variable/WidgetDoubleVariable.js";
@@ -114,6 +117,8 @@ export class GuiPersistence extends FilePersistenceElement {
         GuiPersistence.importMenubar(path(root, "menubar"), context);
         GuiPersistence.importPopups(path(root, "popups"), context);
         GuiPersistence.importButtonGroups(path(root, "buttonGroups"), context);
+        GuiPersistence.importCatalogs(path(root, "catalogs"), context);
+        GuiPersistence.importModePanels(path(root, "modePanels"), context);
         GuiPersistence.importDialogs(path(root, "dialogs"), context);
         GuiPersistence.importMessages(path(root, "messages"), context);
 
@@ -137,6 +142,9 @@ export class GuiPersistence extends FilePersistenceElement {
             command.setId(GuiPersistence.requiredText(commandNode, "id"));
             command.setName(GuiPersistence.text(commandNode, "name"));
             command.setBrief(GuiPersistence.text(commandNode, "brief"));
+            command.setIconOutline(GuiPersistence.text(commandNode, "iconOutline"));
+            command.setShortcut(GuiPersistence.text(commandNode, "shortcut"));
+            command.setDisabledReason(GuiPersistence.text(commandNode, "disabledReason"));
 
             /// BORROW: element of `commandNode`; valid in this function
             const helpRef: JsonNode = isObject(commandNode) ? commandNode["help"] : undefined;
@@ -381,6 +389,72 @@ export class GuiPersistence extends FilePersistenceElement {
             }
 
             contextRef.addButtonGroup(group);
+        }
+    }
+
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    private static importCatalogs(catalogNodes: JsonNode, contextRef: Widget): void {
+        if (!Array.isArray(catalogNodes)) {
+            return;
+        }
+
+        for (const catalogNode of catalogNodes as JsonNode[]) {
+            /// OWN: handed to `Widget.addCatalog`
+            const catalog = new WidgetCatalog(contextRef);
+            catalog.setName(GuiPersistence.requiredText(catalogNode, "name"));
+            const pageSize: string | null = GuiPersistence.text(catalogNode, "pageSize");
+            if (pageSize !== null && Number.isFinite(Number(pageSize))) {
+                catalog.setPageSize(Number(pageSize));
+            }
+
+            const categories: JsonNode = path(catalogNode, "categories");
+            if (Array.isArray(categories)) {
+                for (const categoryNode of categories as JsonNode[]) {
+                    const id: string = GuiPersistence.requiredText(categoryNode, "id");
+                    /// OWN: handed to `WidgetCatalog.addCategory`
+                    const category = new WidgetCatalogCategory(id, GuiPersistence.text(categoryNode, "name") ?? id);
+                    const names: string[] = [];
+                    GuiPersistence.addTextArray(path(categoryNode, "commands"), names);
+                    for (const commandName of names) {
+                        /// BORROW: command of `contextRef`; valid in this function
+                        const commandRef: WidgetCommand | null = contextRef.getCommandByName(commandName);
+                        if (commandRef !== null) {
+                            category.addItem(commandRef);
+                        }
+                    }
+                    catalog.addCategory(category);
+                }
+            }
+
+            contextRef.addCatalog(catalog);
+        }
+    }
+
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives them
+    private static importModePanels(panelNodes: JsonNode, contextRef: Widget): void {
+        if (!Array.isArray(panelNodes)) {
+            return;
+        }
+
+        for (const panelNode of panelNodes as JsonNode[]) {
+            /// OWN: handed to `Widget.addModePanel`
+            const panel = new WidgetModePanel(contextRef);
+            panel.setName(GuiPersistence.requiredText(panelNode, "name"));
+
+            const modes: JsonNode = path(panelNode, "modes");
+            if (Array.isArray(modes)) {
+                for (const modeNode of modes as JsonNode[]) {
+                    const groups: string[] = [];
+                    GuiPersistence.addTextArray(path(modeNode, "buttonGroups"), groups);
+                    panel.addModeByName(
+                        GuiPersistence.requiredText(modeNode, "command"),
+                        groups,
+                        GuiPersistence.text(modeNode, "catalog"),
+                    );
+                }
+            }
+
+            contextRef.addModePanel(panel);
         }
     }
 

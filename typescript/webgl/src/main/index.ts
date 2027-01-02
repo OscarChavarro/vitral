@@ -127,6 +127,13 @@ export {
     type HtmlMenuItemKind,
 } from "./vsdk/toolkit/render/html/HtmlMenus.js";
 export { HtmlGridConstraints, HtmlGuiRenderer, HtmlMenu } from "./vsdk/toolkit/render/html/HtmlGuiRenderer.js";
+export {
+    HtmlCatalogPanel,
+    HtmlCommandButton,
+    HtmlCommandButtonGroup,
+    HtmlModePanel,
+    type HtmlCommandButtonStyle,
+} from "./vsdk/toolkit/render/html/HtmlWidgetPanels.js";
 export { HtmlSplitPane, HtmlTabbedPane, HtmlWindow } from "./vsdk/toolkit/render/html/HtmlContainers.js";
 export { HtmlGenericEditor } from "./vsdk/toolkit/gui/editor/HtmlGenericEditor.js";
 export {

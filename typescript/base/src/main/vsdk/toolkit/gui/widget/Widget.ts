@@ -1,9 +1,11 @@
 import { PresentationElement } from "../PresentationElement.js";
 import type { WidgetVariable } from "./variable/WidgetVariable.js";
 import type { WidgetButtonGroup } from "./WidgetButtonGroup.js";
+import type { WidgetCatalog } from "./WidgetCatalog.js";
 import type { WidgetCommand } from "./WidgetCommand.js";
 import type { WidgetDialog } from "./WidgetDialog.js";
 import type { WidgetMenu } from "./WidgetMenu.js";
+import type { WidgetModePanel } from "./WidgetModePanel.js";
 
 /**
 In order to understand this class, the following concepts must be taken into
@@ -30,6 +32,11 @@ export class Widget extends PresentationElement {
     /// ARENA: elements of this widget, which holds them until its end; they can also be children of another dialog
     private dialogList: WidgetDialog[];
 
+    /// ARENA: elements of this widget, which holds them until its end
+    private readonly catalogList: WidgetCatalog[];
+    /// ARENA: elements of this widget, which holds them until its end
+    private readonly modePanelList: WidgetModePanel[];
+
     public getDialogList(): WidgetDialog[] {
         return this.dialogList;
     }
@@ -50,6 +57,8 @@ export class Widget extends PresentationElement {
          */
         this.variableList = [];
         this.dialogList = [];
+        this.catalogList = [];
+        this.modePanelList = [];
     }
 
     public addMessage(id: string, message: string): void {
@@ -151,6 +160,30 @@ export class Widget extends PresentationElement {
     /// OWN: `dialog`: ownership passes to this widget; released with it
     public addDialog(dialog: WidgetDialog): void {
         this.dialogList.push(dialog);
+    }
+
+    public getCommandList(): readonly WidgetCommand[] {
+        return this.commandList;
+    }
+
+    /// OWN: `catalog`: ownership passes to this widget; released with it
+    public addCatalog(catalog: WidgetCatalog): void {
+        this.catalogList.push(catalog);
+    }
+
+    /// BORROW (return): catalog of `catalogList`, or null; owned by this widget
+    public getCatalog(name: string): WidgetCatalog | null {
+        return this.catalogList.find((catalog) => catalog.getName() === name) ?? null;
+    }
+
+    /// OWN: `panel`: ownership passes to this widget; released with it
+    public addModePanel(panel: WidgetModePanel): void {
+        this.modePanelList.push(panel);
+    }
+
+    /// BORROW (return): panel of `modePanelList`, or null; owned by this widget
+    public getModePanel(name: string): WidgetModePanel | null {
+        return this.modePanelList.find((panel) => panel.getName() === name) ?? null;
     }
 
     /** Returns a dialog definition by its stable, shared identifier. */
