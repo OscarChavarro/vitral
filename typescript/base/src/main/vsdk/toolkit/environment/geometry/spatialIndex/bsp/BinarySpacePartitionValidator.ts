@@ -9,6 +9,7 @@ import { ReentrantPolygonClipper } from "../../geometricProcessing/polygonClippe
 import type { InfinitePlane } from "../../surface/InfinitePlane.js";
 import type { BinarySpacePartitionCell } from "./BinarySpacePartitionCell.js";
 import type { BinarySpacePartitionSubdivision } from "./BinarySpacePartitionSubdivision.js";
+import { _ConvexPolygon } from "./_ConvexPolygon.js";
 
 /**
 Checks a `BinarySpacePartitionSubdivision` against the polygons that it was made
@@ -120,18 +121,15 @@ export class BinarySpacePartitionValidator {
                     }
                     continue;
                 }
-                areas[heights[1]! > -heights[0]! ? 0 : 1]! += BinarySpacePartitionValidator.areaOf(part);
-                if (
-                    !subdivision.getPolygonsOf(j).contains(i) &&
-                    BinarySpacePartitionValidator.areaOf(part) > tolerance
-                ) {
+                areas[heights[1]! > -heights[0]! ? 0 : 1]! += _ConvexPolygon.areaOf(part);
+                if (!subdivision.getPolygonsOf(j).contains(i) && _ConvexPolygon.areaOf(part) > tolerance) {
                     problems.add(JavaString.format("The cell %d does not have the polygon %d", j, i).toString());
                 }
             }
-            const expected = BinarySpacePartitionValidator.areaOf(polygons.get(i));
+            const expected = _ConvexPolygon.areaOf(polygons.get(i));
             const allowed =
                 BinarySpacePartitionValidator.FRACTION * expected +
-                4 * tolerance * BinarySpacePartitionValidator.perimeterOf(polygons.get(i));
+                4 * tolerance * _ConvexPolygon.perimeterOf(polygons.get(i));
             for (let side = 0; side < 2; side++) {
                 if (
                     JavaMath.abs(areas[side]! - expected) > allowed &&
@@ -195,23 +193,6 @@ export class BinarySpacePartitionValidator {
             }
         }
         return heights;
-    }
-
-    private static areaOf(polygon: ArrayList<Vector3Dd>): number {
-        let sum = new Vector3Dd();
-        for (let i = 2; i < polygon.size(); i++) {
-            const first = polygon.get(i - 1).subtract(polygon.get(0));
-            sum = sum.add(first.crossProduct(polygon.get(i).subtract(polygon.get(0))));
-        }
-        return sum.length() / 2;
-    }
-
-    private static perimeterOf(polygon: ArrayList<Vector3Dd>): number {
-        let length = 0;
-        for (let i = 0; i < polygon.size(); i++) {
-            length += polygon.get(i).distance(polygon.get((i + 1) % polygon.size()));
-        }
-        return length;
     }
 
     /** The tree and a search in all the cells find the same one. A point near a wall can be of its two cells */

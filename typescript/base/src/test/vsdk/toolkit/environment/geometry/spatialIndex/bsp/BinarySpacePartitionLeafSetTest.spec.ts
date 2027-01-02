@@ -57,4 +57,23 @@ describe("BinarySpacePartitionLeafSetTest", () => {
         expectFalse(new BinarySpacePartitionLeafSet().contains(0));
         expectThrow(IndexOutOfBoundsException, () => new BinarySpacePartitionLeafSet().add(0));
     });
+
+    it("given_twoSets_when_oneRetainsTheOther_then_itHasTheLeavesInBoth", () => {
+        const set = new BinarySpacePartitionLeafSet(70);
+        const other = new BinarySpacePartitionLeafSet(70);
+        set.add(0);
+        set.add(31);
+        set.add(69);
+        other.add(31);
+        other.add(69);
+        expectTrue(set.containsAll(other));
+        expectFalse(other.containsAll(set));
+        expectEq(3, set.getCount());
+        set.retainAll(other);
+        expectEq(2, set.getCount());
+        expectFalse(set.contains(0));
+        expectTrue(other.containsAll(set));
+        expectThrow(IllegalArgumentException, () => set.retainAll(new BinarySpacePartitionLeafSet(41)));
+        expectThrow(IllegalArgumentException, () => set.containsAll(new BinarySpacePartitionLeafSet(41)));
+    });
 });
