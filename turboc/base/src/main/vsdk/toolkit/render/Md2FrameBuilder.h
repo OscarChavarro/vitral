@@ -9,7 +9,7 @@ class Md2Mesh;
 /**
 Builds the triangles of the current pose of an animated `Md2Mesh`, shared by
 every adapter that draws it: the pose interpolates linearly the positions
-and normals (from `Md2Mesh::anorms`) between the current key frame of the
+and normals (from `QuantizedVertexNormals`) between the current key frame of the
 current animation and the next one (the animation loops), at the fraction
 of the frame given by the elapsed time.
 
@@ -91,6 +91,8 @@ private:
         /// makes this object; never deleted here.
         const ArrayList<short>& nextNormalIdx;
         float interpolationFactor;
+
+        float interpolate(float from, float to) const;
 
     public:
         ArrayList<float> positions;

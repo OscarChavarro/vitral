@@ -213,6 +213,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest \
     vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest \
     vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest \
+    vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormalsTest \
     vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchTest \
     vsdk/toolkit/environment/geometry/surface/TriangleMeshEditionTest \
     vsdk/toolkit/environment/geometry/surface/TriangleMeshGroupTest \

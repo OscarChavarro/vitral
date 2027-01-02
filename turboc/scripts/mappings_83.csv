@@ -652,6 +652,9 @@ base/src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.c
 base/src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/PABICUPA.H,ParametricBiCubicPatch.h,PABICUPA.H
 base/src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/QUADMESH.CPP,QuadMesh.cpp,QUADMESH.CPP
 base/src/main/vsdk/toolkit/environment/geometry/surface/QuadMesh.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/QUADMESH.H,QuadMesh.h,QUADMESH.H
+base/src/main/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/QUVENORM.CPP,QuantizedVertexNormals.cpp,QUVENORM.CPP
+base/src/main/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/QUVENORM.H,QuantizedVertexNormals.h,QUVENORM.H
+base/src/test/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormalsTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SURFACE/QUVENOTE.CPP,QuantizedVertexNormalsTest.cpp,QUVENOTE.CPP
 base/src/main/vsdk/toolkit/environment/geometry/surface/Surface.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/SURFACE.CPP,Surface.cpp,SURFACE.CPP
 base/src/main/vsdk/toolkit/environment/geometry/surface/Surface.h,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/SURFACE.H,Surface.h,SURFACE.H
 base/src/main/vsdk/toolkit/environment/geometry/surface/TriangleMesh.cpp,BASE/SRC/MAIN/V/T/ENVI/GEOM/SURFACE/TRIAMESH.CPP,TriangleMesh.cpp,TRIAMESH.CPP

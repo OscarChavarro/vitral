@@ -116,8 +116,6 @@ public:
     */
     String getAnimationName(short index);
 
-    static const float anorms[162][3];
-
     long getIdent() const { return ident; }
     void setIdent(long value) { ident = value; }
     long getVersion() const { return version; }

@@ -303,6 +303,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/surface/InfinitePlane.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/Md2Mesh.cpp \
+    src/main/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/_ParametricBiCubicPatchIntersector.cpp \
     src/main/vsdk/toolkit/environment/geometry/surface/ElevationGridSurface.cpp \
