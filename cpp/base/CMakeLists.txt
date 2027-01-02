@@ -583,6 +583,17 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidGeometricValidator.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngine.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralDistanceField.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkin.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinGridPatchBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinLargestPatchBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinPatchBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinPlane.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinRegion.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinValidator.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSurfaceClaim.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_PlanarContours.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_RegionCut.cpp
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_RegionGrid.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditing.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.cpp
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidRepair.cpp
@@ -861,6 +872,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.cpp
     src/main/vsdk/toolkit/io/geometry/mgf/MgfReader.cpp
     src/main/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.cpp
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfWriter.cpp
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.cpp
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorEntitySupport.cpp
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorRegistry.cpp
@@ -1752,6 +1764,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologyEditingTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummaryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidValidationEngineTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PredicatesQiScanTest.cpp
     src/test/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/ValidationDoesNotModifyTest.cpp
     src/test/vsdk/toolkit/environment/material/MicroFacetedMaterialTest.cpp
@@ -1922,6 +1935,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderSpecificationTest.cpp
     src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderErrorsTest.cpp
     src/test/vsdk/toolkit/io/geometry/mgf/MgfReaderTestSupport.cpp
+    src/test/vsdk/toolkit/io/geometry/mgf/MgfWriterTest.cpp
     src/test/vsdk/toolkit/io/gui/DialogPersistenceTest.cpp
     src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.cpp
     src/test/vsdk/toolkit/io/image/ImagePersistenceRgbeTest.cpp
