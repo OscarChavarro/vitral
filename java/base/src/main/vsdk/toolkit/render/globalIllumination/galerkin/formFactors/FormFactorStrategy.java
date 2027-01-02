@@ -172,6 +172,44 @@ relevant for surface elements
         }
     }
 
+    /**
+    Computes the radiosity kernel without visibility, for the unit direction from a node of the
+    source to one of the receiver and the distance between them. It is 0 when the nodes do not
+    face each other. Equation [BEKA1996](1), without reflectivity term
+    */
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
+    /// the state; released with its tree by the solver.
+    private static double unoccludedKernel(
+        final Vector3Dd direction,
+        double distance,
+        GalerkinElement receiverElementRef,
+        GalerkinElement sourceElementRef)
+    {
+        double cosThetaY;
+        if ( sourceElementRef.isCluster() ) {
+            cosThetaY = 0.25;
+        }
+        else {
+            cosThetaY = direction.dotProduct(sourceElementRef.getFace().getNormal());
+            if ( cosThetaY <= 0.0 ) {
+                return 0.0;
+            }
+        }
+
+        double cosThetaX;
+        if ( receiverElementRef.isCluster() ) {
+            cosThetaX = 0.25;
+        }
+        else {
+            cosThetaX = -direction.dotProduct(receiverElementRef.getFace().getNormal());
+            if ( cosThetaX <= 0.0 ) {
+                return 0.0;
+            }
+        }
+
+        return cosThetaX * cosThetaY / (Math.PI * distance * distance);
+    }
+
     /// BORROW: `shadowCacheRef`, `visibilityWorkspaceRef`, `xRef`, `yRef`, `shadowGeometryListRef`,
     /// `galerkinStateRef`, `workspaceRef`: valid during the call.
     /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
@@ -204,29 +242,11 @@ relevant for surface elements
         }
         ray = ray.withDirection(ray.getDirection().multiplyByInverse((double)distance, epsilon));
 
-        double cosThetaY;
-        if ( sourceElementRef.isCluster() ) {
-            cosThetaY = 0.25;
+        final double formFactorKernelTerm =
+            unoccludedKernel(ray.getDirection(), distance, receiverElementRef, sourceElementRef);
+        if ( formFactorKernelTerm <= 0.0 ) {
+            return 0.0;
         }
-        else {
-            cosThetaY = ray.getDirection().dotProduct(sourceElementRef.getFace().getNormal());
-            if ( cosThetaY <= 0.0 ) {
-                return 0.0;
-            }
-        }
-
-        double cosThetaX;
-        if ( receiverElementRef.isCluster() ) {
-            cosThetaX = 0.25;
-        }
-        else {
-            cosThetaX = -ray.getDirection().dotProduct(receiverElementRef.getFace().getNormal());
-            if ( cosThetaX <= 0.0 ) {
-                return 0.0;
-            }
-        }
-
-        double formFactorKernelTerm = cosThetaX * cosThetaY / (Math.PI * distance * distance);
         double shortenedDistance = (double)(distance * (1.0 - epsilon));
 
         double visibilityFactor;
@@ -422,6 +442,43 @@ relevant for surface elements
         if ( galerkinStateRef.getExactVisibility() != 0 && geometryShadowListRef != null && (linkRef.getVisibility() & 0xFF) == 255 ) {
             linkRef.setVisibility((byte)254);
         }
+
+        if ( visibilityCount == 0 && receiverCubatureRuleRef != null && sourceCubatureRuleRef != null ) {
+            double unoccludedKernelValue = 0.0;
+            for ( int r = 0; r < receiverCubatureRuleRef.getNumberOfNodes(); r++ ) {
+                for ( int s = 0; s < sourceCubatureRuleRef.getNumberOfNodes(); s++ ) {
+                    final Vector3Dd difference = cachedX[r].subtract(cachedY[s]);
+                    final double distance = difference.length();
+                    if ( distance >= epsilon ) {
+                        unoccludedKernelValue = Math.max(unoccludedKernelValue, unoccludedKernel(
+                            difference.multiplyByInverse(distance, epsilon), distance,
+                            receiverElementRef, sourceElementRef));
+                    }
+                }
+            }
+            keepHiddenCluster(linkRef, unoccludedKernelValue);
+        }
+    }
+
+    /**
+    The few rays of a cluster only test some of its points, so all of them may be
+    stopped while a part of what it has inside is seen. Then the link is not
+    forgotten: it carries no light, and its error is all the light that the pair
+    would exchange without occluders. So the oracle divides the clusters of the
+    pairs that matter, until the surfaces decide. Nothing changes in a link that
+    has some visibility, or between two surfaces
+    @param unoccludedKernelValue the maximum kernel of the node pairs, without visibility
+    */
+    /// BORROW: `linkRef`: valid during the call.
+    private static void keepHiddenCluster(Interaction linkRef, double unoccludedKernelValue) {
+        final boolean hasCluster = linkRef.getReceiverElement().isCluster() || linkRef.getSourceElement().isCluster();
+        if ( linkRef.getVisibility() != 0 || !hasCluster || unoccludedKernelValue <= 0.0 ) {
+            return;
+        }
+        clearK(linkRef);
+        linkRef.setNumberOfReceiverCubaturePositions((byte)1);
+        linkRef.setDeltaK(unoccludedKernelValue * linkRef.getSourceElement().getArea());
+        linkRef.setVisibility((byte)1);
     }
 
     /** Clears the coefficients of the link, as the early returns of C++ do */

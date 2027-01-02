@@ -471,6 +471,46 @@ class GalerkinSolverVariantsTest {
     }
 
     @Test
+    void aClusterWithHiddenSamplesKeepsTheLightOfItsFaces() {
+        final GalerkinIterationMethod[] methods = {
+            GalerkinIterationMethod.JACOBI, GalerkinIterationMethod.PARALLEL_JACOBI};
+        for ( GalerkinIterationMethod method : methods ) {
+            // Arrange: two walls hide from the light the corners and the center of the
+            // box of three floors, but not the floor between the walls
+            GalerkinSolver[] solvers = {new GalerkinSolver(), new GalerkinSolver()};
+            for ( int i = 0; i < 2; i++ ) {
+                GalerkinTestScene scene = new GalerkinTestScene();
+                scene.addCeiling(0, 0, 2, 0.5, 0, 10.0 * Math.PI);
+                scene.addFloor(0, 0, 2, 0.5, 0.5, 0);
+                scene.addFloor(0, 0, 2.1, 0.5, 0.5, 0);
+                scene.addFloor(-5, 0, 0, 1, 0.5, 0);
+                scene.addFloor(0, 0, 0, 1, 0.5, 0);
+                scene.addFloor(8, 0, 0, 1, 0.5, 0);
+                scene.addRectangle(
+                    new Vector3Dd(-1, -1, 0), new Vector3Dd(0, 3, 0), new Vector3Dd(0, 0, 1.9), 0.5, 0);
+                scene.addRectangle(
+                    new Vector3Dd(1.5, -1, 0), new Vector3Dd(0, 0, 1.9), new Vector3Dd(0, 3, 0), 0.5, 0);
+                scene.groupFaces(3);
+                scene.bind(solvers[i]);
+                coarse(solvers[i].getState(), 0.001, 0.01);
+                solvers[i].getState().setGalerkinIterationMethod(method);
+            }
+            solvers[1].getState().setClustered(1);
+
+            // Act
+            solve(solvers[0], 4);
+            solve(solvers[1], 4);
+
+            // Assert
+            final double expected = solvers[0].getFaceRadiance(4).getR();
+            expectGt(expected, 0.0);
+            expectNear(expected, solvers[1].getFaceRadiance(4).getR(), 0.1 * expected);
+            solvers[0].destroy();
+            solvers[1].destroy();
+        }
+    }
+
+    @Test
     void manyParallelTransportsGiveTheBitsOfTheSerialOnes() {
         // Arrange: over 4096 links, which the parallel solver shares out by the element they write
         GalerkinTestScene serialScene = new GalerkinTestScene();
