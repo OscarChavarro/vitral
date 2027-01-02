@@ -1,6 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/Md2FrameBuilderTest.java
 import { describe, expect, it } from "vitest";
 import { Md2Mesh } from "vsdk/toolkit/environment/geometry/surface/Md2Mesh.js";
+import { QuantizedVertexNormals } from "vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.js";
 import { Md2FrameBuilder } from "vsdk/toolkit/render/Md2FrameBuilder.js";
 
 const EPS = Math.fround(1.0e-6);
@@ -46,7 +47,11 @@ describe("Md2FrameBuilderTest", () => {
         expect(frame.getVertexCount()).toBe(3);
         expectNear(frame.getPositions()[0]!, 1.0);
         expectNear(frame.getPositions()[3]!, 2.0);
-        const expected = Math.fround(Math.fround(Md2Mesh.anorms[0]![2]! + Md2Mesh.anorms[2]![2]!) / 2);
+        const expected = Math.fround(
+            Math.fround(
+                Math.fround(QuantizedVertexNormals.get(0).z()) + Math.fround(QuantizedVertexNormals.get(2).z()),
+            ) / 2,
+        );
         expectNear(frame.getNormals()[2]!, expected);
         // The texture coordinate v is flipped
         expectNear(frame.getUvs()[5]!, 0.75);

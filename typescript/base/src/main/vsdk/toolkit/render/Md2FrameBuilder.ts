@@ -1,4 +1,5 @@
 import { Md2Mesh } from "../environment/geometry/surface/Md2Mesh.js";
+import { QuantizedVertexNormals } from "../environment/geometry/surface/QuantizedVertexNormals.js";
 
 /**
 Vertex arrays of a pose: three consecutive vertices make a triangle (Java
@@ -71,23 +72,27 @@ class Md2FrameBuilderInterpolation {
         return this.uvs;
     }
 
+    /** Java `float` arithmetic: each operation is rounded */
+    private interpolate(from: number, to: number): number {
+        const f = Math.fround;
+        return f(from + f(this.interpolationFactor * f(to - from)));
+    }
+
     public add(vIndex: number, u: number, v: number): void {
         const f = Math.fround;
         const vi3 = vIndex * 3;
-        /// BORROW: element of `Md2Mesh.anorms`; valid in this function
-        const normalRef = Md2Mesh.anorms[this.normalIdx[vIndex]!]!;
-        /// BORROW: element of `Md2Mesh.anorms`; valid in this function
-        const normalNRef = Md2Mesh.anorms[this.nextNormalIdx[vIndex]!]!;
+        const normal = QuantizedVertexNormals.get(this.normalIdx[vIndex]!);
+        const nextNormal = QuantizedVertexNormals.get(this.nextNormalIdx[vIndex]!);
         const n = this.addedVertexCount;
 
         for (let k = 0; k < 3; k++) {
             const a = this.verts[vi3 + k]!;
             const b = this.nextVerts[vi3 + k]!;
-            this.positions[n * 3 + k] = f(a + f(this.interpolationFactor * f(b - a)));
-            const na = f(normalRef[k]!);
-            const nb = f(normalNRef[k]!);
-            this.normals[n * 3 + k] = f(na + f(this.interpolationFactor * f(nb - na)));
+            this.positions[n * 3 + k] = this.interpolate(a, b);
         }
+        this.normals[n * 3] = this.interpolate(f(normal.x()), f(nextNormal.x()));
+        this.normals[n * 3 + 1] = this.interpolate(f(normal.y()), f(nextNormal.y()));
+        this.normals[n * 3 + 2] = this.interpolate(f(normal.z()), f(nextNormal.z()));
         this.uvs[n * 2] = u;
         this.uvs[n * 2 + 1] = f(1.0 - v);
         this.addedVertexCount++;
@@ -99,7 +104,7 @@ Port of `vsdk.toolkit.render.Md2FrameBuilder`.
 
 Builds the triangles of the current pose of an animated `Md2Mesh`, shared by
 every adapter that draws it: the pose interpolates linearly the positions
-and normals (from `Md2Mesh.anorms`) between the current key frame of the
+and normals (from `QuantizedVertexNormals`) between the current key frame of the
 current animation and the next one (the animation loops), at the fraction
 of the frame given by the elapsed time.
 

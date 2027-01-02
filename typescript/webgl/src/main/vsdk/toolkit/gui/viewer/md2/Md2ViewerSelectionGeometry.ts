@@ -1,4 +1,4 @@
-import { Md2FrameBuilder, Md2Mesh, Vector3Dd } from "@vitral/base";
+import { Md2FrameBuilder, QuantizedVertexNormals, Vector3Dd, type Md2Mesh } from "@vitral/base";
 import type { Md2ViewerSelection } from "./Md2ViewerSelection.js";
 
 /** A text of the HUD attached to a vertex of the selection. */
@@ -82,9 +82,9 @@ export class Md2ViewerSelectionGeometry {
                     lerp(from[3 * vertex + 2]!, to[3 * vertex + 2]!),
                 ),
             normal: (vertex) => {
-                const a = Md2Mesh.anorms[fromNormals[vertex]!]!;
-                const b = Md2Mesh.anorms[toNormals[vertex]!]!;
-                return new Vector3Dd(lerp(a[0]!, b[0]!), lerp(a[1]!, b[1]!), lerp(a[2]!, b[2]!));
+                const a = QuantizedVertexNormals.get(fromNormals[vertex]!);
+                const b = QuantizedVertexNormals.get(toNormals[vertex]!);
+                return new Vector3Dd(lerp(f(a.x()), f(b.x())), lerp(f(a.y()), f(b.y())), lerp(f(a.z()), f(b.z())));
             },
         };
     }

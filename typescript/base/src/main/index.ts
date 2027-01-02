@@ -485,6 +485,7 @@ export { PointCloud } from "./vsdk/toolkit/environment/geometry/point/PointCloud
 export { TriangleMesh } from "./vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
 export { FunctionalExplicitSurface } from "./vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.js";
 export { Md2Mesh } from "./vsdk/toolkit/environment/geometry/surface/Md2Mesh.js";
+export { QuantizedVertexNormals } from "./vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.js";
 export { Volume } from "./vsdk/toolkit/environment/geometry/volume/Volume.js";
 export { Solid } from "./vsdk/toolkit/environment/geometry/volume/Solid.js";
 export { Sphere } from "./vsdk/toolkit/environment/geometry/volume/Sphere.js";
