@@ -493,6 +493,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/volume/PlanarHalfSpace.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/FunctionalExplicitSurface.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/Md2Mesh.cpp
+    src/main/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatch.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/_ParametricBiCubicPatchIntersector.cpp
     src/main/vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.cpp
@@ -1701,6 +1702,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneEquationTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/InfinitePlaneTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/Md2MeshTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormalsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/ParametricBiCubicPatchTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatchTest.cpp
     src/test/vsdk/toolkit/environment/geometry/surface/TriangleMeshEditionTest.cpp

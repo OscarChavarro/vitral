@@ -8,6 +8,7 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/Math.h"
+#include "java/util/ArrayList.txx"
 
 #include "vsdk/toolkit/common/dataStructures/RangedArray.h"
 #include "vsdk/toolkit/common/dataStructures/RangedArray2D.h"

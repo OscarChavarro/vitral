@@ -3,6 +3,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.h"
 
 Md2FrameBuilder::Frame::Frame(const java::ArrayList<float>& positions,
                               const java::ArrayList<float>& normals,
@@ -139,19 +140,24 @@ Md2FrameBuilder::Interpolation::Interpolation(
     uvs.ensureCapacity(vertexCount * 2);
 }
 
+float Md2FrameBuilder::Interpolation::interpolate(float from, float to) const
+{
+    return from + interpolationFactor * (to - from);
+}
+
 void Md2FrameBuilder::Interpolation::add(int vIndex, float u, float v)
 {
     int vi3 = vIndex * 3;
-    /// BORROW: element of `anorms`; valid in this function; never deleted here.
-    const float* normalRef = Md2Mesh::anorms[normalIdx.get(vIndex)];
-    /// BORROW: element of `anorms`; valid in this function; never deleted here.
-    const float* normalNRef = Md2Mesh::anorms[nextNormalIdx.get(vIndex)];
+    const Vector3Dd normal = QuantizedVertexNormals::get(normalIdx.get(vIndex));
+    const Vector3Dd nextNormal = QuantizedVertexNormals::get(nextNormalIdx.get(vIndex));
 
     for ( int k = 0; k < 3; k++ ) {
         positions.add(verts.get(vi3 + k) +
             interpolationFactor * (nextVerts.get(vi3 + k) - verts.get(vi3 + k)));
-        normals.add(normalRef[k] + interpolationFactor * (normalNRef[k] - normalRef[k]));
     }
+    normals.add(interpolate((float)normal.x(), (float)nextNormal.x()));
+    normals.add(interpolate((float)normal.y(), (float)nextNormal.y()));
+    normals.add(interpolate((float)normal.z(), (float)nextNormal.z()));
     uvs.add(u);
     uvs.add(1.0f - v);
 }

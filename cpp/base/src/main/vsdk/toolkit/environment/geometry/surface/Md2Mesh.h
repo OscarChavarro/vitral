@@ -107,8 +107,6 @@ public:
     /// The name of an animation, clamped to the existing ones; empty without frame names
     java::String getAnimationName(short index);
 
-    static const float anorms[162][3];
-
     int getIdent() const { return ident; }
     void setIdent(int value) { ident = value; }
     int getVersion() const { return version; }

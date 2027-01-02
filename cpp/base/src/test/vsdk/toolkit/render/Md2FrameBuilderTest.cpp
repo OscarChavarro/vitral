@@ -2,6 +2,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.h"
 #include "vsdk/toolkit/render/Md2FrameBuilder.h"
 
 /*
@@ -79,7 +80,7 @@ TEST(Md2FrameBuilderTest, given_halfwayBetweenFrames_when_built_then_positionsAn
     EXPECT_EQ(frame->getVertexCount(), 3);
     EXPECT_NEAR(frame->getPositions().get(0), 1.0f, EPS);
     EXPECT_NEAR(frame->getPositions().get(3), 2.0f, EPS);
-    float expected = (Md2Mesh::anorms[0][2] + Md2Mesh::anorms[2][2]) / 2;
+    float expected = ((float)QuantizedVertexNormals::get(0).z() + (float)QuantizedVertexNormals::get(2).z()) / 2;
     EXPECT_NEAR(frame->getNormals().get(2), expected, EPS);
     // The texture coordinate v is flipped
     EXPECT_NEAR(frame->getUvs().get(5), 0.75f, EPS);

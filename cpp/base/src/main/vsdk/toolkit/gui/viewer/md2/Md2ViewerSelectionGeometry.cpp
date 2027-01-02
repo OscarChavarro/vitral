@@ -1,5 +1,6 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
+#include "vsdk/toolkit/environment/geometry/surface/QuantizedVertexNormals.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.h"
 #include "vsdk/toolkit/render/Md2FrameBuilder.h"
@@ -45,11 +46,10 @@ Vector3Dd Md2ViewerSelectionGeometry::Pose::position(int vertex) const
 
 Vector3Dd Md2ViewerSelectionGeometry::Pose::normal(int vertex) const
 {
-    /// BORROW: element of `anorms`; valid in this function; never deleted here.
-    const float* aRef = Md2Mesh::anorms[fromNormals.get(vertex)];
-    /// BORROW: element of `anorms`; valid in this function; never deleted here.
-    const float* bRef = Md2Mesh::anorms[toNormals.get(vertex)];
-    return Vector3Dd(lerp(aRef[0], bRef[0]), lerp(aRef[1], bRef[1]), lerp(aRef[2], bRef[2]));
+    const Vector3Dd a = QuantizedVertexNormals::get(fromNormals.get(vertex));
+    const Vector3Dd b = QuantizedVertexNormals::get(toNormals.get(vertex));
+    return Vector3Dd(lerp((float)a.x(), (float)b.x()), lerp((float)a.y(), (float)b.y()),
+        lerp((float)a.z(), (float)b.z()));
 }
 
 Md2ViewerSelectionGeometry::Md2ViewerSelectionGeometry(
