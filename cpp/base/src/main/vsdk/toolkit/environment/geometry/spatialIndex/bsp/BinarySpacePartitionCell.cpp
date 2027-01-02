@@ -72,11 +72,15 @@ BinarySpacePartitionCell
 BinarySpacePartitionCell::cut(const BinarySpacePartitionTree &tree, const BinarySpacePartitionElement &node,
     int side) const
 {
-    const InfinitePlane &plane = tree.getPlaneOf(node);
+    return cut(tree.getPlaneOf(node), tree.getPlaneIndexOf(node), side);
+}
+
+BinarySpacePartitionCell
+BinarySpacePartitionCell::cut(const InfinitePlane &plane, int planeIndex, int side) const
+{
     // The new wall looks to the side that goes away
     const double scale = (side == 0 ? -1 : 1)/lengthOfNormal(plane);
-    return cut(plane.getCoefficients().multiply(scale), -scale*plane.getConstantCoefficient(),
-        tree.getPlaneIndexOf(node));
+    return cut(plane.getCoefficients().multiply(scale), -scale*plane.getConstantCoefficient(), planeIndex);
 }
 
 /**

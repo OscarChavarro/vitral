@@ -50,6 +50,8 @@ class BinarySpacePartitionCell final {
     */
     BinarySpacePartitionCell cut(const BinarySpacePartitionTree &tree, const BinarySpacePartitionElement &node,
         int side) const;
+    /** The same for a plane that is in no node yet, with the index that it has among the planes */
+    BinarySpacePartitionCell cut(const InfinitePlane &plane, int planeIndex, int side) const;
     /**
     The part of a plane that is inside, counterclockwise for who looks at its
     front. It has no corners if the plane does not enter the cell

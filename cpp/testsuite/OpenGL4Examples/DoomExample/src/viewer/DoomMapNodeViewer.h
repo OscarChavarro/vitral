@@ -7,11 +7,11 @@
 #include "vsdk/toolkit/gui/GlfwLabelImageProvider.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomBspNodeRenderer.h"
 
+class BinaryTreeLayout;
 class Camera;
 class DoomBspNode;
 class DoomBspPartitionLine;
 class DoomBspTree;
-class DoomBspTreeLayout;
 class DoomMap;
 class DoomMapMedia;
 class OpenGL4DoomImageRenderer;
@@ -20,7 +20,7 @@ class RendererConfiguration;
 
 /**
 The nodes of the BSP of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows. It keeps the nodes
-of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`DoomBspTreeLayout`), and the box of the
+of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`BinaryTreeLayout`), and the box of the
 vertices of the map (`DoomMap::calculateVertexBounds`), which is the window of the partition lines.
 
 With one node selected it draws the map itself, in two parts: the sub sectors of the subtree of the node
@@ -57,7 +57,7 @@ class DoomMapNodeViewer
     const DoomMapMedia *media;
     OpenGL4DoomImageRenderer *images;
     DoomBspTree *tree;
-    DoomBspTreeLayout *layout;
+    BinaryTreeLayout *layout;
     Bounds2Di window;
     /// The height of the plane of the figures: the highest ceiling of the map
     double height;

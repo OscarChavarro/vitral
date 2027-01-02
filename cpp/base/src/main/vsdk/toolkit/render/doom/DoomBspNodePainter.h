@@ -23,7 +23,7 @@ figure of the XY plane at a height of the map:
   `leftBounds`), with its side and its child inside its upper left corner
   (`right: 258`, `left: s59`, named as getChildName names them),
   of the color of the box of that child in the drawing of the tree
-  (DoomBspTreeLayout::getChildColor), or yellow without it;
+  (BinaryTreeLayout::getChildColor), or yellow without it;
 - its partition line in cyan, clipped to a window (DoomBspPartitionLine);
 - a magenta arrow from `partitionOrigin` to `partitionOrigin +
   partitionDirection`, with a flat triangular head;
@@ -150,7 +150,7 @@ public:
 
     /**
     The name of a child of a node, as the drawing of the tree shows it
-    (DoomBspTreePainter): the index of a node (`258`), or `s` and the index of
+    (BinaryTreePainter): the index of a node (`258`), or `s` and the index of
     a sub sector (`s59`)
     @param child the value of `rightChild` or `leftChild`
     */

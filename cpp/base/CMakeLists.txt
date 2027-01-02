@@ -466,6 +466,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionRayWalk.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilder.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSubdivision.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp
@@ -1044,8 +1047,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp
-    src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp
-    src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp
+    src/main/vsdk/toolkit/render/BinarySpacePartitionTreeSource.cpp
+    src/main/vsdk/toolkit/render/BinaryTreeLayout.cpp
+    src/main/vsdk/toolkit/render/BinaryTreePainter.cpp
+    src/main/vsdk/toolkit/render/doom/DoomBspTreeSource.cpp
     src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachPairPainter.cpp
     src/main/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.cpp
@@ -1673,6 +1678,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrixTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjectsTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSetTest.cpp
+    src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilderTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndexTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTraversalTest.cpp
     src/test/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTreeTest.cpp
@@ -2028,8 +2034,9 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/doom/DoomBspLeafPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomBspNodePainterTest.cpp
-    src/test/vsdk/toolkit/render/doom/DoomBspTreeLayoutTest.cpp
-    src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.cpp
+    src/test/vsdk/toolkit/render/BinaryTreeLayoutTest.cpp
+    src/test/vsdk/toolkit/render/BinaryTreePainterTest.cpp
+    src/test/vsdk/toolkit/render/BinaryTreeSourceTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomLineBlockGridPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorReachPairPainterTest.cpp
     src/test/vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainterTest.cpp

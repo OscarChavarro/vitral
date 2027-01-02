@@ -18,7 +18,7 @@ The OpenGL 1 member of the family of the `DoomBspNodeRenderer`s
 
 Draws a node of the BSP of a map of the Doom engine in the scene of the map:
 the frames of the boxes of its children (of the colors of their boxes in the
-drawing of the tree, `DoomBspTreeLayout`), its clipped partition line, its
+drawing of the tree, `BinaryTreeLayout`), its clipped partition line, its
 arrow and its square that `DoomBspNodePainter` makes, with
 `OpenGL1Gizmo3DDrawListRenderer`, and over the whole view the number of the
 node and the words of the frames, with `OpenGL1Gizmo2DDrawListRenderer`, with

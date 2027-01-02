@@ -3,12 +3,13 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
-#include "vsdk/toolkit/render/doom/DoomBspTreeLayout.h"
-#include "vsdk/toolkit/render/doom/DoomBspTreePainter.h"
+#include "vsdk/toolkit/render/BinaryTreeLayout.h"
+#include "vsdk/toolkit/render/BinaryTreePainter.h"
+#include "vsdk/toolkit/render/doom/DoomBspTreeSource.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 
 /*
-C++ counterpart of Java's `DoomBspTreePainterTest`: a root (node 0) with two
+C++ counterpart of Java's `BinaryTreePainterTest`: a root (node 0) with two
 leaves, seen at the scale 1 in a view of 200 x 100 pixels centered on the
 root.
 */
@@ -28,9 +29,9 @@ java::ArrayList<Gizmo2DDrawList::Primitive> paint(const ColorRgb* const* selecti
                                                   const ColorRgb* const* leafSelections, int numberOfLeafSelections,
                                                   double scale)
 {
-    const DoomBspTreeLayout layout(tree());
+    const BinaryTreeLayout layout{DoomBspTreeSource(tree())};
     Gizmo2DDrawList out;
-    DoomBspTreePainter::paintTree(&out, layout, selections, numberOfSelections, leafSelections,
+    BinaryTreePainter::paintTree(&out, layout, selections, numberOfSelections, leafSelections,
                                   numberOfLeafSelections, 0.0, 0.0, scale, 200.0, 100.0);
     return out.getPrimitivesInDrawingOrder();
 }
@@ -43,7 +44,7 @@ java::ArrayList<Gizmo2DDrawList::Primitive> paint(const ColorRgb* const* selecti
 
 }
 
-TEST(DoomBspTreePainterTest, ArcsThenBoxesWithTheirIndexes)
+TEST(BinaryTreePainterTest, ArcsThenBoxesWithTheirIndexes)
 {
     // Action
     const java::ArrayList<Gizmo2DDrawList::Primitive> primitives = paint(nullptr, 0, 1.0);
@@ -56,10 +57,10 @@ TEST(DoomBspTreePainterTest, ArcsThenBoxesWithTheirIndexes)
     EXPECT_STREQ(primitives.get(7).getText().c_str(), "s6");
     EXPECT_STREQ(primitives.get(10).getText().c_str(), "s5");
     // The arc to the left leaf starts under the root and ends over the leaf
-    EXPECT_NEAR(primitives.get(0).getY(0), 50.0 + DoomBspTreeLayout::NODE_HEIGHT / 2.0, EPS);
+    EXPECT_NEAR(primitives.get(0).getY(0), 50.0 + BinaryTreeLayout::NODE_HEIGHT / 2.0, EPS);
 }
 
-TEST(DoomBspTreePainterTest, ASelectedNodeHasAThickFrameOfItsColor)
+TEST(BinaryTreePainterTest, ASelectedNodeHasAThickFrameOfItsColor)
 {
     // Arrange
     const ColorRgb blue(0.0, 0.0, 1.0);
@@ -71,11 +72,11 @@ TEST(DoomBspTreePainterTest, ASelectedNodeHasAThickFrameOfItsColor)
     // Assert
     const Gizmo2DDrawList::Primitive& frame = primitives.get(2);
     EXPECT_NEAR(frame.getColor().getB(), 1.0, EPS);
-    EXPECT_NEAR(frame.getX(0), 100.0 - DoomBspTreeLayout::NODE_WIDTH / 2.0 - DoomBspTreePainter::SELECTION_WIDTH,
+    EXPECT_NEAR(frame.getX(0), 100.0 - BinaryTreeLayout::NODE_WIDTH / 2.0 - BinaryTreePainter::SELECTION_WIDTH,
                 EPS);
 }
 
-TEST(DoomBspTreePainterTest, ASelectedLeafHasAThickFrameOfItsColor)
+TEST(BinaryTreePainterTest, ASelectedLeafHasAThickFrameOfItsColor)
 {
     // Arrange: the leaf 6, the left child, is the second box
     const ColorRgb red(1.0, 0.0, 0.0);
@@ -88,16 +89,16 @@ TEST(DoomBspTreePainterTest, ASelectedLeafHasAThickFrameOfItsColor)
     EXPECT_LT(primitives.get(2).getColor().getR(), 0.5);
     const Gizmo2DDrawList::Primitive& frame = primitives.get(5);
     EXPECT_NEAR(frame.getColor().getR(), 1.0, EPS);
-    EXPECT_NEAR(frame.getX(1) - frame.getX(0), DoomBspTreeLayout::LEAF_WIDTH + 2.0 * DoomBspTreePainter::SELECTION_WIDTH,
+    EXPECT_NEAR(frame.getX(1) - frame.getX(0), BinaryTreeLayout::LEAF_WIDTH + 2.0 * BinaryTreePainter::SELECTION_WIDTH,
                 EPS);
 }
 
-TEST(DoomBspTreePainterTest, SmallTextsAreLeftOutAndPixelsGoBackToTheDrawing)
+TEST(BinaryTreePainterTest, SmallTextsAreLeftOutAndPixelsGoBackToTheDrawing)
 {
     // Action
     const java::ArrayList<Gizmo2DDrawList::Primitive> primitives = paint(nullptr, 0, 0.25);
     double point[2];
-    DoomBspTreePainter::toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0, point);
+    BinaryTreePainter::toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0, point);
 
     // Assert
     EXPECT_EQ(primitives.size(), 2 + 3 * 2);

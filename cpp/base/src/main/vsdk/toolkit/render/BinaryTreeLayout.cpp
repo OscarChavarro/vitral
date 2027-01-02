@@ -1,27 +1,27 @@
-#include "vsdk/toolkit/render/doom/DoomBspTreeLayout.h"
+#include "vsdk/toolkit/render/BinaryTreeLayout.h"
 
 #include "java/lang/Double.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/PastelColors.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElement.h"
+#include "vsdk/toolkit/render/BinaryTreeSource.h"
 
-constexpr double DoomBspTreeLayout::NODE_WIDTH;
-constexpr double DoomBspTreeLayout::NODE_HEIGHT;
-constexpr double DoomBspTreeLayout::LEAF_WIDTH;
-constexpr double DoomBspTreeLayout::LEAF_HEIGHT;
-constexpr double DoomBspTreeLayout::LEVEL_HEIGHT;
-constexpr double DoomBspTreeLayout::GAP;
-constexpr int DoomBspTreeLayout::NO_BOX;
+constexpr double BinaryTreeLayout::NODE_WIDTH;
+constexpr double BinaryTreeLayout::NODE_HEIGHT;
+constexpr double BinaryTreeLayout::LEAF_WIDTH;
+constexpr double BinaryTreeLayout::LEAF_HEIGHT;
+constexpr double BinaryTreeLayout::LEVEL_HEIGHT;
+constexpr double BinaryTreeLayout::GAP;
+constexpr int BinaryTreeLayout::NO_BOX;
 
-DoomBspTreeLayout::DoomBspTreeLayout(const DoomBspTree& tree)
+BinaryTreeLayout::BinaryTreeLayout(const BinaryTreeSource& tree)
     : elements(), leaves(), parents(), depths(), boxOfNode(), centers(),
       rightBoxes(), leftBoxes(), colors()
 {
-    for ( int i = 0; i < tree.getNumberOfNodes(); i++ ) {
+    for ( int i = 0; i < tree.getNodeCount(); i++ ) {
         boxOfNode.add(NO_BOX);
     }
-    if ( tree.getRoot() == DoomBspTree::NO_NODE ) {
+    if ( !exists(tree, tree.getRoot()) ) {
         return;
     }
     addBoxes(tree);
@@ -39,22 +39,20 @@ DoomBspTreeLayout::DoomBspTreeLayout(const DoomBspTree& tree)
     }
 }
 
-void DoomBspTreeLayout::addBoxes(const DoomBspTree& tree)
+void BinaryTreeLayout::addBoxes(const BinaryTreeSource& tree)
 {
-    add(tree.getRoot(), false, NO_BOX, 0);
+    add(tree.getRoot(), NO_BOX, 0);
     for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
         rightBoxes.add(NO_BOX);
         leftBoxes.add(NO_BOX);
         if ( leaves.get(box) ) {
             continue;
         }
-        const DoomBspNode& node = tree.getNode(elements.get(box));
         for ( int side = 1; side >= 0; side-- ) {
-            const int child = node.getChild(side);
-            const bool leaf = DoomBspNode::isLeaf(child);
-            const int index = DoomBspNode::indexOf(child);
-            if ( !leaf && (index >= tree.getNumberOfNodes() ||
-                           boxOfNode.get(index) != NO_BOX) ) {
+            const BinarySpacePartitionElement child =
+                tree.getChild(elements.get(box), side);
+            if ( !exists(tree, child) ||
+                 (child.isNode() && boxOfNode.get(child.getIndex()) != NO_BOX) ) {
                 continue;
             }
             if ( side == 0 ) {
@@ -63,25 +61,33 @@ void DoomBspTreeLayout::addBoxes(const DoomBspTree& tree)
             else {
                 leftBoxes.set(box, static_cast<int>(elements.size()));
             }
-            add(index, leaf, box, depths.get(box) + 1);
+            add(child, box, depths.get(box) + 1);
         }
     }
 }
 
-void DoomBspTreeLayout::add(int index, bool leaf, int parent, int depth)
+bool BinaryTreeLayout::exists(const BinaryTreeSource& tree,
+                              const BinarySpacePartitionElement& element)
 {
-    if ( !leaf ) {
-        boxOfNode.set(index, static_cast<int>(elements.size()));
+    return element.isLeaf() ||
+        (element.isNode() && element.getIndex() < tree.getNodeCount());
+}
+
+void BinaryTreeLayout::add(const BinarySpacePartitionElement& element,
+                           int parent, int depth)
+{
+    if ( element.isNode() ) {
+        boxOfNode.set(element.getIndex(), static_cast<int>(elements.size()));
     }
-    elements.add(index);
-    leaves.add(leaf);
+    elements.add(element.getIndex());
+    leaves.add(element.isLeaf());
     parents.add(parent);
     depths.add(depth);
 }
 
-void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsetsRef,
-                                  java::ArrayList<double>* outLeftsRef,
-                                  java::ArrayList<double>* outRightsRef) const
+void BinaryTreeLayout::contourOf(int box, java::ArrayList<double>* offsetsRef,
+                                 java::ArrayList<double>* outLeftsRef,
+                                 java::ArrayList<double>* outRightsRef) const
 {
     const double half = getWidth(box) / 2.0;
     const int left = leftBoxes.get(box);
@@ -133,10 +139,10 @@ void DoomBspTreeLayout::contourOf(int box, java::ArrayList<double>* offsetsRef,
     withTop(mergedLefts, mergedRights, half, outLeftsRef, outRightsRef);
 }
 
-void DoomBspTreeLayout::withTop(const java::ArrayList<double>& lefts,
-                                const java::ArrayList<double>& rights,
-                                double half, java::ArrayList<double>* outLeftsRef,
-                                java::ArrayList<double>* outRightsRef)
+void BinaryTreeLayout::withTop(const java::ArrayList<double>& lefts,
+                               const java::ArrayList<double>& rights,
+                               double half, java::ArrayList<double>* outLeftsRef,
+                               java::ArrayList<double>* outRightsRef)
 {
     outLeftsRef->clear();
     outRightsRef->clear();
@@ -148,38 +154,38 @@ void DoomBspTreeLayout::withTop(const java::ArrayList<double>& lefts,
     }
 }
 
-int DoomBspTreeLayout::getNumberOfBoxes() const
+int BinaryTreeLayout::getNumberOfBoxes() const
 {
     return static_cast<int>(elements.size());
 }
 
-int DoomBspTreeLayout::getElement(int box) const
+int BinaryTreeLayout::getElement(int box) const
 {
     return elements.get(box);
 }
 
-bool DoomBspTreeLayout::isLeaf(int box) const
+bool BinaryTreeLayout::isLeaf(int box) const
 {
     return leaves.get(box);
 }
 
-int DoomBspTreeLayout::getParent(int box) const
+int BinaryTreeLayout::getParent(int box) const
 {
     return parents.get(box);
 }
 
-int DoomBspTreeLayout::getDepth(int box) const
+int BinaryTreeLayout::getDepth(int box) const
 {
     return depths.get(box);
 }
 
-int DoomBspTreeLayout::getBoxOfNode(int node) const
+int BinaryTreeLayout::getBoxOfNode(int node) const
 {
     return node >= 0 && node < static_cast<int>(boxOfNode.size()) ?
         boxOfNode.get(node) : NO_BOX;
 }
 
-int DoomBspTreeLayout::getBoxOfLeaf(int leaf) const
+int BinaryTreeLayout::getBoxOfLeaf(int leaf) const
 {
     for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
         if ( leaves.get(box) && elements.get(box) == leaf ) {
@@ -189,37 +195,37 @@ int DoomBspTreeLayout::getBoxOfLeaf(int leaf) const
     return NO_BOX;
 }
 
-int DoomBspTreeLayout::getChildBox(int box, int side) const
+int BinaryTreeLayout::getChildBox(int box, int side) const
 {
     return side == 0 ? rightBoxes.get(box) : leftBoxes.get(box);
 }
 
-double DoomBspTreeLayout::getX(int box) const
+double BinaryTreeLayout::getX(int box) const
 {
     return centers.get(box);
 }
 
-double DoomBspTreeLayout::getY(int box) const
+double BinaryTreeLayout::getY(int box) const
 {
     return depths.get(box) * LEVEL_HEIGHT;
 }
 
-double DoomBspTreeLayout::getWidth(int box) const
+double BinaryTreeLayout::getWidth(int box) const
 {
     return leaves.get(box) ? LEAF_WIDTH : NODE_WIDTH;
 }
 
-double DoomBspTreeLayout::getHeight(int box) const
+double BinaryTreeLayout::getHeight(int box) const
 {
     return leaves.get(box) ? LEAF_HEIGHT : NODE_HEIGHT;
 }
 
-const ColorRgb& DoomBspTreeLayout::getColor(int box) const
+const ColorRgb& BinaryTreeLayout::getColor(int box) const
 {
     return colors.get(box);
 }
 
-const ColorRgb* DoomBspTreeLayout::getChildColor(int node, int side) const
+const ColorRgb* BinaryTreeLayout::getChildColor(int node, int side) const
 {
     const int box = getBoxOfNode(node);
     if ( box == NO_BOX || getChildBox(box, side) == NO_BOX ) {
@@ -228,7 +234,7 @@ const ColorRgb* DoomBspTreeLayout::getChildColor(int node, int side) const
     return &getColor(getChildBox(box, side));
 }
 
-int DoomBspTreeLayout::pickNode(double x, double y) const
+int BinaryTreeLayout::pickNode(double x, double y) const
 {
     for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
         if ( !leaves.get(box) &&
@@ -240,7 +246,7 @@ int DoomBspTreeLayout::pickNode(double x, double y) const
     return -1;
 }
 
-int DoomBspTreeLayout::pickBox(double x, double y) const
+int BinaryTreeLayout::pickBox(double x, double y) const
 {
     for ( int box = 0; box < static_cast<int>(elements.size()); box++ ) {
         if ( java::Math::abs(x - getX(box)) <= getWidth(box) / 2.0 &&
@@ -251,7 +257,7 @@ int DoomBspTreeLayout::pickBox(double x, double y) const
     return NO_BOX;
 }
 
-void DoomBspTreeLayout::calculateBounds(double outBoundsRef[4]) const
+void BinaryTreeLayout::calculateBounds(double outBoundsRef[4]) const
 {
     if ( elements.isEmpty() ) {
         for ( int i = 0; i < 4; i++ ) {
@@ -275,7 +281,7 @@ void DoomBspTreeLayout::calculateBounds(double outBoundsRef[4]) const
     }
 }
 
-ColorRgb DoomBspTreeLayout::colorOf(int order)
+ColorRgb BinaryTreeLayout::colorOf(int order)
 {
     return PastelColors::colorOf(0.0, order);
 }

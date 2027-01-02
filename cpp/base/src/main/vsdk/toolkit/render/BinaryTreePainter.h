@@ -1,16 +1,16 @@
-#ifndef __DOOM_BSP_TREE_PAINTER__
-#define __DOOM_BSP_TREE_PAINTER__
+#ifndef __BINARY_TREE_PAINTER__
+#define __BINARY_TREE_PAINTER__
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 
-class DoomBspTreeLayout;
+class BinaryTreeLayout;
 class Gizmo2DDrawList;
 
 /**
-Presents the BSP of a map of the Doom engine as a binary tree (the drawing of
-DoomBspTreeLayout) in a view of pixels: the arcs from each node to its two
+Presents a binary space partition as a binary tree (the drawing of
+BinaryTreeLayout) in a view of pixels: the arcs from each node to its two
 children as gray lines, and each box filled with its color, framed in dark
-gray, with the index of its node (`12`) or of its sub sector (`s12`) in
+gray, with the index of its node (`12`) or of its leaf (`s12`) in
 black. The boxes of the selected nodes and of the selected leaves have a
 thick frame of the color of their selection.
 
@@ -22,12 +22,12 @@ MINIMUM_FONT_SIZE pixels.
 The backends that draw the list are those of Gizmo2DDrawList
 (`OpenGL4Gizmo2DDrawListRenderer`...).
 
-C++ port of Java's `vsdk.toolkit.render.doom.DoomBspTreePainter`.
+C++ port of Java's `vsdk.toolkit.render.BinaryTreePainter`.
 C++ port notes: the colors of the selections are pointers, nullptr where Java
 gives null, with their count; the arrays of numbers are given in a
 parameter, where Java returns them.
 */
-class DoomBspTreePainter {
+class BinaryTreePainter {
 public:
     /// The size of the font of the indexes of the nodes and of the leaves, in units of the drawing
     static constexpr double NODE_FONT_SIZE = 13.0;
@@ -57,17 +57,17 @@ private:
         bool sees(double left, double top, double right, double bottom) const;
     };
 
-    DoomBspTreePainter();
+    BinaryTreePainter();
 
     /// BORROW: `selectionsRef`: valid during the call; never deleted here.
     /// BORROW (return): element of `selectionsRef`; never deleted by the caller.
-    static const ColorRgb* selectionOf(const DoomBspTreeLayout& layout,
+    static const ColorRgb* selectionOf(const BinaryTreeLayout& layout,
                                        int box,
                                        const ColorRgb* const* selectionsRef,
                                        int numberOfSelections);
 
     /// BORROW: `outRef`, `selectionRef`: valid during the call; never deleted here.
-    static void paintBox(Gizmo2DDrawList* outRef, const DoomBspTreeLayout& layout,
+    static void paintBox(Gizmo2DDrawList* outRef, const BinaryTreeLayout& layout,
                          int box, const ColorRgb* selectionRef, const View& view);
 
 public:
@@ -75,18 +75,18 @@ public:
     @param outRef list that receives the drawing, in pixels of the view from its
     upper left corner
     @param selectionsRef the color of the selection of each node (by its index
-    among the nodes of the map), or nullptr for a node that is not selected;
+    among the nodes), or nullptr for a node that is not selected;
     the array may be shorter than the nodes, or nullptr
     @param numberOfSelections the length of selections
     @param leafSelectionsRef the same for the leaves (by their index among the
-    sub sectors of the map), or nullptr for none
+    leaves), or nullptr for none
     @param numberOfLeafSelections the length of leafSelections
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
     /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call; never deleted
     /// here.
-    static void paintTree(Gizmo2DDrawList* outRef, const DoomBspTreeLayout& layout,
+    static void paintTree(Gizmo2DDrawList* outRef, const BinaryTreeLayout& layout,
                           const ColorRgb* const* selectionsRef,
                           int numberOfSelections,
                           const ColorRgb* const* leafSelectionsRef,
