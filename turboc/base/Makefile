@@ -623,6 +623,7 @@ SOURCES = \
     src/main/vsdk/toolkit/io/geometry/mgf/MgfMaterialDefinition.cpp \
     src/main/vsdk/toolkit/io/geometry/mgf/MgfReader.cpp \
     src/main/vsdk/toolkit/io/geometry/mgf/MgfReaderConfiguration.cpp \
+    src/main/vsdk/toolkit/io/geometry/mgf/MgfWriter.cpp \
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfBoundaryFaceEmitter.cpp \
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorEntitySupport.cpp \
     src/main/vsdk/toolkit/io/geometry/mgf/_MgfColorRegistry.cpp \
@@ -846,6 +847,17 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.cpp \
     src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidMeshConstructions.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkin.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinGridPatchBuilder.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinLargestPatchBuilder.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinPatchBuilder.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinPlane.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinRegion.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSkinValidator.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/SolidSurfaceClaim.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_PlanarContours.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_RegionCut.cpp \
+    src/main/vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/skin/_RegionGrid.cpp \
     src/main/vsdk/toolkit/environment/scene/AffinePlacement.cpp \
     src/main/vsdk/toolkit/environment/scene/AffineToleranceMap.cpp \
     src/main/vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.cpp \
