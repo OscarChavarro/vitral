@@ -512,6 +512,9 @@ export class PolyhedralBoundedSolid extends Solid {
         while (otherRef.getPolygonsList().size() > 0) {
             fRef = otherRef.getPolygonsList().get(0)!;
             fRef.setId(fRef.getId() + offsetFacesId);
+            // The merged face now belongs to this solid: Euler operators
+            // (i.e. `lkfmrh` when gluing) check `parentSolid`
+            fRef.setParentSolid(this);
             if (fRef.getId() > this.maxFaceId) this.maxFaceId = fRef.getId();
             this.polygonsList.add(fRef);
             otherRef.getPolygonsList().remove(0);

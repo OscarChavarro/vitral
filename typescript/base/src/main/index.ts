@@ -407,6 +407,11 @@ export { GabrielTriangulator } from "./vsdk/toolkit/environment/geometry/geometr
 export { RefinedTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/delaunayRefinement/RefinedTriangulator.js";
 export { OptimizedTriangulator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/centroidalVoronoi/OptimizedTriangulator.js";
 export { PolyhedralBoundedSolidModeler } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidModeler.js";
+export { InvalidOperandException } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/InvalidOperandException.js";
+export { InvalidSolidResultException } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/InvalidSolidResultException.js";
+export { NonManifoldBooleanResultException } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/NonManifoldBooleanResultException.js";
+export { PolyhedralBoundedSolidOperationException } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/PolyhedralBoundedSolidOperationException.js";
+export { SolidOperationFailedException } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/SolidOperationFailedException.js";
 export { _PolyhedralBoundedSolidFaceValidator } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/validation/_PolyhedralBoundedSolidFaceValidator.js";
 export { SimpleTestGeometryLibrary } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.js";
 export { CsgKurlanderBowlFixture } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/CsgKurlanderBowlFixture.js";
@@ -616,6 +621,10 @@ export {
     PointInsideResult,
 } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.js";
 export { PolyhedralBoundedSolid } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
+export { PolyhedralBoundedSolidFaceGeometry } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFaceGeometry.js";
+export { PolyhedralBoundedSolidRepair } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidRepair.js";
+export { PolyhedralBoundedSolidStructuralCopy } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopy.js";
+export { PolyhedralBoundedSolidTopologySummary } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTopologySummary.js";
 export { PolyhedralBoundedSolidEulerOperators } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.js";
 export { PolyhedralBoundedSolidEulerConstructions } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerConstructions.js";
 export { PolyhedralBoundedSolidFieldConstructions } from "./vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.js";
@@ -729,6 +738,7 @@ export {
 
 export { RenderingElement } from "./vsdk/toolkit/render/RenderingElement.js";
 export { HomogeneousPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipper.js";
+export { PlanarPolygonClipper } from "./vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/planarPolygonClipper/PlanarPolygonClipper.js";
 export { ThickLineTessellator } from "./vsdk/toolkit/render/ThickLineTessellator.js";
 export { ClipSpaceLineProjector } from "./vsdk/toolkit/render/ClipSpaceLineProjector.js";
 export { CurvedArrowOverPlaneBuilder } from "./vsdk/toolkit/render/CurvedArrowOverPlaneBuilder.js";
