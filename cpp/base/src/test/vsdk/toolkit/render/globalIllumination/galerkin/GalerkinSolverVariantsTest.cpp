@@ -444,6 +444,40 @@ TEST(GalerkinSolverVariantsTest, clustersApproximateTheSolutionWithoutThem) {
     }
 }
 
+TEST(GalerkinSolverVariantsTest, aClusterWithHiddenSamplesKeepsTheLightOfItsFaces) {
+    const GalerkinIterationMethod methods[] = {GalerkinIterationMethod::JACOBI, GalerkinIterationMethod::PARALLEL_JACOBI};
+    for ( GalerkinIterationMethod method : methods ) {
+        // Arrange: two walls hide from the light the corners and the center of the
+        // box of three floors, but not the floor between the walls
+        GalerkinSolver solvers[2];
+        GalerkinTestScene scenes[2];
+        for ( int i = 0; i < 2; i++ ) {
+            scenes[i].addCeiling(0, 0, 2, 0.5, 0, 10.0 * M_PI);
+            scenes[i].addFloor(0, 0, 2, 0.5, 0.5, 0);
+            scenes[i].addFloor(0, 0, 2.1, 0.5, 0.5, 0);
+            scenes[i].addFloor(-5, 0, 0, 1, 0.5, 0);
+            scenes[i].addFloor(0, 0, 0, 1, 0.5, 0);
+            scenes[i].addFloor(8, 0, 0, 1, 0.5, 0);
+            scenes[i].addRectangle(Vector3Dd(-1, -1, 0), Vector3Dd(0, 3, 0), Vector3Dd(0, 0, 1.9), 0.5, 0);
+            scenes[i].addRectangle(Vector3Dd(1.5, -1, 0), Vector3Dd(0, 0, 1.9), Vector3Dd(0, 3, 0), 0.5, 0);
+            scenes[i].groupFaces(3);
+            scenes[i].bind(&solvers[i]);
+            coarse(solvers[i].getState(), 0.001, 0.01);
+            solvers[i].getState()->setGalerkinIterationMethod(method);
+        }
+        solvers[1].getState()->setClustered(1);
+
+        // Act
+        solve(&solvers[0], 4);
+        solve(&solvers[1], 4);
+
+        // Assert
+        const double expected = solvers[0].getFaceRadiance(4).getR();
+        EXPECT_GT(expected, 0.0);
+        EXPECT_NEAR(expected, solvers[1].getFaceRadiance(4).getR(), 0.1 * expected);
+    }
+}
+
 TEST(GalerkinSolverVariantsTest, manyParallelTransportsGiveTheBitsOfTheSerialOnes) {
     // Arrange: over 4096 links, which the parallel solver shares out by the element they write
     GalerkinTestScene serialScene;

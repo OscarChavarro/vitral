@@ -234,6 +234,7 @@ RefinementWorker::completeLink(const int candidate, const bool unoccluded) {
 
     const VisibilityRequest &request = batch.getRequest(requestOfCandidate.get(candidate));
     double maximumKernelValue = 0.0;
+    double unoccludedKernelValue = 0.0;
     unsigned visibilityCount = 0;
     int pair = request.getFirstPair();
     for ( int r = 0; r < request.getNumberOfReceiverNodes(); r++ ) {
@@ -241,6 +242,7 @@ RefinementWorker::completeLink(const int candidate, const bool unoccluded) {
             const bool visible = !batch.isWanted(pair) || batch.isVisible(pair);
             const double value = visible ? kernels.get(pair) : 0.0;
             kernel[r][s] = value;
+            unoccludedKernelValue = java::Math::max(unoccludedKernelValue, kernels.get(pair));
             if ( value > maximumKernelValue ) {
                 maximumKernelValue = value;
             }
@@ -260,6 +262,7 @@ RefinementWorker::completeLink(const int candidate, const bool unoccluded) {
         visibilityCount,
         !unoccluded,
         galerkinStateRef);
+    FormFactorStrategy::keepHiddenCluster(workLinkRef, unoccludedKernelValue);
 }
 
 void

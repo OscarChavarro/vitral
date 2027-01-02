@@ -655,6 +655,29 @@ FormFactorStrategy::completeFormFactor(
 }
 
 /**
+The few rays of a cluster only test some of its points, so all of them may be
+stopped while a part of what it has inside is seen. Then the link is not
+forgotten: it carries no light, and its error is all the light that the pair
+would exchange without occluders. So the oracle divides the clusters of the
+pairs that matter, until the surfaces decide. Nothing changes in a link that
+has some visibility, or between two surfaces
+@param unoccludedKernelValue the maximum kernel of the node pairs, without visibility
+*/
+void
+FormFactorStrategy::keepHiddenCluster(Interaction *linkRef, const double unoccludedKernelValue) {
+    const bool hasCluster = linkRef->getReceiverElement()->isCluster() || linkRef->getSourceElement()->isCluster();
+    if ( linkRef->getVisibility() != 0 || !hasCluster || unoccludedKernelValue <= 0.0 ) {
+        return;
+    }
+    for ( int i = 0; i < linkRef->getNumberOfBasisFunctionsOnReceiver() * linkRef->getNumberOfBasisFunctionsOnSource(); i++ ) {
+        linkRef->getK()[i] = 0.0;
+    }
+    linkRef->setNumberOfReceiverCubaturePositions(1);
+    linkRef->setDeltaK(unoccludedKernelValue * linkRef->getSourceElement()->getArea());
+    linkRef->setVisibility(1);
+}
+
+/**
 Area (or volume) to area (or volume) form factor:
 
 IN:
@@ -803,6 +826,20 @@ FormFactorStrategy::computeAreaToAreaFormFactorVisibility(
         visibilityCount,
         geometryShadowListRef != nullptr,
         galerkinStateRef);
+    if ( visibilityCount == 0 && receiveCubatureRuleRef != nullptr && sourceCubatureRuleRef != nullptr ) {
+        double unoccludedKernelValue = 0.0;
+        for ( int r = 0; r < receiveCubatureRuleRef->getNumberOfNodes(); r++ ) {
+            for ( int s = 0; s < sourceCubatureRuleRef->getNumberOfNodes(); s++ ) {
+                Vector3Dd direction;
+                const double distance = directionBetweenNodes(xRef[r], yRef[s], &direction, epsilon);
+                if ( distance >= epsilon ) {
+                    unoccludedKernelValue = java::Math::max(
+                        unoccludedKernelValue, unoccludedKernel(direction, distance, receiverElementRef, sourceElementRef));
+                }
+            }
+        }
+        keepHiddenCluster(linkRef, unoccludedKernelValue);
+    }
 
     // Remember receiver and source for next time
     formFactorWorkspaceRef->setLastPair(receiverElementRef, sourceElementRef);

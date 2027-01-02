@@ -159,6 +159,9 @@ class FormFactorStrategy {
         bool occludersTested,
         const GalerkinState *galerkinStateRef);
 
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    static void keepHiddenCluster(Interaction *linkRef, double unoccludedKernelValue);
+
     /**
     Warns that two cubature nodes of an element pair are too close to interact
     */
