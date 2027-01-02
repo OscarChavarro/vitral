@@ -36,6 +36,16 @@ public final class BinarySpacePartitionLeafSet {
         return leafCount;
     }
 
+    /** The leaves that are in the set */
+    public int getCount()
+    {
+        int count = 0;
+        for ( int i = 0; i < leafCount; i++ ) {
+            count += contains(i) ? 1 : 0;
+        }
+        return count;
+    }
+
     /** False also for the leaves that cannot be in the set */
     public boolean contains(int leaf)
     {
@@ -52,11 +62,40 @@ public final class BinarySpacePartitionLeafSet {
     /** @throws IllegalArgumentException if the other set is of another number of leaves */
     public void addAll(BinarySpacePartitionLeafSet other)
     {
-        if ( other.leafCount != leafCount ) {
-            throw new IllegalArgumentException("The sets are of trees with another number of leaves");
-        }
+        checkLeafCount(other);
         for ( int i = 0; i < words.length; i++ ) {
             words[i] |= other.words[i];
+        }
+    }
+
+    /**
+    Leaves only what is also in the other set
+    @throws IllegalArgumentException if the other set is of another number of leaves
+    */
+    public void retainAll(BinarySpacePartitionLeafSet other)
+    {
+        checkLeafCount(other);
+        for ( int i = 0; i < words.length; i++ ) {
+            words[i] &= other.words[i];
+        }
+    }
+
+    /** @throws IllegalArgumentException if the other set is of another number of leaves */
+    public boolean containsAll(BinarySpacePartitionLeafSet other)
+    {
+        checkLeafCount(other);
+        for ( int i = 0; i < words.length; i++ ) {
+            if ( (other.words[i] & ~words[i]) != 0 ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void checkLeafCount(BinarySpacePartitionLeafSet other)
+    {
+        if ( other.leafCount != leafCount ) {
+            throw new IllegalArgumentException("The sets are of trees with another number of leaves");
         }
     }
 }

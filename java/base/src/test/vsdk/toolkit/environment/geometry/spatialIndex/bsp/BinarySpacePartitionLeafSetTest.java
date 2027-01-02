@@ -72,4 +72,25 @@ class BinarySpacePartitionLeafSetTest
         expectFalse(new BinarySpacePartitionLeafSet().contains(0));
         expectThrow(IndexOutOfBoundsException.class, () -> new BinarySpacePartitionLeafSet().add(0));
     }
+
+    @Test
+    void given_twoSets_when_oneRetainsTheOther_then_itHasTheLeavesInBoth()
+    {
+        final BinarySpacePartitionLeafSet set = new BinarySpacePartitionLeafSet(70);
+        final BinarySpacePartitionLeafSet other = new BinarySpacePartitionLeafSet(70);
+        set.add(0);
+        set.add(31);
+        set.add(69);
+        other.add(31);
+        other.add(69);
+        expectTrue(set.containsAll(other));
+        expectFalse(other.containsAll(set));
+        expectEq(3, set.getCount());
+        set.retainAll(other);
+        expectEq(2, set.getCount());
+        expectFalse(set.contains(0));
+        expectTrue(other.containsAll(set));
+        expectThrow(IllegalArgumentException.class, () -> set.retainAll(new BinarySpacePartitionLeafSet(41)));
+        expectThrow(IllegalArgumentException.class, () -> set.containsAll(new BinarySpacePartitionLeafSet(41)));
+    }
 }

@@ -108,13 +108,13 @@ public final class BinarySpacePartitionValidator {
                     }
                     continue;
                 }
-                areas[heights[1] > -heights[0] ? 0 : 1] += areaOf(part);
-                if ( !subdivision.getPolygonsOf(j).contains(i) && areaOf(part) > tolerance ) {
+                areas[heights[1] > -heights[0] ? 0 : 1] += _ConvexPolygon.areaOf(part);
+                if ( !subdivision.getPolygonsOf(j).contains(i) && _ConvexPolygon.areaOf(part) > tolerance ) {
                     problems.add(String.format("The cell %d does not have the polygon %d", j, i));
                 }
             }
-            final double expected = areaOf(polygons.get(i));
-            final double allowed = FRACTION*expected + 4*tolerance*perimeterOf(polygons.get(i));
+            final double expected = _ConvexPolygon.areaOf(polygons.get(i));
+            final double allowed = FRACTION*expected + 4*tolerance*_ConvexPolygon.perimeterOf(polygons.get(i));
             for ( int side = 0; side < 2; side++ ) {
                 if ( Math.abs(areas[side] - expected) > allowed && uncovered++ < LARGEST_COUNT ) {
                     problems.add(String.format("The polygon %d has an area of %.6f, and %.6f in the cells at its %s",
@@ -164,25 +164,6 @@ public final class BinarySpacePartitionValidator {
             }
         }
         return heights;
-    }
-
-    private static double areaOf(ArrayList<Vector3Dd> polygon)
-    {
-        Vector3Dd sum = new Vector3Dd();
-        for ( int i = 2; i < polygon.size(); i++ ) {
-            final Vector3Dd first = polygon.get(i - 1).subtract(polygon.get(0));
-            sum = sum.add(first.crossProduct(polygon.get(i).subtract(polygon.get(0))));
-        }
-        return sum.length()/2;
-    }
-
-    private static double perimeterOf(ArrayList<Vector3Dd> polygon)
-    {
-        double length = 0;
-        for ( int i = 0; i < polygon.size(); i++ ) {
-            length += polygon.get(i).distance(polygon.get((i + 1) % polygon.size()));
-        }
-        return length;
     }
 
     /** The tree and a search in all the cells find the same one. A point near a wall can be of its two cells */

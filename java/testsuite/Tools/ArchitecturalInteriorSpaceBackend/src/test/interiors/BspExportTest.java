@@ -17,13 +17,17 @@ import interiors.model.Furniture;
 import interiors.model.Position;
 import interiors.rules.InvalidCommandException;
 import interiors.shape.ShellException;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.AxisAlignedBoundingBox;
 import vsdk.toolkit.environment.geometry.spatialIndex.bsp.BinarySpacePartitionPolygonBuilder;
 import vsdk.toolkit.environment.geometry.spatialIndex.bsp.BinarySpacePartitionSubdivision;
@@ -35,6 +39,9 @@ class BspExportTest
 {
     private static final AcousticSettings USUAL = AcousticSettings.of(null, null);
     private static final AcousticSettings WHOLE_WALLS = AcousticSettings.of(true, null);
+
+    /** The divided spaces that the tests of the C++ port read */
+    private static final Path SHARED = Path.of("..", "..", "..", "..", "etc", "acoustics");
 
     private static EnvironmentHistory box()
     {
@@ -80,6 +87,31 @@ class BspExportTest
         assertThat(result.content().leaves()).isEqualTo(cells);
         assertThat(result.content().cells().getOrDefault(CellKind.WALL, 0)).isEqualTo(ofWalls);
         assertThat(result.content().cells()).containsEntry(CellKind.AIR, 1).containsEntry(CellKind.OUTSIDE, 6);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"box", "rooms", "office"})
+    void given_anEnvironment_when_divided_then_givesTheFileOfTheOtherPorts(String name) throws IOException
+    {
+        Environment environment = JsonFormat.readEnvironment(Fixtures.file(name + ".environment.json"));
+
+        byte[] file = BspExporter.make(environment, WHOLE_WALLS).file();
+
+        assertThat(new String(file, StandardCharsets.UTF_8))
+            .isEqualTo(Files.readString(SHARED.resolve(name + ".bsp.json")));
+    }
+
+    /** The sources and the microphones do not change the space */
+    @ParameterizedTest
+    @ValueSource(strings = {"box", "rooms"})
+    void given_anEnvironmentWithSourcesAndAHead_when_used_then_isTheFileOfTheOtherPorts(String name) throws IOException
+    {
+        String content = Files.readString(SHARED.resolve(name + ".environment.json"));
+        Environment environment = JsonFormat.readEnvironment(content);
+
+        assertThat(JsonFormat.write(environment)).isEqualTo(content);
+        assertThat(new String(BspExporter.make(environment, WHOLE_WALLS).file(), StandardCharsets.UTF_8))
+            .isEqualTo(Files.readString(SHARED.resolve(name + ".bsp.json")));
     }
 
     @Test
