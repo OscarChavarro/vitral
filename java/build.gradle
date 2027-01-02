@@ -254,9 +254,15 @@ project(':testsuite:Tools:TangibleInterfaceGizmoCreator') {
     }
 }
 
+// A service without windows: it only takes `base`
+def windowlessProjects = [
+    ':testsuite:Tools:ArchitecturalInteriorSpaceBackend'
+]
+
 configure(subprojects.findAll {
     it.path.startsWith(':testsuite:') &&
-    it.buildFile.exists()
+    it.buildFile.exists() &&
+    !windowlessProjects.contains(it.path)
 }) {
     dependencies {
         implementation project(':base')
@@ -284,6 +290,7 @@ configure(subprojects.findAll {
     it.path != ':testsuite:_APITests:_JOGL4HelloWorld' &&
     it.path != ':testsuite:_APITests:_JOGL4PbufferExample' &&
     it.path != ':testsuite:Tools:TangibleInterfaceGizmoCreator' &&
+    !windowlessProjects.contains(it.path) &&
     !it.path.startsWith(':testsuite:VSDKExamples:') &&
     !it.path.startsWith(':testsuite:Jogl4Examples:')
 }) {

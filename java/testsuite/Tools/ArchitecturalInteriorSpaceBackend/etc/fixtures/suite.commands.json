@@ -1,0 +1,340 @@
+{
+  "command": "batch",
+  "commands": [
+    {
+      "command": "environment_update",
+      "name": "Suite"
+    },
+    {
+      "command": "room_add",
+      "x": -11,
+      "y": -2,
+      "sizeX": 7.5,
+      "sizeY": 7.5,
+      "name": "Left classroom"
+    },
+    {
+      "command": "room_add",
+      "x": -8,
+      "y": -5.95,
+      "sizeX": 17,
+      "sizeY": 3.8,
+      "name": "Lobby"
+    },
+    {
+      "command": "room_add",
+      "x": -1.5,
+      "y": -2,
+      "sizeX": 2.5,
+      "sizeY": 2.6,
+      "name": "Small office"
+    },
+    {
+      "command": "room_add",
+      "x": -2.5,
+      "y": 0.75,
+      "sizeX": 4.5,
+      "sizeY": 4.2,
+      "name": "Meeting room"
+    },
+    {
+      "command": "room_add",
+      "x": 2.5,
+      "y": -2,
+      "sizeX": 3.3,
+      "sizeY": 3,
+      "name": "Office 1"
+    },
+    {
+      "command": "room_add",
+      "x": 2.5,
+      "y": 1.15,
+      "sizeX": 3.3,
+      "sizeY": 3.3,
+      "name": "Office 2"
+    },
+    {
+      "command": "room_add",
+      "x": 7.8,
+      "y": -2,
+      "sizeX": 3.2,
+      "sizeY": 3,
+      "name": "Office 3"
+    },
+    {
+      "command": "room_add",
+      "x": 7.8,
+      "y": 1.15,
+      "sizeX": 3.2,
+      "sizeY": 3.3,
+      "name": "Office 4"
+    },
+    {
+      "command": "corridor_add",
+      "axis": [
+        {
+          "x": 6.8,
+          "y": -2
+        },
+        {
+          "x": 6.8,
+          "y": 4.4
+        }
+      ],
+      "width": 1.4,
+      "name": "Corridor"
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-2",
+      "surface": "wall-3",
+      "distance": 13.5
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-2",
+      "surface": "wall-3",
+      "distance": 8.5
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-4",
+      "surface": "wall-1",
+      "distance": 1.8
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-5",
+      "surface": "wall-2",
+      "distance": 1
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-6",
+      "surface": "wall-2",
+      "distance": 1.2
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-7",
+      "surface": "wall-4",
+      "distance": 1.1
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-8",
+      "surface": "wall-4",
+      "distance": 1.2
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-1",
+      "surface": "wall-4",
+      "distance": 2.9
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-1",
+      "surface": "wall-3",
+      "distance": 2.9
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-4",
+      "surface": "wall-3",
+      "distance": 1.4
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-7",
+      "surface": "wall-2",
+      "distance": 0.9
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-8",
+      "surface": "wall-2",
+      "distance": 1
+    },
+    {
+      "command": "opening_add",
+      "kind": "window",
+      "host": "room-2",
+      "surface": "wall-1",
+      "distance": 5.5
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -9,
+        "y": 0,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -9,
+        "y": 3.5,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -5.5,
+        "y": 0,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -5.5,
+        "y": 3.5,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -5,
+        "y": -4,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 0.5,
+        "y": -4,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 6,
+        "y": -4,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": -0.25,
+        "y": 2.85,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 4.15,
+        "y": -0.5,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 4.15,
+        "y": 2.8,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 9.4,
+        "y": -0.5,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 9.4,
+        "y": 2.8,
+        "z": 0
+      },
+      "sizeX": 1.2,
+      "sizeY": 0.6
+    },
+    {
+      "command": "light_add",
+      "kind": "ceilingPanel",
+      "position": {
+        "x": 6.8,
+        "y": 1.2,
+        "z": 0
+      },
+      "sizeX": 0.3,
+      "sizeY": 1.2
+    },
+    {
+      "command": "light_add",
+      "kind": "lamp",
+      "position": {
+        "x": -0.25,
+        "y": -0.7,
+        "z": 2
+      },
+      "sizeX": 0.4,
+      "sizeY": 0.4,
+      "yaw": 30,
+      "color": {
+        "red": 1,
+        "green": 0.85,
+        "blue": 0.6
+      },
+      "emittance": 200
+    }
+  ]
+}

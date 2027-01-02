@@ -1,0 +1,18 @@
+{
+  "command": "batch",
+  "commands": [
+    {
+      "command": "environment_update",
+      "name": "Box"
+    },
+    {
+      "command": "room_add",
+      "x": 0,
+      "y": 0,
+      "sizeX": 3,
+      "sizeY": 3,
+      "height": 3,
+      "name": "Box"
+    }
+  ]
+}

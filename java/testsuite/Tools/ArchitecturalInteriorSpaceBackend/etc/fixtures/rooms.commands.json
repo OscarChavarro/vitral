@@ -1,0 +1,32 @@
+{
+  "command": "batch",
+  "commands": [
+    {
+      "command": "environment_update",
+      "name": "Rooms"
+    },
+    {
+      "command": "room_add",
+      "x": 0,
+      "y": 0,
+      "sizeX": 4,
+      "sizeY": 5,
+      "name": "Left room"
+    },
+    {
+      "command": "room_add",
+      "x": 4.1,
+      "y": 0,
+      "sizeX": 5,
+      "sizeY": 5,
+      "name": "Right room"
+    },
+    {
+      "command": "opening_add",
+      "kind": "door",
+      "host": "room-1",
+      "surface": "wall-2",
+      "distance": 2
+    }
+  ]
+}

@@ -1,0 +1,825 @@
+{
+  "schemaVersion" : 1,
+  "name" : "Suite",
+  "wallThickness" : 0.15,
+  "floorThickness" : 0.2,
+  "ceilingThickness" : 0.2,
+  "defaultHeight" : 2.7,
+  "nextId" : 38,
+  "materials" : [ {
+    "id" : "white-plaster",
+    "name" : "White plaster",
+    "reflectance" : {
+      "red" : 0.75,
+      "green" : 0.74,
+      "blue" : 0.7
+    },
+    "acoustic" : "plaster"
+  }, {
+    "id" : "gray-carpet",
+    "name" : "Gray carpet",
+    "reflectance" : {
+      "red" : 0.3,
+      "green" : 0.3,
+      "blue" : 0.32
+    },
+    "acoustic" : "carpet"
+  }, {
+    "id" : "white-tile",
+    "name" : "White acoustic tile",
+    "reflectance" : {
+      "red" : 0.8,
+      "green" : 0.8,
+      "blue" : 0.8
+    },
+    "acoustic" : "acoustic-tile"
+  }, {
+    "id" : "light-wood",
+    "name" : "Light wood",
+    "reflectance" : {
+      "red" : 0.6,
+      "green" : 0.43,
+      "blue" : 0.26
+    },
+    "acoustic" : "wood"
+  }, {
+    "id" : "glass",
+    "name" : "Glass",
+    "reflectance" : {
+      "red" : 0.1,
+      "green" : 0.12,
+      "blue" : 0.13
+    },
+    "acoustic" : "glass"
+  }, {
+    "id" : "concrete",
+    "name" : "Concrete",
+    "reflectance" : {
+      "red" : 0.5,
+      "green" : 0.49,
+      "blue" : 0.47
+    },
+    "acoustic" : "concrete"
+  }, {
+    "id" : "pine",
+    "name" : "Pine",
+    "reflectance" : {
+      "red" : 0.6,
+      "green" : 0.28,
+      "blue" : 0.1
+    },
+    "acoustic" : "wood"
+  }, {
+    "id" : "cream-laminate",
+    "name" : "Cream laminate",
+    "reflectance" : {
+      "red" : 0.64,
+      "green" : 0.61,
+      "blue" : 0.44
+    },
+    "acoustic" : "wood"
+  }, {
+    "id" : "brown-edge",
+    "name" : "Brown edge",
+    "reflectance" : {
+      "red" : 0.5,
+      "green" : 0.26,
+      "blue" : 0.15
+    },
+    "acoustic" : "wood"
+  }, {
+    "id" : "green-plastic",
+    "name" : "Green plastic",
+    "reflectance" : {
+      "red" : 0.06,
+      "green" : 0.13,
+      "blue" : 0.05
+    },
+    "acoustic" : "plastic"
+  }, {
+    "id" : "gray-plastic",
+    "name" : "Gray plastic",
+    "reflectance" : {
+      "red" : 0.4,
+      "green" : 0.4,
+      "blue" : 0.4
+    },
+    "acoustic" : "plastic"
+  }, {
+    "id" : "dark-metal",
+    "name" : "Dark metal",
+    "reflectance" : {
+      "red" : 0.1,
+      "green" : 0.1,
+      "blue" : 0.1
+    },
+    "acoustic" : "metal"
+  }, {
+    "id" : "orange-fabric",
+    "name" : "Orange fabric",
+    "reflectance" : {
+      "red" : 0.7,
+      "green" : 0.28,
+      "blue" : 0.05
+    },
+    "acoustic" : "fabric"
+  }, {
+    "id" : "blue-fabric",
+    "name" : "Blue fabric",
+    "reflectance" : {
+      "red" : 0.07,
+      "green" : 0.15,
+      "blue" : 0.5
+    },
+    "acoustic" : "fabric"
+  }, {
+    "id" : "gray-felt",
+    "name" : "Gray felt",
+    "reflectance" : {
+      "red" : 0.35,
+      "green" : 0.35,
+      "blue" : 0.37
+    },
+    "acoustic" : "absorber"
+  }, {
+    "id" : "green-board",
+    "name" : "Green board",
+    "reflectance" : {
+      "red" : 0.12,
+      "green" : 0.31,
+      "blue" : 0.13
+    },
+    "acoustic" : "board"
+  }, {
+    "id" : "white-screen",
+    "name" : "White screen",
+    "reflectance" : {
+      "red" : 0.85,
+      "green" : 0.85,
+      "blue" : 0.85
+    },
+    "acoustic" : "fabric"
+  } ],
+  "defaultMaterials" : {
+    "floor" : "gray-carpet",
+    "wall" : "white-plaster",
+    "ceiling" : "white-tile",
+    "partition" : "white-plaster",
+    "openingFrame" : "white-plaster",
+    "door" : "light-wood",
+    "window" : "glass",
+    "outside" : "concrete"
+  },
+  "joins" : [ ],
+  "elements" : [ {
+    "type" : "room",
+    "id" : "room-1",
+    "name" : "Left classroom",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : -11.0,
+      "y" : -2.0
+    }, {
+      "id" : 2,
+      "x" : -3.5,
+      "y" : -2.0
+    }, {
+      "id" : 3,
+      "x" : -3.5,
+      "y" : 5.5
+    }, {
+      "id" : 4,
+      "x" : -11.0,
+      "y" : 5.5
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-2",
+    "name" : "Lobby",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : -8.0,
+      "y" : -5.95
+    }, {
+      "id" : 2,
+      "x" : 9.0,
+      "y" : -5.95
+    }, {
+      "id" : 3,
+      "x" : 9.0,
+      "y" : -2.15
+    }, {
+      "id" : 4,
+      "x" : -8.0,
+      "y" : -2.15
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-3",
+    "name" : "Small office",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : -1.5,
+      "y" : -2.0
+    }, {
+      "id" : 2,
+      "x" : 1.0,
+      "y" : -2.0
+    }, {
+      "id" : 3,
+      "x" : 1.0,
+      "y" : 0.6
+    }, {
+      "id" : 4,
+      "x" : -1.5,
+      "y" : 0.6
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-4",
+    "name" : "Meeting room",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : -2.5,
+      "y" : 0.75
+    }, {
+      "id" : 2,
+      "x" : 2.0,
+      "y" : 0.75
+    }, {
+      "id" : 3,
+      "x" : 2.0,
+      "y" : 4.95
+    }, {
+      "id" : 4,
+      "x" : -2.5,
+      "y" : 4.95
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-5",
+    "name" : "Office 1",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : 2.5,
+      "y" : -2.0
+    }, {
+      "id" : 2,
+      "x" : 5.8,
+      "y" : -2.0
+    }, {
+      "id" : 3,
+      "x" : 5.8,
+      "y" : 1.0
+    }, {
+      "id" : 4,
+      "x" : 2.5,
+      "y" : 1.0
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-6",
+    "name" : "Office 2",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : 2.5,
+      "y" : 1.15
+    }, {
+      "id" : 2,
+      "x" : 5.8,
+      "y" : 1.15
+    }, {
+      "id" : 3,
+      "x" : 5.8,
+      "y" : 4.45
+    }, {
+      "id" : 4,
+      "x" : 2.5,
+      "y" : 4.45
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-7",
+    "name" : "Office 3",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : 7.8,
+      "y" : -2.0
+    }, {
+      "id" : 2,
+      "x" : 11.0,
+      "y" : -2.0
+    }, {
+      "id" : 3,
+      "x" : 11.0,
+      "y" : 1.0
+    }, {
+      "id" : 4,
+      "x" : 7.8,
+      "y" : 1.0
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "room",
+    "id" : "room-8",
+    "name" : "Office 4",
+    "height" : 2.7,
+    "corners" : [ {
+      "id" : 1,
+      "x" : 7.8,
+      "y" : 1.15
+    }, {
+      "id" : 2,
+      "x" : 11.0,
+      "y" : 1.15
+    }, {
+      "id" : 3,
+      "x" : 11.0,
+      "y" : 4.45
+    }, {
+      "id" : 4,
+      "x" : 7.8,
+      "y" : 4.45
+    } ],
+    "nextCorner" : 5,
+    "materials" : { }
+  }, {
+    "type" : "corridor",
+    "id" : "corridor-9",
+    "name" : "Corridor",
+    "height" : 2.7,
+    "width" : 1.4,
+    "corners" : [ {
+      "id" : 1,
+      "x" : 6.8,
+      "y" : -2.0
+    }, {
+      "id" : 2,
+      "x" : 6.8,
+      "y" : 4.4
+    } ],
+    "nextCorner" : 3,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-10",
+    "name" : "Passage 1",
+    "kind" : "passage",
+    "host" : "corridor-9",
+    "surface" : "start",
+    "distance" : 0.05,
+    "width" : 1.3,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-11",
+    "name" : "Door 1",
+    "kind" : "door",
+    "host" : "room-2",
+    "surface" : "wall-3",
+    "distance" : 13.5,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-12",
+    "name" : "Door 2",
+    "kind" : "door",
+    "host" : "room-2",
+    "surface" : "wall-3",
+    "distance" : 8.5,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-13",
+    "name" : "Door 3",
+    "kind" : "door",
+    "host" : "room-4",
+    "surface" : "wall-1",
+    "distance" : 1.8,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-14",
+    "name" : "Door 4",
+    "kind" : "door",
+    "host" : "room-5",
+    "surface" : "wall-2",
+    "distance" : 1.0,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-15",
+    "name" : "Door 5",
+    "kind" : "door",
+    "host" : "room-6",
+    "surface" : "wall-2",
+    "distance" : 1.2,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-16",
+    "name" : "Door 6",
+    "kind" : "door",
+    "host" : "room-7",
+    "surface" : "wall-4",
+    "distance" : 1.1,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-17",
+    "name" : "Door 7",
+    "kind" : "door",
+    "host" : "room-8",
+    "surface" : "wall-4",
+    "distance" : 1.2,
+    "width" : 0.9,
+    "height" : 2.1,
+    "sill" : 0.0,
+    "open" : true,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-18",
+    "name" : "Window 1",
+    "kind" : "window",
+    "host" : "room-1",
+    "surface" : "wall-4",
+    "distance" : 2.9,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-19",
+    "name" : "Window 2",
+    "kind" : "window",
+    "host" : "room-1",
+    "surface" : "wall-3",
+    "distance" : 2.9,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-20",
+    "name" : "Window 3",
+    "kind" : "window",
+    "host" : "room-4",
+    "surface" : "wall-3",
+    "distance" : 1.4,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-21",
+    "name" : "Window 4",
+    "kind" : "window",
+    "host" : "room-7",
+    "surface" : "wall-2",
+    "distance" : 0.9,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-22",
+    "name" : "Window 5",
+    "kind" : "window",
+    "host" : "room-8",
+    "surface" : "wall-2",
+    "distance" : 1.0,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "opening",
+    "id" : "opening-23",
+    "name" : "Window 6",
+    "kind" : "window",
+    "host" : "room-2",
+    "surface" : "wall-1",
+    "distance" : 5.5,
+    "width" : 1.2,
+    "height" : 1.2,
+    "sill" : 0.9,
+    "materials" : { }
+  }, {
+    "type" : "light",
+    "id" : "light-24",
+    "name" : "Ceiling panel 1",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -9.0,
+      "y" : 0.0,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-25",
+    "name" : "Ceiling panel 2",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -9.0,
+      "y" : 3.5,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-26",
+    "name" : "Ceiling panel 3",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -5.5,
+      "y" : 0.0,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-27",
+    "name" : "Ceiling panel 4",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -5.5,
+      "y" : 3.5,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-28",
+    "name" : "Ceiling panel 5",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -5.0,
+      "y" : -4.0,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-29",
+    "name" : "Ceiling panel 6",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 0.5,
+      "y" : -4.0,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-30",
+    "name" : "Ceiling panel 7",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 6.0,
+      "y" : -4.0,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-31",
+    "name" : "Ceiling panel 8",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : -0.25,
+      "y" : 2.85,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-32",
+    "name" : "Ceiling panel 9",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 4.15,
+      "y" : -0.5,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-33",
+    "name" : "Ceiling panel 10",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 4.15,
+      "y" : 2.8,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-34",
+    "name" : "Ceiling panel 11",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 9.4,
+      "y" : -0.5,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-35",
+    "name" : "Ceiling panel 12",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 9.4,
+      "y" : 2.8,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 1.2,
+    "sizeY" : 0.6,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-36",
+    "name" : "Ceiling panel 13",
+    "kind" : "ceilingPanel",
+    "position" : {
+      "x" : 6.8,
+      "y" : 1.2,
+      "z" : 2.65
+    },
+    "yaw" : 0.0,
+    "sizeX" : 0.3,
+    "sizeY" : 1.2,
+    "color" : {
+      "red" : 1.0,
+      "green" : 1.0,
+      "blue" : 1.0
+    },
+    "emittance" : 100.0
+  }, {
+    "type" : "light",
+    "id" : "light-37",
+    "name" : "Lamp 1",
+    "kind" : "lamp",
+    "position" : {
+      "x" : -0.25,
+      "y" : -0.7,
+      "z" : 2.0
+    },
+    "yaw" : 30.0,
+    "sizeX" : 0.4,
+    "sizeY" : 0.4,
+    "color" : {
+      "red" : 1.0,
+      "green" : 0.85,
+      "blue" : 0.6
+    },
+    "emittance" : 200.0
+  } ]
+}
