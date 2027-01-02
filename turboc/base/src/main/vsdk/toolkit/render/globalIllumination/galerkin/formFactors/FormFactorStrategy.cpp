@@ -146,6 +146,45 @@ FormFactorStrategy::determineNodes(
 }
 
 /**
+Computes the radiosity kernel without visibility, for the unit direction from a node of the
+source to one of the receiver and the distance between them. It is 0 when the nodes do not
+face each other. Equation [BEKA1996](1), without reflectivity term
+*/
+double
+FormFactorStrategy::unoccludedKernel(
+    const Vector3Dd &direction,
+    double distance,
+    const GalerkinElement *receiverElementRef,
+    const GalerkinElement *sourceElementRef)
+{
+    // Emitter factor times scale, see [SILL1995b]
+    double cosThetaY;
+    if ( sourceElementRef->isCluster() ) {
+        cosThetaY = 0.25;
+    } else {
+        cosThetaY = direction.dotProduct(sourceElementRef->getFace().getNormal());
+        if ( cosThetaY <= 0.0 ) {
+            // Ray leaves behind the source
+            return 0.0;
+        }
+    }
+
+    // Receiver factor times scale
+    double cosThetaX;
+    if ( receiverElementRef->isCluster() ) {
+        cosThetaX = 0.25;
+    } else {
+        cosThetaX = -direction.dotProduct(receiverElementRef->getFace().getNormal());
+        if ( cosThetaX <= 0.0 ) {
+            // Ray hits receiver from the back
+            return 0.0;
+        }
+    }
+
+    return cosThetaX * cosThetaY / (M_PI * distance * distance);
+}
+
+/**
 Evaluates the radiosity kernel (*not* taking into account the reflectivity of
 the receiver) at positions x on the receiverElement and y on
 sourceElement. The shadowGeometryList contains potential occluders.
@@ -184,32 +223,11 @@ FormFactorStrategy::evaluatePointsPairKernel(
         return 0.0;
     }
 
-    // Emitter factor times scale, see [SILL1995b]
-    double cosThetaY;
-    if ( sourceElementRef->isCluster() ) {
-        cosThetaY = 0.25;
-    } else {
-        cosThetaY = ray.getDirection().dotProduct(sourceElementRef->getFace().getNormal());
-        if ( cosThetaY <= 0.0 ) {
-            // Ray leaves behind the source
-            return 0.0;
-        }
+    const double formFactorKernelTerm =
+        unoccludedKernel(ray.getDirection(), distance, receiverElementRef, sourceElementRef);
+    if ( formFactorKernelTerm <= 0.0 ) {
+        return 0.0;
     }
-
-    // Receiver factor times scale
-    double cosThetaX;
-    if ( receiverElementRef->isCluster() ) {
-        cosThetaX = 0.25;
-    } else {
-        cosThetaX = -ray.getDirection().dotProduct(receiverElementRef->getFace().getNormal());
-        if ( cosThetaX <= 0.0 ) {
-            // Ray hits receiver from the back
-            return 0.0;
-        }
-    }
-
-    // Equation [BEKA1996](1): unoccluded transport kernel (without reflectivity term)
-    double formFactorKernelTerm = cosThetaX * cosThetaY / (M_PI * distance * distance);
     double shortenedDistance = ((double)(distance * (1.0 - epsilon)));
 
     // Determine transmissivity (visibility)
@@ -749,4 +767,45 @@ FormFactorStrategy::cmptAreaTAreaFormFactorVis(
         // Not full visibility, we missed the shadow!
         linkRef->setVisibility(254);
     }
+
+    if ( visibilityCount == 0 && receiveCubatureRuleRef != NULL && sourceCubatureRuleRef != NULL ) {
+        double unoccludedKernelValue = 0.0;
+        for ( int i = 0; i < receiveCubatureRuleRef->getNumberOfNodes(); i++ ) {
+            for ( int j = 0; j < sourceCubatureRuleRef->getNumberOfNodes(); j++ ) {
+                const Vector3Dd difference = xRef[i].subtract(yRef[j]);
+                const double distance = difference.length();
+                if ( distance >= epsilon ) {
+                    const double value = unoccludedKernel(
+                        difference.multiplyByInverse(distance, epsilon), distance, receiverElementRef, sourceElementRef);
+                    if ( value > unoccludedKernelValue ) {
+                        unoccludedKernelValue = value;
+                    }
+                }
+            }
+        }
+        keepHiddenCluster(linkRef, unoccludedKernelValue);
+    }
+}
+
+/**
+The few rays of a cluster only test some of its points, so all of them may be
+stopped while a part of what it has inside is seen. Then the link is not
+forgotten: it carries no light, and its error is all the light that the pair
+would exchange without occluders. So the oracle divides the clusters of the
+pairs that matter, until the surfaces decide. Nothing changes in a link that
+has some visibility, or between two surfaces
+@param unoccludedKernelValue the maximum kernel of the node pairs, without visibility
+*/
+void
+FormFactorStrategy::keepHiddenCluster(Interaction *linkRef, double unoccludedKernelValue) {
+    const BOOLEAN hasCluster = linkRef->getReceiverElement()->isCluster() || linkRef->getSourceElement()->isCluster();
+    if ( linkRef->getVisibility() != 0 || !hasCluster || unoccludedKernelValue <= 0.0 ) {
+        return;
+    }
+    for ( int i = 0; i < linkRef->getNumOBasisFnctnORecv() * linkRef->getNumOBasisFnctnOSrc(); i++ ) {
+        linkRef->getK()[i] = 0.0;
+    }
+    linkRef->setNumORecvCbtrPstns(1);
+    linkRef->setDeltaK(unoccludedKernelValue * linkRef->getSourceElement()->getArea());
+    linkRef->setVisibility(1);
 }

@@ -117,6 +117,19 @@ class FormFactorStrategy {
         double deltaRadianceRef[][3],
         Interaction *twoPatchesInteractionRef);
 
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
+    /// the state; deleted with its tree by the solver.
+    static double
+    unoccludedKernel(
+        const Vector3Dd &direction,
+        double distance,
+        const GalerkinElement *receiverElementRef,
+        const GalerkinElement *sourceElementRef);
+
+    /// BORROW: `linkRef`: valid during the call; never deleted here.
+    static void
+    keepHiddenCluster(Interaction *linkRef, double unoccludedKernelValue);
+
   public:
     /**
     Warns that two cubature nodes of an element pair are too close to interact
