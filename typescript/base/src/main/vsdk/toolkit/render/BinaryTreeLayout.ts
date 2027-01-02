@@ -1,17 +1,18 @@
-import type { ColorRgb } from "../../common/color/ColorRgb.js";
-import { PastelColors } from "../../common/color/PastelColors.js";
-import { DoomBspNode } from "../../environment/geometry/doom/DoomBspNode.js";
-import { DoomBspTree } from "../../environment/geometry/doom/DoomBspTree.js";
+import type { ColorRgb } from "../common/color/ColorRgb.js";
+import { PastelColors } from "../common/color/PastelColors.js";
+import type { BinarySpacePartitionElement } from "../environment/geometry/spatialIndex/bsp/BinarySpacePartitionElement.js";
+import type { BinaryTreeSource } from "./BinaryTreeSource.js";
 
 /**
-Port of `vsdk.toolkit.render.doom.DoomBspTreeLayout`.
+Port of `vsdk.toolkit.render.BinaryTreeLayout`.
 
-The drawing of the BSP of a map of the Doom engine (DoomBspTree) as a binary
-tree of boxes, in units of the drawing (a pixel at the scale 1): the box of
-the root is at the origin, and each level of the tree goes LEVEL_HEIGHT down
-(y grows downwards). A box is a node of the BSP or a leaf, which is a sub
-sector that a node has as a child. The left child of a node is drawn at its
-left and the right child at its right.
+The drawing of a binary space partition (BSP) as a binary tree of boxes, in
+units of the drawing (a pixel at the scale 1): the box of the root is at the
+origin, and each level of the tree goes LEVEL_HEIGHT down (y grows downwards).
+A box is a node of the BSP or a leaf. The child of the side 1 of a node is
+drawn at its left and the one of the side 0 at its right (BinaryTreeSource).
+A leaf that several nodes share has a box under each one. A child that does
+not exist, or a node that already has a box, is left out.
 
 The boxes are packed as the tidy trees of Reingold and Tilford: each subtree
 is laid out alone, and the two subtrees of a node are put as near as their
@@ -21,11 +22,11 @@ it, so the levels of the leaves take the least width that keeps the order.
 
 Each box has a color of its own, a pastel hue that goes round the circle by
 the golden angle in the order of the levels (the root first, then its
-children from left to right...), so that two siblings differ. The viewers of
-the map draw the box of the children of a node (its `rightBounds` and its
-`leftBounds`) with the colors of their boxes (getChildColor).
+children from left to right...), so that two siblings differ. A viewer of the
+space can draw the children of a node with the colors of their boxes
+(getChildColor).
 */
-export class DoomBspTreeLayout {
+export class BinaryTreeLayout {
     public static readonly NODE_WIDTH = 44.0;
     public static readonly NODE_HEIGHT = 22.0;
     public static readonly LEAF_WIDTH = 34.0;
@@ -44,9 +45,10 @@ export class DoomBspTreeLayout {
     private rightBoxes: number[] = [];
     private leftBoxes: number[] = [];
 
-    public constructor(tree: DoomBspTree) {
-        this.boxOfNode = new Array<number>(tree.getNumberOfNodes()).fill(DoomBspTreeLayout.NO_BOX);
-        if (tree.getRoot() === DoomBspTree.NO_NODE) {
+    /// BORROW: `tree`: valid during the call
+    public constructor(tree: BinaryTreeSource) {
+        this.boxOfNode = new Array<number>(tree.getNodeCount()).fill(BinaryTreeLayout.NO_BOX);
+        if (!BinaryTreeLayout.exists(tree, tree.getRoot())) {
             return;
         }
         this.addBoxes(tree);
@@ -61,22 +63,22 @@ export class DoomBspTreeLayout {
     /**
     The boxes of the tree in the order of the levels, from the root, the left child of each node before its right one
     */
-    private addBoxes(tree: DoomBspTree): void {
+    private addBoxes(tree: BinaryTreeSource): void {
         const rights: number[] = [];
         const lefts: number[] = [];
-        this.add(tree.getRoot(), false, DoomBspTreeLayout.NO_BOX, 0);
+        this.add(tree.getRoot(), BinaryTreeLayout.NO_BOX, 0);
         for (let box = 0; box < this.elements.length; box++) {
-            rights.push(DoomBspTreeLayout.NO_BOX);
-            lefts.push(DoomBspTreeLayout.NO_BOX);
+            rights.push(BinaryTreeLayout.NO_BOX);
+            lefts.push(BinaryTreeLayout.NO_BOX);
             if (this.leaves[box]) {
                 continue;
             }
-            const node = tree.getNode(this.elements[box]!);
             for (let side = 1; side >= 0; side--) {
-                const child = node.getChild(side);
-                const leaf = DoomBspNode.isLeaf(child);
-                const index = DoomBspNode.indexOf(child);
-                if (!leaf && (index >= tree.getNumberOfNodes() || this.boxOfNode[index] !== DoomBspTreeLayout.NO_BOX)) {
+                const child = tree.getChild(this.elements[box]!, side);
+                if (
+                    !BinaryTreeLayout.exists(tree, child) ||
+                    (child.isNode() && this.boxOfNode[child.getIndex()] !== BinaryTreeLayout.NO_BOX)
+                ) {
                     continue;
                 }
                 if (side === 0) {
@@ -84,19 +86,23 @@ export class DoomBspTreeLayout {
                 } else {
                     lefts[box] = this.elements.length;
                 }
-                this.add(index, leaf, box, this.depths[box]! + 1);
+                this.add(child, box, this.depths[box]! + 1);
             }
         }
         this.rightBoxes = rights;
         this.leftBoxes = lefts;
     }
 
-    private add(index: number, leaf: boolean, parent: number, depth: number): void {
-        if (!leaf) {
-            this.boxOfNode[index] = this.elements.length;
+    private static exists(tree: BinaryTreeSource, element: BinarySpacePartitionElement): boolean {
+        return element.isLeaf() || (element.isNode() && element.getIndex() < tree.getNodeCount());
+    }
+
+    private add(element: BinarySpacePartitionElement, parent: number, depth: number): void {
+        if (element.isNode()) {
+            this.boxOfNode[element.getIndex()] = this.elements.length;
         }
-        this.elements.push(index);
-        this.leaves.push(leaf);
+        this.elements.push(element.getIndex());
+        this.leaves.push(element.isLeaf());
         this.parents.push(parent);
         this.depths.push(depth);
     }
@@ -111,20 +117,20 @@ export class DoomBspTreeLayout {
         const half = this.getWidth(box) / 2.0;
         const left = this.leftBoxes[box]!;
         const right = this.rightBoxes[box]!;
-        if (left === DoomBspTreeLayout.NO_BOX && right === DoomBspTreeLayout.NO_BOX) {
+        if (left === BinaryTreeLayout.NO_BOX && right === BinaryTreeLayout.NO_BOX) {
             return [[-half], [half]];
         }
-        if (left === DoomBspTreeLayout.NO_BOX || right === DoomBspTreeLayout.NO_BOX) {
-            const only = left === DoomBspTreeLayout.NO_BOX ? right : left;
+        if (left === BinaryTreeLayout.NO_BOX || right === BinaryTreeLayout.NO_BOX) {
+            const only = left === BinaryTreeLayout.NO_BOX ? right : left;
             offsetsRef[only] = 0.0;
-            return DoomBspTreeLayout.withTop(this.contourOf(only, offsetsRef), half);
+            return BinaryTreeLayout.withTop(this.contourOf(only, offsetsRef), half);
         }
         const leftContour = this.contourOf(left, offsetsRef);
         const rightContour = this.contourOf(right, offsetsRef);
         let distance = 0.0;
         const common = Math.min(leftContour[0]!.length, rightContour[0]!.length);
         for (let level = 0; level < common; level++) {
-            distance = Math.max(distance, leftContour[1]![level]! - rightContour[0]![level]! + DoomBspTreeLayout.GAP);
+            distance = Math.max(distance, leftContour[1]![level]! - rightContour[0]![level]! + BinaryTreeLayout.GAP);
         }
         offsetsRef[left] = -distance / 2.0;
         offsetsRef[right] = distance / 2.0;
@@ -141,7 +147,7 @@ export class DoomBspTreeLayout {
                 ? rightContour[1]![level]! + distance / 2.0
                 : leftContour[1]![level]! - distance / 2.0;
         }
-        return DoomBspTreeLayout.withTop(merged, half);
+        return BinaryTreeLayout.withTop(merged, half);
     }
 
     /**
@@ -184,7 +190,7 @@ export class DoomBspTreeLayout {
     The box of a node, or NO_BOX for a node that the root does not reach
     */
     public getBoxOfNode(node: number): number {
-        return node >= 0 && node < this.boxOfNode.length ? this.boxOfNode[node]! : DoomBspTreeLayout.NO_BOX;
+        return node >= 0 && node < this.boxOfNode.length ? this.boxOfNode[node]! : BinaryTreeLayout.NO_BOX;
     }
 
     /**
@@ -196,7 +202,7 @@ export class DoomBspTreeLayout {
                 return box;
             }
         }
-        return DoomBspTreeLayout.NO_BOX;
+        return BinaryTreeLayout.NO_BOX;
     }
 
     /**
@@ -214,19 +220,19 @@ export class DoomBspTreeLayout {
     }
 
     public getY(box: number): number {
-        return this.depths[box]! * DoomBspTreeLayout.LEVEL_HEIGHT;
+        return this.depths[box]! * BinaryTreeLayout.LEVEL_HEIGHT;
     }
 
     public getWidth(box: number): number {
-        return this.leaves[box] ? DoomBspTreeLayout.LEAF_WIDTH : DoomBspTreeLayout.NODE_WIDTH;
+        return this.leaves[box] ? BinaryTreeLayout.LEAF_WIDTH : BinaryTreeLayout.NODE_WIDTH;
     }
 
     public getHeight(box: number): number {
-        return this.leaves[box] ? DoomBspTreeLayout.LEAF_HEIGHT : DoomBspTreeLayout.NODE_HEIGHT;
+        return this.leaves[box] ? BinaryTreeLayout.LEAF_HEIGHT : BinaryTreeLayout.NODE_HEIGHT;
     }
 
     public getColor(box: number): ColorRgb {
-        return DoomBspTreeLayout.colorOf(box);
+        return BinaryTreeLayout.colorOf(box);
     }
 
     /**
@@ -235,7 +241,7 @@ export class DoomBspTreeLayout {
     */
     public getChildColor(node: number, side: number): ColorRgb | null {
         const box = this.getBoxOfNode(node);
-        if (box === DoomBspTreeLayout.NO_BOX || this.getChildBox(box, side) === DoomBspTreeLayout.NO_BOX) {
+        if (box === BinaryTreeLayout.NO_BOX || this.getChildBox(box, side) === BinaryTreeLayout.NO_BOX) {
             return null;
         }
         return this.getColor(this.getChildBox(box, side));
@@ -248,8 +254,8 @@ export class DoomBspTreeLayout {
         for (let box = 0; box < this.elements.length; box++) {
             if (
                 !this.leaves[box] &&
-                Math.abs(x - this.getX(box)) <= DoomBspTreeLayout.NODE_WIDTH / 2.0 &&
-                Math.abs(y - this.getY(box)) <= DoomBspTreeLayout.NODE_HEIGHT / 2.0
+                Math.abs(x - this.getX(box)) <= BinaryTreeLayout.NODE_WIDTH / 2.0 &&
+                Math.abs(y - this.getY(box)) <= BinaryTreeLayout.NODE_HEIGHT / 2.0
             ) {
                 return this.elements[box]!;
             }
@@ -269,7 +275,7 @@ export class DoomBspTreeLayout {
                 return box;
             }
         }
-        return DoomBspTreeLayout.NO_BOX;
+        return BinaryTreeLayout.NO_BOX;
     }
 
     /**

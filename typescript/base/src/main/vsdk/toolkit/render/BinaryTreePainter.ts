@@ -1,16 +1,14 @@
-import { ColorRgb } from "../../common/color/ColorRgb.js";
-import { DoomBspNode } from "../../environment/geometry/doom/DoomBspNode.js";
-import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";
-import { DoomBspNodePainter } from "./DoomBspNodePainter.js";
-import type { DoomBspTreeLayout } from "./DoomBspTreeLayout.js";
+import { ColorRgb } from "../common/color/ColorRgb.js";
+import { Gizmo2DDrawList } from "./gizmo/Gizmo2DDrawList.js";
+import type { BinaryTreeLayout } from "./BinaryTreeLayout.js";
 
 /**
-Port of `vsdk.toolkit.render.doom.DoomBspTreePainter`.
+Port of `vsdk.toolkit.render.BinaryTreePainter`.
 
-Presents the BSP of a map of the Doom engine as a binary tree (the drawing of
-DoomBspTreeLayout) in a view of pixels: the arcs from each node to its two
+Presents a binary space partition as a binary tree (the drawing of
+BinaryTreeLayout) in a view of pixels: the arcs from each node to its two
 children as gray lines, and each box filled with its color, framed in dark
-gray, with the index of its node (`12`) or of its sub sector (`s12`) in
+gray, with the index of its node (`12`) or of its leaf (`s12`) in
 black. The boxes of the selected nodes and of the selected leaves have a
 thick frame of the color of their selection.
 
@@ -22,7 +20,7 @@ MINIMUM_FONT_SIZE pixels.
 The backends that draw the list are those of Gizmo2DDrawList
 (`WebGLGizmo2DDrawListRenderer`...).
 */
-export class DoomBspTreePainter {
+export class BinaryTreePainter {
     /** The size of the font of the indexes of the nodes and of the leaves, in units of the drawing */
     public static readonly NODE_FONT_SIZE = 13.0;
     public static readonly LEAF_FONT_SIZE = 10.0;
@@ -37,16 +35,16 @@ export class DoomBspTreePainter {
 
     /**
     @param outRef list that receives the drawing, in pixels of the view from its upper left corner
-    @param selectionsRef the color of the selection of each node (by its index among the nodes of the map), or null for a
+    @param selectionsRef the color of the selection of each node (by its index among the nodes), or null for a
     node that is not selected; the array may be shorter than the nodes
-    @param leafSelectionsRef the same for the leaves (by their index among the sub sectors of the map), or null for none
+    @param leafSelectionsRef the same for the leaves (by their index among the leaves), or null for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
     /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call
     public static paintTree(
         outRef: Gizmo2DDrawList,
-        layout: DoomBspTreeLayout,
+        layout: BinaryTreeLayout,
         selectionsRef: readonly (ColorRgb | null)[] | null,
         leafSelectionsRef: readonly (ColorRgb | null)[] | null,
         centerX: number,
@@ -55,7 +53,7 @@ export class DoomBspTreePainter {
         viewWidth: number,
         viewHeight: number,
     ): void {
-        const view = new DoomBspTreePainterView(centerX, centerY, scale, viewWidth, viewHeight);
+        const view = new BinaryTreePainterView(centerX, centerY, scale, viewWidth, viewHeight);
         for (let box = 1; box < layout.getNumberOfBoxes(); box++) {
             const parent = layout.getParent(box);
             const x0 = view.x(layout.getX(parent));
@@ -63,15 +61,15 @@ export class DoomBspTreePainter {
             const x1 = view.x(layout.getX(box));
             const y1 = view.y(layout.getY(box) - layout.getHeight(box) / 2.0);
             if (view.sees(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1))) {
-                outRef.addOverlayLine(x0, y0, x1, y1, DoomBspTreePainter.ARC_COLOR, 1.0);
+                outRef.addOverlayLine(x0, y0, x1, y1, BinaryTreePainter.ARC_COLOR, 1.0);
             }
         }
         for (let box = 0; box < layout.getNumberOfBoxes(); box++) {
-            DoomBspTreePainter.paintBox(
+            BinaryTreePainter.paintBox(
                 outRef,
                 layout,
                 box,
-                DoomBspTreePainter.selectionOf(layout, box, layout.isLeaf(box) ? leafSelectionsRef : selectionsRef),
+                BinaryTreePainter.selectionOf(layout, box, layout.isLeaf(box) ? leafSelectionsRef : selectionsRef),
                 view,
             );
         }
@@ -94,7 +92,7 @@ export class DoomBspTreePainter {
 
     /// BORROW: `selectionsRef`: valid during the call
     private static selectionOf(
-        layout: DoomBspTreeLayout,
+        layout: BinaryTreeLayout,
         box: number,
         selectionsRef: readonly (ColorRgb | null)[] | null,
     ): ColorRgb | null {
@@ -107,12 +105,12 @@ export class DoomBspTreePainter {
     /// BORROW: `outRef`: valid during the call
     private static paintBox(
         outRef: Gizmo2DDrawList,
-        layout: DoomBspTreeLayout,
+        layout: BinaryTreeLayout,
         box: number,
         selection: ColorRgb | null,
-        view: DoomBspTreePainterView,
+        view: BinaryTreePainterView,
     ): void {
-        const self = DoomBspTreePainter;
+        const self = BinaryTreePainter;
         const width = layout.getWidth(box) * view.getScale();
         const height = layout.getHeight(box) * view.getScale();
         const left = view.x(layout.getX(box)) - width / 2.0;
@@ -131,9 +129,7 @@ export class DoomBspTreePainter {
         outRef.addOverlayRectangle(left, top, width, height, layout.getColor(box));
         const fontSize = Math.round((layout.isLeaf(box) ? self.LEAF_FONT_SIZE : self.NODE_FONT_SIZE) * view.getScale());
         if (fontSize >= self.MINIMUM_FONT_SIZE) {
-            const text = DoomBspNodePainter.getChildName(
-                layout.isLeaf(box) ? layout.getElement(box) | DoomBspNode.LEAF_FLAG : layout.getElement(box),
-            );
+            const text = (layout.isLeaf(box) ? "s" : "") + String(layout.getElement(box));
             outRef.addOverlayLabel(
                 left + width / 2.0,
                 top + height / 2.0,
@@ -149,7 +145,7 @@ export class DoomBspTreePainter {
 /**
 The place of the drawing in the view
 */
-class DoomBspTreePainterView {
+class BinaryTreePainterView {
     public constructor(
         private readonly centerX: number,
         private readonly centerY: number,

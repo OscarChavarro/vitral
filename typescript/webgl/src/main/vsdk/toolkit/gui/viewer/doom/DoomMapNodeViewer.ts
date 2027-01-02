@@ -1,8 +1,9 @@
 import {
     ArrayList,
+    BinaryTreeLayout,
     DoomBspPartitionLine,
     DoomBspTree,
-    DoomBspTreeLayout,
+    DoomBspTreeSource,
     DoomMapSurfaces,
     DoomViewerPlanView,
     Vector3Dd,
@@ -21,7 +22,7 @@ import { WebSystem } from "../../WebSystem.js";
 
 /**
 The nodes of the BSP of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows. It keeps the nodes
-of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`DoomBspTreeLayout`), and the box of the
+of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`BinaryTreeLayout`), and the box of the
 vertices of the map (`DoomMap.calculateVertexBounds`), which is the window of the partition lines.
 
 With one node selected it draws the map itself, in two parts: the sub sectors of the subtree of the node
@@ -51,7 +52,7 @@ export class DoomMapNodeViewer {
     private media: DoomMapMedia | null = null;
     private images: WebGLDoomImageRenderer | null = null;
     private tree: DoomBspTree | null = null;
-    private layout: DoomBspTreeLayout | null = null;
+    private layout: BinaryTreeLayout | null = null;
     private window: Bounds2Di | null = null;
     /** The height of the plane of the figures: the highest ceiling of the map */
     private height = 0.0;
@@ -74,7 +75,7 @@ export class DoomMapNodeViewer {
         this.media = inMedia;
         this.images = inImages;
         this.tree = new DoomBspTree(inMap.getNodes());
-        this.layout = new DoomBspTreeLayout(this.tree);
+        this.layout = new BinaryTreeLayout(new DoomBspTreeSource(this.tree));
         this.window = inMap.calculateVertexBounds();
         let height = 0.0;
         for (let i = 0; i < inMap.getSectors().size(); i++) {

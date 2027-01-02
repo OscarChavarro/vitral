@@ -116,14 +116,28 @@ export class BinarySpacePartitionCell {
         tree: BinarySpacePartitionTree,
         node: BinarySpacePartitionElement,
         side: number,
+    ): BinarySpacePartitionCell;
+    /**
+    The same for a plane that is in no node yet, with the index that it has among the planes
+    @internal Java package-private.
+    */
+    public cut(plane: InfinitePlane, planeIndex: number, side: number): BinarySpacePartitionCell;
+    public cut(
+        treeOrPlane: BinarySpacePartitionTree | InfinitePlane,
+        nodeOrPlaneIndex: BinarySpacePartitionElement | number,
+        side: number,
     ): BinarySpacePartitionCell {
-        const plane = tree.getPlaneOf(node);
+        if (typeof nodeOrPlaneIndex !== "number") {
+            const tree = treeOrPlane as BinarySpacePartitionTree;
+            return this.cut(tree.getPlaneOf(nodeOrPlaneIndex), tree.getPlaneIndexOf(nodeOrPlaneIndex), side);
+        }
+        const plane = treeOrPlane as InfinitePlane;
         // The new wall looks to the side that goes away
         const scale = (side === 0 ? -1 : 1) / lengthOfNormal(plane);
         return this.cutHalfSpace(
             plane.getCoefficients().multiply(scale),
             -scale * plane.getConstantCoefficient(),
-            tree.getPlaneIndexOf(node),
+            nodeOrPlaneIndex,
         );
     }
 

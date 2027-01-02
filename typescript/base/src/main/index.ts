@@ -584,8 +584,11 @@ export { BinarySpacePartitionElement } from "./vsdk/toolkit/environment/geometry
 export { BinarySpacePartitionLeafMatrix } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.js";
 export { BinarySpacePartitionLeafObjects } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.js";
 export { BinarySpacePartitionLeafSet } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafSet.js";
+export { BinarySpacePartitionPolygonBuilder } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilder.js";
 export { BinarySpacePartitionSpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.js";
+export { BinarySpacePartitionSubdivision } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSubdivision.js";
 export { BinarySpacePartitionTree } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.js";
+export { BinarySpacePartitionValidator } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.js";
 export { _BinarySpacePartitionBuilder } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.js";
 export { _BinarySpacePartitionLeaf } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionLeaf.js";
 export { _BinarySpacePartitionNode } from "./vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionNode.js";
@@ -1277,8 +1280,11 @@ export { DoomTextureCompositionPainter } from "./vsdk/toolkit/render/doom/DoomTe
 export { DoomTextureLumpPainter } from "./vsdk/toolkit/render/doom/DoomTextureLumpPainter.js";
 export { DoomBspNodePainter } from "./vsdk/toolkit/render/doom/DoomBspNodePainter.js";
 export { DoomBspLeafPainter } from "./vsdk/toolkit/render/doom/DoomBspLeafPainter.js";
-export { DoomBspTreeLayout } from "./vsdk/toolkit/render/doom/DoomBspTreeLayout.js";
-export { DoomBspTreePainter } from "./vsdk/toolkit/render/doom/DoomBspTreePainter.js";
+export type { BinaryTreeSource } from "./vsdk/toolkit/render/BinaryTreeSource.js";
+export { BinaryTreeLayout } from "./vsdk/toolkit/render/BinaryTreeLayout.js";
+export { BinaryTreePainter } from "./vsdk/toolkit/render/BinaryTreePainter.js";
+export { BinarySpacePartitionTreeSource } from "./vsdk/toolkit/render/BinarySpacePartitionTreeSource.js";
+export { DoomBspTreeSource } from "./vsdk/toolkit/render/doom/DoomBspTreeSource.js";
 export { DoomSectorReachPairPainter } from "./vsdk/toolkit/render/doom/DoomSectorReachPairPainter.js";
 export { DoomLineBlockGridPainter } from "./vsdk/toolkit/render/doom/DoomLineBlockGridPainter.js";
 export { DoomSectorReachRejectionTablePainter } from "./vsdk/toolkit/render/doom/DoomSectorReachRejectionTablePainter.js";

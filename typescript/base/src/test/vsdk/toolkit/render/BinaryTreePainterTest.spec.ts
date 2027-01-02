@@ -1,4 +1,4 @@
-// Port of java/base/src/test/vsdk/toolkit/render/doom/DoomBspTreePainterTest.java
+// Port of java/base/src/test/vsdk/toolkit/render/BinaryTreePainterTest.java
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
@@ -6,13 +6,14 @@ import { Bounds2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Bounds2Di.js";
 import { Vector2Di } from "vsdk/toolkit/mathCore/linealAlgebra/Vector2Di.js";
 import { DoomBspNode } from "vsdk/toolkit/environment/geometry/doom/DoomBspNode.js";
 import { DoomBspTree } from "vsdk/toolkit/environment/geometry/doom/DoomBspTree.js";
-import { DoomBspTreeLayout } from "vsdk/toolkit/render/doom/DoomBspTreeLayout.js";
-import { DoomBspTreePainter } from "vsdk/toolkit/render/doom/DoomBspTreePainter.js";
+import { BinaryTreeLayout } from "vsdk/toolkit/render/BinaryTreeLayout.js";
+import { BinaryTreePainter } from "vsdk/toolkit/render/BinaryTreePainter.js";
+import { DoomBspTreeSource } from "vsdk/toolkit/render/doom/DoomBspTreeSource.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";
 
 // A root (node 0) with two leaves, seen at the scale 1 in a view of 200 x 100 pixels centered on the root.
 
-function layout(): DoomBspTreeLayout {
+function layout(): BinaryTreeLayout {
     const nodes = new ArrayList<DoomBspNode>();
     nodes.add(
         new DoomBspNode(
@@ -24,7 +25,7 @@ function layout(): DoomBspTreeLayout {
             6 | DoomBspNode.LEAF_FLAG,
         ),
     );
-    return new DoomBspTreeLayout(new DoomBspTree(nodes));
+    return new BinaryTreeLayout(new DoomBspTreeSource(new DoomBspTree(nodes)));
 }
 
 function paint(
@@ -33,11 +34,11 @@ function paint(
     leafSelections: (ColorRgb | null)[] | null = null,
 ): Gizmo2DDrawList.Primitive[] {
     const out = new Gizmo2DDrawList();
-    DoomBspTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
+    BinaryTreePainter.paintTree(out, layout(), selections, leafSelections, 0.0, 0.0, scale, 200.0, 100.0);
     return out.getPrimitivesInDrawingOrder();
 }
 
-describe("DoomBspTreePainterTest", () => {
+describe("BinaryTreePainterTest", () => {
     it("arcsThenBoxesWithTheirIndexes", () => {
         // Action
         const primitives = paint(null, 1.0);
@@ -50,7 +51,7 @@ describe("DoomBspTreePainterTest", () => {
         expect(primitives[7]!.getText()).toBe("s6");
         expect(primitives[10]!.getText()).toBe("s5");
         // The arc to the left leaf starts under the root and ends over the leaf
-        expect(primitives[0]!.getY(0)).toBeCloseTo(50.0 + DoomBspTreeLayout.NODE_HEIGHT / 2.0, 9);
+        expect(primitives[0]!.getY(0)).toBeCloseTo(50.0 + BinaryTreeLayout.NODE_HEIGHT / 2.0, 9);
     });
 
     it("aSelectedNodeHasAThickFrameOfItsColor", () => {
@@ -64,7 +65,7 @@ describe("DoomBspTreePainterTest", () => {
         const frame = primitives[2]!;
         expect(frame.getColor().getB()).toBeCloseTo(1.0, 9);
         expect(frame.getX(0)).toBeCloseTo(
-            100.0 - DoomBspTreeLayout.NODE_WIDTH / 2.0 - DoomBspTreePainter.SELECTION_WIDTH,
+            100.0 - BinaryTreeLayout.NODE_WIDTH / 2.0 - BinaryTreePainter.SELECTION_WIDTH,
             9,
         );
     });
@@ -83,7 +84,7 @@ describe("DoomBspTreePainterTest", () => {
         const frame = primitives[5]!;
         expect(frame.getColor().getR()).toBeCloseTo(1.0, 9);
         expect(frame.getX(1) - frame.getX(0)).toBeCloseTo(
-            DoomBspTreeLayout.LEAF_WIDTH + 2.0 * DoomBspTreePainter.SELECTION_WIDTH,
+            BinaryTreeLayout.LEAF_WIDTH + 2.0 * BinaryTreePainter.SELECTION_WIDTH,
             9,
         );
     });
@@ -91,7 +92,7 @@ describe("DoomBspTreePainterTest", () => {
     it("smallTextsAreLeftOutAndPixelsGoBackToTheDrawing", () => {
         // Action
         const primitives = paint(null, 0.25);
-        const point = DoomBspTreePainter.toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0);
+        const point = BinaryTreePainter.toDrawing(150.0, 50.0, 0.0, 0.0, 0.25, 200.0, 100.0);
 
         // Assert
         expect(primitives).toHaveLength(2 + 3 * 2);
