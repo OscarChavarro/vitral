@@ -277,6 +277,9 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafMatrix.cpp \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionTree.cpp \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionCell.cpp \
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionPolygonBuilder.cpp \
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSubdivision.cpp \
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionValidator.cpp \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionLeafObjects.cpp \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionSpatialIndex.cpp \
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/bsp/_BinarySpacePartitionBuilder.cpp \
@@ -468,6 +471,9 @@ SOURCES = \
     src/main/vsdk/toolkit/render/Polygon2DPainter.cpp \
     src/main/vsdk/toolkit/render/RGBColorPalettePainter.cpp \
     src/main/vsdk/toolkit/render/MediaPlayerBarPainter.cpp \
+    src/main/vsdk/toolkit/render/BinarySpacePartitionTreeSource.cpp \
+    src/main/vsdk/toolkit/render/BinaryTreeLayout.cpp \
+    src/main/vsdk/toolkit/render/BinaryTreePainter.cpp \
     src/main/vsdk/toolkit/render/Md2FrameBuilder.cpp \
     src/main/vsdk/toolkit/fixtures/SimpleCorridorSample.cpp \
     src/main/vsdk/toolkit/render/raytracing/DepthBufferEncoder.cpp \
@@ -1078,12 +1084,11 @@ SOURCES = \
     src/main/vsdk/toolkit/render/doom/DoomBspLeafPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomBspNodePainter.cpp \
-    src/main/vsdk/toolkit/render/doom/DoomBspTreeLayout.cpp \
+    src/main/vsdk/toolkit/render/doom/DoomBspTreeSource.cpp \
     src/main/vsdk/toolkit/render/music/FmInstrumentViewPainter.cpp \
     src/main/vsdk/toolkit/render/music/InstrumentViewPainter.cpp \
     src/main/vsdk/toolkit/render/music/SampledInstrumentViewPainter.cpp \
     src/main/vsdk/toolkit/render/music/PianoRollPainter.cpp \
-    src/main/vsdk/toolkit/render/doom/DoomBspTreePainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomColorMapPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomLineBlockGridPainter.cpp \
     src/main/vsdk/toolkit/render/doom/DoomLineSideElevationPainter.cpp \

@@ -10,7 +10,8 @@
 #include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"
 #include "vsdk/toolkit/gui/viewer/doom/DoomViewerPlanView.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
-#include "vsdk/toolkit/render/doom/DoomBspTreeLayout.h"
+#include "vsdk/toolkit/render/BinaryTreeLayout.h"
+#include "vsdk/toolkit/render/doom/DoomBspTreeSource.h"
 #include "vsdk/toolkit/render/opengl1/doom/OpenGL1DoomSurfaceListRenderer.h"
 #include "viewer/DoomMapNodeViewer.h"
 
@@ -48,7 +49,7 @@ void DoomMapNodeViewer::setMap(const DoomMap &inMap, const DoomMapMedia &inMedia
     delete tree;
     delete layout;
     tree = new DoomBspTree(inMap.getNodes());
-    layout = new DoomBspTreeLayout(*tree);
+    layout = new BinaryTreeLayout(DoomBspTreeSource(*tree));
     window = inMap.calculateVertexBounds();
     for ( i = 0; i < inMap.getSectors().size(); i++ ) {
         const double ceiling = inMap.getSectors().get(i).getCeilingHeight();

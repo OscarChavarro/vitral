@@ -36,6 +36,13 @@ public:
     Vector2Dd add(const Vector2Dd& b) const { return Vector2Dd(x_ + b.x_, y_ + b.y_); }
     Vector2Dd subtract(const Vector2Dd& b) const { return Vector2Dd(x_ - b.x_, y_ - b.y_); }
 
+    static double distance(const Vector2Dd& a, const Vector2Dd& b) { return b.subtract(a).length(); }
+
+    /**
+    Distance to the given point: the length of (other - this)
+    */
+    double distance(const Vector2Dd& other) const { return other.subtract(*this).length(); }
+
     /**
     Square of the length (the dot product with itself)
     */
@@ -62,6 +69,9 @@ public:
     }
     /// OWN (return): new object; the caller deletes it.
     String* toString() const;
+
+    /** 0 for x, 1 for y */
+    double component(int axis) const { return axis == 0 ? x_ : y_; }
 
     double x() const { return x_; }
     void setX(double value) { x_ = value; }

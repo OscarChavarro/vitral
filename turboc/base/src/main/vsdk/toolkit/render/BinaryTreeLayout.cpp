@@ -1,31 +1,31 @@
 #include "vsdk/toolkit/common/VSDK.h"
-#include "vsdk/toolkit/render/doom/DoomBspTreeLayout.h"
+#include "vsdk/toolkit/render/BinaryTreeLayout.h"
 
 #include <float.h>
 
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/color/PastelColors.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomBspNode.h"
-#include "vsdk/toolkit/environment/geometry/doom/DoomBspTree.h"
+#include "vsdk/toolkit/environment/geometry/spatialIndex/bsp/BinarySpacePartitionElement.h"
+#include "vsdk/toolkit/render/BinaryTreeSource.h"
 
-const double DoomBspTreeLayout::NODE_WIDTH = 44.0;
-const double DoomBspTreeLayout::NODE_HEIGHT = 22.0;
-const double DoomBspTreeLayout::LEAF_WIDTH = 34.0;
-const double DoomBspTreeLayout::LEAF_HEIGHT = 16.0;
-const double DoomBspTreeLayout::LEVEL_HEIGHT = 48.0;
-const double DoomBspTreeLayout::GAP = 6.0;
+const double BinaryTreeLayout::NODE_WIDTH = 44.0;
+const double BinaryTreeLayout::NODE_HEIGHT = 22.0;
+const double BinaryTreeLayout::LEAF_WIDTH = 34.0;
+const double BinaryTreeLayout::LEAF_HEIGHT = 16.0;
+const double BinaryTreeLayout::LEVEL_HEIGHT = 48.0;
+const double BinaryTreeLayout::GAP = 6.0;
 
-DoomBspTreeLayout::DoomBspTreeLayout(const DoomBspTree &tree)
+BinaryTreeLayout::BinaryTreeLayout(const BinaryTreeSource &tree)
     : elements(), leaves(), parents(), depths(), boxOfNode(), centers(), rightBoxes(), leftBoxes()
 {
     long i;
     long box;
 
-    for (i = 0; i < tree.getNumberOfNodes(); i++)
+    for (i = 0; i < tree.getNodeCount(); i++)
     {
         boxOfNode.add(NO_BOX);
     }
-    if (tree.getRoot() == DoomBspTree::NO_NODE)
+    if (!exists(tree, tree.getRoot()))
     {
         return;
     }
@@ -45,12 +45,12 @@ DoomBspTreeLayout::DoomBspTreeLayout(const DoomBspTree &tree)
     }
 }
 
-void DoomBspTreeLayout::addBoxes(const DoomBspTree &tree)
+void BinaryTreeLayout::addBoxes(const BinaryTreeSource &tree)
 {
     long box;
     long side;
 
-    add(tree.getRoot(), FALSE, NO_BOX, 0);
+    add(tree.getRoot(), NO_BOX, 0);
     for (box = 0; box < elements.size(); box++)
     {
         rightBoxes.add(NO_BOX);
@@ -59,13 +59,10 @@ void DoomBspTreeLayout::addBoxes(const DoomBspTree &tree)
         {
             continue;
         }
-        const DoomBspNode &node = tree.getNode(elements.get(box));
         for (side = 1; side >= 0; side--)
         {
-            const long child = node.getChild(side);
-            const BOOLEAN leaf = DoomBspNode::isLeaf(child);
-            const long index = DoomBspNode::indexOf(child);
-            if (!leaf && (index >= tree.getNumberOfNodes() || boxOfNode.get(index) != NO_BOX))
+            const BinarySpacePartitionElement child = tree.getChild((int)elements.get(box), (int)side);
+            if (!exists(tree, child) || (child.isNode() && boxOfNode.get(child.getIndex()) != NO_BOX))
             {
                 continue;
             }
@@ -77,25 +74,30 @@ void DoomBspTreeLayout::addBoxes(const DoomBspTree &tree)
             {
                 leftBoxes.set(box, elements.size());
             }
-            add(index, leaf, box, depths.get(box) + 1);
+            add(child, box, depths.get(box) + 1);
         }
     }
 }
 
-void DoomBspTreeLayout::add(long index, BOOLEAN leaf, long parent, long depth)
+BOOLEAN BinaryTreeLayout::exists(const BinaryTreeSource &tree, const BinarySpacePartitionElement &element)
 {
-    if (!leaf)
+    return element.isLeaf() || (element.isNode() && element.getIndex() < tree.getNodeCount());
+}
+
+void BinaryTreeLayout::add(const BinarySpacePartitionElement &element, long parent, long depth)
+{
+    if (element.isNode())
     {
-        boxOfNode.set(index, elements.size());
+        boxOfNode.set(element.getIndex(), elements.size());
     }
-    elements.add(index);
-    leaves.add(leaf);
+    elements.add(element.getIndex());
+    leaves.add(element.isLeaf());
     parents.add(parent);
     depths.add(depth);
 }
 
-void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsetsRef, ArrayList<double> *outLeftsRef,
-                                  ArrayList<double> *outRightsRef) const
+void BinaryTreeLayout::contourOf(long box, ArrayList<double> *offsetsRef, ArrayList<double> *outLeftsRef,
+                                 ArrayList<double> *outRightsRef) const
 {
     long level;
     const double half = getWidth(box) / 2.0;
@@ -147,8 +149,8 @@ void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsetsRef, Array
     withTop(mergedLefts, mergedRights, half, outLeftsRef, outRightsRef);
 }
 
-void DoomBspTreeLayout::withTop(const ArrayList<double> &belowLefts, const ArrayList<double> &belowRights,
-                                double half, ArrayList<double> *outLeftsRef, ArrayList<double> *outRightsRef)
+void BinaryTreeLayout::withTop(const ArrayList<double> &belowLefts, const ArrayList<double> &belowRights,
+                               double half, ArrayList<double> *outLeftsRef, ArrayList<double> *outRightsRef)
 {
     long level;
 
@@ -163,32 +165,32 @@ void DoomBspTreeLayout::withTop(const ArrayList<double> &belowLefts, const Array
     }
 }
 
-long DoomBspTreeLayout::getNumberOfBoxes() const
+long BinaryTreeLayout::getNumberOfBoxes() const
 {
     return elements.size();
 }
 
-long DoomBspTreeLayout::getElement(long box) const
+long BinaryTreeLayout::getElement(long box) const
 {
     return elements.get(box);
 }
 
-BOOLEAN DoomBspTreeLayout::isLeaf(long box) const
+BOOLEAN BinaryTreeLayout::isLeaf(long box) const
 {
     return leaves.get(box);
 }
 
-long DoomBspTreeLayout::getParent(long box) const
+long BinaryTreeLayout::getParent(long box) const
 {
     return parents.get(box);
 }
 
-long DoomBspTreeLayout::getDepth(long box) const
+long BinaryTreeLayout::getDepth(long box) const
 {
     return depths.get(box);
 }
 
-long DoomBspTreeLayout::getBoxOfNode(long node) const
+long BinaryTreeLayout::getBoxOfNode(long node) const
 {
     if (node >= 0 && node < boxOfNode.size())
     {
@@ -197,7 +199,7 @@ long DoomBspTreeLayout::getBoxOfNode(long node) const
     return NO_BOX;
 }
 
-long DoomBspTreeLayout::getBoxOfLeaf(long leaf) const
+long BinaryTreeLayout::getBoxOfLeaf(long leaf) const
 {
     long box;
 
@@ -211,37 +213,37 @@ long DoomBspTreeLayout::getBoxOfLeaf(long leaf) const
     return NO_BOX;
 }
 
-long DoomBspTreeLayout::getChildBox(long box, long side) const
+long BinaryTreeLayout::getChildBox(long box, long side) const
 {
     return side == 0 ? rightBoxes.get(box) : leftBoxes.get(box);
 }
 
-double DoomBspTreeLayout::getX(long box) const
+double BinaryTreeLayout::getX(long box) const
 {
     return centers.get(box);
 }
 
-double DoomBspTreeLayout::getY(long box) const
+double BinaryTreeLayout::getY(long box) const
 {
     return depths.get(box) * LEVEL_HEIGHT;
 }
 
-double DoomBspTreeLayout::getWidth(long box) const
+double BinaryTreeLayout::getWidth(long box) const
 {
     return leaves.get(box) ? LEAF_WIDTH : NODE_WIDTH;
 }
 
-double DoomBspTreeLayout::getHeight(long box) const
+double BinaryTreeLayout::getHeight(long box) const
 {
     return leaves.get(box) ? LEAF_HEIGHT : NODE_HEIGHT;
 }
 
-ColorRgb DoomBspTreeLayout::getColor(long box) const
+ColorRgb BinaryTreeLayout::getColor(long box) const
 {
     return colorOf(box);
 }
 
-BOOLEAN DoomBspTreeLayout::getChildColor(long node, long side, ColorRgb *outColorRef) const
+BOOLEAN BinaryTreeLayout::getChildColor(long node, long side, ColorRgb *outColorRef) const
 {
     const long box = getBoxOfNode(node);
 
@@ -253,7 +255,7 @@ BOOLEAN DoomBspTreeLayout::getChildColor(long node, long side, ColorRgb *outColo
     return TRUE;
 }
 
-long DoomBspTreeLayout::pickNode(double x, double y) const
+long BinaryTreeLayout::pickNode(double x, double y) const
 {
     long box;
 
@@ -268,7 +270,7 @@ long DoomBspTreeLayout::pickNode(double x, double y) const
     return -1;
 }
 
-long DoomBspTreeLayout::pickBox(double x, double y) const
+long BinaryTreeLayout::pickBox(double x, double y) const
 {
     long box;
 
@@ -282,7 +284,7 @@ long DoomBspTreeLayout::pickBox(double x, double y) const
     return NO_BOX;
 }
 
-void DoomBspTreeLayout::calculateBounds(double *outBoundsRef) const
+void BinaryTreeLayout::calculateBounds(double *outBoundsRef) const
 {
     long box;
 
@@ -307,7 +309,7 @@ void DoomBspTreeLayout::calculateBounds(double *outBoundsRef) const
     }
 }
 
-ColorRgb DoomBspTreeLayout::colorOf(long order)
+ColorRgb BinaryTreeLayout::colorOf(long order)
 {
     return PastelColors::colorOf(0.0, order);
 }

@@ -26,7 +26,7 @@ step that leaves room between them (always those of the selected cell, in
 orange), and the selected cell framed in yellow and black.
 
 The view shows the drawing at a scale (pixels by unit of the drawing) with a
-point of the drawing at its center, as DoomBspTreePainter does; what is out
+point of the drawing at its center, as BinaryTreePainter does; what is out
 of the view is left out. The backends that draw the list are those of
 Gizmo2DDrawList (`OpenGL1Gizmo2DDrawListRenderer`...).
 

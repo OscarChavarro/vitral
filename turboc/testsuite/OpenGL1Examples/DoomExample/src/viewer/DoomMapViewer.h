@@ -121,7 +121,7 @@ in the same plan view, with the wires of the map as the sectors do: a node
 alone has the sub sectors of its subtree drawn with their surfaces among the
 wires of the rest of the map, and over them its figure
 (`DoomBspNodePainter`), the frames of the boxes of its children, of the
-colors of their boxes in the drawing of the tree (`DoomBspTreeLayout`), its
+colors of their boxes in the drawing of the tree (`BinaryTreeLayout`), its
 partition line clipped to the box of the vertices of the map and the arrow
 of its direction from the square of its origin, and the view frames its
 boxes with what is around them. With all of them selected the whole map is

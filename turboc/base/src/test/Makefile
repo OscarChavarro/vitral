@@ -402,6 +402,9 @@ TESTS = \
     vsdk/toolkit/processing/ImageProcessingTest \
     vsdk/toolkit/processing/SolidBoundaryTessellatorTest \
     vsdk/toolkit/render/dithering/DitheringTest \
+    vsdk/toolkit/render/BinaryTreeLayoutTest \
+    vsdk/toolkit/render/BinaryTreePainterTest \
+    vsdk/toolkit/render/BinaryTreeSourceTest \
     vsdk/toolkit/render/ClipSpaceLineProjectorTest \
     vsdk/toolkit/render/CurvedArrowOverPlaneBuilderTest \
     vsdk/toolkit/environment/geometry/geometricProcessing/polygonClippers/homogeneousPolygonClipper/HomogeneousPolygonClipperTest \
@@ -497,8 +500,6 @@ TESTS = \
     vsdk/toolkit/render/doom/DoomBspLeafPainterTest \
     vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainterTest \
     vsdk/toolkit/render/doom/DoomBspNodePainterTest \
-    vsdk/toolkit/render/doom/DoomBspTreeLayoutTest \
-    vsdk/toolkit/render/doom/DoomBspTreePainterTest \
     vsdk/toolkit/render/doom/DoomColorMapPainterTest \
     vsdk/toolkit/render/doom/DoomLineBlockGridPainterTest \
     vsdk/toolkit/render/doom/DoomLineSideElevationPainterTest \

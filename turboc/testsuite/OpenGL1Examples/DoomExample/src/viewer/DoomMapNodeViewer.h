@@ -7,11 +7,11 @@
 #include "vsdk/toolkit/mathCore/linealAlgebra/Vector3Dd.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomBspNodeRenderer.h"
 
+class BinaryTreeLayout;
 class Camera;
 class DoomBspNode;
 class DoomBspPartitionLine;
 class DoomBspTree;
-class DoomBspTreeLayout;
 class DoomMap;
 class DoomMapMedia;
 class LabelImageProvider;
@@ -21,7 +21,7 @@ class RendererConfiguration;
 
 /**
 The nodes of the BSP of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows. It keeps the nodes
-of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`DoomBspTreeLayout`), and the box of the
+of the map as a binary tree (`DoomBspTree`), with its root and its drawing (`BinaryTreeLayout`), and the box of the
 vertices of the map (`DoomMap::calculateVertexBounds`), which is the window of the partition lines.
 
 With one node selected it draws the map itself, in two parts: the sub sectors of the subtree of the node
@@ -56,7 +56,7 @@ class DoomMapNodeViewer
     OpenGL1DoomImageRenderer *images;
     /// The tree of the nodes of the map and its drawing, owned, or NULL before a map
     DoomBspTree *tree;
-    DoomBspTreeLayout *layout;
+    BinaryTreeLayout *layout;
     Bounds2Di window;
     /// The height of the plane of the figures: the highest ceiling of the map
     double height;

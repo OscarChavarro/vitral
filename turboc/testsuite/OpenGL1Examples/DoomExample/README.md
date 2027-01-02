@@ -199,7 +199,7 @@ element paths of `DoomViewerElementPath`, given with `--select` and
   (`DoomMapSurfaces::ofLeaves`), and over them its figure
   (`OpenGL1DoomBspNodeRenderer`): the frames of the boxes of its two children,
   of the colors of their boxes in the drawing of the tree
-  (`DoomBspTreeLayout`), with `right: M` and `left: N` (the number of a node, or
+  (`BinaryTreeLayout`), with `right: M` and `left: N` (the number of a node, or
   `s` and the number of a sub sector), its partition line in cyan clipped to the
   box of the vertices of the map, a magenta arrow from its origin in its
   direction, and a magenta square at its origin with its number. The view frames
