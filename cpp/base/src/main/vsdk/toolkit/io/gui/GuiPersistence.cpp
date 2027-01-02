@@ -1,4 +1,5 @@
 #include "java/io/File.h"
+#include "java/lang/Double.h"
 #include "java/lang/Exception.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -9,11 +10,14 @@
 #include "vsdk/toolkit/gui/widget/ExceptionWidgetBadName.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
+#include "vsdk/toolkit/gui/widget/WidgetCatalog.h"
+#include "vsdk/toolkit/gui/widget/WidgetCatalogCategory.h"
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuElement.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
+#include "vsdk/toolkit/gui/widget/WidgetModePanel.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetBooleanVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetColorRgbVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetDoubleVariable.h"
@@ -159,6 +163,15 @@ void importCommands(const JsonNode& commandNodes, Widget* contextRef,
         command->setId(id);
         command->setName(name);
         command->setBrief(brief);
+        java::String iconOutline;
+        java::String shortcut;
+        java::String disabledReason;
+        text(commandNode, "iconOutline", iconOutline);
+        text(commandNode, "shortcut", shortcut);
+        text(commandNode, "disabledReason", disabledReason);
+        command->setIconOutline(iconOutline);
+        command->setShortcut(shortcut);
+        command->setDisabledReason(disabledReason);
 
         /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
         const JsonNode* helpRef = commandNode.get("help");
@@ -451,6 +464,83 @@ void importDialogs(const JsonNode& dialogNodes, Widget* contextRef)
     }
 }
 
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+void importCatalogs(const JsonNode& catalogNodes, Widget* contextRef)
+{
+    if ( !catalogNodes.isArray() ) {
+        return;
+    }
+
+    for ( long i = 0; i < catalogNodes.size(); i++ ) {
+        const JsonNode& catalogNode = catalogNodes.path(i);
+        java::String name = requiredText(catalogNode, "name");
+        /// OWN: handed to list `catalogList`, whose widget deletes it if a category fails.
+        WidgetCatalog* catalog = new WidgetCatalog(contextRef);
+        catalog->setName(name);
+        contextRef->addCatalog(catalog);
+        double pageSize = catalogNode.path("pageSize").asDouble(java::Double::NaN);
+        if ( java::Double::isFinite(pageSize) ) {
+            catalog->setPageSize(catalogNode.path("pageSize").asInt());
+        }
+
+        const JsonNode& categories = catalogNode.path("categories");
+        if ( !categories.isArray() ) {
+            continue;
+        }
+        for ( long j = 0; j < categories.size(); j++ ) {
+            const JsonNode& categoryNode = categories.path(j);
+            java::String id = requiredText(categoryNode, "id");
+            java::String categoryName = id;
+            text(categoryNode, "name", categoryName);
+            /// OWN: handed to `WidgetCatalog::addCategory`.
+            WidgetCatalogCategory* category = new WidgetCatalogCategory(id, categoryName);
+            java::ArrayList<java::String> names;
+            addTextArray(categoryNode.path("commands"), names);
+            for ( long k = 0; k < names.size(); k++ ) {
+                /// BORROW: command of `contextRef`; valid in this function; never deleted here.
+                WidgetCommand* commandRef = contextRef->getCommandByName(names.get(k));
+                if ( commandRef != nullptr ) {
+                    category->addItem(commandRef);
+                }
+            }
+            catalog->addCategory(category);
+        }
+    }
+}
+
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+void importModePanels(const JsonNode& panelNodes, Widget* contextRef)
+{
+    if ( !panelNodes.isArray() ) {
+        return;
+    }
+
+    for ( long i = 0; i < panelNodes.size(); i++ ) {
+        const JsonNode& panelNode = panelNodes.path(i);
+        java::String name = requiredText(panelNode, "name");
+        /// OWN: handed to list `modePanelList`, whose widget deletes it if a mode fails.
+        WidgetModePanel* panel = new WidgetModePanel(contextRef);
+        panel->setName(name);
+        contextRef->addModePanel(panel);
+
+        const JsonNode& modes = panelNode.path("modes");
+        if ( !modes.isArray() ) {
+            continue;
+        }
+        for ( long j = 0; j < modes.size(); j++ ) {
+            const JsonNode& modeNode = modes.path(j);
+            java::ArrayList<java::String> groups;
+            java::String catalogName;
+            addTextArray(modeNode.path("buttonGroups"), groups);
+            text(modeNode, "catalog", catalogName);
+            java::String commandName = requiredText(modeNode, "command");
+            panel->addModeByName(commandName, groups, catalogName);
+        }
+    }
+}
+
 /// BORROW: `contextRef`: valid during the call; never deleted here.
 void importMessages(const JsonNode& messagesNode, Widget* contextRef)
 {
@@ -489,6 +579,8 @@ Widget* GuiPersistence::importAquynzaGui(java::InputStream* sourceRef,
         importPopups(root.path("popups"), context);
         importButtonGroups(root.path("buttonGroups"), context);
         importDialogs(root.path("dialogs"), context);
+        importCatalogs(root.path("catalogs"), context);
+        importModePanels(root.path("modePanels"), context);
         importMessages(root.path("messages"), context);
     }
     catch ( ... ) {

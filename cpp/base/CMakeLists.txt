@@ -1002,7 +1002,10 @@ set(VITRAL_BASE_SOURCES
     src/main/javax/xml/transform/Transformer.cpp
     src/main/vsdk/toolkit/gui/widget/Widget.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetButtonGroup.cpp
+    src/main/vsdk/toolkit/gui/widget/WidgetCatalog.cpp
+    src/main/vsdk/toolkit/gui/widget/WidgetCatalogCategory.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetCommand.cpp
+    src/main/vsdk/toolkit/gui/widget/WidgetCommandExecutor.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetDialog.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetDialogElement.cpp
     src/main/vsdk/toolkit/gui/dialog/components/DialogFileFilter.cpp
@@ -1114,6 +1117,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/gui/widget/WidgetMenu.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetMenuElement.cpp
     src/main/vsdk/toolkit/gui/widget/WidgetMenuItem.cpp
+    src/main/vsdk/toolkit/gui/widget/WidgetModePanel.cpp
     src/main/vsdk/toolkit/gui/viewport/Viewport.cpp
     src/main/vsdk/toolkit/gui/viewport/ViewportElementScaler.cpp
     src/main/vsdk/toolkit/gui/viewport/ViewportSet.cpp
@@ -1889,6 +1893,7 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEventTest.cpp
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceGizmoMapperTest.cpp
     src/test/vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceNetworkClientTest.cpp
+    src/test/vsdk/toolkit/gui/widget/WidgetCatalogTest.cpp
     src/test/vsdk/toolkit/gui/widget/WidgetCommandTest.cpp
     src/test/vsdk/toolkit/gui/widget/WidgetDialogTest.cpp
     src/test/vsdk/toolkit/gui/widget/WidgetMenuTest.cpp

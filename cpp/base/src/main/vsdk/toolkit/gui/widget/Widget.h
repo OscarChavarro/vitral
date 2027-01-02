@@ -7,10 +7,12 @@
 #include "vsdk/toolkit/gui/PresentationElement.h"
 
 class WidgetButtonGroup;
+class WidgetCatalog;
 class WidgetCommand;
 class WidgetDialog;
 class WidgetElement;
 class WidgetMenu;
+class WidgetModePanel;
 class WidgetVariable;
 
 /**
@@ -49,6 +51,10 @@ private:
     /// ARENA: elements of `ownedElements`; never deleted through this list. They can also be
     /// children of another dialog.
     java::ArrayList<WidgetDialog*> dialogList;
+    /// ARENA: elements of `ownedElements`; never deleted through this list.
+    java::ArrayList<WidgetCatalog*> catalogList;
+    /// ARENA: elements of `ownedElements`; never deleted through this list.
+    java::ArrayList<WidgetModePanel*> modePanelList;
 
     Widget(const Widget& other);
     Widget& operator=(const Widget& other);
@@ -99,6 +105,17 @@ public:
     void addCommand(WidgetCommand* c);
     /// OWN: `b`: ownership passes to this widget; deleted in the destructor.
     void addButtonGroup(WidgetButtonGroup* b);
+    const java::ArrayList<WidgetCommand*>& getCommandList() const;
+    /// OWN: `catalog`: ownership passes to this widget; deleted in the destructor.
+    void addCatalog(WidgetCatalog* catalog);
+    /// BORROW (return): catalog of `catalogList`, or null; owned by this widget; never deleted by
+    /// the caller.
+    WidgetCatalog* getCatalog(const java::String& name) const;
+    /// OWN: `panel`: ownership passes to this widget; deleted in the destructor.
+    void addModePanel(WidgetModePanel* panel);
+    /// BORROW (return): panel of `modePanelList`, or null; owned by this widget; never deleted by
+    /// the caller.
+    WidgetModePanel* getModePanel(const java::String& name) const;
     /// OWN: `dialog`: ownership passes to this widget; deleted in the destructor.
     void addDialog(WidgetDialog* dialog);
 

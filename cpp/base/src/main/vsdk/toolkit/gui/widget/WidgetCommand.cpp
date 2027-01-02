@@ -7,7 +7,8 @@
 WidgetCommand::WidgetCommand()
     : id(""), name(""), briefDescription(""), help(""), icon(nullptr),
       iconTransparency(nullptr), secondaryIcon(nullptr),
-      secondaryIconTransparency(nullptr)
+      secondaryIconTransparency(nullptr), iconOutline(""), shortcut(""),
+      active(false), disabledReason("")
 {
 }
 
@@ -37,6 +38,51 @@ const java::String& WidgetCommand::getBriefDescription() const
 const java::String& WidgetCommand::getHelp() const
 {
     return help;
+}
+
+const java::String& WidgetCommand::getIconOutline() const
+{
+    return iconOutline;
+}
+
+void WidgetCommand::setIconOutline(const java::String& outline)
+{
+    iconOutline = outline;
+}
+
+const java::String& WidgetCommand::getShortcut() const
+{
+    return shortcut;
+}
+
+void WidgetCommand::setShortcut(const java::String& keys)
+{
+    shortcut = keys;
+}
+
+bool WidgetCommand::isActive() const
+{
+    return active;
+}
+
+void WidgetCommand::setActive(bool flag)
+{
+    active = flag;
+}
+
+bool WidgetCommand::isEnabled() const
+{
+    return disabledReason.isEmpty();
+}
+
+const java::String& WidgetCommand::getDisabledReason() const
+{
+    return disabledReason;
+}
+
+void WidgetCommand::setDisabledReason(const java::String& reason)
+{
+    disabledReason = reason;
 }
 
 RGBAImageUncompressed* WidgetCommand::getIcon() const

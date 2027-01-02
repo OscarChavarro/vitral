@@ -1,9 +1,12 @@
 #include <gtest/gtest.h>
 
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/gui/widget/ExceptionWidgetBadName.h"
+#include "vsdk/toolkit/gui/widget/ExceptionWidgetParseError.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
+#include "vsdk/toolkit/gui/widget/WidgetCommandExecutor.h"
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetVariable.h"
@@ -11,10 +14,8 @@
 /**
 C++ port of `java/base/src/test/vsdk/toolkit/gui/widget/WidgetTest.java`.
 A widget keeps the commands, variables, menus, button groups, dialogs and
-messages of an interface, found by their names, and owns them. The port has
-no concrete variables, no command executor and no widget exceptions: a test
-variable stands for Java's `WidgetDoubleVariable`, and the tests of the
-executor and of the exceptions are not ported.
+messages of an interface, found by their names, and owns them. A test
+variable stands for Java's `WidgetDoubleVariable`.
 */
 namespace {
 
@@ -23,6 +24,17 @@ public:
     java::String getType() const override { return "Double"; }
     java::String getValidRange() const override { return "(-INF, INF)"; }
     void setValidRange(const java::String&) override {}
+};
+
+class TestCommandExecutor : public WidgetCommandExecutor {
+public:
+    java::ArrayList<java::String> executed;
+
+    bool executeMenuCommand(const java::String& inIdCommand) override
+    {
+        executed.add(inIdCommand);
+        return true;
+    }
 };
 
 WidgetCommand* command(const char* id)
@@ -134,4 +146,32 @@ TEST(WidgetTest, given_widget_when_printingIt_then_reportsItsCommandsMenubarDial
     EXPECT_TRUE(withMenubar.contains("Menu \"Main\"\n"));
     EXPECT_TRUE(withMenubar.contains("    DIALOG: IDD_OPTIONS\n"));
     EXPECT_TRUE(withMenubar.contains("     NAME: radius\n"));
+}
+
+TEST(WidgetTest, given_commandExecutor_when_cachingIds_then_givesTheirCommands)
+{
+    // 1. Arrange
+    TestCommandExecutor executor;
+
+    // Action
+    executor.addIdToCommandCache(7, "IDC_OPEN");
+    executor.addIdToCommandCache(8, "IDC_SAVE");
+    executor.addIdToCommandCache(7, "IDC_CLOSE");
+    ASSERT_NE(executor.getCommandFromId(8), nullptr);
+    bool done = executor.executeMenuCommand(*executor.getCommandFromId(8));
+
+    // Assert
+    ASSERT_NE(executor.getCommandFromId(7), nullptr);
+    EXPECT_STREQ(executor.getCommandFromId(7)->c_str(), "IDC_CLOSE");
+    EXPECT_EQ(executor.getCommandFromId(9), nullptr);
+    EXPECT_TRUE(done);
+    ASSERT_EQ(executor.executed.size(), 1);
+    EXPECT_STREQ(executor.executed.get(0).c_str(), "IDC_SAVE");
+}
+
+TEST(WidgetTest, given_widgetExceptions_when_printingThem_then_describeTheProblem)
+{
+    // 1. Arrange / Action / Assert
+    EXPECT_STREQ(ExceptionWidgetBadName().toString().c_str(), "Bad name");
+    EXPECT_STREQ(ExceptionWidgetParseError().toString().c_str(), "Parse error reading GUI data");
 }
