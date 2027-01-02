@@ -1,5 +1,5 @@
 import { Camera, KeyEvent, MouseEvent, Vector3Dd } from "@vitral/base";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Device } from "./Device";
 import { DeviceGizmos } from "./DeviceGizmos";
 
@@ -21,6 +21,7 @@ describe("DeviceGizmos", () => {
     let camera: Camera;
     let device: Device;
     let gizmos: DeviceGizmos;
+    const placed = vi.fn();
 
     beforeEach(() => {
         camera = new Camera();
@@ -29,7 +30,8 @@ describe("DeviceGizmos", () => {
         camera.setFocusedPositionMaintainingOrthogonality(new Vector3Dd(0.0, 0.0, 0.0));
         camera.updateViewportResize(1000, 800);
         device = new Device("loudspeaker", "Loudspeaker 1", new Vector3Dd(1.0, 0.0, 0.0));
-        gizmos = new DeviceGizmos(camera);
+        gizmos = new DeviceGizmos(camera, placed);
+        placed.mockReset();
         gizmos.setTarget(device);
     });
 
@@ -73,7 +75,11 @@ describe("DeviceGizmos", () => {
                 .length(),
         ).toBeGreaterThan(0.01);
         expect(device.getRotation()).toBe(rotation);
+        expect(placed).not.toHaveBeenCalled();
         expect(gizmos.processMouseReleasedEvent(start)).toBe(true);
+        expect(placed).toHaveBeenCalledOnce();
+        expect(placed.mock.calls[0][0]).toBe(device);
+        expect(placed.mock.calls[0][1].position.x()).toBe(1.0);
         expect(gizmos.processMouseDraggedEvent(start)).toBe(false);
     });
 
@@ -94,6 +100,7 @@ describe("DeviceGizmos", () => {
         expect(gizmos.processKeyPressedEvent(key("3", KeyEvent.KEY_3))).toBe(true);
         expect(gizmos.processKeyPressedEvent(key("", KeyEvent.KEY_ENTER))).toBe(true);
         expect(device.getPosition().x()).toBeCloseTo(3.0, 9);
+        expect(placed).toHaveBeenCalledOnce();
         expect(device.getPosition().z()).toBeCloseTo(0.0, 9);
     });
 });

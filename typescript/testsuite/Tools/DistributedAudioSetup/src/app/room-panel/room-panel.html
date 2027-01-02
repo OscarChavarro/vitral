@@ -24,16 +24,20 @@
         (drop)="onDrop($event)"
     ></canvas>
     @if (error(); as message) {
-    <p class="message error" role="alert">{{ message }}</p>
+    <p class="message error" [class.virtual]="state.world() === 'virtual'" role="alert">{{ message }}</p>
     } @else if (status(); as message) {
-    <p class="message" role="status">{{ message }}</p>
+    <p class="message" [class.virtual]="state.world() === 'virtual'" role="status">{{ message }}</p>
     } @if (state.world() === "virtual") {
+    <app-environment-picker class="picker" />
+    } @if (state.world() === "virtual" && cells(); as shownCells) {
+    <app-cell-tree class="tree" [cells]="shownCells" [revision]="revision()" />
+    } @if (state.world() === "virtual" && isSoundMode() && getDevices(); as devices) {
     <app-microphone-sets
         class="sets"
-        [room]="getRoom()"
+        [devices]="devices"
+        [listener]="listener()"
         [revision]="revision()"
         (chosen)="select($event)"
-        (changed)="onSetsChanged()"
     />
     }
 </div>

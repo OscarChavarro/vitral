@@ -15,16 +15,15 @@ import {
     type MouseEvent as SurfaceMouseEvent,
 } from "@vitral/base";
 import { WebGLGizmo3DDrawListRenderer, type WebGLGizmo2DDrawListRenderer } from "@vitral/webgl";
-import type { PlacedModel } from "./PlacedModel";
+import type { PlacedModel, PlacedPose } from "./PlacedModel";
 
 export type GizmoKind = "translate" | "rotate";
 
 /**
-The gizmos that move and turn the selected device or set of microphones, as the ones of the Scene Editor: their handles are dragged, and the
-numbers of their boxes, in meters and in degrees, can be typed.
-
-The gizmo is placed over its target before each event and each frame, because it follows the target and the camera.
-Its events are in pixels of the surface.
+The gizmos that move and turn the selected device or set of microphones, as the ones of the Scene Editor: their handles
+are dragged, and the numbers of their boxes, in meters and in degrees, can be typed. The gizmo is placed over its
+target before each event and each frame, because it follows the target and the camera. Its events are in pixels of the
+surface.
 */
 export class DeviceGizmos {
     /** Relative to the size of the gizmos of the Scene Editor: the handles are out of a loudspeaker */
@@ -38,8 +37,14 @@ export class DeviceGizmos {
     private kind: GizmoKind | null = null;
     private target: PlacedModel | null = null;
     private dragging = false;
+    /** The pose of the target before the drag */
+    private start: PlacedPose | null = null;
 
-    public constructor(private readonly camera: Camera) {
+    /** @param placed called when the user has left the target in other pose, with the one that it had */
+    public constructor(
+        private readonly camera: Camera,
+        private readonly placed: (target: PlacedModel, before: PlacedPose) => void = () => undefined,
+    ) {
         this.translateGizmo = new TranslateGizmo(camera);
         this.rotateGizmo = new RotateGizmo(camera);
         for (const gizmo of [this.translateGizmo, this.rotateGizmo]) {
@@ -54,7 +59,7 @@ export class DeviceGizmos {
     /** The gizmo that is shown, or null for none */
     public setKind(newKind: GizmoKind | null): void {
         this.cancelEditing();
-        this.dragging = false;
+        this.endDrag();
         this.kind = newKind;
     }
 
@@ -63,6 +68,7 @@ export class DeviceGizmos {
         if (newTarget !== this.target) {
             this.cancelEditing();
             this.dragging = false;
+            this.start = null;
             this.target = newTarget;
         }
     }
@@ -85,6 +91,7 @@ export class DeviceGizmos {
     public processMousePressedEvent(event: SurfaceMouseEvent): boolean {
         this.dragging = this.processMouseMovedEvent(event);
         if (this.dragging) {
+            this.start = this.target!.getPose();
             this.getTechnique().processMousePressedEvent(event);
         }
         return this.dragging;
@@ -101,11 +108,21 @@ export class DeviceGizmos {
     /** @returns whether the event is for the gizmo */
     public processMouseReleasedEvent(event: SurfaceMouseEvent): boolean {
         const wasDragging = this.dragging;
-        this.dragging = false;
         if (wasDragging && this.place()) {
             this.getTechnique().processMouseReleasedEvent(event);
         }
+        this.endDrag();
         return wasDragging;
+    }
+
+    /** Leaves the target where it is, when the release does not arrive */
+    public endDrag(): void {
+        const { start, target } = this;
+        this.dragging = false;
+        this.start = null;
+        if (start !== null && target !== null) {
+            this.placed(target, start);
+        }
     }
 
     /** Edits the numbers of the gizmo, or moves it with the keys of its axes. @returns whether it used the key */
@@ -114,10 +131,12 @@ export class DeviceGizmos {
             return false;
         }
         const technique = this.getTechnique();
+        const before = this.target!.getPose();
         const isForTheNumbers = technique.isInputGizmoKey(event);
         const hasChanged = technique.processKeyPressedEvent(event);
         if (hasChanged) {
             this.apply();
+            this.placed(this.target!, before);
         }
         return isForTheNumbers || hasChanged;
     }

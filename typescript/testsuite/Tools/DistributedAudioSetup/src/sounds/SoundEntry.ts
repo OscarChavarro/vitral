@@ -6,4 +6,6 @@ export interface SoundEntry {
     readonly isFolder: boolean;
     /** Bytes of a file, 0 for a folder */
     readonly size: number;
+    /** A source has it, and it is not in the folder */
+    readonly isLost?: boolean;
 }

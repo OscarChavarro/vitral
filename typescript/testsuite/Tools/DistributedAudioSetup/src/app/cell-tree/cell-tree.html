@@ -1,0 +1,22 @@
+<section class="panel" aria-label="Tree of the cells">
+    <header>
+        <h2>Tree of the cells</h2>
+        <button type="button" (click)="fit()">See all</button>
+    </header>
+    <p>{{ summary() }}</p>
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <canvas
+        #canvas
+        tabindex="0"
+        aria-label="Nodes and cells. The arrows go through the tree"
+        [title]="title()"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerCancel()"
+        (wheel)="onWheel($event)"
+        (keydown)="onKeyDown($event)"
+    ></canvas>
+</section>

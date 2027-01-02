@@ -1,0 +1,411 @@
+{
+    "commands": [
+        {
+            "id": "zoom-out",
+            "name": "Zoom out",
+            "shortcut": "-",
+            "iconOutline": "M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5l5 5M7.5 10.5h6"
+        },
+        {
+            "id": "zoom-in",
+            "name": "Zoom in",
+            "shortcut": "+",
+            "iconOutline": "M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5l5 5M7.5 10.5h6M10.5 7.5v6"
+        },
+        {
+            "id": "zoom-fit",
+            "name": "See all the building",
+            "shortcut": "0",
+            "iconOutline": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8.5 9h7v6h-7z"
+        },
+        {
+            "id": "turn-left",
+            "name": "Turn the view to the left",
+            "shortcut": ",",
+            "iconOutline": "M5 9a8 4.5 0 1 1 1.5 7M5 4v5h5"
+        },
+        {
+            "id": "turn-right",
+            "name": "Turn the view to the right",
+            "shortcut": ".",
+            "iconOutline": "M19 9a8 4.5 0 1 0-1.5 7M19 4v5h-5"
+        },
+        {
+            "id": "camera-above",
+            "name": "From above",
+            "shortcut": "6",
+            "brief": "Drag outside of the building to move the view",
+            "iconOutline": "M12 3l9 5-9 5-9-5zM3 8v8l9 5 9-5V8M12 13v8"
+        },
+        {
+            "id": "camera-plan",
+            "name": "Plan",
+            "shortcut": "7",
+            "brief": "The building seen straight from above",
+            "iconOutline": "M3 4h18v16H3zM12 4v7M12 15v5M3 12h5M12 12h9"
+        },
+        {
+            "id": "camera-orbit",
+            "name": "Orbit",
+            "shortcut": "8",
+            "brief": "With perspective. Drag to go around",
+            "iconOutline": "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2.5 12a9.5 4 0 1 0 19 0a9.5 4 0 1 0-19 0"
+        },
+        {
+            "id": "camera-walk",
+            "name": "Walk",
+            "shortcut": "9",
+            "brief": "From the eyes of a person. W, A, S, D and the arrows walk, and Shift runs",
+            "iconOutline": "M11 4.5a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M12.5 8l-1 6.5 3.5 6M11.5 14.5L8 20.5M12.5 8L8.5 10.5v3M12.5 8l2.5 3.5 3 .5"
+        },
+        {
+            "id": "walls-cutaway",
+            "name": "Near walls cut",
+            "shortcut": "Home",
+            "iconOutline": "M3 20v-4h7v4M10 20V5h11v15M3 20h18"
+        },
+        { "id": "walls-up", "name": "Walls up", "shortcut": "PageUp", "iconOutline": "M3 20V5h18v15zM8 5v15M16 5v15" },
+        {
+            "id": "walls-down",
+            "name": "Walls down",
+            "shortcut": "PageDown",
+            "iconOutline": "M3 20v-4h18v4zM8 16v4M16 16v4M12 4v8M9 9l3 3 3-3"
+        },
+
+        {
+            "id": "mode-build",
+            "name": "Build",
+            "shortcut": "1",
+            "brief": "Rooms, corridors, doors, windows and materials",
+            "iconOutline": "M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-6h4v6"
+        },
+        {
+            "id": "mode-furnish",
+            "name": "Furnish",
+            "shortcut": "2",
+            "brief": "The pieces of the catalog, their sizes and their materials",
+            "iconOutline": "M6 4v9h11V4M6 13v7M17 13v7M6 16h11"
+        },
+        {
+            "id": "mode-light",
+            "name": "Light",
+            "shortcut": "3",
+            "brief": "Ceiling panels, lamps and the light of the windows",
+            "iconOutline": "M8 10a4 4 0 1 1 8 0c0 2-2 3-2 5h-4c0-2-2-3-2-5zM10 18h4M10.5 21h3"
+        },
+        {
+            "id": "mode-sound",
+            "name": "Sound",
+            "shortcut": "4",
+            "brief": "Sources, microphones and heads",
+            "iconOutline": "M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"
+        },
+        {
+            "id": "mode-analyze",
+            "name": "Analyze",
+            "shortcut": "5",
+            "brief": "Other ways to see the building",
+            "iconOutline": "M3 12c4-7 14-7 18 0c-4 7-14 7-18 0zM9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"
+        },
+
+        {
+            "id": "undo",
+            "name": "Undo",
+            "shortcut": "Ctrl+Z",
+            "iconOutline": "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9"
+        },
+        {
+            "id": "redo",
+            "name": "Redo",
+            "shortcut": "Ctrl+Y",
+            "iconOutline": "M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5"
+        },
+        {
+            "id": "hand",
+            "name": "Hand",
+            "shortcut": "H",
+            "brief": "Selects and moves what the mode edits",
+            "iconOutline": "M7 12V6a1.4 1.4 0 0 1 2.8 0v4.5V4.6a1.4 1.4 0 0 1 2.8 0v5.9V5.8a1.4 1.4 0 0 1 2.8 0v5.5V8a1.4 1.4 0 0 1 2.8 0v7c0 4-2.4 6-5.8 6c-3 0-4.3-1.3-6-4l-2.6-4.2c-.8-1.5 1.1-2.5 2-1.4z"
+        },
+        {
+            "id": "remove",
+            "name": "Remove",
+            "shortcut": "X",
+            "brief": "Removes what is clicked",
+            "iconOutline": "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"
+        },
+
+        {
+            "id": "tool-room",
+            "name": "Room",
+            "shortcut": "R",
+            "iconOutline": "M4 5h16v14H4zM7 8h10v8H7z"
+        },
+        {
+            "id": "tool-polygon",
+            "name": "Polygon",
+            "shortcut": "P",
+            "brief": "A room with any outline: a click for each corner",
+            "iconOutline": "M4 19V9l6-5 10 4-3 11z"
+        },
+        {
+            "id": "tool-corridor",
+            "name": "Corridor",
+            "shortcut": "C",
+            "brief": "A click for each point of its axis. It opens its two ends",
+            "iconOutline": "M3 8h9v12M3 14h3v6M8 4h13M17 4v16M21 4v16"
+        },
+        {
+            "id": "tool-partition",
+            "name": "Partition",
+            "shortcut": "T",
+            "brief": "A wall inside a room, or a counter when it is low",
+            "iconOutline": "M4 4h16v16H4zM4 12h10"
+        },
+        { "id": "tool-door", "name": "Door", "shortcut": "O", "iconOutline": "M6 21V3h12v18M3 21h18M14.5 12v1.5" },
+        {
+            "id": "tool-window",
+            "name": "Window",
+            "shortcut": "N",
+            "iconOutline": "M4 5h16v13H4zM12 5v13M4 11.5h16M2.5 20h19"
+        },
+        {
+            "id": "tool-passage",
+            "name": "Passage",
+            "shortcut": "G",
+            "brief": "An opening without a leaf",
+            "iconOutline": "M3 21h4V6h10v15h4M7 6L5 3h14l-2 3"
+        },
+        {
+            "id": "tool-paint",
+            "name": "Paint",
+            "shortcut": "B",
+            "brief": "Gives the chosen material to the surfaces",
+            "iconOutline": "M4 4h13v5H4zM17 6.5h3V12h-9v3M9.5 15h3v6h-3z"
+        },
+
+        { "id": "sound-select", "name": "Select", "iconOutline": "M6 3v16l4-4 3 6.5 2.6-1.2-3-6.3H18z" },
+        {
+            "id": "sound-translate",
+            "name": "Move",
+            "brief": "Select and move",
+            "iconOutline": "M12 2.5v19M2.5 12h19M9 5.5l3-3 3 3M9 18.5l3 3 3-3M5.5 9l-3 3 3 3M18.5 9l3 3-3 3"
+        },
+        {
+            "id": "sound-rotate",
+            "name": "Rotate",
+            "brief": "Select and rotate",
+            "iconOutline": "M19.5 8.5A8.5 8.5 0 1 0 20.5 12M20 3.5v5.2h-5.2"
+        },
+        {
+            "id": "sound-virtualSource",
+            "name": "Source",
+            "brief": "Put sources of sound",
+            "iconOutline": "M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4.2 4.2a11 11 0 0 0 0 15.6M19.8 4.2a11 11 0 0 1 0 15.6"
+        },
+        {
+            "id": "sound-virtualMicrophone",
+            "name": "Microphone",
+            "brief": "Put microphones",
+            "iconOutline": "M13.2 5.4a3.8 3.8 0 1 1 5.4 5.4zM12.6 6.2L4 17.5 6.5 20l11.3-8.6M6.5 20c1.5 2 4 1.5 5-1"
+        },
+        {
+            "id": "sound-head",
+            "name": "Head",
+            "brief": "Put heads, with a microphone in each ear",
+            "iconOutline": "M6 11a6 6.5 0 0 1 12 0v2.5a6 6.5 0 0 1-12 0zM6 10H4.5a1 1 0 0 0-1 1v2.5a1 1 0 0 0 1 1H6M18 10h1.5a1 1 0 0 1 1 1v2.5a1 1 0 0 1-1 1H18M10.5 15.5h3"
+        },
+
+        {
+            "id": "light-ceilingPanel",
+            "name": "Ceiling panel",
+            "shortcut": "L",
+            "brief": "A rectangle of light under the ceiling",
+            "iconOutline": "M3 4h18M6 4v4h12V4M8 11l-2 5M12 11v6M16 11l2 5"
+        },
+        {
+            "id": "light-lamp",
+            "name": "Lamp",
+            "shortcut": "K",
+            "brief": "A small box of light at the height that is typed",
+            "iconOutline": "M12 3v6M7 14l2-5h6l2 5zM9 17l-1 3M12 17v4M15 17l1 3"
+        },
+        {
+            "id": "light-hangingLamp",
+            "name": "Hanging lamp",
+            "shortcut": "M",
+            "brief": "It hangs from the ceiling at the height that is typed",
+            "iconOutline": "M4 3h16M12 3v8M6 17l2-6h8l2 6zM9 20h6"
+        },
+        {
+            "id": "light-deskLamp",
+            "name": "Desk lamp",
+            "shortcut": "D",
+            "brief": "It stands on a table, or on the floor",
+            "iconOutline": "M4 21h9M8 21v-9l6-6M11 4l6 5-5 4zM16 13l3 3M19 10l2 1"
+        },
+        {
+            "id": "light-daylight",
+            "name": "Daylight",
+            "shortcut": "J",
+            "brief": "The light of the day by a window",
+            "iconOutline": "M3 4h9v16H3zM3 12h9M7.5 4v16M15 8l5-2M15 12h6M15 16l5 2"
+        },
+        {
+            "id": "export-mgf",
+            "name": "Save as MGF",
+            "shortcut": "F",
+            "brief": "The model with its lights, for programs as RenderPark",
+            "iconOutline": "M12 3v11M8 10l4 4 4-4M4 16v4h16v-4"
+        },
+        {
+            "id": "view-materials",
+            "name": "Materials",
+            "brief": "Each surface with the color of its material",
+            "iconOutline": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"
+        },
+        {
+            "id": "view-red",
+            "name": "Red",
+            "brief": "As the figures of the paper of beam tracing: only the shape of the building",
+            "iconOutline": "M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"
+        },
+        {
+            "id": "view-radiosity",
+            "name": "Radiosity",
+            "brief": "The light of the lamps, and the one that the surfaces give back",
+            "iconOutline": "M4 20V4h16v16zM9 4l3 4 3-4M12 11v2M8 11l-1.5 2M16 11l1.5 2M4 20l4-4h8l4 4"
+        },
+        {
+            "id": "radiosity-compute",
+            "name": "Compute",
+            "shortcut": "U",
+            "brief": "Compute the radiosity of the building as it is now, with the quality and the device of the right",
+            "iconOutline": "M7 4l12 8-12 8z"
+        },
+        {
+            "id": "radiosity-cancel",
+            "name": "Cancel",
+            "shortcut": "I",
+            "brief": "Stop the calculation of the radiosity",
+            "iconOutline": "M6 6h12v12H6z"
+        },
+        {
+            "id": "view-cells",
+            "name": "Cells",
+            "brief": "The space divided in convex cells, for the sound, and its tree",
+            "iconOutline": "M4 4h16v16H4zM4 13h9M13 4v16M13 9h7"
+        },
+        {
+            "id": "cells-divide",
+            "name": "Divide",
+            "shortcut": "V",
+            "brief": "Divide the space of the building as it is now in cells, with the walls and the furniture of the right",
+            "iconOutline": "M4 20L20 4M5 5h5v5H5zM14 14h5v5h-5z"
+        }
+    ],
+    "buttonGroups": [
+        {
+            "name": "ZOOM",
+            "showIcons": true,
+            "commands": ["zoom-out", "zoom-in", "zoom-fit", "turn-left", "turn-right"]
+        },
+        {
+            "name": "CAMERA",
+            "showIcons": true,
+            "commands": ["camera-above", "camera-plan", "camera-orbit", "camera-walk"]
+        },
+        { "name": "WALLS", "showIcons": true, "commands": ["walls-cutaway", "walls-up", "walls-down"] },
+        { "name": "EDIT", "showIcons": true, "commands": ["undo", "redo", "hand", "remove"] },
+        {
+            "name": "BUILD_TOOLS",
+            "showIcons": true,
+            "showText": true,
+            "commands": [
+                "tool-room",
+                "tool-polygon",
+                "tool-corridor",
+                "tool-partition",
+                "tool-door",
+                "tool-window",
+                "tool-passage",
+                "tool-paint"
+            ]
+        },
+        {
+            "name": "SOUND_TOOLS",
+            "showIcons": true,
+            "showText": true,
+            "commands": [
+                "sound-select",
+                "sound-translate",
+                "sound-rotate",
+                "sound-virtualSource",
+                "sound-virtualMicrophone",
+                "sound-head"
+            ]
+        },
+        {
+            "name": "LIGHT_TOOLS",
+            "showIcons": true,
+            "showText": true,
+            "commands": [
+                "light-ceilingPanel",
+                "light-lamp",
+                "light-hangingLamp",
+                "light-deskLamp",
+                "light-daylight",
+                "export-mgf"
+            ]
+        },
+        {
+            "name": "VIEWS",
+            "showIcons": true,
+            "showText": true,
+            "commands": [
+                "view-materials",
+                "view-red",
+                "view-radiosity",
+                "radiosity-compute",
+                "radiosity-cancel",
+                "view-cells",
+                "cells-divide"
+            ]
+        }
+    ],
+    "catalogs": [
+        {
+            "name": "FURNITURE",
+            "pageSize": 5,
+            "categories": [
+                { "id": "seats", "name": "Seats" },
+                { "id": "surfaces", "name": "Surfaces" },
+                { "id": "storage", "name": "Storage" },
+                { "id": "walls", "name": "Walls" }
+            ]
+        },
+        { "name": "MATERIALS", "pageSize": 6, "categories": [{ "id": "all", "name": "Materials" }] }
+    ],
+    "modePanels": [
+        {
+            "name": "MODES",
+            "modes": [
+                { "command": "mode-build", "buttonGroups": ["BUILD_TOOLS"], "catalog": "MATERIALS" },
+                { "command": "mode-furnish", "catalog": "FURNITURE" },
+                { "command": "mode-light", "buttonGroups": ["LIGHT_TOOLS"] },
+                { "command": "mode-sound", "buttonGroups": ["SOUND_TOOLS"] },
+                { "command": "mode-analyze", "buttonGroups": ["VIEWS"] }
+            ]
+        }
+    ],
+    "messages": {
+        "ZOOM": "Zoom and turn",
+        "CAMERA": "Camera",
+        "WALLS": "Walls",
+        "EDIT": "Edit",
+        "BUILD_TOOLS": "Tools to build",
+        "SOUND_TOOLS": "Tools of sound",
+        "LIGHT_TOOLS": "Tools of light",
+        "VIEWS": "Views"
+    }
+}

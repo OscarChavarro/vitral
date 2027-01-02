@@ -3,7 +3,11 @@
         <h2>Sets of microphones</h2>
         <button type="button" (click)="addSet()">New set</button>
     </header>
-    @for (group of groups(); track group.set) {
+    @if (listener(); as head) {
+    <div class="group listener">
+        <div class="row loose">{{ head.getName() }}, where you walk</div>
+    </div>
+    } @for (group of groups(); track group.set) {
     <div class="group">
         @if (group.set; as set) {
         <div class="row set" [class.selected]="set === selected()">
@@ -13,10 +17,10 @@
                 aria-label="Name of the set"
                 [value]="set.getName()"
                 (focus)="choose(set)"
-                (change)="renameSet(set, name)"
+                (change)="rename(set, name)"
                 (keydown.enter)="name.blur()"
             />
-            <button type="button" title="Take the set away and leave its microphones" (click)="dissolve(set)">
+            <button type="button" title="Take the set away and leave its microphones" (click)="ungroup(set)">
                 Ungroup
             </button>
         </div>
@@ -30,15 +34,17 @@
                 aria-label="Name of the microphone"
                 [value]="microphone.getName()"
                 (focus)="choose(microphone)"
-                (change)="renameMicrophone(microphone, name)"
+                (change)="rename(microphone, name)"
                 (keydown.enter)="name.blur()"
             />
-            <select #choice aria-label="Set of the microphone" (change)="assign(microphone, choice.value)">
-                <option value="-1" [selected]="group.set === null">No set</option>
+            @if (!group.set?.isHead()) {
+            <select #choice aria-label="Set of the microphone" (change)="assign(microphone, choice)">
+                <option value="" [selected]="group.set === null">No set</option>
                 @for (set of sets(); track set) {
-                <option [value]="$index" [selected]="set === group.set">{{ set.getName() }}</option>
+                <option [value]="set.getId()" [selected]="set === group.set">{{ set.getName() }}</option>
                 }
             </select>
+            }
         </div>
         } @empty {
         <div class="row empty">No microphones</div>

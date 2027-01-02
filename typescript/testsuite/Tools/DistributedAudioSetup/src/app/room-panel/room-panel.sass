@@ -40,11 +40,23 @@
   min-height: 0
   background: #5c616b
 
+.picker
+  position: absolute
+  top: 0.75rem
+  left: 0.75rem
+
 .sets
   position: absolute
   top: 0.75rem
   right: 0.75rem
   max-height: calc(100% - 8rem)
+
+.tree
+  position: absolute
+  top: 0.75rem
+  right: 0.75rem
+  bottom: 4.5rem
+  width: min(26rem, 45%)
 
 canvas
   display: block
@@ -68,3 +80,8 @@ canvas
 
   &.error
     color: #cf222e
+
+  /* Under the list of environments, and beside the sets of microphones */
+  &.virtual
+    top: 4rem
+    max-width: calc(100% - 21rem)

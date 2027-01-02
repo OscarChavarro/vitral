@@ -1,6 +1,8 @@
 import { Ray, Vector3Dd } from "@vitral/base";
 import { describe, expect, it } from "vitest";
+import { Device } from "./Device";
 import { DeviceModels } from "./DeviceModels";
+import { MicrophoneSet } from "./MicrophoneSet";
 import { Room } from "./Room";
 
 /** A triangle in the plane X = 0 that a horizontal ray at the height of half a meter touches */
@@ -26,11 +28,11 @@ function ray(origin: [number, number, number], direction: [number, number, numbe
 
 describe("Room", () => {
     it("puts devices on the plane Z = 0, under the pointer", () => {
-        const point = Room.floorPointOf(ray([1, 2, 5], [0, 0, -1]))!;
+        const point = new Room(new DeviceModels()).floorPointOf(ray([1, 2, 5], [0, 0, -1]))!;
         expect([point.x(), point.y(), point.z()]).toEqual([1, 2, 0]);
-        expect(Room.floorPointOf(ray([0, 0, 5], [0, 0, 1]))).toBeNull();
-        expect(Room.floorPointOf(ray([0, 0, 5], [1, 0, 0]))).toBeNull();
-        expect(Room.floorPointOf(ray([Room.HALF_SIDE + 1, 0, 5], [0, 0, -1]))).toBeNull();
+        expect(new Room(new DeviceModels()).floorPointOf(ray([0, 0, 5], [0, 0, 1]))).toBeNull();
+        expect(new Room(new DeviceModels()).floorPointOf(ray([0, 0, 5], [1, 0, 0]))).toBeNull();
+        expect(new Room(new DeviceModels()).floorPointOf(ray([Room.HALF_SIDE + 1, 0, 5], [0, 0, -1]))).toBeNull();
     });
 
     it("numbers the devices of each kind and selects the new one", () => {
@@ -45,7 +47,7 @@ describe("Room", () => {
         ]);
         expect(room.getSelected()).toBe(microphone);
         room.select(second);
-        room.removeSelected();
+        room.removeDevice(second);
         expect(room.getSelected()).toBeNull();
         expect(room.getDevices()).not.toContain(second);
         expect(room.getDevices()).toContain(microphone);
@@ -72,5 +74,21 @@ describe("Room", () => {
         });
         room.refreshModels();
         expect(device.getBodies()).toHaveLength(1);
+    });
+
+    it("keeps the selection only while it is in its content", () => {
+        const room = new Room(new DeviceModels());
+        const source = new Device("virtualSource", "Source 1", new Vector3Dd(), "source-1");
+        const ear = new Device("virtualMicrophone", "Left ear", new Vector3Dd(), "microphone-3");
+        const head = new MicrophoneSet("Head 1", new Vector3Dd(), true, "set-2");
+        head.setMembers([ear]);
+        room.setContent([source, ear], [head]);
+        expect(room.setOf(ear)).toBe(head);
+        expect(room.setOf(source)).toBeNull();
+        room.select(head);
+        room.setContent([ear], [head]);
+        expect(room.getSelected()).toBe(head);
+        room.setContent([ear], []);
+        expect(room.getSelected()).toBeNull();
     });
 });

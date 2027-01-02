@@ -1,0 +1,30 @@
+@if (!isReady()) {
+<p class="offline" role="status">
+    The building can not be edited: its backend does not answer. Start
+    <code>java/testsuite/Tools/ArchitecturalInteriorSpaceBackend/run.sh</code>, and this page will find it.
+</p>
+} @else if (isNaming()) {
+<form (submit)="create($event, field)" (keydown.escape)="stopNaming($event)">
+    <label>
+        Name
+        <input #field type="text" maxlength="64" autocomplete="off" spellcheck="false" autofocus />
+    </label>
+    <button type="submit">Create</button>
+    <button type="button" (click)="stopNaming()">Cancel</button>
+    @if (problem(); as text) {
+    <p class="problem" role="alert">{{ text }}</p>
+    }
+</form>
+} @else {
+<label>
+    Environment
+    <select #choice (change)="open(choice.value)">
+        @if (current() === "") {
+        <option value="" selected>{{ names().length === 0 ? "None yet" : "Choose one" }}</option>
+        } @for (name of names(); track name) {
+        <option [value]="name" [selected]="name === current()">{{ name }}</option>
+        }
+    </select>
+</label>
+<button type="button" (click)="startNaming()">New</button>
+}

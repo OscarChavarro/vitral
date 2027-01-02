@@ -3,6 +3,7 @@ import {
     DestroyRef,
     ElementRef,
     afterNextRender,
+    computed,
     effect,
     inject,
     signal,
@@ -12,11 +13,17 @@ import {
 import type { Device } from "../../room/Device";
 import { DeviceModels } from "../../room/DeviceModels";
 import type { MicrophoneSet } from "../../room/MicrophoneSet";
-import type { Room } from "../../room/Room";
-import { RoomView, type PlacedKind, type RoomTool } from "../../room/RoomView";
+import type { CellView } from "../../interiors/CellView";
+import type { InteriorDevices } from "../../interiors/InteriorDevices";
+import type { PlacedKind } from "../../room/RoomEdits";
+import { RoomView, type RoomTool } from "../../room/RoomView";
 import type { WorldName } from "../../room/WebGLRoomRenderer";
 import { SoundDrag } from "../../sounds/SoundDrag";
 import { SoundLoader } from "../../sounds/SoundLoader";
+import { SoundPath } from "../../sounds/SoundPath";
+import { CellTree } from "../cell-tree/cell-tree";
+import { EnvironmentPicker } from "../environment-picker/environment-picker";
+import { InteriorState } from "../interior-state";
 import { MicrophoneSets } from "../microphone-sets/microphone-sets";
 import { SetupState, type SoundRequest } from "../setup-state";
 
@@ -32,22 +39,24 @@ const PLACED_NAMES: Readonly<Record<PlacedKind, string>> = {
 /** The two worlds, each one in a tab, where the sound chosen in the page is played and dropped onto the devices */
 @Component({
     selector: "app-room-panel",
-    imports: [MicrophoneSets],
+    imports: [CellTree, EnvironmentPicker, MicrophoneSets],
     templateUrl: "./room-panel.html",
     styleUrl: "./room-panel.sass",
 })
 export class RoomPanel {
     protected readonly state = inject(SetupState);
+    private readonly interior = inject(InteriorState);
     private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
     private readonly models = new DeviceModels();
-    private readonly view = new RoomView(this.models, {
-        roomChanged: () => {
-            this.revision.update((revision) => revision + 1);
-            this.updateHint();
+    private readonly view = new RoomView(
+        this.models,
+        {
+            roomChanged: () => this.interior.editor.deviceSelected(),
+            deviceChosen: (device) => this.showSoundOf(device),
+            reportError: (message) => this.error.set(message),
         },
-        deviceChosen: (device) => this.showSoundOf(device),
-        reportError: (message) => this.error.set(message),
-    });
+        this.interior.editor,
+    );
     private loading = new AbortController();
     /** The path of the sound that the player has */
     private shownPath: string | null = null;
@@ -57,7 +66,11 @@ export class RoomPanel {
         { world: "virtual", title: "Virtual world" },
     ];
     /** Changes when the worlds do, because they are not signals */
-    protected readonly revision = signal(0);
+    protected readonly revision = this.interior.revision;
+    /** The devices of the virtual world are edited only with the tools of sound */
+    protected readonly isSoundMode = computed(
+        () => this.interior.revision() >= 0 && this.interior.editor.getMode() === "mode-sound",
+    );
     protected readonly status = signal<string | null>(null);
     protected readonly error = signal<string | null>(null);
 
@@ -66,7 +79,24 @@ export class RoomPanel {
             () => this.view.modelsChanged(),
             (message) => this.error.set(message),
         );
+        const { editor } = this.interior;
+        editor.setHost({
+            chooseSoundTool: (tool) => this.state.tool.set(tool as RoomTool),
+            removeSelectedDevice: () => this.view.removeSelected(),
+            download: (address, fileName) => {
+                const link = document.createElement("a");
+                link.href = address;
+                link.download = fileName;
+                link.click();
+            },
+        });
+        editor.addListener(() => {
+            this.view.draw();
+            this.updateHint();
+        });
+        editor.session.connect();
         inject(DestroyRef).onDestroy(() => {
+            editor.session.close();
             stopModels();
             this.loading.abort();
             this.view.dispose();
@@ -91,6 +121,7 @@ export class RoomPanel {
             const tool = this.state.tool();
             untracked(() => {
                 this.view.setTool(tool);
+                this.interior.editor.soundToolChanged(tool);
                 this.updateHint();
             });
         });
@@ -113,23 +144,33 @@ export class RoomPanel {
         this.view.setDropTargetAt(null);
         if (device !== null) {
             event.preventDefault();
-            device.setSound(SoundDrag.read(event.dataTransfer!));
-            this.view.select(device);
-            this.showSoundOf(device);
+            const sound = SoundDrag.read(event.dataTransfer!);
+            this.view.setSoundOf(device, sound);
+            // The other modes of the virtual world have their own selection
+            if (this.state.world() === "real" || this.isSoundMode()) {
+                this.view.select(device);
+            }
+            this.state.soundRequest.set({ sound, deviceName: device.getName() });
         }
     }
 
-    protected getRoom(): Room {
-        return this.view.getRoom();
+    /** The head of who walks in the virtual world, or null */
+    protected readonly listener = computed<MicrophoneSet | null>(() => {
+        this.revision();
+        return this.interior.editor.getListener();
+    });
+
+    protected getDevices(): InteriorDevices | null {
+        return this.interior.editor.getDevices();
     }
+
+    /** The cells of the space, while they are shown, or null */
+    protected readonly cells = computed<CellView | null>(() =>
+        this.revision() >= 0 ? this.interior.editor.getCells() : null,
+    );
 
     protected select(target: Device | MicrophoneSet): void {
         this.view.select(target);
-    }
-
-    /** The panel of the sets changed the room */
-    protected onSetsChanged(): void {
-        this.view.selectionChanged();
     }
 
     /** The arrows go from a tab to the other */
@@ -163,6 +204,10 @@ export class RoomPanel {
         this.loading = loading;
         this.shownPath = null;
         this.view.showSound(null, "");
+        if (sound.isLost === true) {
+            this.error.set(`${title} is not played: ${SoundPath.textOf(sound.path)} is not in the folder of sounds.`);
+            return;
+        }
         this.status.set("Loading " + sound.name + "…");
         try {
             const samples = await SoundLoader.load(sound, loading.signal);
@@ -187,7 +232,7 @@ export class RoomPanel {
         const room = this.view.getRoom();
         const name = room.getSelected()?.getName() ?? null;
         if (tool !== "select" && tool !== "translate" && tool !== "rotate") {
-            return `Click on the floor to put a ${PLACED_NAMES[tool]}. Escape ends.`;
+            return `Click on the floor to put a ${PLACED_NAMES[tool]}.${isReal ? "" : " Q and E turn it."} Escape ends.`;
         }
         if (room.getDevices().length === 0) {
             return isReal
@@ -197,7 +242,7 @@ export class RoomPanel {
         if (tool === "select") {
             return name === null
                 ? `Click on something, or drag a sound onto a ${isReal ? "loudspeaker" : "source"}.`
-                : name + " is selected. Delete removes it.";
+                : name + " is selected." + (isReal ? "" : " Q and E turn it.") + " Delete removes it.";
         }
         const action = tool === "translate" ? "move" : "rotate";
         return name === null

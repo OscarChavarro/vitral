@@ -14,8 +14,6 @@ interface DeviceTraits {
     /** How much it goes up from its place */
     readonly height: number;
     readonly radius: number;
-    /** Height over the floor where it is put */
-    readonly altitude: number;
     readonly takesSound: boolean;
 }
 
@@ -23,25 +21,21 @@ const TRAITS: Readonly<Record<DeviceKind, DeviceTraits>> = {
     loudspeaker: {
         height: LoudspeakerModel.HEIGHT,
         radius: Math.hypot(LoudspeakerModel.DEPTH, LoudspeakerModel.WIDTH) / 2.0 + 0.05,
-        altitude: 0.0,
         takesSound: true,
     },
     microphone: {
         height: MicrophoneModel.HEIGHT + 0.16,
         radius: MicrophoneModel.BASE_RADIUS + 0.06,
-        altitude: 0.0,
         takesSound: false,
     },
     virtualSource: {
         height: VirtualSourceModel.RADIUS,
         radius: VirtualSourceModel.RADIUS + 0.06,
-        altitude: 1.5,
         takesSound: true,
     },
     virtualMicrophone: {
         height: VirtualMicrophoneModel.RADIUS,
         radius: 0.1,
-        altitude: 1.6,
         takesSound: false,
     },
 };
@@ -61,12 +55,9 @@ export class Device extends PlacedModel {
         private readonly kind: DeviceKind,
         name: string,
         position: Vector3Dd,
+        id = "",
     ) {
-        super(name, position);
-    }
-
-    public static altitudeOf(kind: DeviceKind): number {
-        return TRAITS[kind].altitude;
+        super(name, position, id);
     }
 
     public static radiusOf(kind: DeviceKind): number {

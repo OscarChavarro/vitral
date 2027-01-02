@@ -1,4 +1,5 @@
 import { Component, inject } from "@angular/core";
+import { InteriorBar } from "./interior-bar/interior-bar";
 import { RoomPanel } from "./room-panel/room-panel";
 import { SetupState } from "./setup-state";
 import { SoundTree } from "./sound-tree/sound-tree";
@@ -7,7 +8,7 @@ import { ToolBar } from "./tool-bar/tool-bar";
 
 @Component({
     selector: "app-root",
-    imports: [RoomPanel, SoundTree, SplitPane, ToolBar],
+    imports: [InteriorBar, RoomPanel, SoundTree, SplitPane, ToolBar],
     templateUrl: "./app.html",
     styleUrl: "./app.sass",
     host: { "(document:keydown.escape)": "state.tool.set('select')" },

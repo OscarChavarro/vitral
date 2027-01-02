@@ -10,20 +10,19 @@ A head is a set with a model: its place is the point between its ears. The place
 microphones. A microphone of a set can still be moved alone.
 */
 export class MicrophoneSet extends PlacedModel {
-    /** Height of the ears of a person who stands */
-    public static readonly HEAD_ALTITUDE = 1.6;
     public static readonly HEAD_RADIUS = 0.2;
     private static readonly NAME_DISTANCE = 0.12;
 
-    private readonly members: Device[] = [];
+    private members: readonly Device[] = [];
 
     /** @param head whether it is a head */
     public constructor(
         name: string,
         position: Vector3Dd,
         private readonly head: boolean,
+        id = "",
     ) {
-        super(name, position);
+        super(name, position, id);
     }
 
     public isHead(): boolean {
@@ -34,15 +33,9 @@ export class MicrophoneSet extends PlacedModel {
         return this.members;
     }
 
-    public addMember(microphone: Device): void {
-        this.members.push(microphone);
-    }
-
-    public removeMember(microphone: Device): void {
-        const index = this.members.indexOf(microphone);
-        if (index >= 0) {
-            this.members.splice(index, 1);
-        }
+    /** Gives it other microphones, which stay where they are */
+    public setMembers(newMembers: readonly Device[]): void {
+        this.members = newMembers;
     }
 
     /** False for a set without anything that has a place */

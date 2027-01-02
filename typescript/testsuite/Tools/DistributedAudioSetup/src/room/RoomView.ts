@@ -6,6 +6,7 @@ import {
     MediaPlayerBarController,
     PcmSoundPlayer,
     Vector3Dd,
+    type CameraController,
     type ColorRgb,
     type LabelImageProvider,
     type PcmSound,
@@ -14,15 +15,15 @@ import {
 import { WebAudioPcmSoundOutput, WebGLMediaPlayerBarRenderer, WebSystem } from "@vitral/webgl";
 import { ViewerCameraInteraction } from "@vitral/webgl/viewers/common/ViewerCameraInteraction";
 import { WebGLContextRecovery } from "@vitral/webgl/viewers/common/WebGLContextRecovery";
-import { Device, type DeviceKind } from "./Device";
+import { Device } from "./Device";
 import { DeviceGizmos, type GizmoKind } from "./DeviceGizmos";
 import type { DeviceModels } from "./DeviceModels";
 import { MicrophoneSet } from "./MicrophoneSet";
 import { Room } from "./Room";
-import { WebGLRoomRenderer, type WorldName } from "./WebGLRoomRenderer";
-
-/** What a click puts in a world: a device, or the set of microphones of a head */
-export type PlacedKind = DeviceKind | "head";
+import { LocalRoomEdits, type PlacedKind, type RoomEdits } from "./RoomEdits";
+import { WebGLRoomRenderer, type RoomFeedback, type WorldName } from "./WebGLRoomRenderer";
+import type { WorldLayer } from "./WorldLayer";
+import type { SoundEntry } from "../sounds/SoundEntry";
 
 /** What a click in the room does: choose a device, choose it and show its gizmo, or put a new one */
 export type RoomTool = "select" | GizmoKind | PlacedKind;
@@ -36,24 +37,40 @@ export interface RoomViewListener {
     reportError(message: string): void;
 }
 
-/** A world with its own camera and selection */
+/** A world with its own camera, selection and way to make its edits */
 class WorldStage {
-    public readonly room: Room;
-    public readonly camera = new Camera();
+    public readonly camera: Camera;
     public readonly cameraInteraction: ViewerCameraInteraction;
     public readonly gizmos: DeviceGizmos;
 
-    public constructor(models: DeviceModels, eye: Vector3Dd, center: Vector3Dd) {
-        this.room = new Room(models);
-        this.camera.setPosition(eye);
-        this.camera.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
-        this.camera.setFocusedPositionMaintainingOrthogonality(center);
-        this.camera.setNearPlaneDistance(0.05);
-        this.camera.setFarPlaneDistance(100.0);
-        this.gizmos = new DeviceGizmos(this.camera);
-        const orbiter = new CameraControllerOrbiter(this.camera);
+    private constructor(
+        public readonly room: Room,
+        public readonly edits: RoomEdits,
+        controller: CameraController,
+    ) {
+        this.camera = controller.getCamera();
+        this.gizmos = new DeviceGizmos(this.camera, (target, before) =>
+            this.edits.place(target as Device | MicrophoneSet, before),
+        );
+        this.cameraInteraction = new ViewerCameraInteraction(controller);
+    }
+
+    /** A stage whose camera is the one of its layer */
+    public static withLayer(room: Room, layer: WorldLayer): WorldStage {
+        return new WorldStage(room, layer.connectRoom(room), layer.getCameraController());
+    }
+
+    /** A stage whose camera orbits around a point */
+    public static withOrbit(room: Room, eye: Vector3Dd, center: Vector3Dd): WorldStage {
+        const camera = new Camera();
+        camera.setPosition(eye);
+        camera.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
+        camera.setFocusedPositionMaintainingOrthogonality(center);
+        camera.setNearPlaneDistance(0.05);
+        camera.setFarPlaneDistance(100.0);
+        const orbiter = new CameraControllerOrbiter(camera);
         orbiter.setPointOfInterest(center);
-        this.cameraInteraction = new ViewerCameraInteraction(orbiter);
+        return new WorldStage(room, new LocalRoomEdits(room), orbiter);
     }
 }
 
@@ -64,13 +81,18 @@ its bottom (`MediaPlayerBar`), which is the same for both.
 The bar takes first the events of the mouse, and then the gizmo of the selected device, when the tool has one
 (`setTool`). The other ones move the camera, which orbits around the center of the room as `CameraControllerOrbiter`
 does, but a click, with the pointer still, chooses the device under it; or puts a device on the floor, with the tools
-that do it. The key Delete removes what is selected.
+that do it. The key Delete removes what is selected. The edits are made by the `RoomEdits` of the world.
+
+The virtual world has a layer under its devices, the building, with its own camera. While the layer is active, the
+pointer is for its tools and not for the devices.
 
 The host asks for the device that takes sounds under a point while it drags a sound over the view (`setDropTargetAt`).
 */
 export class RoomView {
     /** Pixels of the page that the pointer may move in a click */
     private static readonly CLICK_DISTANCE = 4;
+    /** Half the side of the floor of the virtual world, in meters */
+    private static readonly VIRTUAL_HALF_SIDE = 30.0;
 
     private readonly stages: Readonly<Record<WorldName, WorldStage>>;
     private world: WorldName = "real";
@@ -87,6 +109,8 @@ export class RoomView {
     private dropTarget: Device | null = null;
     /** Where the pointer was pressed, while it may be a click */
     private pressed: { x: number; y: number } | null = null;
+    /** The layer took the press, and has the pointer until it is released */
+    private isLayerDragged = false;
     private rendering = false;
     private repaintRequested = false;
     private animationFrame: number | null = null;
@@ -94,14 +118,15 @@ export class RoomView {
     public constructor(
         models: DeviceModels,
         private readonly listener: RoomViewListener,
+        private readonly layer: WorldLayer,
     ) {
         const provider: LabelImageProvider = {
             createLabelImage: (text: string, color: ColorRgb, fontSize: number) =>
                 WebSystem.calculateLabelImage(text, color, fontSize),
         };
         this.stages = {
-            real: new WorldStage(models, new Vector3Dd(0.0, -3.4, 1.6), new Vector3Dd(0.0, 0.0, 0.2)),
-            virtual: new WorldStage(models, new Vector3Dd(0.0, -4.2, 2.6), new Vector3Dd(0.0, 0.0, 1.0)),
+            real: WorldStage.withOrbit(new Room(models), new Vector3Dd(0.0, -3.4, 1.6), new Vector3Dd(0.0, 0.0, 0.2)),
+            virtual: WorldStage.withLayer(new Room(models, RoomView.VIRTUAL_HALF_SIDE), layer),
         };
         this.renderer = new WebGLRoomRenderer(provider);
         this.playerBarRenderer = new WebGLMediaPlayerBarRenderer(provider);
@@ -124,7 +149,12 @@ export class RoomView {
     public async attach(canvas: HTMLCanvasElement): Promise<void> {
         // A frame may wait for the shaders of something that is drawn for the first time: without the buffer preserved,
         // the browser would erase what the frame has drawn before
-        const gl = canvas.getContext("webgl2", { antialias: true, depth: true, preserveDrawingBuffer: true });
+        const gl = canvas.getContext("webgl2", {
+            antialias: true,
+            depth: true,
+            stencil: true,
+            preserveDrawingBuffer: true,
+        });
         if (gl === null) {
             throw new Error("The room needs WebGL2");
         }
@@ -141,11 +171,12 @@ export class RoomView {
         this.listen(canvas, "pointerdown", (event) => this.onPointerDown(event as PointerEvent));
         this.listen(canvas, "pointermove", (event) => this.onPointerMove(event as PointerEvent));
         this.listen(canvas, "pointerup", (event) => this.onPointerUp(event as PointerEvent));
-        this.listen(canvas, "pointercancel", () => (this.pressed = null));
-        this.listen(canvas, "pointerleave", () => this.setPlacingPoint(null));
+        this.listen(canvas, "pointercancel", () => this.onPointerCancel());
+        this.listen(canvas, "pointerleave", () => this.onPointerLeave());
         this.listen(canvas, "contextmenu", (event) => event.preventDefault());
         this.listen(canvas, "wheel", (event) => this.onWheel(event as WheelEvent), { passive: false });
         this.listen(canvas, "keydown", (event) => this.onKeyDown(event as KeyboardEvent));
+        this.listen(canvas, "keyup", (event) => this.onKeyUp(event as KeyboardEvent));
         const resizeObserver = new ResizeObserver(() => this.draw());
         this.cleanups.push(() => resizeObserver.disconnect());
         await this.prepare(gl);
@@ -222,8 +253,17 @@ export class RoomView {
     }
 
     public removeSelected(): void {
-        this.getRoom().removeSelected();
-        this.selectionChanged();
+        const selected = this.getRoom().getSelected();
+        if (selected !== null) {
+            this.getStage().edits.remove(selected);
+            this.selectionChanged();
+        }
+    }
+
+    /** Gives a sound to a device that takes them */
+    public setSoundOf(device: Device, sound: SoundEntry): void {
+        this.getStage().edits.setSound(device, sound);
+        this.draw();
     }
 
     /** Tells that the devices, the sets or the selection of the room that is shown are not the ones of before */
@@ -242,7 +282,7 @@ export class RoomView {
     }
 
     private async prepare(gl: WebGL2RenderingContext): Promise<void> {
-        await Promise.all([this.renderer.prepare(gl), WebGLMediaPlayerBarRenderer.prepare(gl)]);
+        await Promise.all([this.renderer.prepare(gl), this.layer.prepare(gl), WebGLMediaPlayerBarRenderer.prepare(gl)]);
     }
 
     private listen(
@@ -255,15 +295,41 @@ export class RoomView {
         this.cleanups.push(() => target.removeEventListener(type, listener, options));
     }
 
+    /** The layer of the world that is shown, while its tools are in use */
+    private getActiveLayer(): WorldLayer | null {
+        return this.world === "virtual" && this.layer.isActive() ? this.layer : null;
+    }
+
+    private onPointerCancel(): void {
+        this.pressed = null;
+        this.getStage().gizmos.endDrag();
+        if (this.isLayerDragged) {
+            this.isLayerDragged = false;
+            this.layer.cancelPointer();
+        }
+    }
+
+    private onPointerLeave(): void {
+        this.setPlacingPoint(null);
+        this.getActiveLayer()?.leavePointer();
+    }
+
     private onPointerDown(event: PointerEvent): void {
         const canvas = this.canvas!;
         canvas.focus({ preventScroll: true });
         canvas.setPointerCapture(event.pointerId);
         this.pressed = null;
         const surfaceEvent = WebSystem.toVitralSurfaceMouseEvent(event, canvas);
+        const isForTheBar = this.playerBar.processMousePressedEvent(surfaceEvent);
+        const layer = this.getActiveLayer();
+        this.isLayerDragged =
+            !isForTheBar && event.button === 0 && layer !== null && layer.pressPointer(event, this.rayAt(event));
+        if (this.isLayerDragged) {
+            return;
+        }
         if (
-            !this.playerBar.processMousePressedEvent(surfaceEvent) &&
-            !(event.button === 0 && this.getStage().gizmos.processMousePressedEvent(surfaceEvent))
+            !isForTheBar &&
+            !(event.button === 0 && layer === null && this.getStage().gizmos.processMousePressedEvent(surfaceEvent))
         ) {
             this.pressed = event.button === 0 ? { x: event.clientX, y: event.clientY } : null;
             this.getStage().cameraInteraction.processPointerDown(event, canvas);
@@ -274,10 +340,21 @@ export class RoomView {
     private onPointerMove(event: PointerEvent): void {
         const canvas = this.canvas!;
         const surfaceEvent = WebSystem.toVitralSurfaceMouseEvent(event, canvas);
+        if (this.isLayerDragged) {
+            this.layer.dragPointer(event, this.rayAt(event));
+            return;
+        }
+        const layer = this.getActiveLayer();
         if (event.buttons === 0) {
             const isOverTheBar = this.playerBar.processMouseMovedEvent(surfaceEvent);
+            if (layer !== null && !isOverTheBar) {
+                canvas.style.cursor = "";
+                layer.movePointer(event, this.rayAt(event));
+                return;
+            }
+            layer?.leavePointer();
             this.setPlacingPoint(
-                this.placedKind === null || isOverTheBar ? null : Room.floorPointOf(this.rayAt(event)),
+                this.placedKind === null || isOverTheBar ? null : this.getRoom().floorPointOf(this.rayAt(event)),
             );
             const isOverTheGizmo = !isOverTheBar && this.getStage().gizmos.processMouseMovedEvent(surfaceEvent);
             canvas.style.cursor = this.cursorOf(isOverTheBar, isOverTheGizmo);
@@ -286,7 +363,7 @@ export class RoomView {
         }
         if (
             this.playerBar.processMouseDraggedEvent(surfaceEvent) ||
-            this.getStage().gizmos.processMouseDraggedEvent(surfaceEvent)
+            (layer === null && this.getStage().gizmos.processMouseDraggedEvent(surfaceEvent))
         ) {
             this.draw();
             return;
@@ -311,13 +388,21 @@ export class RoomView {
         }
         const isClick = this.pressed !== null;
         this.pressed = null;
+        if (this.isLayerDragged) {
+            this.isLayerDragged = false;
+            this.layer.releasePointer(event, this.rayAt(event));
+            return;
+        }
+        const layer = this.getActiveLayer();
         const surfaceEvent = WebSystem.toVitralSurfaceMouseEvent(event, canvas);
         if (
             !this.playerBar.processMouseReleasedEvent(surfaceEvent) &&
-            !this.getStage().gizmos.processMouseReleasedEvent(surfaceEvent)
+            !(layer === null && this.getStage().gizmos.processMouseReleasedEvent(surfaceEvent))
         ) {
             this.getStage().cameraInteraction.processPointerUp();
-            if (isClick) {
+            if (isClick && layer !== null) {
+                layer.clickPointer(event, this.rayAt(event));
+            } else if (isClick) {
                 this.click(event);
             }
         }
@@ -332,13 +417,9 @@ export class RoomView {
             this.listener.deviceChosen(picked instanceof Device ? picked : null);
             return;
         }
-        const point = Room.floorPointOf(ray);
+        const point = this.getRoom().floorPointOf(ray);
         if (point !== null) {
-            if (this.placedKind === "head") {
-                this.getRoom().addHead(point);
-            } else {
-                this.getRoom().addDevice(this.placedKind, point);
-            }
+            this.getStage().edits.add(this.placedKind, point);
             this.selectionChanged();
         }
     }
@@ -351,7 +432,11 @@ export class RoomView {
     }
 
     private onKeyDown(event: KeyboardEvent): void {
-        if (event.key === "Delete") {
+        const isOfTheVirtualWorld = this.world === "virtual";
+        if (isOfTheVirtualWorld && !this.isTyping(event) && this.layer.processKey(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+        } else if (event.key === "Delete" && !isOfTheVirtualWorld) {
             this.removeSelected();
             event.preventDefault();
         } else if (this.getStage().gizmos.processKeyPressedEvent(WebSystem.toVitralKeyEvent(event))) {
@@ -367,6 +452,17 @@ export class RoomView {
         }
     }
 
+    private onKeyUp(event: KeyboardEvent): void {
+        if (this.getStage().cameraInteraction.processKeyReleased(WebSystem.web2vsdkKeyEvent(event))) {
+            this.draw();
+        }
+    }
+
+    /** The numbers of a gizmo are typed in the view, and some are keys of the layer */
+    private isTyping(event: KeyboardEvent): boolean {
+        return this.getStage().gizmos.isVisible() && /^[0-9.,+-]$|^Escape$/.test(event.key);
+    }
+
     private getStage(): WorldStage {
         return this.stages[this.world];
     }
@@ -378,13 +474,13 @@ export class RoomView {
         gizmos.setTarget(hasPlace ? selected : null);
     }
 
-    private placingCircle(): { radius: number; point: Vector3Dd } | null {
+    private placingCircle(): RoomFeedback["placing"] {
         const kind = this.placedKind;
         if (kind === null || this.placingPoint === null) {
             return null;
         }
         const radius = kind === "head" ? MicrophoneSet.HEAD_RADIUS : Device.radiusOf(kind);
-        return { radius, point: this.placingPoint };
+        return { radius, point: this.placingPoint, heading: this.getStage().edits.getHeading() };
     }
 
     private cursorOf(isOverTheBar: boolean, isOverTheGizmo: boolean): string {
@@ -420,9 +516,13 @@ export class RoomView {
         } finally {
             this.rendering = false;
         }
-        if (this.gl !== null && this.animationFrame === null && this.playerBar.isAnimated()) {
-            this.animationFrame = requestAnimationFrame(() => {
+        const isLayerAnimated = this.world === "virtual" && this.layer.isAnimated();
+        if (this.gl !== null && this.animationFrame === null && (this.playerBar.isAnimated() || isLayerAnimated)) {
+            this.animationFrame = requestAnimationFrame((time) => {
                 this.animationFrame = null;
+                if (isLayerAnimated) {
+                    this.layer.getCameraController().tick(time / 1000.0);
+                }
                 this.draw();
             });
         }
@@ -450,7 +550,8 @@ export class RoomView {
         const bottom = isBarShown ? bar.getPanelY() : height;
         const feedback = { dropTarget: this.dropTarget, placing };
         this.placeGizmo();
-        await this.renderer.draw(gl, this.world, room, camera, feedback, gizmos, ratio, bottom);
+        const layer = this.world === "virtual" ? this.layer : null;
+        await this.renderer.draw(gl, this.world, room, camera, feedback, gizmos, ratio, bottom, layer);
         if (isBarShown) {
             this.playerBar.update();
             await this.playerBarRenderer.draw(gl, bar, width, height);

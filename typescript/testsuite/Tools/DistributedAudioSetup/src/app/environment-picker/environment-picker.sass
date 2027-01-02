@@ -1,0 +1,53 @@
+$border: #d0d7de
+
+:host
+  display: flex
+  align-items: center
+  gap: 0.5rem
+  max-width: 34rem
+  padding: 0.35rem 0.6rem
+  border: 1px solid $border
+  border-radius: 6px
+  background: rgba(255, 255, 255, 0.95)
+  font-size: 0.85rem
+
+form
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: 0.5rem
+
+label
+  display: flex
+  align-items: center
+  gap: 0.4rem
+
+p
+  margin: 0
+
+.problem
+  flex-basis: 100%
+  color: #cf222e
+
+button,
+input,
+select
+  padding: 0.15rem 0.5rem
+  border: 1px solid $border
+  border-radius: 6px
+  background: #ffffff
+  color: inherit
+  font: inherit
+
+select
+  min-width: 9rem
+
+button
+  background: #f6f8fa
+  cursor: pointer
+
+  &:hover
+    background: #eaeef2
+
+:is(button, input, select):focus-visible
+  outline: 2px solid #0969da

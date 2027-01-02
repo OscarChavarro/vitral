@@ -17,12 +17,14 @@ import {
     WebGLRendererConfigurationShaderSelector,
     WebGLTriangleMeshRenderer,
 } from "@vitral/webgl";
+import type { SoundEntry } from "../sounds/SoundEntry";
 import type { Device } from "./Device";
 import type { DeviceGizmos } from "./DeviceGizmos";
 import type { DeviceModelPart } from "./DeviceModels";
 import { MicrophoneSet } from "./MicrophoneSet";
 import type { PlacedModel } from "./PlacedModel";
-import { Room } from "./Room";
+import type { Room } from "./Room";
+import type { WorldLayer } from "./WorldLayer";
 
 /** The copy of the room of the user, or the world whose sounds are computed */
 export type WorldName = "real" | "virtual";
@@ -31,8 +33,8 @@ export type WorldName = "real" | "virtual";
 export interface RoomFeedback {
     /** The device that would take the sound that is being dragged, or null */
     readonly dropTarget: Device | null;
-    /** The circle on the floor of what a click would put, or null */
-    readonly placing: { readonly radius: number; readonly point: Vector3Dd } | null;
+    /** The circle on the floor of what a click would put, with a line to where it would look to, in radians; or null */
+    readonly placing: { readonly radius: number; readonly point: Vector3Dd; readonly heading: number | null } | null;
 }
 
 /**
@@ -64,13 +66,15 @@ export class WebGLRoomRenderer {
     private static readonly LOWEST_LINK = 0.02;
     /** The circles are a little over the grid, in meters */
     private static readonly CIRCLE_HEIGHT = 0.004;
+    /** In radius of the circle */
+    private static readonly HEADING_LENGTH = 1.8;
 
     private readonly quality = new RendererConfiguration();
     private readonly lights = new ArrayList<PointLight>();
     private readonly labels = new Gizmo2DDrawList();
     private readonly labelRenderer: WebGLGizmo2DDrawListRenderer;
-    private readonly gridPositions: Float32Array;
-    private readonly gridColors: Float32Array;
+    /** The one of each floor that was drawn, by half its side */
+    private readonly grids = new Map<number, { readonly positions: Float32Array; readonly colors: Float32Array }>();
 
     public constructor(provider: LabelImageProvider) {
         this.labelRenderer = new WebGLGizmo2DDrawListRenderer(provider);
@@ -80,11 +84,6 @@ export class WebGLRoomRenderer {
         this.quality.setTexture(false);
         this.lights.add(new PointLight(new Vector3Dd(-5.0, -9.0, 7.0), new ColorRgb(1.0, 1.0, 1.0)));
         this.lights.add(new PointLight(new Vector3Dd(8.0, 6.0, 7.0), new ColorRgb(0.7, 0.7, 0.75)));
-        const positions: number[] = [];
-        const colors: number[] = [];
-        WebGLRoomRenderer.addGrid(positions, colors);
-        this.gridPositions = new Float32Array(positions);
-        this.gridColors = new Float32Array(colors);
     }
 
     /** Compiles the programs, so that a frame does not wait for the network */
@@ -98,6 +97,7 @@ export class WebGLRoomRenderer {
     /**
     @param pixelRatio pixels of the surface for each pixel of the page, for the size of the texts
     @param bottom height, in pixels of the surface, that is free over the bar of the player
+    @param layer what the world has under its devices, or null
     */
     public async draw(
         gl: WebGL2RenderingContext,
@@ -108,10 +108,11 @@ export class WebGLRoomRenderer {
         gizmos: DeviceGizmos,
         pixelRatio: number,
         bottom: number,
+        layer: WorldLayer | null,
     ): Promise<void> {
         const width = camera.getViewportXSize();
         const height = camera.getViewportYSize();
-        const background = WebGLRoomRenderer.BACKGROUNDS[world];
+        const background = layer?.getBackground() ?? WebGLRoomRenderer.BACKGROUNDS[world];
         gl.viewport(0, 0, width, height);
         gl.enable(gl.DEPTH_TEST);
         gl.depthMask(true);
@@ -121,20 +122,33 @@ export class WebGLRoomRenderer {
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
         const projection = camera.calculateProjectionMatrix();
-        await WebGLLineRenderer.drawLines(gl, projection, this.gridPositions, this.gridColors, 1.0);
+        const grid = this.gridOf(room.getHalfSide());
+        // The floors of a layer are in the same plane, and hide it
+        gl.depthMask(layer === null);
+        await WebGLLineRenderer.drawLines(gl, projection, grid.positions, grid.colors, 1.0);
+        gl.depthMask(true);
+        await layer?.draw(gl, camera);
         for (const device of room.getDevices()) {
-            await this.drawModel(gl, camera, device, device === feedback.dropTarget);
+            const color = device.getKind() === "virtualSource" ? (layer?.getSourceColor() ?? null) : null;
+            await this.drawModel(gl, camera, device, device === feedback.dropTarget, color);
         }
         for (const set of room.getSets()) {
-            await this.drawModel(gl, camera, set, false);
+            await this.drawModel(gl, camera, set, false, null);
         }
         await this.drawLinks(gl, projection, room, pixelRatio);
         await this.drawCircles(gl, projection, room, feedback, gizmos.isVisible(), pixelRatio);
+        await layer?.drawFeedback(gl, camera, pixelRatio);
         this.labels.clear();
+        for (const { place, text } of layer?.listLabels() ?? []) {
+            const point = camera.projectPoint(place);
+            if (point !== null) {
+                this.addText(point.x(), point.y(), text, WebGLRoomRenderer.NAME, pixelRatio);
+            }
+        }
         for (const device of room.getDevices()) {
             // The microphones of a set are near one another: the name of the set is enough
             if (room.setOf(device) === null || device === room.getSelected()) {
-                this.addLabel(camera, device, device.getSound()?.name ?? null, pixelRatio);
+                this.addLabel(camera, device, WebGLRoomRenderer.labelOf(device.getSound()), pixelRatio);
             }
         }
         for (const set of room.getSets()) {
@@ -159,10 +173,12 @@ export class WebGLRoomRenderer {
         camera: Camera,
         model: PlacedModel,
         isDropTarget: boolean,
+        color: ColorRgb | null,
     ): Promise<void> {
         for (const body of model.getBodies()) {
             const mesh = body.getGeometry() as DeviceModelPart["mesh"];
-            const material = body.getMaterial()!;
+            const own = body.getMaterial()!;
+            const material = color === null ? own : WebGLRoomRenderer.painted(own, color);
             await WebGLTriangleMeshRenderer.draw(
                 gl,
                 mesh,
@@ -175,6 +191,11 @@ export class WebGLRoomRenderer {
                 body.getTransformationMatrix(),
             );
         }
+    }
+
+    /** The same material with other color */
+    private static painted(material: SimpleMaterial, color: ColorRgb): SimpleMaterial {
+        return material.withAmbient(color).withDiffuse(color);
     }
 
     /** The material of the device that would take a sound */
@@ -245,7 +266,15 @@ export class WebGLRoomRenderer {
             add(target.getPosition(), target.getRadius(), WebGLRoomRenderer.DROP_TARGET);
         }
         if (feedback.placing !== null) {
-            add(feedback.placing.point, feedback.placing.radius, WebGLRoomRenderer.PLACING);
+            const { point, radius, heading } = feedback.placing;
+            add(point, radius, WebGLRoomRenderer.PLACING);
+            if (heading !== null) {
+                const length = WebGLRoomRenderer.HEADING_LENGTH * radius;
+                const end = [point.x() + length * Math.cos(heading), point.y() + length * Math.sin(heading)] as const;
+                const height = WebGLRoomRenderer.CIRCLE_HEIGHT;
+                const color = WebGLRoomRenderer.PLACING;
+                WebGLRoomRenderer.addSegment(positions, colors, [point.x(), point.y()], [...end], color, height);
+            }
         }
         await WebGLLineRenderer.drawLines(
             gl,
@@ -254,6 +283,10 @@ export class WebGLRoomRenderer {
             new Float32Array(colors),
             2.0 * pixelRatio,
         );
+    }
+
+    private static labelOf(sound: SoundEntry | null): string | null {
+        return sound === null ? null : sound.isLost === true ? "Not found: " + sound.name : sound.name;
     }
 
     /** Writes over a device or a set its name and the one of its sound */
@@ -278,10 +311,21 @@ export class WebGLRoomRenderer {
         this.labels.addOverlayLabel(x, y, shown, color, fontSize, center);
     }
 
+    private gridOf(half: number): { readonly positions: Float32Array; readonly colors: Float32Array } {
+        let grid = this.grids.get(half);
+        if (grid === undefined) {
+            const positions: number[] = [];
+            const colors: number[] = [];
+            WebGLRoomRenderer.addGrid(positions, colors, half);
+            grid = { positions: new Float32Array(positions), colors: new Float32Array(colors) };
+            this.grids.set(half, grid);
+        }
+        return grid;
+    }
+
     /** Each line is made of segments of a meter: some drivers lose a line that starts behind the camera */
-    private static addGrid(positions: number[], colors: number[]): void {
+    private static addGrid(positions: number[], colors: number[], half: number): void {
         const renderer = WebGLRoomRenderer;
-        const half = Room.HALF_SIDE;
         for (let i = -half; i <= half; i++) {
             const alongX = i === 0 ? renderer.AXIS_X : renderer.GRID;
             const alongY = i === 0 ? renderer.AXIS_Y : renderer.GRID;

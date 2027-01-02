@@ -1,0 +1,45 @@
+<div class="interior-bar" role="toolbar" aria-label="Tools of the virtual world">
+    <div #view class="bar-view"></div>
+    <div #modes class="bar-modes"></div>
+    <div #edit class="bar-edit"></div>
+    <div class="bar-main">
+        <div #content class="bar-content"></div>
+        <p class="bar-description">{{ description() }}</p>
+        <p class="bar-hint" role="status" [class.problem]="hint().isError" [title]="hint().text">{{ hint().text }}</p>
+    </div>
+    <section class="bar-fields" aria-label="Sizes">
+        @if (fields().length > 0) {
+        <h2>{{ fieldsTitle() }}</h2>
+        <div class="fields">
+            @for (field of fields(); track field.id) {
+            <label [class.wide]="field.kind === 'text' || field.kind === 'choice'">
+                <span>{{ field.label }}</span>
+                @switch (field.kind) { @case ("number") {
+                <input
+                    #number
+                    type="number"
+                    [min]="field.smallest"
+                    [max]="field.largest ?? null"
+                    [step]="field.step"
+                    [value]="field.value"
+                    (change)="setNumber(field, number)"
+                />
+                } @case ("flag") {
+                <input #flag type="checkbox" [checked]="field.value" (change)="setFlag(field, flag)" />
+                } @case ("choice") {
+                <select #choice (change)="setText(field, choice)">
+                    @for (option of field.options; track option[0]) {
+                    <option [value]="option[0]" [selected]="option[0] === field.value">{{ option[1] }}</option>
+                    }
+                </select>
+                } @case ("color") {
+                <input #color type="color" [value]="field.value" (change)="setText(field, color)" />
+                } @default {
+                <input #text type="text" maxlength="60" [value]="field.value" (change)="setText(field, text)" />
+                } }
+            </label>
+            }
+        </div>
+        }
+    </section>
+</div>

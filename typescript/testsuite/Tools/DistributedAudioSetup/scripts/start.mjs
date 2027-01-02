@@ -25,10 +25,18 @@ const port = new IntegerOption("port", "PORT", "Port that serves the page.", 420
 port.setShortName("p");
 port.setRange(1, 65535);
 sounds.setShortName("s");
+const interiorsPort = new IntegerOption(
+    "interiors-port",
+    "PORT",
+    "Port of ArchitecturalInteriorSpaceBackend in this computer, which keeps the buildings of the virtual world.",
+    4203,
+);
+interiorsPort.setRange(1, 65535);
 const options = new CommandLineOptionGroup("server", "Server options");
 options.addOption(sounds);
 options.addOption(address);
 options.addOption(port);
+options.addOption(interiorsPort);
 
 const parser = new CommandLineParser("DistributedAudioSetup", "[options]");
 parser.setDescription("Serves the tool that builds a physical environment of auralization, to be opened in a browser.");
@@ -57,7 +65,15 @@ const angular = spawn(
         "--port",
         String(port.getValue()),
     ],
-    { cwd: project, stdio: "inherit", env: { ...process.env, SOUND_FOLDER_PORT: String(soundPort) } },
+    {
+        cwd: project,
+        stdio: "inherit",
+        env: {
+            ...process.env,
+            SOUND_FOLDER_PORT: String(soundPort),
+            INTERIORS_PORT: String(interiorsPort.getValue()),
+        },
+    },
 );
 for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => angular.kill(signal));
