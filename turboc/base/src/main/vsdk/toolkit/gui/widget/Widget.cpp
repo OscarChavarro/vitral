@@ -4,9 +4,11 @@
 #include "java/util/HashMap.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
+#include "vsdk/toolkit/gui/widget/WidgetCatalog.h"
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
+#include "vsdk/toolkit/gui/widget/WidgetModePanel.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetVariable.h"
 
 
@@ -169,6 +171,43 @@ void Widget::addButtonGroup(WidgetButtonGroup* b)
 {
     ownElement(b);
     buttonGroupList.add(b);
+}
+
+const ArrayList<WidgetCommand*>& Widget::getCommandList() const
+{
+    return commandList;
+}
+
+void Widget::addCatalog(WidgetCatalog* catalog)
+{
+    ownElement(catalog);
+    catalogList.add(catalog);
+}
+
+WidgetCatalog* Widget::getCatalog(const String& name) const
+{
+    for ( long i = 0; i < catalogList.size(); i++ ) {
+        if ( name.equals(catalogList.get(i)->getName()) ) {
+            return catalogList.get(i);
+        }
+    }
+    return NULL;
+}
+
+void Widget::addModePanel(WidgetModePanel* panel)
+{
+    ownElement(panel);
+    modePanelList.add(panel);
+}
+
+WidgetModePanel* Widget::getModePanel(const String& name) const
+{
+    for ( long i = 0; i < modePanelList.size(); i++ ) {
+        if ( name.equals(modePanelList.get(i)->getName()) ) {
+            return modePanelList.get(i);
+        }
+    }
+    return NULL;
 }
 
 void Widget::addDialog(WidgetDialog* dialog)

@@ -1,5 +1,6 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/File.h"
+#include "java/lang/Double.h"
 #include "java/lang/Exception.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -11,11 +12,14 @@
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
+#include "vsdk/toolkit/gui/widget/WidgetCatalog.h"
+#include "vsdk/toolkit/gui/widget/WidgetCatalogCategory.h"
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuElement.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
+#include "vsdk/toolkit/gui/widget/WidgetModePanel.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetBooleanVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetColorRgbVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetDoubleVariable.h"
@@ -198,6 +202,15 @@ static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* contextRef,
         command->setId(id);
         command->setName(name);
         command->setBrief(brief);
+        String iconOutline;
+        String shortcut;
+        String disabledReason;
+        text(commandNode, "iconOutline", iconOutline);
+        text(commandNode, "shortcut", shortcut);
+        text(commandNode, "disabledReason", disabledReason);
+        command->setIconOutline(iconOutline);
+        command->setShortcut(shortcut);
+        command->setDisabledReason(disabledReason);
 
         /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
         const JsonNode* helpRef = commandNode.get("help");
@@ -568,6 +581,106 @@ static BOOLEAN importDialogs(const JsonNode& dialogNodes, Widget* contextRef)
     return TRUE;
 }
 
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+static BOOLEAN importCatalogs(const JsonNode& catalogNodes, Widget* contextRef)
+{
+    if ( !catalogNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < catalogNodes.size(); i++ ) {
+        const JsonNode& catalogNode = catalogNodes.path(i);
+        String name;
+        if ( !requiredText(catalogNode, "name", name) ) {
+            return FALSE;
+        }
+        /// OWN: handed to list `catalogList`, whose widget deletes it if a category fails.
+        WidgetCatalog* catalog = new WidgetCatalog(contextRef);
+        if ( catalog == NULL ) {
+            return outOfMemory();
+        }
+        catalog->setName(name);
+        contextRef->addCatalog(catalog);
+        double pageSize = catalogNode.path("pageSize").asDouble(Double::NaN);
+        if ( Double::isFinite(pageSize) ) {
+            catalog->setPageSize(catalogNode.path("pageSize").asInt());
+        }
+
+        const JsonNode& categories = catalogNode.path("categories");
+        if ( !categories.isArray() ) {
+            continue;
+        }
+        for ( long j = 0; j < categories.size(); j++ ) {
+            const JsonNode& categoryNode = categories.path(j);
+            String id;
+            if ( !requiredText(categoryNode, "id", id) ) {
+                return FALSE;
+            }
+            String categoryName = id;
+            text(categoryNode, "name", categoryName);
+            /// OWN: handed to `WidgetCatalog::addCategory`.
+            WidgetCatalogCategory* category = new WidgetCatalogCategory(id, categoryName);
+            if ( category == NULL ) {
+                return outOfMemory();
+            }
+            ArrayList<String> names;
+            addTextArray(categoryNode.path("commands"), names);
+            for ( long k = 0; k < names.size(); k++ ) {
+                /// BORROW: command of `contextRef`; valid in this function; never deleted here.
+                WidgetCommand* commandRef = contextRef->getCommandByName(names.get(k));
+                if ( commandRef != NULL ) {
+                    category->addItem(commandRef);
+                }
+            }
+            catalog->addCategory(category);
+        }
+    }
+    return TRUE;
+}
+
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+static BOOLEAN importModePanels(const JsonNode& panelNodes, Widget* contextRef)
+{
+    if ( !panelNodes.isArray() ) {
+        return TRUE;
+    }
+
+    for ( long i = 0; i < panelNodes.size(); i++ ) {
+        const JsonNode& panelNode = panelNodes.path(i);
+        String name;
+        if ( !requiredText(panelNode, "name", name) ) {
+            return FALSE;
+        }
+        /// OWN: handed to list `modePanelList`, whose widget deletes it if a mode fails.
+        WidgetModePanel* panel = new WidgetModePanel(contextRef);
+        if ( panel == NULL ) {
+            return outOfMemory();
+        }
+        panel->setName(name);
+        contextRef->addModePanel(panel);
+
+        const JsonNode& modes = panelNode.path("modes");
+        if ( !modes.isArray() ) {
+            continue;
+        }
+        for ( long j = 0; j < modes.size(); j++ ) {
+            const JsonNode& modeNode = modes.path(j);
+            ArrayList<String> groups;
+            String catalogName;
+            addTextArray(modeNode.path("buttonGroups"), groups);
+            text(modeNode, "catalog", catalogName);
+            String commandName;
+            if ( !requiredText(modeNode, "command", commandName) ) {
+                return FALSE;
+            }
+            panel->addModeByName(commandName, groups, catalogName);
+        }
+    }
+    return TRUE;
+}
+
 /// BORROW: `contextRef`: valid during the call; never deleted here.
 static void importMessages(const JsonNode& messagesNode, Widget* contextRef)
 {
@@ -608,6 +721,8 @@ Widget* GuiPersistence::importAquynzaGui(InputStream* sourceRef,
     const JsonNode &popups = root.path("popups");
     const JsonNode &buttonGroups = root.path("buttonGroups");
     const JsonNode &dialogs = root.path("dialogs");
+    const JsonNode &catalogs = root.path("catalogs");
+    const JsonNode &modePanels = root.path("modePanels");
     const JsonNode &messages = root.path("messages");
     BOOLEAN imported = importCommands(commands, context, globalDataPath);
     if ( imported ) {
@@ -624,6 +739,12 @@ Widget* GuiPersistence::importAquynzaGui(InputStream* sourceRef,
     }
     if ( imported ) {
         imported = importDialogs(dialogs, context);
+    }
+    if ( imported ) {
+        imported = importCatalogs(catalogs, context);
+    }
+    if ( imported ) {
+        imported = importModePanels(modePanels, context);
     }
     if ( !imported ) {
         delete context;

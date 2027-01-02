@@ -8,7 +8,8 @@
 WidgetCommand::WidgetCommand()
     : id(""), name(""), briefDescription(""), help(""), icon(NULL),
       iconTransparency(NULL), secondaryIcon(NULL),
-      secondaryIconTransparency(NULL)
+      secondaryIconTransparency(NULL), iconOutline(""), shortcut(""),
+      active(FALSE), disabledReason("")
 {
 }
 
@@ -38,6 +39,51 @@ const String& WidgetCommand::getBriefDescription() const
 const String& WidgetCommand::getHelp() const
 {
     return help;
+}
+
+const String& WidgetCommand::getIconOutline() const
+{
+    return iconOutline;
+}
+
+void WidgetCommand::setIconOutline(const String& outline)
+{
+    iconOutline = outline;
+}
+
+const String& WidgetCommand::getShortcut() const
+{
+    return shortcut;
+}
+
+void WidgetCommand::setShortcut(const String& keys)
+{
+    shortcut = keys;
+}
+
+BOOLEAN WidgetCommand::isActive() const
+{
+    return active;
+}
+
+void WidgetCommand::setActive(BOOLEAN flag)
+{
+    active = flag;
+}
+
+BOOLEAN WidgetCommand::isEnabled() const
+{
+    return disabledReason.isEmpty();
+}
+
+const String& WidgetCommand::getDisabledReason() const
+{
+    return disabledReason;
+}
+
+void WidgetCommand::setDisabledReason(const String& reason)
+{
+    disabledReason = reason;
 }
 
 RGBAImageUncompressed* WidgetCommand::getIcon() const

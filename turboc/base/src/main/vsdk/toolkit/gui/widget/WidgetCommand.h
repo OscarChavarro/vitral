@@ -25,6 +25,12 @@ private:
     /// OWN: deleted in `WidgetCommand::setSecondaryIconTransparency`,
     /// `WidgetCommand::~WidgetCommand`.
     RGBImageUncompressed* secondaryIconTransparency;
+    // Outline of a drawn icon, as the data of an SVG path in a square of 24 units
+    String iconOutline;
+    // Keys that execute it, as "Ctrl+Z"
+    String shortcut;
+    BOOLEAN active;
+    String disabledReason;
 
     /// BORROW: `targetRef`, `maskRef`: valid during the call; never deleted here.
     static void applyTransparency(RGBAImageUncompressed* targetRef,
@@ -45,6 +51,24 @@ public:
     const String& getName() const;
     const String& getBriefDescription() const;
     const String& getHelp() const;
+    // The outline, the shortcut and the reason are empty where Java has null
+    const String& getIconOutline() const;
+    void setIconOutline(const String& outline);
+    const String& getShortcut() const;
+    void setShortcut(const String& keys);
+
+    /**
+    @return whether it is the one in use, as the tool of an editor
+    */
+    BOOLEAN isActive() const;
+    void setActive(BOOLEAN flag);
+    BOOLEAN isEnabled() const;
+
+    /**
+    @return why it can not be executed now, or empty when it can
+    */
+    const String& getDisabledReason() const;
+    void setDisabledReason(const String& reason);
     /// BORROW (return): attribute `icon`; never deleted by the caller.
     RGBAImageUncompressed* getIcon() const;
     /// BORROW (return): attribute `iconTransparency`; never deleted by the caller.
