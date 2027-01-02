@@ -13,14 +13,18 @@ layer under them (`java`, `javax`, `jackson`, `org`), and nothing of `vsdk` yet.
 | Linear algebra, polynomial solvers, statistics, symbolic algebra (`mathCore`) | ✅ | ✅ | ✅ | ✅ |
 | Scenes, cameras, lights, materials, solid textures | ✅ | ✅ | ✅ | ✅ |
 | Boundary representation solids: Euler operators, booleans, slicing | ✅ | ✅ | ✅ | ✅ |
+| Skin of a solid: named surfaces, and their division in patches | ✅ | ✅ | ✅ | ✅ |
 | Constructive solids, quadrics, polynomials, blobs, height fields, voxels | ✅ | ✅ | ✅ | ✅ |
 | NURBS curves and surfaces: evaluation with derivatives, knots, degree, segments | ✅ | ✅ | ✅ | ✅ |
-| NURBS as lines, `PolyhedralBoundedSolid` and triangles to draw; `nurbs` blocks of MIT scenes | — | ✅ | — | — |
+| NURBS as lines, `PolyhedralBoundedSolid` and triangles to draw; `nurbs` blocks of MIT scenes | ✅ | ✅ | ✅ | ✅ |
 | Polygon triangulation and clipping | ✅ | ✅ | ✅ | ✅ |
 | Bounding volume hierarchies (binned SAH) | ✅ | ✅ | ✅ | ✅ |
 | Binary space partitions of convex cells (`spatialIndex/bsp`) | ✅ | ✅ | ✅ | ✅ |
+| Binary space partition by the planes of general convex polygons, with its validator | ✅ | ✅ | ✅ | ✅ |
 | Polyhedra of the cells of a binary space partition | ✅ | ✅ | ✅ | ✅ |
 | Binary space partition as a `SpatialIndex`, with lists of objects in its leaves | ✅ | ✅ | ✅ | ✅ |
+| Drawing of a binary space partition as a binary tree (`BinaryTreeLayout`, `BinaryTreePainter`) | ✅ | ✅ | ✅ | ✅ |
+| Catalogs, panels of modes and states of the commands in the definitions of GUI (`gui/widget`) | ✅ | ✅ | ✅ | ✅ |
 | Animation events | ✅ | ✅ | — | ✅ |
 
 ## Rendering
@@ -45,6 +49,7 @@ and a command line program for the radiosity library, all over Vitral.
 | Format | Java | C++ | Turbo C++ | TypeScript |
 |---|---|---|---|---|
 | OBJ, 3DS, PLY, VRML, MD2, MIT, MGF, altimetry, Doom WAD (read) | ✅ | ✅ | ✅ | ✅ |
+| MGF (write) | ✅ | ✅ | ✅ | ✅ |
 | GTS, VTK (read) | ✅ | — | — | ✅ |
 | ASE, Need for Speed (read) | ✅ | — | — | ✅ only in Node.js (`fs`) |
 | OBJ, GTS, VTK, VRML (write) | ✅ | ✅ | ✅ | ✅ |

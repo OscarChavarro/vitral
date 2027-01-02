@@ -49,6 +49,10 @@ shader or a JNI wrapper that does not make sense in a technology is not a gap.
 - Java, Turbo C++ and TypeScript read half-float OpenEXR scanlines without
   compression or with PIZ. C++ reads the rest with the OpenEXR library
   (`WITH_OPENEXR`).
+- The nested classes of Java are classes of their own in the other ports
+  (`WidgetDialog.Element` is `WidgetDialogElement`).
+- Trigonometric functions of the C library and of Java may differ in the last
+  digit, so an angle read from a VRML file (`texturedBox.wrl`) may too.
 - `cpp/opengl1` is `cpp/opengl4` without shaders, so the shader classes do not
   apply to it.
 
@@ -66,7 +70,7 @@ shader or a JNI wrapper that does not make sense in a technology is not a gap.
 | `NAryTree` and its nodes, `FundamentalEntity`, `ModelElement` | cpp, turboc |
 | `SignalProcessing`, `SolverPolynomialQuarticBairstow`, `RenderingStatistics`, `SpharmonicKitWrapper`, `LzwWrapper` | cpp, turboc |
 | `LinearAlgebraBackend`, `StrategySelector`, `MatrixAlgorithmsSupport` | cpp, turboc |
-| `InformationDialog`, `ExceptionWidgetParseError`, `WidgetCommandExecutor` | cpp, turboc |
+| `InformationDialog` | cpp, turboc |
 | `AnimationEvent`, `AnimationEventGenerator`, `AnimationListener`, `Md2AnimationListener` | turboc |
 | `WavPersistence`, `AudioCompressed` and its persistence, `SampledSynthesizer` | turboc |
 | `Component`, the shape descriptor generators | cpp, turboc, typescript |
@@ -85,8 +89,7 @@ shader or a JNI wrapper that does not make sense in a technology is not a gap.
   `getPixel8bitGrayScale`, `NormalMap.exportToRgbaImage`.
 - `VSDK`: `formatByteAsHex`, `formatIntAsHex`, `formatNumberWithinZeroes` and
   other conversions.
-- `WidgetDialog`: `getAction`, `getBinding`, `getKind`, `getLabelKey`;
-  `LinearAlgebraEngine`: choice of strategies; `QuadMesh.doContainmentTest`;
+- `LinearAlgebraEngine`: choice of strategies; `QuadMesh.doContainmentTest`;
   `PolyhedralBoundedSolidDebugger.execute`.
 - Turbo C++ only: `HiddenLineRenderer.executeAppelAlgorithmWithDiagnostics` and
   `edgeTypeName`.

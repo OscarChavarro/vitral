@@ -143,6 +143,11 @@ execute unattended; the owner of that decision is the committee, and an agent
 that finds the hold in force reports the geometry phases as blocked by
 decision, never as done and never as skipped.
 
+**Exception to the hold.** The owner lifted it for the builder for general polygons of
+phase 2c3, its validator and its cells, in Java first, as phase 10 of
+[architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md](architecturalInteriorEnvironmentsWithBSPAndRadiosityPlan.md).
+Links, `R0` and beams remain held. That plan also makes the test environments.
+
 **Audio track exception ledger.** Decision 1 puts Stage 2 after Stage 1. The
 audio track is a recorded exception, bounded as follows. It may build: device
 control and capture, clocks and synchronization experiments, calibration

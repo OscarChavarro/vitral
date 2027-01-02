@@ -9,10 +9,10 @@ no pointers. The adapters (`cpp/opengl4`, `cpp/xlib`, ...) are not here: in Rust
 
 | Tag | Attributes | Expression in Rust |
 |---|---|---|
-| `OWN` | 394 | value or `Box` |
-| `ARENA` | 195 | typed index |
+| `OWN` | 398 | value or `Box` |
+| `ARENA` | 197 | typed index |
 | `SHARED` | 9 | `Arc` |
-| `BORROW` | 584 | see the next table |
+| `BORROW` | 591 | see the next table |
 | `SCRATCH` | 0 | workspace value |
 
 The expression of a `BORROW` depends on how long the reference is kept and on whether the object can change.
@@ -25,8 +25,8 @@ The script deduces it from the type and from the words of the comment, so it is 
 | Object that can change, during a call | 49 | `&mut T` |
 | Object that the threads of a parallel call change: only one could have `&mut` | 2 | `Mutex`, atomic, or results joined at the end |
 | Only the address is used, to compare it | 13 | index or identifier |
-| Object that is only read, kept longer than a call | 95 | `&T` or `Rc<T>` |
-| Object that can change, kept longer than a call: `&mut` would block its owner | 216 | `Rc<RefCell<T>>`, `Weak` or parameter |
+| Object that is only read, kept longer than a call | 99 | `&T` or `Rc<T>` |
+| Object that can change, kept longer than a call: `&mut` would block its owner | 219 | `Rc<RefCell<T>>`, `Weak` or parameter |
 | Part of the same object, or of one that it owns: a reference to itself is not possible | 51 | index or accessor |
 | Own object or one of the caller, according to the case | 13 | `enum` or `Rc<T>` |
 | Object that owns this one or has it as a member | 32 | parameter or `Weak` |
@@ -1007,6 +1007,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 |---|---|---|---|
 | `structure` | OWN | value or `Box` | deleted in `TriangleAccelerationStructureSlot::reset`, `TriangleAccelerationStructureSlot::~TriangleAccelerationStructureSlot`. |
 
+## vsdk/toolkit/environment/geometry/curve/nurbs
+
+### `CurveSampler` (CurveSampler.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `curve` | BORROW | `&T` or `Rc<T>` | see the constructor. |
+
 ## vsdk/toolkit/environment/geometry/doom
 
 ### `DoomMapThingTypeFields` (DoomMapThingType.cpp)
@@ -1521,6 +1529,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/environment/geometry/spatialIndex/bsp
 
+### `BinarySpacePartitionPolygonBuilder` (BinarySpacePartitionPolygonBuilder.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `tree` | OWN | value or `Box` | handed to the subdivision, or deleted in the destructor. |
+
 ### `BinarySpacePartitionSpatialIndex` (BinarySpacePartitionSpatialIndex.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
@@ -1528,6 +1542,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `madeTree` | OWN | value or `Box` | the tree made for the boxes, or null if it is one of the program; deleted in the destructor. |
 | `treeRef` | BORROW | `&T` or `Rc<T>` | `madeTree`, or the tree of the program, which must outlive this object; never deleted here. |
 | `objects` | OWN | value or `Box` | deleted in the destructor. |
+
+### `BinarySpacePartitionSubdivision` (BinarySpacePartitionSubdivision.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `tree` | OWN | value or `Box` | deleted in `BinarySpacePartitionSubdivision::~BinarySpacePartitionSubdivision`. |
 
 ### `BinarySpacePartitionTree` (BinarySpacePartitionTree.h)
 
@@ -1624,6 +1644,14 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `root` | OWN | value or `Box` | deleted in `_ParametricBiCubicPatchIntersector::~_ParametricBiCubicPatchIntersector`. |
+
+## vsdk/toolkit/environment/geometry/surface/nurbs
+
+### `SurfaceGridSampler` (SurfaceGridSampler.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `surface` | BORROW | `&T` or `Rc<T>` | see the constructor. |
 
 ## vsdk/toolkit/environment/geometry/surface/polygon
 
@@ -2467,12 +2495,26 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `popupMenuList` | ARENA | list of typed index | elements of `ownedElements`; never deleted through this list. They can also be children of another menu. |
 | `buttonGroupList` | ARENA | list of typed index | elements of `ownedElements`; never deleted through this list. |
 | `dialogList` | ARENA | list of typed index | elements of `ownedElements`; never deleted through this list. They can also be children of another dialog. |
+| `catalogList` | ARENA | list of typed index | elements of `ownedElements`; never deleted through this list. |
+| `modePanelList` | ARENA | list of typed index | elements of `ownedElements`; never deleted through this list. |
 
 ### `WidgetButtonGroup` (WidgetButtonGroup.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `commands` | BORROW | list of `Rc<RefCell<T>>`, `Weak` or parameter | commands of the `Widget` context; deleted in `Widget::~Widget`; never deleted here. |
+
+### `WidgetCatalog` (WidgetCatalog.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `categories` | OWN | list of value or `Box` | elements deleted in `WidgetCatalog::~WidgetCatalog`. |
+
+### `WidgetCatalogCategory` (WidgetCatalogCategory.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `items` | BORROW | list of `Rc<RefCell<T>>`, `Weak` or parameter | commands of the `Widget` context; deleted in `Widget::~Widget`; never deleted here. |
 
 ### `WidgetCommand` (WidgetCommand.h)
 
@@ -2500,6 +2542,18 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `children` | ARENA | list of typed index | nodes of the menu tree of the `Widget` that holds this menu; deleted in `Widget::~Widget`. |
+
+### `WidgetMode` (WidgetMode.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `commandRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | command of the `Widget` context, which outlives this object; never deleted here. |
+
+### `WidgetModePanel` (WidgetModePanel.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `modes` | OWN | list of value or `Box` | elements deleted in `WidgetModePanel::~WidgetModePanel`. |
 
 ## vsdk/toolkit/gui/widget/variable
 
@@ -2629,6 +2683,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | Attribute | Tag | Expression in Rust | Owner and validity |
 |---|---|---|---|
 | `MESSAGES` | BORROW | `&str` | string constant; never deleted. |
+
+### `MgfWriter` (MgfWriter.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `targetRef` | BORROW | `Rc<RefCell<T>>`, `Weak` or parameter | the output of the constructor; must outlive this writer; never deleted here. |
 
 ### `_MgfColorRegistry` (_MgfColorRegistry.h)
 
@@ -3547,6 +3607,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 
 ## vsdk/toolkit/render
 
+### `BinarySpacePartitionTreeSource` (BinarySpacePartitionTreeSource.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `tree` | BORROW | `&T` or `Rc<T>` | valid while the source is used; never deleted here. |
+
 ### `LabelImageCache.ImageEntry` (LabelImageCache.h)
 
 | Attribute | Tag | Expression in Rust | Owner and validity |
@@ -3595,6 +3661,12 @@ Variables that the whole process shares. Safe Rust has no `static mut`: each one
 | `cache` | OWN | value or `Box` | deleted in `Finder::~Finder`. |
 
 ## vsdk/toolkit/render/doom
+
+### `DoomBspTreeSource` (DoomBspTreeSource.h)
+
+| Attribute | Tag | Expression in Rust | Owner and validity |
+|---|---|---|---|
+| `tree` | BORROW | `&T` or `Rc<T>` | valid while the source is used; never deleted here. |
 
 ### `DoomMapThingPainter` (DoomMapThingPainter.h)
 
